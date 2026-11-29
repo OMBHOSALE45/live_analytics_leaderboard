@@ -70,32 +70,36 @@ export class ScoreboardStore {
     const computedKills = rawTeam.kills !== undefined
       ? rawTeam.kills
       : players.reduce((sum, p) => sum + (p.kills || 0), 0);
-    const computedAlive = rawTeam.alive !== undefined
+    const rawAlive = rawTeam.alive !== undefined
       ? rawTeam.alive
       : players.filter(p => p.alive !== false).length;
+    const isEliminated = Boolean(rawTeam.eliminated) || rawAlive <= 0;
+    const computedAlive = isEliminated ? 0 : rawAlive;
 
     const mappedPlayers = players.map((p, pIdx) => {
-      const isAlive = p.alive !== false;
-      const playerHp = typeof p.hp === 'number' ? Math.round(p.hp * 10) / 10 : (isAlive ? 100 : 0);
+      const isAlive = !isEliminated && p.alive !== false;
+      const playerHp = typeof p.hp === 'number' && isAlive ? Math.round(p.hp * 10) / 10 : (isAlive ? 100 : 0);
       return {
         slot: p.slot || pIdx + 1,
         name: p.name || `Player_${pIdx + 1}`,
         kills: p.kills || 0,
         alive: isAlive,
         hp: playerHp,
-        hpState: p.hp_state || p.state || (isAlive ? 'ALIVE' : 'DEAD'),
-        color: p.color,
-        hex: p.hex
+        hpState: isAlive ? (p.hp_state || p.state || 'ALIVE') : 'DEAD',
+        color: isAlive ? p.color : 'DEAD',
+        hex: isAlive ? p.hex : '#555555'
       };
     });
 
-    const teamAvgHp = rawTeam.hp !== undefined
-      ? rawTeam.hp
-      : (mappedPlayers.length > 0
-          ? Math.round(mappedPlayers.reduce((s, p) => s + p.hp, 0) / mappedPlayers.length)
-          : 100);
+    const teamAvgHp = isEliminated
+      ? 0
+      : (rawTeam.hp !== undefined
+          ? rawTeam.hp
+          : (mappedPlayers.length > 0
+              ? Math.round(mappedPlayers.reduce((s, p) => s + p.hp, 0) / mappedPlayers.length)
+              : 100));
 
-    const colorName = rawTeam.colorName || 'CYAN';
+    const colorName = String(rawTeam.colorName || 'CYAN').trim().toUpperCase();
     const rawId = rawTeam.id || `team-${colorName.toLowerCase().replace(/\s+/g, '-') || `team_${idx}`}`;
     const needsStreamPrefix = streamId !== 'default'
       && (!rawTeam.id || rawId.startsWith('team-'))
@@ -105,7 +109,7 @@ export class ScoreboardStore {
     const resolved = this._resolveTeamIdentity(
       colorName,
       streamId,
-      rawTeam.name || `TEAM ${rawTeam.colorName || idx + 1}`,
+      rawTeam.name || `TEAM ${colorName || idx + 1}`,
       rawTeam.clanTag || colorName.slice(0, 5).toUpperCase()
     );
 
@@ -119,6 +123,9 @@ export class ScoreboardStore {
       kills: computedKills,
       elims: computedKills, // For compatibility with existing UI
       alive: computedAlive,
+      eliminated: isEliminated,
+      locked: Boolean(rawTeam.locked),
+      isVisible: rawTeam.isVisible !== false,
       totalPlayers: mappedPlayers.length || 4,
       hp: teamAvgHp,
       isSpectated: Boolean(rawTeam.isSpectated),
@@ -245,8 +252,29 @@ export class ScoreboardStore {
       }
       if (payload.spectatorTeam) {
         const mappedEyeTeam = this._mapTeam(payload.spectatorTeam, 0, streamId);
-        // If we already have richer roster kills from the 12-team engine, keep matched name/tag consistency
-        this.spectatorTeam = mappedEyeTeam;
+        // Reconcile against locked 12-team leaderboard entry by canonical colorName
+        const matched = this.teams.find(t => t.colorName === mappedEyeTeam.colorName);
+        if (matched) {
+          for (const t of this.teams) {
+            t.isSpectated = (t.id === matched.id);
+          }
+          // Enrich placeholder player names on leaderboard without disturbing locked kills/alive stats
+          if (Array.isArray(mappedEyeTeam.players) && Array.isArray(matched.players)) {
+            matched.players.forEach((mp, idx) => {
+              const ocrName = mappedEyeTeam.players[idx]?.name;
+              if (ocrName && !ocrName.startsWith('Player_')) {
+                mp.name = ocrName;
+              }
+            });
+          }
+          this.spectatorTeam = {
+            ...matched,
+            isSpectated: true,
+            players: mappedEyeTeam.players.length > 0 ? mappedEyeTeam.players : matched.players
+          };
+        } else {
+          this.spectatorTeam = mappedEyeTeam;
+        }
       }
       const existingBucket = this.streams.get(streamId);
       if (existingBucket) {
@@ -276,15 +304,21 @@ export class ScoreboardStore {
       spectatorHp: payload.spectatorHp || null
     });
 
-    // Merge teams across all active stream buckets (freshest bucket wins on explicit ID match)
+    // Merge teams across active stream buckets keyed strictly by canonical colorName (zero duplicates)
     const orderedBuckets = Array.from(this.streams.values()).sort((a, b) => a.lastSyncMs - b.lastSyncMs);
-    const mergedById = new Map();
+    const mergedByKey = new Map();
     for (const bucket of orderedBuckets) {
+      const seenInBucket = new Set();
       for (const team of bucket.teams) {
-        mergedById.set(team.id, team);
+        const dedupKey = team.colorName || team.id;
+        // Never let a sparse duplicate in the same bucket overwrite an already-populated entry
+        if (seenInBucket.has(dedupKey)) continue;
+        seenInBucket.add(dedupKey);
+        mergedByKey.set(dedupKey, team);
       }
     }
-    const updatedTeams = Array.from(mergedById.values());
+    const spectatedColor = this.spectatorTeam?.colorName || null;
+    const updatedTeams = Array.from(mergedByKey.values()).slice(0, 12);
 
     // Rank collectively: 1st by kills DESC, 2nd by alive DESC, 3rd by colorName/id
     updatedTeams.sort((a, b) => {
@@ -294,15 +328,18 @@ export class ScoreboardStore {
       return colorCmp !== 0 ? colorCmp : a.id.localeCompare(b.id);
     });
 
-    // Assign unified ranking numbers
+    // Assign unified ranking numbers & preserve active spectator highlight
     updatedTeams.forEach((t, i) => {
       t.rank = i + 1;
       t.default_rank = i + 1;
+      if (spectatedColor) {
+        t.isSpectated = (t.colorName === spectatedColor);
+      }
     });
 
     this.teams = updatedTeams;
     this.totalKills = this.teams.reduce((sum, t) => sum + t.kills, 0);
-    this.squadsAlive = this.teams.filter(t => t.alive > 0).length;
+    this.squadsAlive = this.teams.filter(t => t.alive > 0 && !t.eliminated).length;
     this.totalPlayersAlive = this.teams.reduce((sum, t) => sum + t.alive, 0);
 
     return this.getState();
