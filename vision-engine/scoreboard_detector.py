@@ -34,7 +34,217 @@ try:
 except ImportError:
   RapidOCR = None
 
+_TERMINAL_WINDOW_CLASSES = {
+  "ConsoleWindowClass",
+  "CASCADIA_HOSTING_WINDOW_CLASS",
+  "Main HighGUI class",
+}
+_TERMINAL_PROCESS_NAMES = {
+  "windowsterminal.exe",
+  "cmd.exe",
+  "powershell.exe",
+  "pwsh.exe",
+  "conhost.exe",
+  "code.exe",
+  "antigravity.exe",
+  "cursor.exe",
+}
 
+
+def list_capturable_windows() -> list[dict]:
+  """Enumerate visible top-level non-terminal Windows HWNDs available for window: WGC capture."""
+  if sys.platform != 'win32':
+    return []
+  import ctypes
+  from ctypes import wintypes
+
+  user32 = ctypes.windll.user32
+  kernel32 = ctypes.windll.kernel32
+  EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+  results: list[dict] = []
+
+  def _proc_basename(hwnd) -> str:
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    if not pid.value:
+      return ""
+    h_proc = kernel32.OpenProcess(0x1000, False, pid.value)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h_proc:
+      return ""
+    try:
+      buf = ctypes.create_unicode_buffer(512)
+      size = wintypes.DWORD(512)
+      if kernel32.QueryFullProcessImageNameW(h_proc, 0, buf, ctypes.byref(size)):
+        return os.path.basename(buf.value).lower()
+      return ""
+    finally:
+      kernel32.CloseHandle(h_proc)
+
+  def _cb(hwnd, _lparam):
+    if not user32.IsWindowVisible(hwnd):
+      return True
+    length = user32.GetWindowTextLengthW(hwnd)
+    if length <= 0:
+      return True
+    t_buf = ctypes.create_unicode_buffer(length + 1)
+    user32.GetWindowTextW(hwnd, t_buf, length + 1)
+    title = t_buf.value.strip()
+    if not title:
+      return True
+
+    c_buf = ctypes.create_unicode_buffer(128)
+    user32.GetClassNameW(hwnd, c_buf, 128)
+    cls_name = c_buf.value
+
+    rect = wintypes.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(rect))
+    rw = max(0, rect.right - rect.left)
+    rh = max(0, rect.bottom - rect.top)
+    if rw < 60 or rh < 60:
+      return True
+
+    proc_name = _proc_basename(hwnd)
+    results.append({
+      'hwnd': int(hwnd),
+      'title': title,
+      'class': cls_name,
+      'process': proc_name,
+      'width': rw,
+      'height': rh,
+      'is_terminal': (cls_name in _TERMINAL_WINDOW_CLASSES) or (proc_name in _TERMINAL_PROCESS_NAMES),
+    })
+    return True
+
+  user32.EnumWindows(EnumWindowsProc(_cb), 0)
+  return results
+
+
+def _resolve_target_window_hwnd(window_query: str) -> Optional[dict]:
+  """
+  Resolve a target window title to its exact HWND while rejecting terminal/cmd/IDE windows
+  (e.g. a cmd/PowerShell window whose title contains `--window-title="poco-phone"`).
+  """
+  q = window_query.strip()
+  if not q:
+    return None
+  windows = list_capturable_windows()
+  if q.isdigit():
+    target_hwnd = int(q)
+    for w in windows:
+      if w['hwnd'] == target_hwnd:
+        return w
+    return {'hwnd': target_hwnd, 'title': q, 'class': 'HWND', 'process': '', 'width': 0, 'height': 0}
+
+  q_low = q.lower()
+  scored = []
+  for w in windows:
+    if w['is_terminal'] and q_low not in ("cmd", "powershell", "terminal"):
+      continue
+    title_l = w['title'].lower()
+    if title_l == q_low:
+      score = 1000
+    elif title_l.startswith(q_low):
+      score = 500
+    elif q_low in title_l:
+      score = 200
+    else:
+      continue
+
+    if "scrcpy" in w['process'] or w['class'] == "SDL_app":
+      score += 300
+    if w['width'] >= 200 and w['height'] >= 200:
+      score += 100
+    scored.append((score, w))
+
+  if not scored:
+    return None
+  scored.sort(key=lambda item: item[0], reverse=True)
+  return scored[0][1]
+
+
+class DirectWindowCapture:
+  """Captures scrcpy, BlueStacks, or VDO.Ninja windows directly via Windows Graphics Capture."""
+  def __init__(self, window_name: str, min_interval_ms: int = 16):
+    from windows_capture import WindowsCapture, Frame, InternalCaptureControl
+    self.lock = threading.Lock()
+    self.latest_frame = None
+    self._stop_flag = False
+    self._control = None
+    self._first_frame_ready = threading.Event()
+
+    resolved = _resolve_target_window_hwnd(window_name)
+    if resolved is None:
+      avail = [w for w in list_capturable_windows() if not w['is_terminal']]
+      avail_str = ", ".join(f"'{w['title']}' ({w['process']})" for w in avail[:10]) or "none"
+      raise RuntimeError(
+        f"No non-terminal window matching '{window_name}' found. Open target app/scrcpy first. Visible windows: {avail_str}"
+      )
+
+    print(
+      f"[VideoSource] Resolved '{window_name}' -> HWND={resolved['hwnd']} "
+      f"Title='{resolved['title']}' Process='{resolved['process']}' ({resolved['width']}x{resolved['height']})",
+      flush=True,
+    )
+
+    kwargs = dict(
+      cursor_capture=False,
+      draw_border=False,
+      monitor_index=None,
+      window_hwnd=int(resolved['hwnd']),
+    )
+    self._min_push_interval = max(0.008, float(min_interval_ms) / 1000.0)
+    self._last_push_ts = 0.0
+    self._frame_seq = 0
+    try:
+      self.capture = WindowsCapture(**kwargs, minimum_update_interval=min_interval_ms)
+    except TypeError:
+      self.capture = WindowsCapture(**kwargs)
+
+    @self.capture.event
+    def on_frame_arrived(frame: Frame, capture_control: InternalCaptureControl):
+      if self._stop_flag:
+        capture_control.stop()
+        return
+      now_t = time.perf_counter()
+      if (now_t - self._last_push_ts) < (self._min_push_interval * 0.75):
+        return
+      self._last_push_ts = now_t
+      # SIMD BGRA->BGR conversion is ~10x faster than np.ascontiguousarray sliced views
+      buf = frame.frame_buffer
+      bgr = cv2.cvtColor(buf, cv2.COLOR_BGRA2BGR) if (buf.ndim == 3 and buf.shape[2] == 4) else np.ascontiguousarray(buf[:, :, :3])
+      with self.lock:
+        self.latest_frame = bgr
+        self._frame_seq += 1
+      self._first_frame_ready.set()
+
+    @self.capture.event
+    def on_closed():
+      self._stop_flag = True
+
+    self._control = self.capture.start_free_threaded()
+    self._first_frame_ready.wait(timeout=0.5)
+
+  def isOpened(self) -> bool:
+    return not self._stop_flag
+
+  def read(self):
+    with self.lock:
+      if self.latest_frame is None:
+        return False, None
+      return True, self.latest_frame
+
+  def get_frame_seq(self) -> int:
+    with self.lock:
+      return self._frame_seq
+
+  def release(self):
+    self._stop_flag = True
+    if self._control is not None:
+      try:
+        self._control.stop()
+      except Exception:
+        pass
 """Badge colour engine"""
 class BadgeColorEngine:
   """
@@ -1510,6 +1720,57 @@ class ThreadedScoreboardDetector:
     )
     return s1, s2
 
+  @staticmethod
+  def _select_roi_fitted(
+    win_title: str,
+    frame: np.ndarray,
+    banner_text: Optional[str] = None,
+    max_w: int = 1280,
+    max_h: int = 720
+  ) -> Tuple[int, int, int, int]:
+    """
+    Shows the full capture frame scaled cleanly inside the monitor work area so Windows DPI
+    scaling or high-res mobile/scrcpy streams never zoom/crop off-screen during ROI selection.
+    Maps the selected ROI back to native frame pixel coordinates.
+    """
+    if sys.platform == 'win32':
+      try:
+        import ctypes
+        ctypes.windll.user32.SetProcessDPIAware()
+        sw = int(ctypes.windll.user32.GetSystemMetrics(0) or 0)
+        sh = int(ctypes.windll.user32.GetSystemMetrics(1) or 0)
+        if sw > 300 and sh > 200:
+          max_w = min(max_w, int(sw * 0.85))
+          max_h = min(max_h, int(sh * 0.80))
+      except Exception:
+        pass
+
+    fh, fw = frame.shape[:2]
+    scale = min(1.0, max_w / float(max(1, fw)), max_h / float(max(1, fh)))
+    dw = max(1, int(round(fw * scale)))
+    dh = max(1, int(round(fh * scale)))
+    disp = cv2.resize(frame, (dw, dh), interpolation=cv2.INTER_AREA) if scale < 1.0 else frame.copy()
+
+    if banner_text:
+      cv2.rectangle(disp, (0, 0), (dw, 32), (20, 15, 30), -1)
+      cv2.line(disp, (0, 32), (dw, 32), (0, 230, 255), 1)
+      cv2.putText(disp, banner_text, (12, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1, cv2.LINE_AA)
+
+    cv2.namedWindow(win_title, cv2.WINDOW_NORMAL)
+    cv2.resizeWindow(win_title, dw, dh)
+    cv2.moveWindow(win_title, 40, 20)
+    roi = cv2.selectROI(win_title, disp, fromCenter=False, showCrosshair=True)
+    cv2.destroyWindow(win_title)
+
+    rx, ry, rw, rh = [int(v) for v in roi]
+    if rw <= 0 or rh <= 0:
+      return (0, 0, 0, 0)
+    ox = max(0, min(fw - 1, int(round(rx / scale))))
+    oy = max(0, min(fh - 1, int(round(ry / scale))))
+    ow = max(1, min(fw - ox, int(round(rw / scale))))
+    oh = max(1, min(fh - oy, int(round(rh / scale))))
+    return (ox, oy, ow, oh)
+
   def interactive_calibrate_slots(self, frame: np.ndarray):
     h, w = frame.shape[:2]
     if self.role == "spectator":
@@ -1518,8 +1779,7 @@ class ThreadedScoreboardDetector:
     else:
       print("\n[Calibration] Select SLOT 1: Team Slot Colors area, then press ENTER or SPACE...")
       win1 = "Select Slot 1: Team Colors Area"
-    roi1 = cv2.selectROI(win1, frame, fromCenter=False, showCrosshair=True)
-    cv2.destroyWindow(win1)
+    roi1 = self._select_roi_fitted(win1, frame, banner_text=f"{win1} -> ENTER/SPACE (ESC cancel)")
 
     if roi1[2] > 20 and roi1[3] > 20:
       self.slot1_norm = [
@@ -1540,8 +1800,8 @@ class ThreadedScoreboardDetector:
       self.reset_kill_tracker()
 
     print("\n[Calibration] Select SLOT 2: Kills column area, then press ENTER or SPACE...")
-    roi2 = cv2.selectROI("Select Slot 2: Kills Area", frame, fromCenter=False, showCrosshair=True)
-    cv2.destroyWindow("Select Slot 2: Kills Area")
+    win2 = "Select Slot 2: Kills Area"
+    roi2 = self._select_roi_fitted(win2, frame, banner_text=f"{win2} -> ENTER/SPACE (ESC cancel)")
 
     if roi2[2] > 10 and roi2[3] > 20:
       self.slot2_norm = [
@@ -1564,22 +1824,12 @@ class ThreadedScoreboardDetector:
       print("[HPTracker Warning] HP Pipeline is not active; cannot recalibrate HP border.", flush=True)
       return False
 
-    h, w = frame.shape[:2]
-    guide_frame = frame.copy()
-    cv2.rectangle(guide_frame, (0, 0), (w, 42), (20, 15, 30), -1)
-    cv2.line(guide_frame, (0, 42), (w, 42), (0, 230, 255), 2)
-    cv2.putText(
-      guide_frame,
-      f"HP BORDER [{self.stream_id}]: Drag box around all 4 in-game HP bars -> ENTER/SPACE (ESC cancel)",
-      (16, 28),
-      cv2.FONT_HERSHEY_SIMPLEX, 0.50, (0, 255, 255), 1, cv2.LINE_AA
-    )
-
     win_title = f"Select HP Border [{self.stream_id}]"
-    cv2.namedWindow(win_title, cv2.WINDOW_NORMAL)
-    cv2.resizeWindow(win_title, min(1280, w), min(720, h))
-    roi = cv2.selectROI(win_title, guide_frame, fromCenter=False, showCrosshair=True)
-    cv2.destroyWindow(win_title)
+    roi = self._select_roi_fitted(
+      win_title,
+      frame,
+      banner_text=f"HP BORDER [{self.stream_id}]: Drag box around all 4 in-game HP bars -> ENTER/SPACE (ESC cancel)"
+    )
 
     bx, by, bw, bh = roi
     if bw < 20 or bh < 20:
@@ -1959,18 +2209,31 @@ class ThreadedScoreboardDetector:
     return t_obj
 
   def _ai_worker_loop(self):
+    last_ai_run = 0.0
+    min_ai_period = 0.035  # ~28 Hz fast lock on scoreboard changes; HP + yellow-eye run at full 60 Hz in _hp_worker_loop
+    last_static_s1 = None
+    last_static_s2 = None
+    static_skip_count = 0
     while self.running:
       try:
+        self.ai_event.wait(timeout=min_ai_period)
+        self.ai_event.clear()
+        if not self.running:
+          break
+
+        now = time.time()
+        elapsed_ai = now - last_ai_run
+        if elapsed_ai < min_ai_period:
+          time.sleep(min_ai_period - elapsed_ai)
+          now = time.time()
+
         frame = None
         with self.lock:
           if self.current_frame is not None:
-            frame = self.current_frame.copy()
-
+            frame = self.current_frame
         if frame is None:
-          time.sleep(0.02)
           continue
-
-        now = time.time()
+        last_ai_run = now
         s1_coords, s2_coords = self.get_slot_pixels(frame)
         slot1 = frame[s1_coords[1]:s1_coords[3], s1_coords[0]:s1_coords[2]]
         slot2 = frame[s2_coords[1]:s2_coords[3], s2_coords[0]:s2_coords[2]]
@@ -1978,6 +2241,27 @@ class ThreadedScoreboardDetector:
         if slot1.size == 0 or slot2.size == 0:
           time.sleep(0.05)
           continue
+
+        # Fast static-frame gate: skip heavy KillCountEngine + RapidOCR when scoreboard pixels are unchanged
+        s1_thumb = cv2.resize(cv2.cvtColor(slot1, cv2.COLOR_BGR2GRAY), (24, 96), interpolation=cv2.INTER_AREA)
+        s2_thumb = cv2.resize(cv2.cvtColor(slot2, cv2.COLOR_BGR2GRAY), (16, 96), interpolation=cv2.INTER_AREA)
+        if (
+          last_static_s1 is not None
+          and last_static_s2 is not None
+          and self.scroll_settling_frames == 0
+          and len(self.persistent_teams) > 0
+          and self.total_synced_events > 0
+          and static_skip_count < 6
+          and (now - self.last_sync_time) < self.sync_interval
+        ):
+          d1 = float(np.mean(cv2.absdiff(s1_thumb, last_static_s1)))
+          d2 = float(np.mean(cv2.absdiff(s2_thumb, last_static_s2)))
+          if d1 < 0.75 and d2 < 0.75:
+            static_skip_count += 1
+            continue
+        last_static_s1 = s1_thumb
+        last_static_s2 = s2_thumb
+        static_skip_count = 0
 
         # Scroll Guard: detect scoreboard scroll and keep persistent_teams frozen at last-seen stats
         is_moving = self._detect_scoreboard_scroll(slot1, slot2)
@@ -2315,7 +2599,6 @@ class ThreadedScoreboardDetector:
           elif self.total_synced_events % 10 == 1:
             print(f"[VisionEngine:{self.stream_id} Sync Warning] Ensure Node server is running on {self.server_url}.", flush=True)
 
-        self.ai_event.wait(timeout=0.015)
         self.ai_event.clear()
       except Exception as e:
         print(f"[_ai_worker_loop Error] {e}", flush=True)
@@ -2700,68 +2983,83 @@ def run_live_scoreboard(
   )
 
   is_image = False
+  is_live = False
   is_camera = False
   cap = None
   frame_cache = None
   target_fps = float(target_fps_override) if target_fps_override and target_fps_override > 0 else 60.0
-  cam_idx = _parse_camera_index(source)
 
-  if cam_idx is None and _is_virtual_cam_alias(source):
-    cam_idx = _find_obs_camera_index()
-    if cam_idx is None:
-      print(f"[Error:{stream_id}] OBS Virtual Camera not detected (Start Virtual Camera in OBS first, or pass --source <index>).", flush=True)
+  if source.lower().startswith("window:"):
+    is_live = True
+    win_title = source.split(":", 1)[1].strip()
+    min_interval_ms = max(8, int(round(1000.0 / max(1.0, target_fps))))
+    try:
+      cap = DirectWindowCapture(window_name=win_title, min_interval_ms=min_interval_ms)
+      print(f"[VideoSource] Direct WGC capture attached to window: '{win_title}' (Target FPS: {target_fps:.1f}, min_interval={min_interval_ms}ms)", flush=True)
+    except Exception as e:
+      print(f"[Error:{stream_id}] WGC capture failed for window '{win_title}': {e}", flush=True)
       detector.running = False
       return
-    print(f"[VideoSource] Alias '{source}' resolved to camera index {cam_idx}", flush=True)
-
-  if cam_idx is not None:
-    is_camera = True
-    cap, target_fps = _open_camera_capture(cam_idx, target_fps)
-  elif source.lower() == "image" or source.endswith(('.jpg', '.jpeg', '.png')):
-    is_image = True
-    img_candidates = [
-      source,
-      os.path.join(os.path.dirname(__file__), '..', 'Assets', 'video_4.mp4'),
-      os.path.join(os.path.dirname(__file__), 'Assets', 'video_4.mp4'),
-      r"C:\Users\ASUS\.gemini\antigravity\brain\a120a3e1-ce4b-467c-add4-2d6988cc4804\.user_uploaded\media_1795341829235_6f6dddd3.jpg"
-    ]
-    img_path = None
-    for cand in img_candidates:
-      if os.path.exists(cand) and cand.endswith(('.jpg', '.jpeg', '.png')):
-        img_path = cand
-        break
-    if img_path:
-      frame_cache = cv2.imread(img_path)
-    if frame_cache is None:
-      v4_candidates = [
-        os.path.join(os.path.dirname(__file__), 'Assets', 'video_4.mp4'),
-        os.path.join(os.path.dirname(__file__), '..', 'Assets', 'video_4.mp4')
-      ]
-      for v4 in v4_candidates:
-        if os.path.exists(v4):
-          is_image = False
-          cap = cv2.VideoCapture(v4)
-          if cap.isOpened():
-            v_fps = cap.get(cv2.CAP_PROP_FPS)
-            if (not target_fps_override or target_fps_override <= 0) and v_fps > 0:
-              target_fps = v_fps
-            print(f"[VideoSource] Image fallback: streaming video from {v4} (Target FPS: {target_fps:.1f})")
-            break
-      if is_image and frame_cache is None:
-        print("[Error] Failed to load any input image or fallback video.")
-        return
-    else:
-      print(f"[VideoSource] Streaming static screenshot: {img_path}")
   else:
-    resolved_path = _resolve_video_source_path(source)
-    cap = cv2.VideoCapture(resolved_path)
-    if cap.isOpened():
-      v_fps = cap.get(cv2.CAP_PROP_FPS)
-      if (not target_fps_override or target_fps_override <= 0) and v_fps > 0:
-        target_fps = v_fps
-      print(f"[VideoSource] Reading from video file: {resolved_path} (Native FPS: {v_fps:.1f} -> Target FPS: {target_fps:.1f})")
+    cam_idx = _parse_camera_index(source)
+
+    if cam_idx is None and _is_virtual_cam_alias(source):
+      cam_idx = _find_obs_camera_index()
+      if cam_idx is None:
+        print(f"[Error:{stream_id}] OBS Virtual Camera not detected (Start Virtual Camera in OBS first, or pass --source <index>).", flush=True)
+        detector.running = False
+        return
+      print(f"[VideoSource] Alias '{source}' resolved to camera index {cam_idx}", flush=True)
+
+    if cam_idx is not None:
+      is_live = True
+      is_camera = True
+      cap, target_fps = _open_camera_capture(cam_idx, target_fps)
+    elif source.lower() == "image" or source.endswith(('.jpg', '.jpeg', '.png')):
+      is_image = True
+      img_candidates = [
+        source,
+        os.path.join(os.path.dirname(__file__), '..', 'Assets', 'video_4.mp4'),
+        os.path.join(os.path.dirname(__file__), 'Assets', 'video_4.mp4'),
+        r"C:\Users\ASUS\.gemini\antigravity\brain\a120a3e1-ce4b-467c-add4-2d6988cc4804\.user_uploaded\media_1795341829235_6f6dddd3.jpg"
+      ]
+      img_path = None
+      for cand in img_candidates:
+        if os.path.exists(cand) and cand.endswith(('.jpg', '.jpeg', '.png')):
+          img_path = cand
+          break
+      if img_path:
+        frame_cache = cv2.imread(img_path)
+      if frame_cache is None:
+        v4_candidates = [
+          os.path.join(os.path.dirname(__file__), 'Assets', 'video_4.mp4'),
+          os.path.join(os.path.dirname(__file__), '..', 'Assets', 'video_4.mp4')
+        ]
+        for v4 in v4_candidates:
+          if os.path.exists(v4):
+            is_image = False
+            cap = cv2.VideoCapture(v4)
+            if cap.isOpened():
+              v_fps = cap.get(cv2.CAP_PROP_FPS)
+              if (not target_fps_override or target_fps_override <= 0) and v_fps > 0:
+                target_fps = v_fps
+              print(f"[VideoSource] Image fallback: streaming video from {v4} (Target FPS: {target_fps:.1f})")
+              break
+        if is_image and frame_cache is None:
+          print("[Error] Failed to load any input image or fallback video.")
+          return
+      else:
+        print(f"[VideoSource] Streaming static screenshot: {img_path}")
     else:
-      print(f"[VideoSource] Reading from video file: {resolved_path} (Target FPS: {target_fps:.1f})")
+      resolved_path = _resolve_video_source_path(source)
+      cap = cv2.VideoCapture(resolved_path)
+      if cap.isOpened():
+        v_fps = cap.get(cv2.CAP_PROP_FPS)
+        if (not target_fps_override or target_fps_override <= 0) and v_fps > 0:
+          target_fps = v_fps
+        print(f"[VideoSource] Reading from video file: {resolved_path} (Native FPS: {v_fps:.1f} -> Target FPS: {target_fps:.1f})")
+      else:
+        print(f"[VideoSource] Reading from video file: {resolved_path} (Target FPS: {target_fps:.1f})")
 
   if not is_image and (cap is None or not cap.isOpened()):
     print(f"[Error:{stream_id}] Failed to open video/camera source: {source}", flush=True)
@@ -2770,6 +3068,12 @@ def run_live_scoreboard(
 
   if calibrate or calibrate_hp:
     sample_f = frame_cache if is_image else cap.read()[1]
+    if sample_f is None and not is_image and is_live:
+      for _ in range(80):
+        time.sleep(0.025)
+        ok_s, sample_f = cap.read()
+        if ok_s and sample_f is not None:
+          break
     if sample_f is not None:
       if calibrate:
         detector.interactive_calibrate_slots(sample_f)
@@ -2787,8 +3091,20 @@ def run_live_scoreboard(
   stream_tag = f" [{stream_id}]" if stream_id != "default" else ""
   window_name = f"Free Fire Live Scoreboard Tracker{stream_tag} ['q' Quit | 's' Slots | 'b'/'h' HP | 'l' Lock | 'c' Clear]"
   if display:
+    disp_w, disp_h = 1180, 660
+    if sys.platform == 'win32':
+      try:
+        import ctypes
+        ctypes.windll.user32.SetProcessDPIAware()
+        sw = int(ctypes.windll.user32.GetSystemMetrics(0) or 0)
+        sh = int(ctypes.windll.user32.GetSystemMetrics(1) or 0)
+        if sw > 300 and sh > 200:
+          disp_w = min(disp_w, int(sw * 0.85))
+          disp_h = min(disp_h, int(sh * 0.80))
+      except Exception:
+        pass
     cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
-    cv2.resizeWindow(window_name, 1280, 720)
+    cv2.resizeWindow(window_name, disp_w, disp_h)
     if stream_id == "stream_1":
       cv2.moveWindow(window_name, 20, 20)
     elif stream_id == "stream_2":
@@ -2799,12 +3115,15 @@ def run_live_scoreboard(
   print("\n[Tracker Active] Controls: 'l' = Lock Roster | 's' = Scoreboard Slots | 'b'/'h' = HP Border | 'c' = Clear | 'q' = Quit\n")
 
   frame_interval = 1.0 / target_fps
-  last_frame_time = time.time()
+  last_frame_time = time.perf_counter()
+  last_preview_time = 0.0
+  preview_interval = 0.05 if is_live else 0.0  # 20 FPS debug window keeps live 60 FPS capture/scrcpy lag-free
+  last_seq = -1
   fps_history = []
 
   try:
     while True:
-      loop_start = time.time()
+      loop_start = time.perf_counter()
 
       if is_image:
         frame = frame_cache.copy()
@@ -2812,28 +3131,55 @@ def run_live_scoreboard(
       else:
         ret, frame = cap.read()
         if not ret or frame is None:
-          if is_camera:
+          if is_live:
+            if display and (loop_start - last_preview_time) >= 0.1:
+              last_preview_time = loop_start
+              wait_canvas = np.zeros((360, 640, 3), dtype=np.uint8)
+              cv2.putText(wait_canvas, f"WAITING FOR LIVE SOURCE [{stream_id}]...", (35, 175),
+                          cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 230, 255), 2, cv2.LINE_AA)
+              cv2.imshow(window_name, wait_canvas)
+            if display:
+              if (cv2.waitKey(1) & 0xFF) == ord('q'):
+                break
             time.sleep(0.005)
             continue
-          print("[VideoSource] Reached end of video. Looping stream...")
+          print("[VideoSource] Reached end of video. Looping stream...")  
           cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
           detector.reset_kill_tracker()
           time.sleep(0.1)
           continue
 
-      detector.feed_frame(frame)
-
-      elapsed = loop_start - last_frame_time
-      last_frame_time = loop_start
-      if elapsed > 0:
-        fps_history.append(1.0 / elapsed)
-        if len(fps_history) > 15:
-          fps_history.pop(0)
-        detector.fps_display = sum(fps_history) / float(len(fps_history))
+      if is_live and hasattr(cap, 'get_frame_seq'):
+        cur_seq = cap.get_frame_seq()
+        if cur_seq != last_seq:
+          last_seq = cur_seq
+          detector.feed_frame(frame)
+          elapsed = loop_start - last_frame_time
+          last_frame_time = loop_start
+          if elapsed > 0:
+            fps_history.append(1.0 / elapsed)
+            if len(fps_history) > 15:
+              fps_history.pop(0)
+            detector.fps_display = sum(fps_history) / float(len(fps_history))
+      else:
+        detector.feed_frame(frame)
+        elapsed = loop_start - last_frame_time
+        last_frame_time = loop_start
+        if elapsed > 0:
+          fps_history.append(1.0 / elapsed)
+          if len(fps_history) > 15:
+            fps_history.pop(0)
+          detector.fps_display = sum(fps_history) / float(len(fps_history))
 
       if display:
-        overlay = detector.draw_visual_overlay(frame)
-        cv2.imshow(window_name, overlay)
+        if (loop_start - last_preview_time) >= preview_interval:
+          last_preview_time = loop_start
+          overlay = detector.draw_visual_overlay(frame)
+          oh, ow = overlay.shape[:2]
+          if ow > 1180 or oh > 660:
+            scale = min(1180.0 / float(ow), 660.0 / float(oh))
+            overlay = cv2.resize(overlay, (max(1, int(ow * scale)), max(1, int(oh * scale))), interpolation=cv2.INTER_LINEAR)
+          cv2.imshow(window_name, overlay)
 
         key = cv2.waitKey(1) & 0xFF
         if key == ord('q'):
@@ -2847,7 +3193,7 @@ def run_live_scoreboard(
         elif key == ord('c'):
           detector.clear_persistent_teams()
 
-      proc_time = time.time() - loop_start
+      proc_time = time.perf_counter() - loop_start
       sleep_dur = frame_interval - proc_time
       if sleep_dur > 0.001:
         time.sleep(sleep_dur)
@@ -2869,6 +3215,7 @@ if __name__ == '__main__':
   parser.add_argument("--gap", type=float, default=1.2, help="Sync gap in seconds (default 1.2s)")
   parser.add_argument("--fps", type=float, default=60.0, help="Target capture/processing FPS (default 60.0; 0 = native video file FPS)")
   parser.add_argument("--list-cameras", action="store_true", help="List detected camera indices (e.g. OBS Virtual Camera) and exit")
+  parser.add_argument("--list-windows", action="store_true", help="List visible non-terminal windows for 'window:<title>' WGC capture and exit")
   parser.add_argument("--display", action="store_true", default=True, help="Display OpenCV visual plotting window")
   parser.add_argument("--no-display", dest="display", action="store_false")
   parser.add_argument("--calibrate", action="store_true", help="Launch interactive 2-slot selector on startup")
@@ -2888,6 +3235,11 @@ if __name__ == '__main__':
   args = parser.parse_args()
   if args.list_cameras:
     list_available_cameras()
+    sys.exit(0)
+  if args.list_windows:
+    for w in list_capturable_windows():
+      tag = " [TERMINAL-SKIPPED]" if w['is_terminal'] else ""
+      print(f"  HWND={w['hwnd']} | Title='{w['title']}' | Process='{w['process']}' | {w['width']}x{w['height']}{tag}")
     sys.exit(0)
   run_live_scoreboard(
     source=args.source,

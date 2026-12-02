@@ -232,17 +232,12 @@ export default function App() {
   const totalElims = squad.players.reduce((sum, p) => sum + (p.kills || 0), 0);
 
   return (
-    <>
-      <div className="fixed top-0 left-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-[140px] pointer-events-none -z-10" />
-      <div className="fixed bottom-0 right-1/4 w-[500px] h-[500px] bg-indigo-900/20 rounded-full blur-[180px] pointer-events-none -z-10" />
-
-      <main className="min-h-screen w-full flex items-center justify-center p-4 relative z-10">
-        <div
-          className="w-full max-w-[420px] transition-all duration-300 select-none drop-shadow-2xl"
-          data-purpose="esports-squad-card"
-          id="ffws-squad-overlay"
-        >
-          <div className="rounded-lg overflow-hidden border-2 border-purple-700/60 shadow-[0_10px_35px_rgba(0,0,0,0.8)] bg-[#12092a]">
+    <div
+      className="w-[420px] transition-all duration-300 select-none"
+      data-purpose="esports-squad-card"
+      id="ffws-squad-overlay"
+    >
+      <div className="rounded-lg overflow-hidden border-2 border-purple-700/60 bg-[#12092a]/95">
             {/* Squad Header */}
             <div className="relative ffws-header-bg px-3 py-2 flex items-center justify-between border-b-2 border-purple-500/40 overflow-hidden">
               <div className="absolute -right-8 -top-8 w-44 h-24 bg-gradient-to-l from-cyan-400/25 via-purple-300/30 to-transparent transform -rotate-12 pointer-events-none blur-sm" />
@@ -368,7 +363,5 @@ export default function App() {
             </div>
           </div>
         </div>
-      </main>
-    </>
   );
 }

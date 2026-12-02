@@ -12,5 +12,7 @@ set SRC3=obs
 if not "%~1"=="" set SRC1=%~1
 if not "%~2"=="" set SRC3=%~2
 
-python -u vision-engine\launch_triple.py --source1 "%SRC1%" --source3 "%SRC3%" --fps 60 %3 %4 %5 %6
+python -u vision-engine\launch_triple.py --source1 "window:FF_Phone_Spec" --source3 "window:FF_Phone_Scoreboard" --fps 60 %3 %4 %5 %6
 pause
+
+@REM scrcpy --no-control --max-size=1024 --max-fps=60 --no-audio --video-codec=h264 --window-title="poco-phone"

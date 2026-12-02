@@ -3,95 +3,522 @@
     "id": "ffws-live-match",
     "map": "BERMUDA",
     "status": "LIVE",
-    "lastSync": "2026-11-29T10:17:18.492Z",
+    "lastSync": "2026-12-01T15:41:27.033Z",
     "visionEngineActive": true,
     "streams": {
-      "default": {
-        "lastSync": "2026-11-29T10:17:18.492Z",
+      "stream_1": {
+        "lastSync": "2026-12-01T15:41:27.033Z",
         "active": true,
+        "teamsCount": 5
+      },
+      "default": {
+        "lastSync": "2026-12-01T15:00:36.488Z",
+        "active": false,
         "teamsCount": 0
       }
     },
     "spectatorHp": {
-      "streamId": "default",
+      "streamId": "spectator",
       "isLocked": true,
-      "latencyMs": 5.17,
+      "latencyMs": 5.097,
       "players": [
         {
           "slot": 1,
-          "hp": 0,
-          "state": "DEAD",
+          "hp": 100,
+          "state": "ALIVE",
           "isRed": false,
-          "alive": false
+          "alive": true
         },
         {
           "slot": 2,
-          "hp": 0,
-          "state": "DEAD",
+          "hp": 100,
+          "state": "ALIVE",
           "isRed": false,
-          "alive": false
+          "alive": true
         },
         {
           "slot": 3,
-          "hp": 0,
-          "state": "DEAD",
+          "hp": 86.5,
+          "state": "ALIVE",
           "isRed": false,
-          "alive": false
+          "alive": true
         },
         {
           "slot": 4,
-          "hp": 0,
-          "state": "DEAD",
+          "hp": 100,
+          "state": "ALIVE",
           "isRed": false,
-          "alive": false
+          "alive": true
         }
       ]
     },
-    "spectatorTeam": null,
+    "spectatorTeam": {
+      "id": "spectator-team-gray",
+      "streamId": "spectator",
+      "name": "team 11",
+      "clanTag": "11",
+      "color": "#9EA7B0",
+      "colorName": "GRAY",
+      "kills": 1,
+      "elims": 1,
+      "alive": 3,
+      "eliminated": false,
+      "locked": true,
+      "isVisible": true,
+      "totalPlayers": 4,
+      "hp": 75,
+      "isSpectated": true,
+      "players": [
+        {
+          "slot": 1,
+          "name": "KING!",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GRAY",
+          "hex": "#9EA7B0"
+        },
+        {
+          "slot": 2,
+          "name": "N05148154559",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GRAY",
+          "hex": "#9EA7B0"
+        },
+        {
+          "slot": 3,
+          "name": "APEX0A4L0T6U",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GRAY",
+          "hex": "#9EA7B0"
+        },
+        {
+          "slot": 4,
+          "name": "RATH0D-4405",
+          "kills": 0,
+          "alive": false,
+          "hp": 0,
+          "hpState": "DEAD",
+          "color": "DEAD",
+          "hex": "#555555"
+        }
+      ]
+    },
     "stats": {
-      "totalKills": 0,
-      "squadsAlive": 0,
-      "totalSquads": 0,
-      "totalPlayersAlive": 0
+      "totalKills": 8,
+      "squadsAlive": 4,
+      "totalSquads": 5,
+      "totalPlayersAlive": 15
     }
   },
-  "leaderboard": [],
+  "leaderboard": [
+    {
+      "id": "stream_1-team-pink",
+      "streamId": "stream_1",
+      "name": "team 9",
+      "clanTag": "9",
+      "color": "#FF2E93",
+      "colorName": "PINK",
+      "kills": 4,
+      "elims": 4,
+      "alive": 4,
+      "eliminated": false,
+      "locked": true,
+      "isVisible": true,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "Player_1",
+          "kills": 2,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PINK",
+          "hex": "#FF2E93"
+        },
+        {
+          "slot": 2,
+          "name": "Player_2",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PINK",
+          "hex": "#FF2E93"
+        },
+        {
+          "slot": 3,
+          "name": "Player_3",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PINK",
+          "hex": "#FF2E93"
+        },
+        {
+          "slot": 4,
+          "name": "Player_4",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PINK",
+          "hex": "#FF2E93"
+        }
+      ],
+      "rank": 1,
+      "default_rank": 1
+    },
+    {
+      "id": "stream_1-team-red",
+      "streamId": "stream_1",
+      "name": "team 1",
+      "clanTag": "1",
+      "color": "#FF2A2A",
+      "colorName": "RED",
+      "kills": 4,
+      "elims": 4,
+      "alive": 4,
+      "eliminated": false,
+      "locked": true,
+      "isVisible": true,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "Player_1",
+          "kills": 4,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "RED",
+          "hex": "#FF2A2A"
+        },
+        {
+          "slot": 2,
+          "name": "Player_2",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "RED",
+          "hex": "#FF2A2A"
+        },
+        {
+          "slot": 3,
+          "name": "Player_3",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "RED",
+          "hex": "#FF2A2A"
+        },
+        {
+          "slot": 4,
+          "name": "Player_4",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "RED",
+          "hex": "#FF2A2A"
+        }
+      ],
+      "rank": 2,
+      "default_rank": 2
+    },
+    {
+      "id": "stream_1-team-blue",
+      "streamId": "stream_1",
+      "name": "team 7",
+      "clanTag": "7",
+      "color": "#1E4BFF",
+      "colorName": "BLUE",
+      "kills": 0,
+      "elims": 0,
+      "alive": 4,
+      "eliminated": false,
+      "locked": true,
+      "isVisible": true,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "Player_1",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "BLUE",
+          "hex": "#1E4BFF"
+        },
+        {
+          "slot": 2,
+          "name": "Player_2",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "BLUE",
+          "hex": "#1E4BFF"
+        },
+        {
+          "slot": 3,
+          "name": "Player_3",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "BLUE",
+          "hex": "#1E4BFF"
+        },
+        {
+          "slot": 4,
+          "name": "Player_4",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "BLUE",
+          "hex": "#1E4BFF"
+        }
+      ],
+      "rank": 3,
+      "default_rank": 3
+    },
+    {
+      "id": "stream_1-team-purple",
+      "streamId": "stream_1",
+      "name": "team 8",
+      "clanTag": "8",
+      "color": "#8A2BE2",
+      "colorName": "PURPLE",
+      "kills": 0,
+      "elims": 0,
+      "alive": 3,
+      "eliminated": false,
+      "locked": true,
+      "isVisible": false,
+      "totalPlayers": 4,
+      "hp": 75,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "Player_1",
+          "kills": 0,
+          "alive": false,
+          "hp": 0,
+          "hpState": "DEAD",
+          "color": "DEAD",
+          "hex": "#555555"
+        },
+        {
+          "slot": 2,
+          "name": "Player_2",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PURPLE",
+          "hex": "#8A2BE2"
+        },
+        {
+          "slot": 3,
+          "name": "Player_3",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PURPLE",
+          "hex": "#8A2BE2"
+        },
+        {
+          "slot": 4,
+          "name": "Player_4",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PURPLE",
+          "hex": "#8A2BE2"
+        }
+      ],
+      "rank": 4,
+      "default_rank": 4
+    },
+    {
+      "id": "stream_1-team-gray",
+      "streamId": "stream_1",
+      "name": "team 11",
+      "clanTag": "11",
+      "color": "#9EA7B0",
+      "colorName": "GRAY",
+      "kills": 0,
+      "elims": 0,
+      "alive": 0,
+      "eliminated": true,
+      "locked": true,
+      "isVisible": false,
+      "totalPlayers": 4,
+      "hp": 0,
+      "isSpectated": true,
+      "players": [
+        {
+          "slot": 1,
+          "name": "Player_1",
+          "kills": 0,
+          "alive": false,
+          "hp": 0,
+          "hpState": "DEAD",
+          "color": "DEAD",
+          "hex": "#555555"
+        },
+        {
+          "slot": 2,
+          "name": "Player_2",
+          "kills": 0,
+          "alive": false,
+          "hp": 0,
+          "hpState": "DEAD",
+          "color": "DEAD",
+          "hex": "#555555"
+        },
+        {
+          "slot": 3,
+          "name": "Player_3",
+          "kills": 0,
+          "alive": false,
+          "hp": 0,
+          "hpState": "DEAD",
+          "color": "DEAD",
+          "hex": "#555555"
+        },
+        {
+          "slot": 4,
+          "name": "Player_4",
+          "kills": 0,
+          "alive": false,
+          "hp": 0,
+          "hpState": "DEAD",
+          "color": "DEAD",
+          "hex": "#555555"
+        }
+      ],
+      "rank": 5,
+      "default_rank": 5
+    }
+  ],
   "spectatorHp": {
-    "streamId": "default",
+    "streamId": "spectator",
     "isLocked": true,
-    "latencyMs": 5.17,
+    "latencyMs": 5.097,
     "players": [
       {
         "slot": 1,
-        "hp": 0,
-        "state": "DEAD",
+        "hp": 100,
+        "state": "ALIVE",
         "isRed": false,
-        "alive": false
+        "alive": true
       },
       {
         "slot": 2,
-        "hp": 0,
-        "state": "DEAD",
+        "hp": 100,
+        "state": "ALIVE",
         "isRed": false,
-        "alive": false
+        "alive": true
       },
       {
         "slot": 3,
-        "hp": 0,
-        "state": "DEAD",
+        "hp": 86.5,
+        "state": "ALIVE",
         "isRed": false,
-        "alive": false
+        "alive": true
       },
       {
         "slot": 4,
-        "hp": 0,
-        "state": "DEAD",
+        "hp": 100,
+        "state": "ALIVE",
         "isRed": false,
-        "alive": false
+        "alive": true
       }
     ]
   },
-  "spectatorTeam": null,
+  "spectatorTeam": {
+    "id": "spectator-team-gray",
+    "streamId": "spectator",
+    "name": "team 11",
+    "clanTag": "11",
+    "color": "#9EA7B0",
+    "colorName": "GRAY",
+    "kills": 1,
+    "elims": 1,
+    "alive": 3,
+    "eliminated": false,
+    "locked": true,
+    "isVisible": true,
+    "totalPlayers": 4,
+    "hp": 75,
+    "isSpectated": true,
+    "players": [
+      {
+        "slot": 1,
+        "name": "KING!",
+        "kills": 1,
+        "alive": true,
+        "hp": 100,
+        "hpState": "ALIVE",
+        "color": "GRAY",
+        "hex": "#9EA7B0"
+      },
+      {
+        "slot": 2,
+        "name": "N05148154559",
+        "kills": 0,
+        "alive": true,
+        "hp": 100,
+        "hpState": "ALIVE",
+        "color": "GRAY",
+        "hex": "#9EA7B0"
+      },
+      {
+        "slot": 3,
+        "name": "APEX0A4L0T6U",
+        "kills": 0,
+        "alive": true,
+        "hp": 100,
+        "hpState": "ALIVE",
+        "color": "GRAY",
+        "hex": "#9EA7B0"
+      },
+      {
+        "slot": 4,
+        "name": "RATH0D-4405",
+        "kills": 0,
+        "alive": false,
+        "hp": 0,
+        "hpState": "DEAD",
+        "color": "DEAD",
+        "hex": "#555555"
+      }
+    ]
+  },
   "killFeed": [],
   "pendingReviews": []
 }
