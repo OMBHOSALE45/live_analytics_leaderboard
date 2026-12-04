@@ -1,7 +1,11 @@
+import {
+  DEFAULT_POINTS_CONFIG
+} from './points_format.js';
+
 /**
  * In-Memory Live Scoreboard Store
  * Manages dynamically discovered teams across one or more vision streams,
- * merges them into unified rankings by total kills, and broadcasts state.
+ * merges them into unified rankings by total match points, and broadcasts state.
  */
 const CANONICAL_12_SLOTS = [
   { colorName: 'GRAY', color: '#A49696', defaultName: 'TEAM 1', defaultTag: '1' },
@@ -31,11 +35,16 @@ export class ScoreboardStore {
     this.spectatorHp = null;
     this.spectatorTeam = null;
     this.teamNameMap = {};
+    this.pointsConfig = {
+      ...DEFAULT_POINTS_CONFIG,
+      placement: { ...DEFAULT_POINTS_CONFIG.placement }
+    };
+    this.eliminationPlacementByColor = new Map();
+    this.manualEliminatedColors = new Set();
+    this.manualEliminatedIds = new Set();
     this.resetEpoch = 0;
     this.teams = this._buildDefaultTeams();
-    this.totalKills = 0;
-    this.squadsAlive = this.teams.length;
-    this.totalPlayersAlive = this.teams.length * 4;
+    this._recomputeStandings(this.teams);
   }
 
   _buildDefaultTeams() {
@@ -82,16 +91,31 @@ export class ScoreboardStore {
   reset() {
     this.resetEpoch += 1;
     this.streams.clear();
+    this.eliminationPlacementByColor.clear();
+    this.manualEliminatedColors.clear();
+    this.manualEliminatedIds.clear();
     this.history = [];
     this.status = 'WAITING_FOR_FEED';
     this.lastSyncTime = null;
     this.spectatorHp = null;
     this.spectatorTeam = null;
     this.teams = this._buildDefaultTeams();
-    this.totalKills = 0;
-    this.squadsAlive = this.teams.length;
-    this.totalPlayersAlive = this.teams.length * 4;
-    return this.getState();
+    return this._recomputeStandings(this.teams);
+  }
+
+  setPointsConfig(cfg) {
+    if (!cfg || typeof cfg !== 'object') return this.getState();
+    const kp = Number(cfg.killPoints);
+    const mode = String(cfg.livePlacement || 'floor').toLowerCase();
+    this.pointsConfig = {
+      killPoints: Number.isFinite(kp) && kp >= 0 ? kp : DEFAULT_POINTS_CONFIG.killPoints,
+      livePlacement: (mode === 'floor' || mode === 'none' || mode === 'rank') ? mode : 'floor',
+      placement: {
+        ...DEFAULT_POINTS_CONFIG.placement,
+        ...(cfg.placement && typeof cfg.placement === 'object' ? cfg.placement : {})
+      }
+    };
+    return this._recomputeStandings(this.teams);
   }
 
   _normalizePlayerList(rawPlayers) {
@@ -311,6 +335,14 @@ export class ScoreboardStore {
       && (!rawTeam.id || rawId.startsWith('team-'))
       && !rawId.startsWith(`${streamId}-`);
     const teamId = needsStreamPrefix ? `${streamId}-${rawId}` : rawId;
+    const isManualDead = this.manualEliminatedColors.has(colorName)
+      || this.manualEliminatedIds.has(teamId)
+      || (rawTeam.id && this.manualEliminatedIds.has(rawTeam.id));
+    const finalIsEliminated = isManualDead || isEliminated;
+    const finalAlive = isManualDead ? 0 : computedAlive;
+    const finalPlayers = isManualDead
+      ? mappedPlayers.map((p) => ({ ...p, alive: false, hp: 0, hpState: 'DEAD', color: 'DEAD', hex: '#555555' }))
+      : mappedPlayers;
 
     return {
       id: teamId,
@@ -322,14 +354,15 @@ export class ScoreboardStore {
       colorName,
       kills: computedKills,
       elims: computedKills, // For compatibility with existing UI
-      alive: computedAlive,
-      eliminated: isEliminated,
-      locked: Boolean(rawTeam.locked),
+      alive: finalAlive,
+      eliminated: finalIsEliminated,
+      locked: Boolean(rawTeam.locked || rawTeam.isVisible !== false || isManualDead),
+      ...(isManualDead ? { manualEliminated: true } : {}),
       isVisible: rawTeam.isVisible !== false,
-      totalPlayers: mappedPlayers.length || 4,
-      hp: teamAvgHp,
+      totalPlayers: finalPlayers.length || 4,
+      hp: isManualDead ? 0 : teamAvgHp,
       isSpectated: Boolean(rawTeam.isSpectated),
-      players: mappedPlayers
+      players: finalPlayers
     };
   }
 
@@ -471,15 +504,20 @@ export class ScoreboardStore {
               }
             });
           }
-          const finalPlayers = matched.players.map((mp, idx) => ({
-            ...(mappedEyeTeam.players[idx] || mp),
-            name: resolvedSpec.players[idx] || mp.name || `Player_${idx + 1}`
-          }));
+          const matchedManualDead = Boolean(matched.manualEliminated || this.manualEliminatedColors.has(matched.colorName));
+          const finalPlayers = matched.players.map((mp, idx) => {
+            const base = mappedEyeTeam.players[idx] || mp;
+            const resolvedName = resolvedSpec.players[idx] || mp.name || `Player_${idx + 1}`;
+            return matchedManualDead
+              ? { ...base, name: resolvedName, alive: false, hp: 0, hpState: 'DEAD', color: 'DEAD', hex: '#555555' }
+              : { ...base, name: resolvedName };
+          });
           this.spectatorTeam = {
             ...matched,
             ...(resolvedSpec.logo || matched.logo || mappedEyeTeam.logo
               ? { logo: resolvedSpec.logo || matched.logo || mappedEyeTeam.logo }
               : {}),
+            ...(matchedManualDead ? { alive: 0, eliminated: true, hp: 0, manualEliminated: true } : {}),
             isSpectated: true,
             players: finalPlayers.length > 0 ? finalPlayers : matched.players
           };
@@ -533,8 +571,38 @@ export class ScoreboardStore {
         if (seenInBucket.has(dedupKey)) continue;
         seenInBucket.add(dedupKey);
         const existing = mergedByKey.get(dedupKey);
-        if (existing && existing.eliminated && (!team.isVisible || (team.eliminated && team.kills === 0 && existing.kills > 0))) {
-          // Lock dead/scrolled-off team stats when scrolled away or momentarily blank
+        const existingLocked = Boolean(existing && existing.locked);
+        if (existing && existing.manualEliminated) {
+          const lockedKills = team.isVisible ? Math.max(existing.kills || 0, team.kills || 0) : (existing.kills || 0);
+          mergedByKey.set(dedupKey, {
+            ...existing,
+            kills: lockedKills,
+            elims: lockedKills,
+            alive: 0,
+            eliminated: true,
+            hp: 0,
+            manualEliminated: true,
+            isVisible: Boolean(team.isVisible),
+            ...(team.isVisible ? { _lastVisibleMs: bucket.lastSyncMs } : {})
+          });
+          continue;
+        }
+        if (!team.isVisible) {
+          // Team is NOT currently detected by OpenCV: lock latest updated data untouched until it reappears
+          if (existingLocked) {
+            mergedByKey.set(dedupKey, {
+              ...existing,
+              isVisible: false
+            });
+          } else if (!existing) {
+            mergedByKey.set(dedupKey, team);
+          }
+          continue;
+        }
+        if (existingLocked && (existing._lastVisibleMs || 0) > bucket.lastSyncMs) {
+          continue;
+        }
+        if (existing && existing.eliminated && team.eliminated && team.kills === 0 && existing.kills > 0) {
           const lockedKills = Math.max(existing.kills || 0, team.kills || 0);
           mergedByKey.set(dedupKey, {
             ...existing,
@@ -542,18 +610,96 @@ export class ScoreboardStore {
             elims: lockedKills,
             alive: 0,
             eliminated: true,
-            hp: 0
+            hp: 0,
+            isVisible: true,
+            _lastVisibleMs: bucket.lastSyncMs
           });
         } else {
-          mergedByKey.set(dedupKey, team);
+          mergedByKey.set(dedupKey, {
+            ...team,
+            _lastVisibleMs: bucket.lastSyncMs
+          });
         }
       }
     }
-    const spectatedColor = this.spectatorTeam?.colorName || null;
-    const updatedTeams = Array.from(mergedByKey.values());
+    return this._recomputeStandings(Array.from(mergedByKey.values()));
+  }
 
-    // Rank collectively: 1st by kills DESC, 2nd by alive DESC, 3rd by canonical 12-team sequence
+  _recomputeStandings(teamsList) {
+    const spectatedColor = this.spectatorTeam?.colorName || null;
+    const updatedTeams = teamsList.map((t) => ({ ...t }));
+
+    // Track exact elimination order so dead teams lock their placement points
+    for (const t of updatedTeams) {
+      if (t.alive > 0 && !t.eliminated) {
+        this.eliminationPlacementByColor.delete(t.colorName);
+      }
+    }
+    const aliveList = updatedTeams.filter(t => t.alive > 0 && !t.eliminated);
+    const deadList = updatedTeams.filter(t => t.alive <= 0 || t.eliminated);
+    const newlyDead = deadList.filter(t => !this.eliminationPlacementByColor.has(t.colorName));
+    if (newlyDead.length > 0) {
+      newlyDead.sort((a, b) => (a.kills || 0) - (b.kills || 0));
+      const usedPlacements = new Set(this.eliminationPlacementByColor.values());
+      const openRanks = [];
+      for (let r = updatedTeams.length; r > aliveList.length; r--) {
+        if (!usedPlacements.has(r)) openRanks.push(r);
+      }
+      let nextOpenIdx = 0;
+      for (const dt of newlyDead) {
+        const assigned = openRanks[nextOpenIdx] ?? (aliveList.length + newlyDead.length - nextOpenIdx);
+        this.eliminationPlacementByColor.set(dt.colorName, assigned);
+        nextOpenIdx += 1;
+      }
+    }
+
+    const kp = Number(this.pointsConfig?.killPoints ?? 1);
+    const plTable = this.pointsConfig?.placement || DEFAULT_PLACEMENT_POINTS;
+    const mode = this.pointsConfig?.livePlacement || 'floor';
+    const aliveCount = aliveList.length;
+    const deadCount = deadList.length;
+
+    if (mode === 'rank') {
+      updatedTeams.sort((a, b) => {
+        if (b.kills !== a.kills) return b.kills - a.kills;
+        if (b.alive !== a.alive) return b.alive - a.alive;
+        const slotA = SLOT_INDEX_BY_COLOR.has(a.colorName) ? SLOT_INDEX_BY_COLOR.get(a.colorName) : 99;
+        const slotB = SLOT_INDEX_BY_COLOR.has(b.colorName) ? SLOT_INDEX_BY_COLOR.get(b.colorName) : 99;
+        return slotA - slotB;
+      });
+    }
+
+    updatedTeams.forEach((t, provisionalIdx) => {
+      const isDead = t.alive <= 0 || Boolean(t.eliminated);
+      let placement = null;
+      let placementPts = 0;
+
+      if (mode === 'rank') {
+        placement = isDead
+          ? (this.eliminationPlacementByColor.get(t.colorName) ?? (provisionalIdx + 1))
+          : (provisionalIdx + 1);
+        placementPts = Number(plTable[placement] ?? 0);
+      } else if (isDead) {
+        placement = this.eliminationPlacementByColor.get(t.colorName) ?? updatedTeams.length;
+        placementPts = Number(plTable[placement] ?? 0);
+      } else if (aliveCount === 1 && deadCount > 0) {
+        placement = 1;
+        placementPts = Number(plTable[1] ?? 0);
+      } else if (mode === 'floor') {
+        placementPts = Number(plTable[aliveCount] ?? 0);
+      }
+
+      const killPts = Math.round(((t.kills || 0) * kp) * 100) / 100;
+      const totalPts = Math.round((killPts + placementPts) * 100) / 100;
+      t.placement = placement;
+      t.placementPoints = placementPts;
+      t.killPoints = killPts;
+      t.points = totalPts;
+    });
+
+    // Rank collectively: 1st by total points DESC, 2nd by kills DESC, 3rd by alive DESC, 4th by canonical 12-team sequence
     updatedTeams.sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
       if (b.kills !== a.kills) return b.kills - a.kills;
       if (b.alive !== a.alive) return b.alive - a.alive;
       const slotA = SLOT_INDEX_BY_COLOR.has(a.colorName) ? SLOT_INDEX_BY_COLOR.get(a.colorName) : 99;
@@ -573,12 +719,74 @@ export class ScoreboardStore {
       }
     });
 
+    if (this.spectatorTeam) {
+      const syncedSpec = ranked12.find(t => t.colorName === this.spectatorTeam.colorName);
+      if (syncedSpec) {
+        this.spectatorTeam = {
+          ...this.spectatorTeam,
+          placement: syncedSpec.placement,
+          placementPoints: syncedSpec.placementPoints,
+          killPoints: syncedSpec.killPoints,
+          points: syncedSpec.points
+        };
+      }
+    }
+
     this.teams = ranked12;
     this.totalKills = this.teams.reduce((sum, t) => sum + t.kills, 0);
     this.squadsAlive = this.teams.filter(t => t.alive > 0 && !t.eliminated).length;
     this.totalPlayersAlive = this.teams.reduce((sum, t) => sum + t.alive, 0);
 
     return this.getState();
+  }
+
+  eliminateTeam(payload) {
+    if (!payload || typeof payload !== 'object') return this.getState();
+    const targetId = payload.teamId ?? payload.id;
+    const rawColor = payload.colorName ?? payload.color ?? payload.team;
+    const targetColor = this._resolveColorSlotKey(rawColor) || (rawColor ? String(rawColor).trim().toUpperCase() : null);
+
+    if (targetColor) this.manualEliminatedColors.add(targetColor);
+    if (targetId) this.manualEliminatedIds.add(targetId);
+
+    const isMatch = (t) => (targetId && t.id === targetId) || (targetColor && t.colorName === targetColor);
+    const markDead = (t) => ({
+      ...t,
+      alive: 0,
+      eliminated: true,
+      hp: 0,
+      locked: true,
+      manualEliminated: true,
+      players: (Array.isArray(t.players) ? t.players : []).map((p) => ({
+        ...p,
+        alive: false,
+        hp: 0,
+        hpState: 'DEAD',
+        color: 'DEAD',
+        hex: '#555555'
+      }))
+    });
+
+    const updated = this.teams.map((t) => {
+      if (isMatch(t)) {
+        if (t.colorName) this.manualEliminatedColors.add(t.colorName);
+        if (t.id) this.manualEliminatedIds.add(t.id);
+        return markDead(t);
+      }
+      return t;
+    });
+
+    for (const bucket of this.streams.values()) {
+      if (Array.isArray(bucket.teams)) {
+        bucket.teams = bucket.teams.map((t) => (isMatch(t) ? markDead(t) : t));
+      }
+    }
+
+    if (this.spectatorTeam && isMatch(this.spectatorTeam)) {
+      this.spectatorTeam = markDead(this.spectatorTeam);
+    }
+
+    return this._recomputeStandings(updated);
   }
 
   getState() {
@@ -601,6 +809,7 @@ export class ScoreboardStore {
         resetEpoch: this.resetEpoch,
         lastSync: this.lastSyncTime,
         visionEngineActive: isVisionActive,
+        pointsConfig: this.pointsConfig,
         streams: streamStatus,
         spectatorHp: this.spectatorHp,
         spectatorTeam: this.spectatorTeam,

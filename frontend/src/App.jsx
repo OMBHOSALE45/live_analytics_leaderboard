@@ -5,25 +5,28 @@ import LeaderboardCard from './components/LeaderboardCard';
 import { useLeaderboard } from './hooks/useLeaderboard';
 
 export default function App() {
-  const { teams } = useLeaderboard();
+  const { teams, markTeamDead } = useLeaderboard();
   const [flashTeamId, setFlashTeamId] = useState(null);
 
-  // Deterministically sorted teams: highest elims first, then alive, then defaultRank
+  // Deterministically sorted teams: total match points first, then elims, alive, defaultRank
   const sortedTeams = [...teams].sort((a, b) => {
+    const ptsA = a.points ?? a.elims ?? 0;
+    const ptsB = b.points ?? b.elims ?? 0;
+    if (ptsB !== ptsA) return ptsB - ptsA;
     if (b.elims !== a.elims) return b.elims - a.elims;
     if (b.alive !== a.alive) return b.alive - a.alive;
     return a.defaultRank - b.defaultRank;
   });
 
   return (
-    <div className="min-h-screen w-full bg-transparent text-white flex flex-col items-center justify-start py-6 px-4 select-none relative">
+    <div className="min-h-screen w-full bg-transparent text-white flex flex-col items-center justify-start py-4 px-4 select-none relative">
       {/* SVG Definitions for Flags and Team Vector Logos */}
       <SvgDefs />
 
-      {/* Main Tournament Stage Card */}
-      <div className="w-full max-w-[320px] bg-[#0a0517] border border-purple-900/60 rounded-xl p-2.5 shadow-2xl flex flex-col items-center">
+      {/* Main Tournament Stage Card (450x750 fitting all 12 teams) */}
+      <div className="w-[450px] h-[750px] bg-[#0a0517] border border-purple-900/60 rounded-xl p-2.5 shadow-2xl flex flex-col items-center">
         {/* Tournament Name Header */}
-        <div className="w-full bg-[#14082e] border border-purple-500/50 rounded-lg px-3 py-2 flex items-center justify-between gap-2 shadow-2xl mb-2.5">
+        <div className="w-full bg-[#14082e] border border-purple-500/50 rounded-lg px-3 py-2 flex items-center justify-between gap-2 shadow-2xl mb-2 flex-shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             {/* FFWS Golden Crest Emblem */}
             <div className="w-8 h-8 flex-shrink-0 relative flex items-center justify-center bg-gradient-to-br from-amber-400 via-amber-500 to-purple-900 rounded p-[1.5px] shadow-[0_0_12px_rgba(246,195,59,0.5)]">
@@ -52,6 +55,7 @@ export default function App() {
         <LeaderboardCard
           teams={sortedTeams}
           flashTeamId={flashTeamId}
+          onMarkDead={markTeamDead}
         />
       </div>
     </div>

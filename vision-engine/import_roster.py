@@ -175,7 +175,7 @@ def find_latest_roster_file(roster_dir: str) -> Optional[str]:
   candidates = []
   for fname in os.listdir(roster_dir):
     lower = fname.lower()
-    if lower.endswith('.example') or lower.startswith('.'):
+    if lower.endswith('.example') or lower.startswith('.') or 'point' in lower or 'scoring' in lower:
       continue
     if lower.endswith(SUPPORTED_EXTS):
       full = os.path.join(roster_dir, fname)

@@ -1,0 +1,19 @@
+# Live Match Points Format (inside vision-engine/roster_input/)
+# Modify values below and save — the Leaderboard Total Points (PTS) column updates automatically live.
+
+kill_points = 1
+live_placement = floor
+
+# Placement Points by Rank (1st to 12th)
+1 = 12
+2 = 9
+3 = 8
+4 = 7
+5 = 6
+6 = 5
+7 = 4
+8 = 3
+9 = 2
+10 = 1
+11 = 0
+12 = 0

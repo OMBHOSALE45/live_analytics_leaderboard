@@ -13,9 +13,10 @@ export default function LeaderboardCard({
   teams,
   onTeamClick,
   flashTeamId,
-  onSelectSquad
+  onSelectSquad,
+  onMarkDead
 }) {
-  const ROW_HEIGHT = 56; // 48px row + 8px gap for clean spacing
+  const ROW_HEIGHT = 52; // 46px row + 6px gap -> all 12 rows (618px) fit inside 450x750 card
 
   // Authentic Free Fire 4 slanted player survival status bars (////) with Live Health Telemetry
   const renderAliveBars = (team) => {
@@ -51,12 +52,12 @@ export default function LeaderboardCard({
 
   return (
     <main
-      className="w-full max-w-[300px] flex flex-col drop-shadow-2xl relative z-10 flex-shrink-0"
+      className="w-full flex-1 flex flex-col drop-shadow-2xl relative z-10 min-h-0"
       data-purpose="leaderboard-overlay"
     >
       {/* Leaderboard Slanted Headers matching FFWS official graphic */}
       <div
-        className="w-full flex items-end justify-start px-0.5 mb-2 relative z-10"
+        className="w-full h-[28px] flex items-end justify-between pl-0.5 pr-2.5 mb-2 relative z-10"
         data-purpose="table-header-tabs"
       >
         {/* GAME STANDINGS Slanted Blue Polygon */}
@@ -66,14 +67,26 @@ export default function LeaderboardCard({
           </span>
         </div>
 
-        {/* ELIMS Slanted Small Cyan Notch Tab - Aligned directly above the centered kill count */}
-        <div className="absolute bottom-0 left-[calc(50%+22px)] -translate-x-1/2">
-          <div className="relative bg-gradient-to-r from-[#6ce8ff] to-[#54c7ec] text-[#0c2438] font-black italic px-2.5 py-1 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[54px]">
-            <span className="inline-block transform skew-x-[14deg] text-sm font-esports uppercase font-black tracking-wider text-center">
-              ELIMS
-            </span>
-            {/* Speech chevron notch pointing down directly at elims */}
-            <div className="elims-notch"></div>
+        {/* Right Column Header Tabs: ELIMS | (Bars Spacer) | PTS */}
+        <div className="flex items-end gap-2">
+          <div className="w-[44px] flex justify-center">
+            <div className="relative bg-gradient-to-r from-[#6ce8ff] to-[#54c7ec] text-[#0c2438] font-black italic px-2 py-0.5 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[44px]">
+              <span className="inline-block transform skew-x-[14deg] text-xs font-esports uppercase font-black tracking-wider text-center">
+                ELIMS
+              </span>
+              <div className="elims-notch"></div>
+            </div>
+          </div>
+
+          <div className="w-[46px]" aria-hidden="true" />
+
+          <div className="w-[46px] flex justify-center">
+            <div className="relative bg-gradient-to-r from-[#ffe270] to-[#f6c33b] text-[#1b1202] font-black italic px-2 py-0.5 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[44px]">
+              <span className="inline-block transform skew-x-[14deg] text-xs font-esports uppercase font-black tracking-wider text-center">
+                PTS
+              </span>
+              <div className="elims-notch" style={{ borderTopColor: '#f6c33b' }}></div>
+            </div>
           </div>
         </div>
       </div>
@@ -84,7 +97,7 @@ export default function LeaderboardCard({
         className="w-full select-none relative transition-all duration-300"
         data-purpose="team-rows-container"
         id="leaderboard-rows-container"
-        style={{ height: `${Math.max(1, teams.length) * ROW_HEIGHT}px`, minHeight: '120px' }}
+        style={{ height: `${Math.max(1, teams.length) * ROW_HEIGHT - 6}px` }}
       >
         {teams.length === 0 ? (
           <div className="p-8 text-center bg-[#150a26]/90 border border-purple-500/30 rounded shadow-xl flex flex-col items-center justify-center gap-3">
@@ -97,6 +110,7 @@ export default function LeaderboardCard({
             const rank = team.rank || rankIndex + 1;
             const isFirst = rank === 1;
             const isFlashing = flashTeamId === team.id;
+            const isDead = team.alive === 0 || Boolean(team.eliminated);
             const squadColor = team.color || '#00E5FF';
             const teamLogoUrl = resolveTeamLogoUrl(team.logo);
 
@@ -112,7 +126,7 @@ export default function LeaderboardCard({
                   top: 0,
                   left: 0,
                   right: 0,
-                  height: '48px',
+                  height: '46px',
                   transform: `translateY(${rankIndex * ROW_HEIGHT}px)`,
                   transition: 'transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease',
                   zIndex: 20 - rankIndex
@@ -136,10 +150,10 @@ export default function LeaderboardCard({
 
                 {/* Team Main Banner Body */}
                 <div
-                  className="flex-1 ml-1 px-2.5 py-1.5 bg-gradient-to-r from-[#211438] via-[#1a0e2e] to-[#120824] grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 border-y border-purple-900/60 shadow-md group-hover:border-purple-500/80 group-hover:from-[#2c194a] transition-colors duration-150 relative"
+                  className="flex-1 ml-1 px-2.5 py-1 bg-gradient-to-r from-[#211438] via-[#1a0e2e] to-[#120824] grid grid-cols-[minmax(0,1fr)_44px_auto_46px] items-center gap-2 border-y border-purple-900/60 shadow-md group-hover:border-purple-500/80 group-hover:from-[#2c194a] transition-colors duration-150 relative"
                   style={{ borderLeft: `4px solid ${squadColor}` }}
                 >
-                  {/* Left Info: Team Color Emblem & Name */}
+                  {/* Left Info: Team Color Emblem, Logo & Name */}
                   <div className="flex items-center gap-1.5 min-w-0 justify-self-start">
                     {/* Team Color Pill */}
                     <span
@@ -168,15 +182,41 @@ export default function LeaderboardCard({
                   </div>
 
                   {/* Center: Numerical Elims */}
-                  <span className="elims-count font-esports text-amber-300 font-black text-xl w-8 text-center tracking-normal leading-none drop-shadow justify-self-center">
+                  <span className="elims-count font-esports text-amber-300 font-black text-xl w-[44px] text-center tracking-normal leading-none drop-shadow tabular-nums">
                     {team.elims ?? team.kills ?? 0}
                   </span>
 
-                  {/* Right Info: Survival Tally Bars (4 per squad) */}
-                  <div className="tally-bars flex items-center gap-[5px] pr-0.5 justify-self-end flex-shrink-0">
+                  {/* Survival Tally Bars (4 per squad) */}
+                  <div className="tally-bars flex items-center gap-[5px] justify-center flex-shrink-0 w-[46px]">
                     {renderAliveBars(team)}
                   </div>
+
+                  {/* Rightmost Column (next to green bars): Total Team Match Points */}
+                  <span className="points-count font-esports text-cyan-300 font-black text-xl w-[46px] text-center tracking-normal leading-none drop-shadow tabular-nums">
+                    {team.points ?? team.elims ?? team.kills ?? 0}
+                  </span>
                 </div>
+
+                {/* Manual Eliminate Button (~70px past right end of row) */}
+                {onMarkDead && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onMarkDead(team);
+                    }}
+                    disabled={isDead}
+                    title={isDead ? `${team.name} is DEAD` : `Mark ${team.name} as DEAD`}
+                    style={{ left: 'calc(100% + 70px)' }}
+                    className={`absolute top-1/2 -translate-y-1/2 px-2 py-1 rounded text-[10px] font-esports font-bold uppercase tracking-wider border whitespace-nowrap transition-all ${
+                      isDead
+                        ? 'bg-gray-900/75 border-gray-700/60 text-gray-500 cursor-default opacity-60'
+                        : 'bg-red-950/90 hover:bg-red-700 border-red-500/75 text-red-200 hover:text-white shadow-md cursor-pointer'
+                    }`}
+                  >
+                    DEAD
+                  </button>
+                )}
               </div>
             );
           })
