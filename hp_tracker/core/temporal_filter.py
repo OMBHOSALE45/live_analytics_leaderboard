@@ -15,27 +15,29 @@ class SlotFilter:
 
     def __init__(
         self,
-        median_window: int = 2,
+        median_window: int = 3,
         hysteresis_pct: float = 0.5,
         dead_frames_required: int = 2,
-        knocked_frames_required: int = 1,
-        alive_frames_required: int = 1
+        knocked_frames_required: int = 2,
+        alive_frames_required: int = 1,
+        revive_frames_required: int = 16
     ):
         self.median_window = median_window
         self.hysteresis_pct = hysteresis_pct
         self.dead_frames_required = dead_frames_required
         self.knocked_frames_required = knocked_frames_required
         self.alive_frames_required = alive_frames_required
+        self.revive_frames_required = revive_frames_required
 
         self.history: deque = deque(maxlen=median_window)
-        self.current_smoothed_hp: float = 100.0
-        self.current_state: str = "ALIVE"
+        self.current_smoothed_hp: float = 0.0
+        self.current_state: str = "UNDECIDED"
 
         # State debounce counters
-        self.candidate_state: str = "ALIVE"
+        self.candidate_state: str = "UNDECIDED"
         self.candidate_frames: int = 0
 
-    def reset(self, initial_hp: float = 100.0, initial_state: str = "ALIVE"):
+    def reset(self, initial_hp: float = 0.0, initial_state: str = "UNDECIDED"):
         """Instantly clears all history and state counters."""
         self.history.clear()
         self.current_smoothed_hp = initial_hp
@@ -46,7 +48,66 @@ class SlotFilter:
     def update(self, raw_hp: float, tentative_state: str) -> Dict[str, Any]:
         """
         Updates the slot with a new observation and returns filtered results.
+        Locks DEAD slots at 0.0 HP and prevents DEAD -> KNOCKED or brief sky/wall DEAD -> ALIVE flickers.
         """
+        if self.current_state == "UNDECIDED":
+            # Fast initial acquisition (2 consistent frames on startup or squad switch)
+            if tentative_state == self.candidate_state:
+                self.candidate_frames += 1
+            else:
+                self.candidate_state = tentative_state
+                self.candidate_frames = 1
+            if self.candidate_frames >= 2 or tentative_state == "ALIVE":
+                self.current_state = tentative_state
+                self.current_smoothed_hp = 0.0 if tentative_state == "DEAD" else raw_hp
+                self.candidate_frames = 0
+                if tentative_state != "DEAD":
+                    self.history.append(raw_hp)
+            return {
+                'hp': round(float(self.current_smoothed_hp), 1),
+                'state': "DEAD" if self.current_state == "UNDECIDED" else self.current_state,
+                'raw_hp': raw_hp,
+                'is_debouncing': self.current_state == "UNDECIDED"
+            }
+
+        # Strict DEAD latch: a dead player can never jump DEAD -> KNOCKED, and reviving requires
+        # a sustained bright bar (>=18% HP across revive_frames_required consecutive frames).
+        if self.current_state == "DEAD":
+            effective_state = tentative_state
+            if effective_state == "KNOCKED" or (effective_state == "ALIVE" and raw_hp < 18.0):
+                effective_state = "DEAD"
+
+            if effective_state == "ALIVE":
+                if self.candidate_state == "ALIVE":
+                    self.candidate_frames += 1
+                else:
+                    self.candidate_state = "ALIVE"
+                    self.candidate_frames = 1
+                if self.candidate_frames >= self.revive_frames_required:
+                    self.current_state = "ALIVE"
+                    self.candidate_frames = 0
+                    self.history.clear()
+                    self.history.append(raw_hp)
+                    self.current_smoothed_hp = raw_hp
+                    return {
+                        'hp': round(float(raw_hp), 1),
+                        'state': "ALIVE",
+                        'raw_hp': raw_hp,
+                        'is_debouncing': False
+                    }
+            else:
+                self.candidate_state = "DEAD"
+                self.candidate_frames = 0
+
+            self.history.clear()
+            self.current_smoothed_hp = 0.0
+            return {
+                'hp': 0.0,
+                'state': "DEAD",
+                'raw_hp': 0.0,
+                'is_debouncing': bool(self.candidate_frames > 0)
+            }
+
         self.history.append(raw_hp)
 
         # 1. Rolling Median Filter
@@ -65,7 +126,6 @@ class SlotFilter:
                 self.candidate_state = tentative_state
                 self.candidate_frames = 1
 
-            # Determine required frames for candidate state
             if tentative_state == "DEAD":
                 req_frames = self.dead_frames_required
             elif tentative_state == "KNOCKED":
@@ -84,6 +144,7 @@ class SlotFilter:
         if self.current_state == "DEAD":
             smoothed_hp = 0.0
             self.current_smoothed_hp = 0.0
+            self.history.clear()
         else:
             smoothed_hp = self.current_smoothed_hp
 
@@ -104,11 +165,12 @@ class TemporalFilter:
 
     def __init__(self, config_or_path: Optional[Any] = None, num_slots: int = 4):
         self.num_slots = num_slots
-        self.median_window = 2
+        self.median_window = 3
         self.hysteresis_pct = 0.5
         self.dead_frames_required = 2
-        self.knocked_frames_required = 1
+        self.knocked_frames_required = 2
         self.alive_frames_required = 1
+        self.revive_frames_required = 16
 
         self.last_team_id: Optional[Any] = None
 
@@ -126,7 +188,8 @@ class TemporalFilter:
                 hysteresis_pct=self.hysteresis_pct,
                 dead_frames_required=self.dead_frames_required,
                 knocked_frames_required=self.knocked_frames_required,
-                alive_frames_required=self.alive_frames_required
+                alive_frames_required=self.alive_frames_required,
+                revive_frames_required=self.revive_frames_required
             ) for _ in range(self.num_slots)
         ]
 
@@ -146,6 +209,8 @@ class TemporalFilter:
                 self.knocked_frames_required = int(d["knocked_frames_required"])
             if "alive_frames_required" in d:
                 self.alive_frames_required = int(d["alive_frames_required"])
+            if "revive_frames_required" in d:
+                self.revive_frames_required = int(d["revive_frames_required"])
 
     def flush_buffers(self, team_id: Optional[Any] = None):
         """
@@ -153,7 +218,7 @@ class TemporalFilter:
         Triggered when switching spectators to avoid smearing Team A's HP onto Team B.
         """
         for slot in self.slots:
-            slot.reset(initial_hp=100.0, initial_state="ALIVE")
+            slot.reset(initial_hp=0.0, initial_state="UNDECIDED")
         self.last_team_id = team_id
 
     def filter_observations(

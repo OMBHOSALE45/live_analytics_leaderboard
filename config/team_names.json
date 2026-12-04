@@ -1,50 +1,134 @@
 {
+  "GRAY": {
+    "name": "TAG",
+    "tag": "TAG",
+    "players": [
+      "꧁༺₦Ї₦ℑ₳_₭łŁŁɆⱤ༻꧂",
+      "×͜×ㅤⱤɆ₳₱ɆⱤㅤ〆",
+      "父_฿ⱤɄ₮₳Ⱡ_₩ØⱠ₣_父",
+      "么•ĐɆ₴₮ⱤØɎɆⱤ•么"
+    ],
+    "logo": "./logos/TAG.png"
+  },
+  "COBALT BLUE": {
+    "name": "RES",
+    "tag": "RES",
+    "players": [
+      "★彡[ᴠᴇɴᴏᴍ_x_ғᴜʀʏ]彡★",
+      "☠_₴Ⱡ₳Ʉ₲Ⱨ₮ɆⱤ_☠",
+      "『Sʜᴀʀᴋ』•BʟᴏᴏᴅY×",
+      "ツ_₦ł₲Ⱨ₮₥₳ⱤɆ_〆"
+    ],
+    "logo": "./logos/RES.png"
+  },
   "RED": {
-    "name": "team 1",
-    "tag": "1"
-  },
-  "ORANGE": {
-    "name": "team 2",
-    "tag": "2"
-  },
-  "YELLOW": {
-    "name": "team 3",
-    "tag": "3"
-  },
-  "GREEN": {
-    "name": "team 4",
-    "tag": "4"
-  },
-  "MINT GREEN": {
-    "name": "team 5",
-    "tag": "5"
-  },
-  "CYAN": {
-    "name": "team 6",
-    "tag": "6"
-  },
-  "BLUE": {
-    "name": "team 7",
-    "tag": "7"
-  },
-  "PURPLE": {
-    "name": "team 8",
-    "tag": "8"
+    "name": "TSG",
+    "tag": "TSG",
+    "players": [
+      "⚡_ⱤɄ₮ⱧⱠɆ₴₴_₭ł₦₲_⚡",
+      "꧁༒☬M̷O̷N̷S̷T̷E̷R̷☬༒꧂",
+      "❖_₩₳ⱤⱠØⱤĐ_999+_❖",
+      "〆_₵Ɽł₥₴Ø₦_₣₳₦₲_〆"
+    ],
+    "logo": "./logos/TSG.png"
   },
   "PINK": {
-    "name": "team 9",
-    "tag": "9"
+    "name": "TG",
+    "tag": "TG",
+    "players": [
+      "꧁༺DΞMΘN_LΘRD༻꧂",
+      "†_₴Ⱨ₳ĐØ₩_₱Ⱨ₳₦₮Ø₥_†",
+      "么_ⱠɄ₵ł₣ɆⱤ_Ӿ_么",
+      "★_₳฿Ɏ₴₴_₩₳Ⱡ₭ɆⱤ_★"
+    ],
+    "logo": "./logos/TG.png"
+  },
+  "PURPLE": {
+    "name": "RNTX",
+    "tag": "RNTX",
+    "players": [
+      "『Cʜᴀᴏs』•Vᴏɪᴅツ",
+      "꧁༒☬A̷P̷O̷C̷A̷L̷Y̷P̷S̷E̷☬༒꧂",
+      "父_Ø฿ⱠłVłØ₦_₣łⱤɆ_父",
+      "×͜×ㅤɆ₵Ⱡł₱₴Ɇㅤ×͜×"
+    ],
+    "logo": "./logos/RNTX.png"
+  },
+  "BLUE": {
+    "name": "NG PROS",
+    "tag": "NG",
+    "players": [
+      "☠_₦Ɇ₵ⱤØ₥₳₦₵ɆⱤ_☠",
+      "❖_₲ⱧØ₴₮_ⱤłĐɆⱤ_❖",
+      "〆_V₳Ⱡ₭ɎⱤłɆ_Ӿ_〆",
+      "⚡_₮ł₮₳₦_₴Ⱡ₳ɎɆⱤ_⚡"
+    ],
+    "logo": "./logos/NG_PROS.png"
+  },
+  "CYAN": {
+    "name": "NEB",
+    "tag": "NEB",
+    "players": [
+      "么•ŁɆ₲Ɇ₦Đ•444",
+      "×͜×ㅤ₱ⱤØ_ⱧɆ₳Đ₴ⱧØ₮ㅤ〆",
+      "『Gᴏᴅ』•SɴɪᴘᴇR父",
+      "ツ_₩Ⱨł₮Ɇ_444_Ӿ"
+    ],
+    "logo": "./logos/NEB.png"
+  },
+  "MINT GREEN": {
+    "name": "NS",
+    "tag": "NS",
+    "players": [
+      "★_₮ØӾł₵_₲₳₥ɆⱤ_★",
+      "꧁༺₵ⱠɄ₮₵Ⱨ_₲ØĐ༻꧂",
+      "❖_Ø₦Ɇ_₮₳₱_₭ł₦₲_❖",
+      "〆_ⱤɄ₴ⱧɆⱤ_777_〆"
+    ],
+    "logo": "./logos/NS.png"
+  },
+  "GREEN": {
+    "name": "RRQ",
+    "tag": "RRQ",
+    "players": [
+      "父_₴₩Ɇ₳₮Ɏ_₦ØØ฿_父",
+      "么_ɆⱠł₮Ɇ_₴ⱧØØ₮ɆⱤ_么",
+      "⚡_₣Ⱡ₳₴Ⱨ_₳ł₥_⚡",
+      "×͜×ㅤⱤ₳ł₴₮₳Ɽ_Ӿㅤツ"
+    ],
+    "logo": "./logos/RRQ.png"
+  },
+  "YELLOW": {
+    "name": "FX",
+    "tag": "FX",
+    "players": [
+      "꧁༒☬Z̷E̷R̷O̷_̷M̷E̷R̷C̷Y̷☬༒꧂",
+      "†_Ӿ_₱₳Ɽ₳ĐØӾ_Ӿ_†",
+      "『X』•V̷E̷R̷T̷E̷X̷×",
+      "★彡[ᴄʏʙᴇʀ_ɢʟɪᴛᴄʜ]彡★"
+    ],
+    "logo": "./logos/FX.png"
+  },
+  "ORANGE": {
+    "name": "FL",
+    "tag": "FL",
+    "players": [
+      "么_₦Ɇ₩₮Ø₦_Ӿ_99_么",
+      "❖_₭ⱤɎ₱₮Ø₦ł₮Ɇ_❖",
+      "〆_₴Ɏ₦₮₳Ӿ_ɆⱤⱤØⱤ_〆",
+      "父_ⱧɎ₱ɆⱤ_₦ØV₳_父"
+    ],
+    "logo": "./logos/FL.png"
   },
   "BROWN": {
-    "name": "team 10",
-    "tag": "10"
-  },
-  "GRAY": {
-    "name": "team 11",
-    "tag": "11"
-  },
-  "WHITE": {
-    "name": "team 12",
-    "tag": "12"
+    "name": "BRU",
+    "tag": "BRU",
+    "players": [
+      "ツ_ⱤɆVɆ₦₳₦₮_007_ツ",
+      "⚡_Ø₥Ɇ₲₳_₩₳VɆ_⚡",
+      "☠_₱₴Ɏ₵ⱧØ_Ӿ_01_☠",
+      "꧁༺Ʉ₦₭₦Ø₩₦_₴ØɄⱠ༻꧂"
+    ],
+    "logo": "./logos/BRU.png"
   }
 }

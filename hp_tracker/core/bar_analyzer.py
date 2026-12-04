@@ -18,17 +18,17 @@ class BarAnalyzer:
 
     def __init__(self, config_or_path: Optional[Any] = None):
         self.contiguous_gap_threshold = 5
-        self.col_fill_threshold = 0.35
-        self.brightness_threshold = 130
-        self.dead_hp_cutoff = 1.5
+        self.col_fill_threshold = 0.42
+        self.brightness_threshold = 185
+        self.dead_hp_cutoff = 2.0
 
-        # Default HSV Thresholds for Free Fire Health Bars
+        # Default HSV Thresholds for Free Fire Health Bars (strict vs translucent dead-slot background bleed)
         self.hsv_ranges = {
-            "white": (np.array([0, 0, 155], dtype=np.uint8), np.array([180, 65, 255], dtype=np.uint8)),
-            "green": (np.array([35, 60, 70], dtype=np.uint8), np.array([85, 255, 255], dtype=np.uint8)),
-            "yellow": (np.array([18, 80, 80], dtype=np.uint8), np.array([35, 255, 255], dtype=np.uint8)),
-            "red1": (np.array([0, 90, 80], dtype=np.uint8), np.array([12, 255, 255], dtype=np.uint8)),
-            "red2": (np.array([168, 90, 80], dtype=np.uint8), np.array([180, 255, 255], dtype=np.uint8))
+            "white": (np.array([0, 0, 175], dtype=np.uint8), np.array([180, 60, 255], dtype=np.uint8)),
+            "green": (np.array([35, 65, 85], dtype=np.uint8), np.array([85, 255, 255], dtype=np.uint8)),
+            "yellow": (np.array([18, 90, 95], dtype=np.uint8), np.array([35, 255, 255], dtype=np.uint8)),
+            "red1": (np.array([0, 125, 110], dtype=np.uint8), np.array([12, 255, 255], dtype=np.uint8)),
+            "red2": (np.array([168, 125, 110], dtype=np.uint8), np.array([180, 255, 255], dtype=np.uint8))
         }
 
         if config_or_path is not None:
@@ -96,11 +96,16 @@ class BarAnalyzer:
         # 3. Yellow HP mask
         mask_yellow = cv2.inRange(hsv, self.hsv_ranges["yellow"][0], self.hsv_ranges["yellow"][1])
 
-        # 4. Red / Knocked HP mask (HSV + BGR red-channel dominance for compressed streams)
+        # 4. Red / Knocked HP mask (strict pure crimson red; rejects brown/wood/skin wall bleed behind dead slots)
         mask_red1 = cv2.inRange(hsv, self.hsv_ranges["red1"][0], self.hsv_ranges["red1"][1])
         mask_red2 = cv2.inRange(hsv, self.hsv_ranges["red2"][0], self.hsv_ranges["red2"][1])
         b_ch, g_ch, r_ch = cv2.split(core_bgr)
-        bgr_red = ((r_ch >= 115) & (r_ch.astype(np.int16) - np.maximum(g_ch, b_ch).astype(np.int16) >= 38)).astype(np.uint8) * 255
+        bgr_red = (
+            (r_ch >= 150)
+            & (g_ch <= 105)
+            & (b_ch <= 105)
+            & (r_ch.astype(np.int16) - np.maximum(g_ch, b_ch).astype(np.int16) >= 60)
+        ).astype(np.uint8) * 255
         mask_red = cv2.bitwise_or(cv2.bitwise_or(mask_red1, mask_red2), bgr_red)
 
         # Combined multi-color active health mask

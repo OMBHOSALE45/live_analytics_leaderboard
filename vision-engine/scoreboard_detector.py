@@ -20,6 +20,8 @@ try:
     load_team_names,
     prompt_lobby_team_names,
     resolve_team_identity,
+    resolve_team_logo,
+    resolve_team_players,
   )
 except ImportError:
   from .team_names import (
@@ -27,7 +29,17 @@ except ImportError:
     load_team_names,
     prompt_lobby_team_names,
     resolve_team_identity,
+    resolve_team_logo,
+    resolve_team_players,
   )
+
+try:
+  from import_roster import sync_roster_folder_if_changed
+except ImportError:
+  try:
+    from .import_roster import sync_roster_folder_if_changed
+  except ImportError:
+    sync_roster_folder_if_changed = None
 
 try:
   from rapidocr_onnxruntime import RapidOCR
@@ -164,14 +176,18 @@ def _resolve_target_window_hwnd(window_query: str) -> Optional[dict]:
 
 
 class DirectWindowCapture:
-  """Captures scrcpy, BlueStacks, or VDO.Ninja windows directly via Windows Graphics Capture."""
+  """Captures scrcpy, BlueStacks, or VDO.Ninja windows via WGC or Win32 PrintWindow/mss fallback."""
   def __init__(self, window_name: str, min_interval_ms: int = 16):
-    from windows_capture import WindowsCapture, Frame, InternalCaptureControl
     self.lock = threading.Lock()
     self.latest_frame = None
     self._stop_flag = False
     self._control = None
+    self._thread = None
     self._first_frame_ready = threading.Event()
+    self._min_push_interval = max(0.008, float(min_interval_ms) / 1000.0)
+    self._last_push_ts = 0.0
+    self._frame_seq = 0
+    self.backend = "unknown"
 
     resolved = _resolve_target_window_hwnd(window_name)
     if resolved is None:
@@ -186,16 +202,26 @@ class DirectWindowCapture:
       f"Title='{resolved['title']}' Process='{resolved['process']}' ({resolved['width']}x{resolved['height']})",
       flush=True,
     )
+    self.hwnd = int(resolved['hwnd'])
 
+    try:
+      from windows_capture import WindowsCapture, Frame, InternalCaptureControl
+      self._start_wgc(WindowsCapture, Frame, InternalCaptureControl, min_interval_ms)
+      self.backend = "WGC"
+    except Exception as wgc_err:
+      print(f"[VideoSource] WGC unavailable ({wgc_err}); falling back to Win32 PrintWindow/MSS capture.", flush=True)
+      self._start_win32_capture()
+      self.backend = "Win32+MSS"
+
+    self._first_frame_ready.wait(timeout=1.0)
+
+  def _start_wgc(self, WindowsCapture, Frame, InternalCaptureControl, min_interval_ms: int):
     kwargs = dict(
       cursor_capture=False,
       draw_border=False,
       monitor_index=None,
-      window_hwnd=int(resolved['hwnd']),
+      window_hwnd=self.hwnd,
     )
-    self._min_push_interval = max(0.008, float(min_interval_ms) / 1000.0)
-    self._last_push_ts = 0.0
-    self._frame_seq = 0
     try:
       self.capture = WindowsCapture(**kwargs, minimum_update_interval=min_interval_ms)
     except TypeError:
@@ -210,7 +236,6 @@ class DirectWindowCapture:
       if (now_t - self._last_push_ts) < (self._min_push_interval * 0.75):
         return
       self._last_push_ts = now_t
-      # SIMD BGRA->BGR conversion is ~10x faster than np.ascontiguousarray sliced views
       buf = frame.frame_buffer
       bgr = cv2.cvtColor(buf, cv2.COLOR_BGRA2BGR) if (buf.ndim == 3 and buf.shape[2] == 4) else np.ascontiguousarray(buf[:, :, :3])
       with self.lock:
@@ -223,7 +248,170 @@ class DirectWindowCapture:
       self._stop_flag = True
 
     self._control = self.capture.start_free_threaded()
-    self._first_frame_ready.wait(timeout=0.5)
+
+  def _start_win32_capture(self):
+    if sys.platform != 'win32':
+      raise RuntimeError("Window capture fallback requires Windows.")
+    import ctypes
+    from ctypes import wintypes
+
+    try:
+      ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:
+      try:
+        ctypes.windll.user32.SetProcessDPIAware()
+      except Exception:
+        pass
+
+    user32 = ctypes.windll.user32
+    gdi32 = ctypes.windll.gdi32
+    hwnd = self.hwnd
+
+    user32.GetWindowDC.argtypes = [wintypes.HWND]
+    user32.GetWindowDC.restype = wintypes.HDC
+    user32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+    user32.ReleaseDC.restype = ctypes.c_int
+    user32.PrintWindow.argtypes = [wintypes.HWND, wintypes.HDC, wintypes.UINT]
+    user32.PrintWindow.restype = wintypes.BOOL
+    gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
+    gdi32.CreateCompatibleDC.restype = wintypes.HDC
+    gdi32.CreateCompatibleBitmap.argtypes = [wintypes.HDC, ctypes.c_int, ctypes.c_int]
+    gdi32.CreateCompatibleBitmap.restype = wintypes.HBITMAP
+    gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
+    gdi32.SelectObject.restype = wintypes.HGDIOBJ
+    gdi32.DeleteObject.argtypes = [wintypes.HGDIOBJ]
+    gdi32.DeleteObject.restype = wintypes.BOOL
+    gdi32.DeleteDC.argtypes = [wintypes.HDC]
+    gdi32.DeleteDC.restype = wintypes.BOOL
+    gdi32.GetDIBits.argtypes = [
+      wintypes.HDC, wintypes.HBITMAP, wintypes.UINT, wintypes.UINT,
+      ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT
+    ]
+    gdi32.GetDIBits.restype = ctypes.c_int
+
+    class BITMAPINFOHEADER(ctypes.Structure):
+      _fields_ = [
+        ('biSize', wintypes.DWORD),
+        ('biWidth', wintypes.LONG),
+        ('biHeight', wintypes.LONG),
+        ('biPlanes', wintypes.WORD),
+        ('biBitCount', wintypes.WORD),
+        ('biCompression', wintypes.DWORD),
+        ('biSizeImage', wintypes.DWORD),
+        ('biXPelsPerMeter', wintypes.LONG),
+        ('biYPelsPerMeter', wintypes.LONG),
+        ('biClrUsed', wintypes.DWORD),
+        ('biClrImportant', wintypes.DWORD),
+      ]
+
+    def _capture_loop():
+      mss_sct = None
+      try:
+        import mss
+        mss_sct = mss.mss()
+      except Exception:
+        mss_sct = None
+
+      try:
+        while not self._stop_flag:
+          t0 = time.perf_counter()
+          if not user32.IsWindow(hwnd):
+            self._stop_flag = True
+            break
+          if user32.IsIconic(hwnd):
+            time.sleep(0.05)
+            continue
+
+          wrect = wintypes.RECT()
+          crect = wintypes.RECT()
+          if not user32.GetWindowRect(hwnd, ctypes.byref(wrect)) or not user32.GetClientRect(hwnd, ctypes.byref(crect)):
+            time.sleep(0.03)
+            continue
+
+          ww = max(0, wrect.right - wrect.left)
+          wh = max(0, wrect.bottom - wrect.top)
+          cw = max(0, crect.right - crect.left)
+          ch = max(0, crect.bottom - crect.top)
+          if cw < 16 or ch < 16 or ww < 16 or wh < 16:
+            time.sleep(0.03)
+            continue
+
+          pt = wintypes.POINT(0, 0)
+          user32.ClientToScreen(hwnd, ctypes.byref(pt))
+          ox = max(0, pt.x - wrect.left)
+          oy = max(0, pt.y - wrect.top)
+          cw = min(cw, ww - ox)
+          ch = min(ch, wh - oy)
+          if cw < 16 or ch < 16:
+            time.sleep(0.03)
+            continue
+
+          bgr = None
+          hdc_win = user32.GetWindowDC(hwnd)
+          if hdc_win:
+            hdc_mem = None
+            hbmp = None
+            old_obj = None
+            try:
+              hdc_mem = gdi32.CreateCompatibleDC(hdc_win)
+              hbmp = gdi32.CreateCompatibleBitmap(hdc_win, ww, wh)
+              if hdc_mem and hbmp:
+                old_obj = gdi32.SelectObject(hdc_mem, hbmp)
+                ok = user32.PrintWindow(hwnd, hdc_mem, 2)  # PW_RENDERFULLCONTENT
+                if not ok:
+                  ok = user32.PrintWindow(hwnd, hdc_mem, 0)
+                if ok:
+                  bmi = BITMAPINFOHEADER()
+                  bmi.biSize = ctypes.sizeof(BITMAPINFOHEADER)
+                  bmi.biWidth = ww
+                  bmi.biHeight = -wh
+                  bmi.biPlanes = 1
+                  bmi.biBitCount = 32
+                  bmi.biCompression = 0
+                  buf = np.empty((wh, ww, 4), dtype=np.uint8)
+                  lines = gdi32.GetDIBits(
+                    hdc_mem, hbmp, 0, wh,
+                    buf.ctypes.data_as(ctypes.c_void_p), ctypes.byref(bmi), 0
+                  )
+                  if lines > 0:
+                    roi = buf[oy:oy + ch, ox:ox + cw]
+                    if roi.size > 0 and int(roi[:, :, :3].max()) > 0:
+                      bgr = cv2.cvtColor(roi, cv2.COLOR_BGRA2BGR)
+            finally:
+              if hdc_mem and old_obj:
+                gdi32.SelectObject(hdc_mem, old_obj)
+              if hbmp:
+                gdi32.DeleteObject(hbmp)
+              if hdc_mem:
+                gdi32.DeleteDC(hdc_mem)
+              user32.ReleaseDC(hwnd, hdc_win)
+
+          if bgr is None and mss_sct is not None:
+            try:
+              shot = mss_sct.grab({'left': int(pt.x), 'top': int(pt.y), 'width': int(cw), 'height': int(ch)})
+              bgr = cv2.cvtColor(np.asarray(shot), cv2.COLOR_BGRA2BGR)
+            except Exception:
+              bgr = None
+
+          if bgr is not None:
+            with self.lock:
+              self.latest_frame = bgr
+              self._frame_seq += 1
+            self._first_frame_ready.set()
+
+          elapsed = time.perf_counter() - t0
+          rem = self._min_push_interval - elapsed
+          if rem > 0.001:
+            time.sleep(rem)
+      finally:
+        if mss_sct is not None:
+          try:
+            mss_sct.close()
+          except Exception:
+            pass
+
+    self._thread = threading.Thread(target=_capture_loop, daemon=True)
+    self._thread.start()
 
   def isOpened(self) -> bool:
     return not self._stop_flag
@@ -245,36 +433,39 @@ class DirectWindowCapture:
         self._control.stop()
       except Exception:
         pass
+    if self._thread is not None and self._thread.is_alive():
+      self._thread.join(timeout=1.0)
 """Badge colour engine"""
 class BadgeColorEngine:
   """
   Esports Badge Color Classifier:
-  - 11-color Free Fire esports palette: RED, ORANGE, YELLOW, GREEN, MINT GREEN, CYAN, BLUE, PURPLE, PINK, BROWN, GRAY
-  - Strict chroma + RGB-spread gating prevents cool-gray/silver badges from leaking into BLUE/CYAN
-  - Dead / eliminated players are strictly categorized as DIMMED (#555555)
-  - Zero color hallucination: dead rows never pollute team consensus
+  - 12-color Free Fire esports leaderboard palette in exact sequence:
+    GRAY, COBALT BLUE, RED, PINK, PURPLE, BLUE, CYAN, MINT GREEN, GREEN, YELLOW, ORANGE, BROWN
+  - Strict chroma + RGB-spread + brightness gating separates COBALT BLUE vs BLUE,
+    ORANGE vs BROWN vs YELLOW, and MINT GREEN vs CYAN vs GREEN.
+  - Dead / eliminated players are strictly categorized as DIMMED (#555555) unless hue recovery is enabled.
   """
 
-  # Canonical Free Fire 12-team esports tournament palette (12 unique slot colors + DIMMED)
+  # Canonical Free Fire 12-team esports tournament palette (exact leaderboard sequence)
   CANONICAL_COLORS = (
-    "RED", "ORANGE", "YELLOW", "GREEN", "MINT GREEN", "CYAN",
-    "BLUE", "PURPLE", "PINK", "BROWN", "GRAY", "WHITE"
+    "GRAY", "COBALT BLUE", "RED", "PINK", "PURPLE", "BLUE",
+    "CYAN", "MINT GREEN", "GREEN", "YELLOW", "ORANGE", "BROWN"
   )
 
   PALETTE_HEX = {
-    "RED":        "#FF2A2A",
-    "ORANGE":     "#FF7F00",
-    "YELLOW":     "#FFD700",
-    "GREEN":      "#00D860",
-    "MINT GREEN": "#5ED4AA",
-    "CYAN":       "#00E5FF",
-    "BLUE":       "#1E4BFF",
-    "PURPLE":     "#8A2BE2",
-    "PINK":       "#FF2E93",
-    "BROWN":      "#8A631A",
-    "GRAY":       "#9EA7B0",
-    "WHITE":      "#F1F5F9",
-    "DIMMED":     "#555555",
+    "GRAY":        "#A49696",
+    "COBALT BLUE": "#214997",
+    "RED":         "#B90101",
+    "PINK":        "#FD01AD",
+    "PURPLE":      "#7A2AC3",
+    "BLUE":        "#0056FE",
+    "CYAN":        "#109BB6",
+    "MINT GREEN":  "#01D9A0",
+    "GREEN":       "#009D00",
+    "YELLOW":      "#D6D602",
+    "ORANGE":      "#FD6000",
+    "BROWN":       "#946401",
+    "DIMMED":      "#555555",
   }
 
   def __init__(self, vote_window: int = 7, lock_threshold: int = 3):
@@ -305,11 +496,11 @@ class BadgeColorEngine:
 
   @staticmethod
   def _crop_badge_interior(badge_bgr: np.ndarray) -> np.ndarray:
-    """Trims outer 15% borders to reject row dividers, highlights, and edge bleed."""
+    """Trims outer borders to reject row dividers, highlights, and edge overlay bleed."""
     if badge_bgr is None or badge_bgr.size == 0:
       return badge_bgr
     bh, bw = badge_bgr.shape[:2]
-    mx = max(1, int(bw * 0.15)) if bw >= 10 else 0
+    mx = max(2, int(bw * 0.22)) if bw >= 12 else 0
     my = max(1, int(bh * 0.15)) if bh >= 10 else 0
     inner = badge_bgr[my:bh - my, mx:bw - mx]
     return inner if inner.size > 0 else badge_bgr
@@ -348,34 +539,50 @@ class BadgeColorEngine:
     return vibrant_ratio, med_sat, med_spread
 
   @staticmethod
-  def _classify_hue_to_palette(med_hue: int, med_sat: float, med_val: float, med_spread: float) -> str:
-    """Maps median HSV/spread metrics of vibrant badge pixels to the 12-color esports palette."""
-    if med_hue >= 345 or med_hue <= 18:
-      return "RED"
-    elif 19 <= med_hue <= 50 and med_val < 175:
-      return "BROWN"
-    elif 19 <= med_hue <= 42:
-      return "ORANGE"
-    elif 43 <= med_hue <= 70:
-      return "YELLOW"
-    elif 71 <= med_hue <= 149:
-      return "GREEN"
-    elif 150 <= med_hue <= 168:
-      return "MINT GREEN"
-    elif 169 <= med_hue <= 200:
-      raw_name = "CYAN"
-    elif 201 <= med_hue <= 245:
-      raw_name = "BLUE"
-    elif 246 <= med_hue <= 295:
-      return "PURPLE"
-    elif 296 <= med_hue <= 344:
-      return "PINK"
-    else:
-      raw_name = "CYAN"
+  def _classify_hue_to_palette(
+    med_hue: int,
+    med_sat: float,
+    med_val: float,
+    med_spread: float,
+    is_alive: bool = True
+  ) -> str:
+    """
+    Maps median HSV + RGB spread metrics of vibrant badge pixels to the exact 12-color palette.
+    Separates COBALT BLUE (V~151, spread~118) vs BLUE (V~254, spread~254) at H~220,
+    and ORANGE (H~22, V~253) vs BROWN (H~40, V~148) vs YELLOW (H~60, V~214).
+    """
+    if is_alive and (med_sat < 85.0 or med_spread < 38.0):
+      return "GRAY"
 
-    if raw_name in ("BLUE", "CYAN") and (med_sat < 115.0 or med_spread < 48.0):
-      return "WHITE" if med_val >= 190.0 else "GRAY"
-    return raw_name
+    if med_hue >= 340 or med_hue <= 14:
+      return "RED"
+    elif 15 <= med_hue <= 51:
+      if is_alive:
+        if med_hue <= 30 and med_val >= 165:
+          return "ORANGE"
+        if med_val < 185 or (med_hue >= 31 and med_val < 205):
+          return "BROWN"
+        return "ORANGE" if med_hue <= 36 else "YELLOW"
+      else:
+        return "ORANGE" if med_hue <= 30 and med_val >= 105 else "BROWN"
+    elif 52 <= med_hue <= 85:
+      return "YELLOW"
+    elif 86 <= med_hue <= 140:
+      return "GREEN"
+    elif 141 <= med_hue <= 176:
+      return "MINT GREEN"
+    elif 177 <= med_hue <= 203:
+      return "CYAN"
+    elif 204 <= med_hue <= 246:
+      if is_alive:
+        return "COBALT BLUE" if (med_val + med_spread) < 390.0 else "BLUE"
+      else:
+        return "COBALT BLUE" if (med_val + med_spread) < 215.0 else "BLUE"
+    elif 247 <= med_hue <= 296:
+      return "PURPLE"
+    elif 297 <= med_hue <= 339:
+      return "PINK"
+    return "RED"
 
   def extract_row_color(
     self,
@@ -384,14 +591,13 @@ class BadgeColorEngine:
     slot_idx: int,
     is_alive: bool = True,
     allow_dimmed_hue: bool = False,
+    use_vote: bool = True,
     debug: bool = False
   ) -> Tuple[str, str]:
     """
     Extracts foreground badge color for a single row.
-    - Dead rows return ('DIMMED', '#555555') unless allow_dimmed_hue=True, in which case
-      muted colored badges recover their hue (so dead colored squads update their locked team as DEAD
-      instead of colliding into GRAY).
-    - Separates WHITE (Team 12) vs GRAY (Team 11) vs dark empty/header frames ('DIMMED').
+    - Recover muted team colors on dead rows when allow_dimmed_hue=True.
+    - Separates GRAY (#A49696) from dark empty/header gaps ('DIMMED').
     """
     if badge_bgr is None or badge_bgr.size == 0:
       return "DIMMED", "#555555"
@@ -411,56 +617,30 @@ class BadgeColorEngine:
 
     total_px = max(1, inner.shape[0] * inner.shape[1])
     if is_alive:
-      vibrant = (sat >= 105) & (val >= 65) & (spread >= 42)
-      min_ratio = 0.16
+      vibrant = (sat >= 85) & (val >= 55) & (spread >= 32)
+      min_ratio = 0.15
     else:
-      # Eliminated badges retain strong hue/saturation while luminance drops ~45%
-      vibrant = (sat >= 72) & (val >= 35) & (spread >= 22)
+      # Eliminated badges retain hue/saturation while luminance drops ~45%
+      vibrant = (sat >= 65) & (val >= 35) & (spread >= 20)
       min_ratio = 0.14
 
     fg_count = int(np.count_nonzero(vibrant))
     fg_ratio = fg_count / float(total_px)
 
     if fg_count < 8 or fg_ratio < min_ratio:
-      if not is_alive:
-        return "DIMMED", "#555555"
-      val_p40 = float(np.percentile(val, 40))
       val_p75 = float(np.percentile(val, 75))
-      if val_p75 < 105.0:
+      min_gray_v = 85.0 if is_alive else 56.0
+      if val_p75 < min_gray_v:
         return "DIMMED", "#555555"
-      raw_name = "WHITE" if val_p40 >= 190.0 else "GRAY"
+      raw_name = "GRAY"
     else:
       med_hue = int(np.median(hue[vibrant]))
       med_sat = float(np.median(sat[vibrant]))
       med_val = float(np.median(val[vibrant]))
       med_spread = float(np.median(spread[vibrant]))
+      raw_name = self._classify_hue_to_palette(med_hue, med_sat, med_val, med_spread, is_alive=is_alive)
 
-      if is_alive:
-        raw_name = self._classify_hue_to_palette(med_hue, med_sat, med_val, med_spread)
-      else:
-        # On dimmed rows keep chromatic hue classification directly (skip alive-level sat drop to GRAY)
-        if med_hue >= 345 or med_hue <= 18:
-          raw_name = "RED"
-        elif 19 <= med_hue <= 45:
-          raw_name = "BROWN" if med_val < 110 else "ORANGE"
-        elif 46 <= med_hue <= 70:
-          raw_name = "YELLOW"
-        elif 71 <= med_hue <= 149:
-          raw_name = "GREEN"
-        elif 150 <= med_hue <= 168:
-          raw_name = "MINT GREEN"
-        elif 169 <= med_hue <= 200:
-          raw_name = "CYAN"
-        elif 201 <= med_hue <= 245:
-          raw_name = "BLUE"
-        elif 246 <= med_hue <= 295:
-          raw_name = "PURPLE"
-        elif 296 <= med_hue <= 344:
-          raw_name = "PINK"
-        else:
-          raw_name = "DIMMED"
-
-    if not is_alive:
+    if not use_vote or not is_alive:
       return raw_name, self.hex_map.get(raw_name, "#555555")
 
     buf = self.slot_votes.setdefault(slot_idx, deque(maxlen=self.vote_window))
@@ -562,8 +742,8 @@ class PlayerKillState:
         if is_o:
           has_ocr[v] = True
       best_v = max(scores, key=scores.get)
-      req_count = 3 if row_alive else 4
-      if counts[best_v] >= req_count or (counts[best_v] >= 2 and has_ocr.get(best_v, False)):
+      req_count = 3 if row_alive else 2
+      if counts[best_v] >= req_count or (counts[best_v] >= 2 and (has_ocr.get(best_v, False) or fused_conf >= 0.65)):
         self.confirmed_kills = best_v
         self.initialized = True
         self.candidate_val = None
@@ -582,8 +762,8 @@ class PlayerKillState:
       return self.confirmed_kills
 
     if fused_val > self.confirmed_kills:
-      # A dead player cannot gain new kills; only accept strictly OCR-verified correction
-      if not row_alive and not ocr_agrees:
+      # Dead rows read dimmed kills via template confidence (>=0.52) even without RapidOCR
+      if not row_alive and not ocr_agrees and fused_conf < 0.52:
         return self.confirmed_kills
 
       self.lower_val = None
@@ -593,15 +773,15 @@ class PlayerKillState:
       delta = fused_val - self.confirmed_kills
       if self.candidate_val == fused_val:
         self.candidate_streak += 1
-        if ocr_agrees:
+        if ocr_agrees or fused_conf >= 0.72:
           self.candidate_ocr_confirmed = True
       else:
         self.candidate_val = fused_val
         self.candidate_streak = 1
-        self.candidate_ocr_confirmed = ocr_agrees
+        self.candidate_ocr_confirmed = (ocr_agrees or fused_conf >= 0.72)
 
       if not row_alive:
-        needed = 5 if self.candidate_ocr_confirmed else 999
+        needed = 2 if self.candidate_ocr_confirmed else 3
       elif delta == 1:
         needed = 2 if self.candidate_ocr_confirmed else 3
       elif delta <= 3:
@@ -617,20 +797,23 @@ class PlayerKillState:
       return self.confirmed_kills
 
     if fused_val < self.confirmed_kills:
+      # Keep dead player's kills locked against noisy/dim dropouts, allowing correction only on sustained strong reads
+      if not row_alive and self.confirmed_kills > 0 and not ocr_agrees and fused_conf < 0.62:
+        return self.confirmed_kills
       self.candidate_val = None
       self.candidate_streak = 0
       self.candidate_ocr_confirmed = False
 
       if self.lower_val == fused_val:
         self.lower_streak += 1
-        if ocr_agrees:
+        if ocr_agrees or fused_conf >= 0.72:
           self.lower_ocr_confirmed = True
       else:
         self.lower_val = fused_val
         self.lower_streak = 1
-        self.lower_ocr_confirmed = ocr_agrees
+        self.lower_ocr_confirmed = (ocr_agrees or fused_conf >= 0.72)
 
-      needed_down = 8 if self.lower_ocr_confirmed else 16
+      needed_down = 6 if (not row_alive and self.lower_ocr_confirmed) else (8 if self.lower_ocr_confirmed else 16)
       if self.lower_streak >= needed_down:
         self.confirmed_kills = fused_val
         self.lower_val = None
@@ -1019,21 +1202,25 @@ class KillCountEngine:
     frame: np.ndarray,
     s2_coords: Tuple[int, int, int, int],
     row_idx: int,
-    row_alive: bool = True
+    row_alive: bool = True,
+    row_bounds_abs: Optional[Tuple[int, int]] = None
   ) -> Tuple[Optional[int], float, Optional[np.ndarray]]:
     fh, fw = frame.shape[:2]
     sx0, sy0, sx1, sy1 = s2_coords
     sx0 = max(0, min(fw - 1, sx0))
     sx1 = max(sx0 + 2, min(fw, sx1))
     sy0 = max(0, min(fh - 1, sy0))
-    sy1 = max(sy0 + self.num_rows, min(fh, sy1))
+    sy1 = max(sy0 + max(1, self.num_rows), min(fh, sy1))
 
-    s2_h = sy1 - sy0
+    if row_bounds_abs is not None:
+      own_y0, own_y1 = float(row_bounds_abs[0]), float(row_bounds_abs[1])
+      row_h = max(8.0, own_y1 - own_y0)
+    else:
+      s2_h = sy1 - sy0
+      row_h = s2_h / float(max(1, self.num_rows))
+      own_y0 = sy0 + row_idx * row_h
+      own_y1 = sy0 + (row_idx + 1) * row_h
     s2_w = sx1 - sx0
-    row_h = s2_h / float(self.num_rows)
-
-    own_y0 = sy0 + row_idx * row_h
-    own_y1 = sy0 + (row_idx + 1) * row_h
 
     pad_y = max(3, int(round(row_h * 0.20)))
     ext_y0 = max(0, int(np.floor(own_y0)) - pad_y)
@@ -1065,12 +1252,13 @@ class KillCountEngine:
     local_bg = float(np.percentile(core_gray, 25))
     local_fg = float(np.percentile(core_gray, 98.5))
     contrast = local_fg - local_bg
-    min_contrast = 20.0 if row_alive else 28.0
+    min_contrast = 16.0 if not row_alive else 20.0
     if contrast < min_contrast:
       return None, 0.0, None
 
-    thr_val = local_bg + 0.46 * contrast
-    thr_val = max(local_bg + 15.0, min(local_fg - 10.0, thr_val))
+    thr_ratio = 0.46 if row_alive else 0.40
+    thr_val = local_bg + thr_ratio * contrast
+    thr_val = max(local_bg + 12.0, min(local_fg - 8.0, thr_val))
     bin_mask = (clean_gray >= thr_val).astype(np.uint8) * 255
 
     cnts, _ = cv2.findContours(bin_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -1106,16 +1294,28 @@ class KillCountEngine:
     if not candidates:
       return None, 0.0, None
 
+    # Drop clipped skull/border blobs flush against left/right Slot 2 edges when clean interior digits exist
+    interior = [b for b in candidates if b[0] > 2 and (b[0] + b[2]) < (up_w - 2)]
+    if interior:
+      candidates = interior
+
     candidates.sort(key=lambda b: b[0])
 
     while len(candidates) > 1:
       b0 = candidates[0]
       b1 = candidates[1]
       gap = b1[0] - (b0[0] + b0[2])
-      if gap > 0.45 * up_row_h or (up_w > 1.45 * up_row_h and b0[0] < 0.25 * up_w and gap > 0.22 * up_row_h):
+      # Any left-half blob separated by >=0.20*row_h is a skull icon (real 2-digit gaps are <0.16*row_h)
+      if gap > 0.45 * up_row_h or ((b0[0] + b0[2] * 0.5) < 0.54 * up_w and gap >= 0.20 * up_row_h):
         candidates.pop(0)
       else:
         break
+
+    # Reject standalone wide diamond-skull icon when only 1 blob exists in a wide Slot 2 crop
+    if len(candidates) == 1:
+      bx, by, bw, bh = candidates[0]
+      if up_w > 1.15 * up_row_h and (bx + bw * 0.5) < 0.44 * up_w and (bh / float(max(1, bw))) < 1.24:
+        return None, 0.0, None
 
     if len(candidates) > 2:
       candidates = candidates[-2:]
@@ -1157,22 +1357,32 @@ class KillCountEngine:
     self,
     frame: np.ndarray,
     s2_coords: Tuple[int, int, int, int],
-    alive_flags: Optional[List[bool]] = None
+    alive_flags: Optional[List[bool]] = None,
+    row_y_ranges: Optional[List[Tuple[int, int]]] = None
   ) -> List[Dict[str, Any]]:
     self.frame_counter += 1
+    total_rows = len(row_y_ranges) if row_y_ranges is not None else self.num_rows
+    for idx in range(total_rows):
+      if idx not in self.states:
+        self.states[idx] = PlayerKillState()
+
     observations = []
     valid_rows = 0
 
-    for i in range(self.num_rows):
+    for i in range(total_rows):
       row_alive = alive_flags[i] if (alive_flags is not None and i < len(alive_flags)) else True
-      raw_val, conf, cluster_mask = self._extract_row_observation(frame, s2_coords, i, row_alive=row_alive)
+      rb = row_y_ranges[i] if row_y_ranges is not None else None
+      raw_val, conf, cluster_mask = self._extract_row_observation(
+        frame, s2_coords, i, row_alive=row_alive, row_bounds_abs=rb
+      )
       observations.append((raw_val, conf, cluster_mask))
       if raw_val is not None:
         valid_rows += 1
 
     self.last_valid_rows = valid_rows
     self.last_valid_mask = [obs[0] is not None for obs in observations]
-    if valid_rows < 4:
+    min_valid_gate = max(2, min(4, total_rows // 2)) if total_rows > 0 else 4
+    if valid_rows < min_valid_gate:
       return [
         {
           'kills': self.states[i].confirmed_kills,
@@ -1180,14 +1390,14 @@ class KillCountEngine:
           'conf': 0.0,
           'locked': self.states[i].initialized
         }
-        for i in range(self.num_rows)
+        for i in range(total_rows)
       ]
 
     ocr_budget = 2 if self.ocr is not None else 0
     ocr_targets = set()
 
     if ocr_budget > 0:
-      for i in range(self.num_rows):
+      for i in range(total_rows):
         raw_val, conf, cluster_mask = observations[i]
         if raw_val is None or cluster_mask is None:
           continue
@@ -1202,9 +1412,9 @@ class KillCountEngine:
           if len(ocr_targets) >= ocr_budget:
             break
 
-      if len(ocr_targets) < ocr_budget:
-        for _ in range(self.num_rows):
-          idx = self.rr_cursor % self.num_rows
+      if len(ocr_targets) < ocr_budget and total_rows > 0:
+        for _ in range(total_rows):
+          idx = self.rr_cursor % total_rows
           self.rr_cursor += 1
           if idx not in ocr_targets and observations[idx][2] is not None:
             ocr_targets.add(idx)
@@ -1212,7 +1422,7 @@ class KillCountEngine:
               break
 
     results = []
-    for i in range(self.num_rows):
+    for i in range(total_rows):
       row_alive = alive_flags[i] if (alive_flags is not None and i < len(alive_flags)) else True
       raw_val, conf, cluster_mask = observations[i]
       ocr_val, ocr_conf = None, 0.0
@@ -1265,7 +1475,11 @@ class ThreadedScoreboardDetector:
     self.enable_hp = bool(enable_hp)
     self.project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
     self.team_names_file = team_names_file or default_team_names_path(self.project_root)
-    self.team_name_map = load_team_names(self.team_names_file)
+    self._roster_folder_sig = None
+    self._team_names_mtime: Optional[float] = None
+    self._last_roster_check = 0.0
+    self.team_name_map = {}
+    self._refresh_roster_if_changed(force=True, push_server=False)
     if self.team_name_map:
       print(f"[Roster:{self.stream_id}] Loaded {len(self.team_name_map)} slot-color team names from {os.path.basename(self.team_names_file)}.")
     self.color_engine = BadgeColorEngine(vote_window=7, lock_threshold=3)
@@ -1337,6 +1551,7 @@ class ThreadedScoreboardDetector:
     self.last_synced_total_kills = -1
     self.last_synced_hp_sig = None
     self.last_synced_spectator_sig = None
+    self.server_reset_epoch: Optional[int] = None
 
     parsed_srv = urllib.parse.urlparse(self.server_url)
     self._server_host = parsed_srv.hostname or '127.0.0.1'
@@ -1424,6 +1639,8 @@ class ThreadedScoreboardDetector:
       pass
 
   def _ensure_server_running(self):
+    if (urllib.parse.urlparse(self.server_url).port or 3001) != 3001:
+      return
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.settimeout(0.3)
     is_listening = False
@@ -1468,14 +1685,13 @@ class ThreadedScoreboardDetector:
     spread = np.maximum(np.maximum(b_ch, g_ch), r_ch) - np.minimum(np.minimum(b_ch, g_ch), r_ch)
 
     total_px = max(1, inner.shape[0] * inner.shape[1])
-    chroma_mask = (sat >= 105) & (val >= 65) & (spread >= 42)
+    chroma_mask = (sat >= 95) & (val >= 60) & (spread >= 38)
     fg_count = int(np.count_nonzero(chroma_mask))
     if fg_count < 8 or (fg_count / float(total_px)) < 0.16:
-      val_p40 = float(np.percentile(val, 40))
       val_p75 = float(np.percentile(val, 75))
-      if val_p75 < 105.0:
+      if val_p75 < 100.0:
         return "DIMMED", "#555555"
-      return ("WHITE", "#F1F5F9") if val_p40 >= 190.0 else ("GRAY", "#9EA7B0")
+      return "GRAY", self.color_engine.hex_map["GRAY"]
 
     hues = hsv[:, :, 0][chroma_mask].astype(int) * 2
     med_hue = int(np.median(hues))
@@ -1485,9 +1701,13 @@ class ThreadedScoreboardDetector:
     cname = self.color_engine._classify_hue_to_palette(med_hue, med_sat, med_val, med_spread)
     return cname, self.color_engine.hex_map.get(cname, "#9EA7B0")
 
-  def _post_sync_fast(self, payload_bytes: bytes) -> Optional[Dict[str, Any]]:
+  def _post_sync_fast(self, sync_body: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """Sends sync payload over a persistent TCP_NODELAY HTTP connection (< 1ms on loopback)."""
+    if self.server_reset_epoch is not None and 'resetEpoch' not in sync_body:
+      sync_body = {**sync_body, 'resetEpoch': self.server_reset_epoch}
+    payload_bytes = json.dumps(sync_body).encode('utf-8')
     headers = {'Content-Type': 'application/json', 'Connection': 'keep-alive'}
+    resp_data: Optional[Dict[str, Any]] = None
     with self._http_lock:
       for _ in range(2):
         try:
@@ -1501,10 +1721,11 @@ class ThreadedScoreboardDetector:
           raw = resp.read()
           if 200 <= resp.status < 300:
             try:
-              return json.loads(raw.decode('utf-8')) if raw else {}
+              resp_data = json.loads(raw.decode('utf-8')) if raw else {}
             except Exception:
-              return {}
-          return None
+              resp_data = {}
+            break
+          break
         except Exception:
           try:
             if self._http_conn is not None:
@@ -1512,7 +1733,18 @@ class ThreadedScoreboardDetector:
           except Exception:
             pass
           self._http_conn = None
-      return None
+
+    if resp_data and 'resetEpoch' in resp_data and resp_data['resetEpoch'] is not None:
+      srv_epoch = int(resp_data['resetEpoch'])
+      if self.server_reset_epoch is None:
+        self.server_reset_epoch = srv_epoch
+      elif srv_epoch != self.server_reset_epoch:
+        self.server_reset_epoch = srv_epoch
+        self.clear_persistent_teams()
+        self.last_synced_hp_sig = None
+        self.last_synced_spectator_sig = None
+        return None
+    return resp_data
 
   def _extract_spectated_squad_names(
     self,
@@ -1522,20 +1754,25 @@ class ThreadedScoreboardDetector:
     sq_idx: int,
     sq_color: str,
     num_rows: int = 12,
-    squad_size: int = 4
+    squad_size: int = 4,
+    y_bounds_abs: Optional[Tuple[int, int]] = None
   ) -> List[str]:
     """
-    Extracts the 4 player names of ONLY the yellow-eye spectated squad from the
+    Extracts the player names of ONLY the yellow-eye spectated squad from the
     single scoreboard selection (spanning Slot 1 through the left edge of Slot 2).
     Change-gated so static frames skip RapidOCR in <0.2ms.
     """
     if self.ocr is None or frame is None or frame.size == 0:
       return self.cached_spectator_sq_names or [f"Player_{k + 1}" for k in range(squad_size)]
 
-    s1_h = max(1, s1_coords[3] - s1_coords[1])
-    row_h = s1_h / float(num_rows)
-    y0 = max(0, s1_coords[1] + int(sq_idx * squad_size * row_h))
-    y1 = min(frame.shape[0], s1_coords[1] + int((sq_idx + 1) * squad_size * row_h))
+    if y_bounds_abs is not None:
+      y0 = max(0, int(y_bounds_abs[0]))
+      y1 = min(frame.shape[0], int(y_bounds_abs[1]))
+    else:
+      s1_h = max(1, s1_coords[3] - s1_coords[1])
+      row_h = s1_h / float(max(1, num_rows))
+      y0 = max(0, s1_coords[1] + int(sq_idx * squad_size * row_h))
+      y1 = min(frame.shape[0], s1_coords[1] + int((sq_idx + 1) * squad_size * row_h))
     x0 = max(0, s1_coords[0])
     # Cover both wide Slot 1 (badges+names) and narrow Slot 1 (badges only, names up to Slot 2)
     x1 = min(frame.shape[1], max(s1_coords[2], s2_coords[0]))
@@ -1615,11 +1852,12 @@ class ThreadedScoreboardDetector:
   def detect_yellow_eye_row(
     frame: np.ndarray,
     s2_coords: Tuple[int, int, int, int],
-    num_rows: int = 12
+    num_rows: int = 12,
+    row_y_ranges: Optional[List[Tuple[int, int]]] = None
   ) -> Optional[int]:
     """
     Sub-1ms vectorized detector for the golden-yellow spectator eye badge
-    sitting along the right edge of Slot 2. Returns row index (0..11) or None.
+    sitting along the right edge of Slot 2. Returns detected row index or None.
     """
     if frame is None or frame.size == 0:
       return None
@@ -1642,8 +1880,16 @@ class ThreadedScoreboardDetector:
     yellow_mask = (r >= 175) & (g >= 135) & (b <= 95) & ((r - b) >= 85) & ((g - b) >= 55)
 
     sh = strip.shape[0]
-    row_h = sh / float(num_rows)
-    scores = [int(np.count_nonzero(yellow_mask[int(i * row_h):int((i + 1) * row_h)])) for i in range(num_rows)]
+    if row_y_ranges:
+      scores = [
+        int(np.count_nonzero(yellow_mask[max(0, y0 - sy1):min(sh, y1 - sy1)]))
+        for (y0, y1) in row_y_ranges
+      ]
+    else:
+      row_h = sh / float(max(1, num_rows))
+      scores = [int(np.count_nonzero(yellow_mask[int(i * row_h):int((i + 1) * row_h)])) for i in range(num_rows)]
+    if not scores:
+      return None
     best_idx = int(np.argmax(scores))
     best_score = scores[best_idx]
     sorted_scores = sorted(scores, reverse=True)
@@ -1695,7 +1941,7 @@ class ThreadedScoreboardDetector:
             }
             if self.role == "spectator" and spectated_team is not None:
               sync_body['spectatorTeam'] = spectated_team
-            self._post_sync_fast(json.dumps(sync_body).encode('utf-8'))
+            self._post_sync_fast(sync_body)
       except Exception:
         pass
 
@@ -1729,42 +1975,168 @@ class ThreadedScoreboardDetector:
     max_h: int = 720
   ) -> Tuple[int, int, int, int]:
     """
-    Shows the full capture frame scaled cleanly inside the monitor work area so Windows DPI
-    scaling or high-res mobile/scrcpy streams never zoom/crop off-screen during ROI selection.
-    Maps the selected ROI back to native frame pixel coordinates.
+    Custom foreground OpenCV mouse-drag ROI selector (replaces cv2.selectROI which fails/zooms
+    with HighGUI DPI scaling & WINDOW_NORMAL on Windows OpenCV 5).
+    Left-drag to draw box; ENTER / SPACE / Right-Click / Double-Click / [CONFIRM] confirms;
+    ESC / C / [CANCEL] / [X] cancels. Returns (x, y, w, h) in native frame coordinates.
     """
     if sys.platform == 'win32':
       try:
         import ctypes
-        ctypes.windll.user32.SetProcessDPIAware()
+        try:
+          ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        except Exception:
+          ctypes.windll.user32.SetProcessDPIAware()
         sw = int(ctypes.windll.user32.GetSystemMetrics(0) or 0)
         sh = int(ctypes.windll.user32.GetSystemMetrics(1) or 0)
         if sw > 300 and sh > 200:
           max_w = min(max_w, int(sw * 0.85))
-          max_h = min(max_h, int(sh * 0.80))
+          max_h = min(max_h, int(sh * 0.78))
       except Exception:
         pass
 
+    top_pad = 40
     fh, fw = frame.shape[:2]
-    scale = min(1.0, max_w / float(max(1, fw)), max_h / float(max(1, fh)))
+    scale = min(1.0, max_w / float(max(1, fw)), (max_h - top_pad) / float(max(1, fh)))
     dw = max(1, int(round(fw * scale)))
     dh = max(1, int(round(fh * scale)))
     disp = cv2.resize(frame, (dw, dh), interpolation=cv2.INTER_AREA) if scale < 1.0 else frame.copy()
 
-    if banner_text:
-      cv2.rectangle(disp, (0, 0), (dw, 32), (20, 15, 30), -1)
-      cv2.line(disp, (0, 32), (dw, 32), (0, 230, 255), 1)
-      cv2.putText(disp, banner_text, (12, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1, cv2.LINE_AA)
+    canvas_w = max(dw, 560)
+    canvas_h = top_pad + dh
+    base_canvas = np.zeros((canvas_h, canvas_w, 3), dtype=np.uint8)
+    base_canvas[:] = (16, 10, 26)
+    base_canvas[top_pad:top_pad + dh, 0:dw] = disp
 
-    cv2.namedWindow(win_title, cv2.WINDOW_NORMAL)
-    cv2.resizeWindow(win_title, dw, dh)
+    btn_confirm = (canvas_w - 178, 6, canvas_w - 94, 33)
+    btn_cancel = (canvas_w - 86, 6, canvas_w - 8, 33)
+
+    state = {
+      'drawing': False,
+      'start': None,
+      'end': None,
+      'cursor': None,
+      'confirmed': False,
+      'canceled': False,
+    }
+
+    def _current_box():
+      if not state['start'] or not state['end']:
+        return None
+      x0, y0 = state['start']
+      x1, y1 = state['end']
+      lx, rx = min(x0, x1), max(x0, x1)
+      ty, by = min(y0, y1), max(y0, y1)
+      if (rx - lx) < 5 or (by - ty) < 5:
+        return None
+      return (lx, ty, rx - lx, by - ty)
+
+    def _clamp_pt(mx, my):
+      return (max(0, min(dw - 1, int(mx))), max(0, min(dh - 1, int(my) - top_pad)))
+
+    def _on_mouse(event, mx, my, flags, _param):
+      if my < top_pad and not state['drawing']:
+        if event == cv2.EVENT_LBUTTONDOWN:
+          if btn_confirm[0] <= mx <= btn_confirm[2] and btn_confirm[1] <= my <= btn_confirm[3]:
+            if _current_box() is not None:
+              state['confirmed'] = True
+          elif btn_cancel[0] <= mx <= btn_cancel[2] and btn_cancel[1] <= my <= btn_cancel[3]:
+            state['canceled'] = True
+        return
+
+      pt = _clamp_pt(mx, my)
+      state['cursor'] = pt
+      if event == cv2.EVENT_LBUTTONDOWN:
+        state['drawing'] = True
+        state['start'] = pt
+        state['end'] = pt
+      elif event == cv2.EVENT_MOUSEMOVE:
+        if state['drawing']:
+          state['end'] = pt
+      elif event == cv2.EVENT_LBUTTONUP:
+        if state['drawing']:
+          state['drawing'] = False
+          state['end'] = pt
+      elif event == cv2.EVENT_LBUTTONDBLCLK or event == cv2.EVENT_RBUTTONDOWN:
+        if _current_box() is not None:
+          state['confirmed'] = True
+
+    cv2.namedWindow(win_title, cv2.WINDOW_AUTOSIZE)
     cv2.moveWindow(win_title, 40, 20)
-    roi = cv2.selectROI(win_title, disp, fromCenter=False, showCrosshair=True)
-    cv2.destroyWindow(win_title)
+    cv2.setMouseCallback(win_title, _on_mouse)
+    try:
+      cv2.setWindowProperty(win_title, cv2.WND_PROP_TOPMOST, 1)
+    except Exception:
+      pass
 
-    rx, ry, rw, rh = [int(v) for v in roi]
-    if rw <= 0 or rh <= 0:
+    brought_front = False
+    while not state['confirmed'] and not state['canceled']:
+      frame_out = base_canvas.copy()
+      cv2.rectangle(frame_out, (0, 0), (canvas_w, top_pad), (22, 14, 36), -1)
+      cv2.line(frame_out, (0, top_pad - 1), (canvas_w, top_pad - 1), (0, 230, 255), 1)
+
+      box = _current_box()
+      if box is not None and not state['drawing']:
+        hdr = "Box Ready -> ENTER / SPACE / Right-Click / CONFIRM (or Drag again)"
+        hdr_col = (0, 255, 140)
+      else:
+        hdr = banner_text or "Drag box with Left Mouse -> ENTER / SPACE to Confirm | ESC Cancel"
+        hdr_col = (0, 240, 255)
+      cv2.putText(frame_out, hdr[:62], (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.46, hdr_col, 1, cv2.LINE_AA)
+
+      conf_col = (0, 175, 80) if box is not None else (55, 55, 70)
+      cv2.rectangle(frame_out, (btn_confirm[0], btn_confirm[1]), (btn_confirm[2], btn_confirm[3]), conf_col, -1)
+      cv2.putText(frame_out, "CONFIRM", (btn_confirm[0] + 9, btn_confirm[1] + 19),
+                  cv2.FONT_HERSHEY_SIMPLEX, 0.44, (255, 255, 255), 1, cv2.LINE_AA)
+      cv2.rectangle(frame_out, (btn_cancel[0], btn_cancel[1]), (btn_cancel[2], btn_cancel[3]), (45, 45, 170), -1)
+      cv2.putText(frame_out, "CANCEL", (btn_cancel[0] + 11, btn_cancel[1] + 19),
+                  cv2.FONT_HERSHEY_SIMPLEX, 0.44, (255, 255, 255), 1, cv2.LINE_AA)
+
+      if state['cursor'] is not None:
+        cx, cy = state['cursor'][0], state['cursor'][1] + top_pad
+        cv2.line(frame_out, (0, cy), (dw - 1, cy), (70, 110, 120), 1)
+        cv2.line(frame_out, (cx, top_pad), (cx, top_pad + dh - 1), (70, 110, 120), 1)
+
+      if box is not None:
+        bx, by, bw, bh = box
+        box_col = (0, 255, 255) if state['drawing'] else (0, 255, 110)
+        cv2.rectangle(frame_out, (bx, by + top_pad), (bx + bw, by + bh + top_pad), box_col, 2)
+        nat_w = max(1, int(round(bw / scale)))
+        nat_h = max(1, int(round(bh / scale)))
+        cv2.putText(frame_out, f"{nat_w}x{nat_h}px", (bx + 4, max(top_pad + 16, by + top_pad - 6)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.46, box_col, 1, cv2.LINE_AA)
+
+      cv2.imshow(win_title, frame_out)
+      if not brought_front:
+        brought_front = True
+        try:
+          cv2.setWindowProperty(win_title, cv2.WND_PROP_TOPMOST, 0)
+        except Exception:
+          pass
+
+      try:
+        if cv2.getWindowProperty(win_title, cv2.WND_PROP_VISIBLE) < 1:
+          state['canceled'] = True
+          break
+      except Exception:
+        pass
+
+      k = cv2.waitKey(15) & 0xFF
+      if k in (13, 10, 32, ord('y'), ord('Y')):
+        if box is not None:
+          state['confirmed'] = True
+      elif k in (27, ord('q'), ord('Q'), ord('c'), ord('C')):
+        state['canceled'] = True
+
+    try:
+      cv2.destroyWindow(win_title)
+    except Exception:
+      pass
+
+    box = _current_box()
+    if state['canceled'] or not state['confirmed'] or box is None:
       return (0, 0, 0, 0)
+    rx, ry, rw, rh = box
     ox = max(0, min(fw - 1, int(round(rx / scale))))
     oy = max(0, min(fh - 1, int(round(ry / scale))))
     ow = max(1, min(fw - ox, int(round(rw / scale))))
@@ -1773,13 +2145,14 @@ class ThreadedScoreboardDetector:
 
   def interactive_calibrate_slots(self, frame: np.ndarray):
     h, w = frame.shape[:2]
+    changed = False
     if self.role == "spectator":
-      print("\n[Calibration:spectator] Select SLOT 1: Teams & Player Names area, then press ENTER or SPACE...")
+      print("\n[Calibration:spectator] Select SLOT 1: Teams & Player Names area...")
       win1 = "Select Slot 1: Teams & Player Names"
     else:
-      print("\n[Calibration] Select SLOT 1: Team Slot Colors area, then press ENTER or SPACE...")
+      print("\n[Calibration] Select SLOT 1: Team Slot Colors area...")
       win1 = "Select Slot 1: Team Colors Area"
-    roi1 = self._select_roi_fitted(win1, frame, banner_text=f"{win1} -> ENTER/SPACE (ESC cancel)")
+    roi1 = self._select_roi_fitted(win1, frame, banner_text=f"{win1} -> Drag + CONFIRM")
 
     if roi1[2] > 20 and roi1[3] > 20:
       self.slot1_norm = [
@@ -1798,10 +2171,11 @@ class ThreadedScoreboardDetector:
       self.prev_spectator_sq_small = None
       self.cached_spectator_sq_names = []
       self.reset_kill_tracker()
+      changed = True
 
-    print("\n[Calibration] Select SLOT 2: Kills column area, then press ENTER or SPACE...")
+    print("\n[Calibration] Select SLOT 2: Kills column area...")
     win2 = "Select Slot 2: Kills Area"
-    roi2 = self._select_roi_fitted(win2, frame, banner_text=f"{win2} -> ENTER/SPACE (ESC cancel)")
+    roi2 = self._select_roi_fitted(win2, frame, banner_text=f"{win2} -> Drag + CONFIRM")
 
     if roi2[2] > 10 and roi2[3] > 20:
       self.slot2_norm = [
@@ -1812,6 +2186,9 @@ class ThreadedScoreboardDetector:
       ]
       self.prev_slot2_small = None
       self.reset_kill_tracker()
+      changed = True
+
+    if changed:
       self._save_calibration()
 
   def interactive_calibrate_hp_border(self, frame: np.ndarray) -> bool:
@@ -1938,14 +2315,15 @@ class ThreadedScoreboardDetector:
     frame: np.ndarray,
     s1_coords: Tuple[int, int, int, int],
     s2_coords: Tuple[int, int, int, int],
-    kill_valid_rows: int
+    kill_valid_rows: int,
+    num_detected_rows: int = 12
   ) -> bool:
     """
     Validates that a real Free Fire scoreboard is currently open and aligned in view.
-    Rejects fullscreen gameplay, map overlays, and severely blurred/closed transitions so
-    persistent_teams stay cleanly locked to last-seen stats.
+    Supports variable visible row counts (<4-player squads) while rejecting gameplay/map frames.
     """
-    if kill_valid_rows < 4:
+    min_valid = max(2, min(4, max(2, num_detected_rows) // 2))
+    if kill_valid_rows < min_valid:
       return False
 
     fh, fw = frame.shape[:2]
@@ -1961,18 +2339,159 @@ class ThreadedScoreboardDetector:
     dark_ratio = float(np.count_nonzero(mid_gray <= 115)) / float(max(1, mid_gray.size))
     return dark_ratio >= 0.35
 
-  def _score_squad_window(
+  @staticmethod
+  def _detect_dynamic_rows_and_blocks(slot1: np.ndarray) -> Tuple[List[Tuple[int, int]], float, List[Tuple[int, int, int, float]]]:
+    """
+    Detects real player rows & squad blocks inside Slot 1 without assuming 4 players/team or 12 rows.
+    Uses median-luminance divider valleys (immune to center white digits) + resolution-scaled gap splits.
+    Returns: (blocks [(bs, be)], unit_row_h, rows [(blk_id, y_start, y_end, y_center)])
+    """
+    h, w = slot1.shape[:2]
+    if h < 40 or w < 8:
+      return [], max(24.0, h / 12.0), []
+
+    est_badge_w = w if w <= max(48, int(h * 0.14)) else min(w, max(22, int(h * 0.085)))
+    badge_strip = slot1[:, :est_badge_w]
+    mx = max(2, badge_strip.shape[1] // 5)
+    core = badge_strip[:, mx:badge_strip.shape[1] - mx] if badge_strip.shape[1] > 2 * mx + 4 else badge_strip
+    hsv = cv2.cvtColor(core, cv2.COLOR_BGR2HSV)
+    row_v75 = np.percentile(hsv[:, :, 2], 75, axis=1)
+    # 50th percentile ignores narrow bright center digits so valleys occur cleanly at row dividers
+    row_v50 = cv2.GaussianBlur(
+      np.percentile(hsv[:, :, 2], 50, axis=1).astype(np.float32).reshape(-1, 1), (1, 3), 0
+    ).ravel()
+
+    gap_thr = min(60.0, max(44.0, float(np.percentile(row_v75, 5)) + 19.0))
+    min_step = max(20, int(h / 15.0))
+
+    valleys = []
+    for y in range(2, h - 2):
+      win_med = float(np.median(row_v50[max(0, y - min_step // 2):min(h, y + min_step // 2 + 1)]))
+      if row_v50[y] <= win_med * 0.80 and row_v50[y] <= row_v50[y - 1] and row_v50[y] <= row_v50[y + 1]:
+        if not valleys or (y - valleys[-1]) >= int(min_step * 0.72):
+          valleys.append(y)
+        elif row_v50[y] < row_v50[valleys[-1]]:
+          valleys[-1] = y
+    valley_diffs = [b - a for a, b in zip(valleys, valleys[1:]) if min_step <= (b - a) <= int(h / 4.2)]
+
+    raw_active = row_v75 >= max(gap_thr, 48.0)
+    raw_bands: List[Tuple[int, int]] = []
+    s = None
+    for y, a in enumerate(raw_active):
+      if a and s is None:
+        s = y
+      elif not a and s is not None:
+        if y - s >= min_step:
+          raw_bands.append((s, y))
+        s = None
+    if s is not None and h - s >= min_step:
+      raw_bands.append((s, h))
+
+    closed = (row_v75 >= gap_thr).copy()
+    all_gaps = []
+    gs = None
+    for y, a in enumerate(closed):
+      if not a and gs is None:
+        gs = y
+      elif a and gs is not None:
+        if gs > 2 and y < h - 2:
+          all_gaps.append((gs, y, y - gs))
+        gs = None
+
+    gap_cut = 1 if h < 600 else 2
+    if all_gaps:
+      g_lens = sorted([gl for _, _, gl in all_gaps])
+      if g_lens[-1] >= 7 and g_lens[0] <= 3:
+        gap_cut = min(4, max(2, g_lens[-1] // 2))
+    for gs, ge, gl in all_gaps:
+      if gl <= gap_cut:
+        closed[gs:ge] = True
+
+    blocks: List[Tuple[int, int]] = []
+    s = None
+    for y, a in enumerate(closed):
+      if a and s is None:
+        s = y
+      elif not a and s is not None:
+        if y - s >= min_step:
+          blocks.append((s, y))
+        s = None
+    if s is not None and h - s >= min_step:
+      blocks.append((s, h))
+
+    cand_uh = None
+    pool = sorted([rh for rh in ([be - bs for bs, be in raw_bands] + valley_diffs) if min_step <= rh <= int(h / 4.2)])
+    if pool:
+      base = pool[min(1, len(pool) - 1)] if len(pool) > 2 and pool[0] < 0.78 * pool[1] else pool[0]
+      clust = [x for x in pool if 0.82 * base <= x <= 1.24 * base]
+      if len(clust) >= 2:
+        cand_uh = float(np.median(clust))
+      elif valley_diffs:
+        cand_uh = float(np.median(valley_diffs))
+
+    if not blocks:
+      uh = cand_uh or (h / 12.0)
+      k = max(1, min(12, int(round(h / uh))))
+      sub_h = h / float(k)
+      return [(0, h)], uh, [(0, int(round(i * sub_h)), int(round((i + 1) * sub_h)), (i + 0.5) * sub_h) for i in range(k)]
+
+    interior_blocks = [(bs, be) for (bs, be) in blocks if bs > 4 and be < h - 4]
+    fit_blocks = interior_blocks if interior_blocks else blocks
+
+    max_row_cap = min(int(h / 4.2), int(est_badge_w * 2.3)) if w <= max(48, int(h * 0.14)) else int(h / 4.2)
+    lo = max(20, int(h / 14.0))
+    hi = max(lo + 1, min(max_row_cap, int((cand_uh or max_row_cap) * 1.35)))
+    best_uh = cand_uh or (h / 12.0)
+    best_cost = 1e9
+    for uh in range(lo, hi + 1):
+      err = 0.0
+      total_k = 0
+      for (bs, be) in fit_blocks:
+        bh = be - bs
+        if (bs <= 4 or be >= h - 4) and bh < uh * 0.90:
+          total_k += 1
+          continue
+        k = max(1, min(4, int(round(bh / float(uh)))))
+        err += abs(bh - k * uh) / float(uh)
+        total_k += k
+      reg = (abs(uh - cand_uh) / cand_uh * 0.30) if cand_uh else 0.0
+      cost = err + reg + (0.5 if total_k > 13 else 0.0)
+      if cost < best_cost:
+        best_cost = cost
+        best_uh = float(uh)
+
+    rows_out: List[Tuple[int, int, int, float]] = []
+    for blk_id, (bs, be) in enumerate(blocks):
+      s_bs, s_be = bs, be
+      in_v = [v for v in valleys if bs + 3 < v < be - 3]
+      if bs <= 4 and in_v and (in_v[0] - s_bs) < 0.58 * best_uh and (s_be - in_v[0]) >= 0.75 * best_uh:
+        s_bs = in_v[0]
+      if be >= h - 4 and in_v and (s_be - in_v[-1]) < 0.58 * best_uh and (in_v[-1] - s_bs) >= 0.75 * best_uh:
+        s_be = in_v[-1]
+      bh = s_be - s_bs
+      k = max(1, min(12, int(round(bh / best_uh))))
+      sub_h = bh / float(k)
+      for j in range(k):
+        ry0 = int(round(s_bs + j * sub_h))
+        ry1 = int(round(s_bs + (j + 1) * sub_h))
+        if ry1 > ry0 + 6:
+          rows_out.append((blk_id, ry0, ry1, (ry0 + ry1) / 2.0))
+    return blocks, best_uh, rows_out
+
+  def _score_squad_slice(
     self,
     rows: List[Dict[str, Any]],
     bg_lab: np.ndarray,
-    kill_valid_mask: List[bool]
+    kill_valid_mask: List[bool],
+    blk_bounds: Tuple[int, int],
+    s1_h: int,
+    unit_h: float = 0.0
   ) -> Optional[Dict[str, Any]]:
     """
-    Evaluates a contiguous 4-row slice to determine whether it is a cohesive complete squad.
-    Supports mixed alive+dimmed-dead achromatic squads (e.g. 1 GRAY alive + 3 dead slate mates)
-    while rejecting blank/header rows (v75 < 62 or missing kill digits) and cross-squad splits.
+    Scores a cohesive squad slice of ANY size (1 to 4 players) detected inside a scoreboard block,
+    supporting full alive squads, mixed alive+dead squads, and 100%-dead dimmed squads.
     """
-    if len(rows) != 4:
+    if not rows or len(rows) > 4:
       return None
 
     alive_rows = [r for r in rows if r['alive']]
@@ -1995,12 +2514,12 @@ class ThreadedScoreboardDetector:
       badge_v75_vals.append(v75)
 
       cname, _ = self.color_engine.extract_row_color(
-        badge, bg_lab, slot_idx=slot_id, is_alive=r['alive'], allow_dimmed_hue=True
+        badge, bg_lab, slot_idx=slot_id, is_alive=r['alive'], allow_dimmed_hue=True, use_vote=False
       )
       row_colors.append(cname)
       if cname in self.color_engine.CANONICAL_COLORS:
         vivid_colors.append(cname)
-      elif not r['alive'] and v75 >= 62.0 and has_digit:
+      elif not r['alive'] and v75 >= 56.0 and has_digit:
         valid_dead_mates += 1
       if r['alive']:
         chroma_vals.append(v_ratio * m_sat)
@@ -2010,94 +2529,112 @@ class ThreadedScoreboardDetector:
     digit_hits = sum(1 for r in rows if (r['slot'] - 1) < len(kill_valid_mask) and kill_valid_mask[r['slot'] - 1])
 
     sq_color = "UNKNOWN"
-    unanimous = False
     is_achromatic_dead = False
-    effective_matches = 0
+    n_len = len(rows)
 
     if vivid_colors:
       counts = Counter(vivid_colors)
       winner, win_cnt = counts.most_common(1)[0]
-      second_cnt = counts.most_common(2)[1][1] if len(counts) > 1 else 0
-      if second_cnt >= 2:
+      if n_len == 1 and mean_v75 < 58.0:
         return None
-      # Chromatic teams recover dimmed hue even when dead, so require >=3 chromatic matches;
-      # achromatic teams (GRAY/WHITE) lose chroma when dimmed so dead mates count via valid_dead_mates.
-      if winner in ("GRAY", "WHITE"):
-        effective_matches = win_cnt + valid_dead_mates
-        if effective_matches < 4 and win_cnt < 3:
-          return None
-      else:
-        effective_matches = win_cnt
-        if win_cnt < 3:
-          return None
-        if alive_rows and len(counts) > 1 and win_cnt < 4:
-          other_vivid = [c for c in counts if c != winner and c not in ("GRAY", "WHITE", "DIMMED")]
-          if other_vivid:
-            return None
+      if winner == "GRAY" and not alive_rows and mean_v75 < 56.0:
+        return None
+      effective_matches = win_cnt + (valid_dead_mates if winner == "GRAY" else 0)
+      req_matches = 1 if n_len == 1 else max(2, (n_len + 1) // 2)
+      if effective_matches < req_matches:
+        return None
       sq_color = winner
-      unanimous = (effective_matches >= 4)
     elif not alive_rows:
-      # All-dead achromatic 4-row block: reject blank headers (v75 < 62) & require real kill digits
-      if valid_dead_mates < 3 or mean_v75 < 62.0 or digit_hits < 2:
+      if mean_v75 < 56.0 or (n_len >= 2 and digit_hits < 1):
         return None
       is_achromatic_dead = True
-      sq_color = "WHITE" if mean_v75 >= 96.0 else "GRAY"
+      sq_color = "GRAY"
       effective_matches = valid_dead_mates
-      unanimous = False
     else:
       return None
 
     sq_hex = self.color_engine.hex_map.get(sq_color, "#9EA7B0")
-    is_canonical = (rows[0]['slot'] - 1) in (0, 4, 8)
-    quality_score = effective_matches * 10 + (2 if unanimous else 0) + (1 if is_canonical else 0)
+    row_span = (rows[0]['y_range'][1] - rows[0]['y_range'][0]) if rows else 0
+    clipped_h = (unit_h > 0 and row_span < 0.88 * unit_h)
+    is_edge_clipped = ((blk_bounds[0] <= 4 or blk_bounds[1] >= s1_h - 4) and n_len == 1 and (clipped_h or blk_bounds[0] <= 2))
     return {
-      'sq_idx': rows[0]['squad_idx'],
+      'sq_idx': rows[0].get('squad_idx', 0),
       'start_row': rows[0]['slot'] - 1,
       'rows': rows,
       'color': sq_color,
       'hex': sq_hex,
       'chroma': sq_chroma,
-      'unanimous': unanimous,
+      'unanimous': (effective_matches >= n_len and n_len >= 2),
       'is_achromatic_dead': is_achromatic_dead,
+      'is_edge_clipped': is_edge_clipped,
       'digit_hits': digit_hits,
-      'quality_score': quality_score,
+      'quality_score': effective_matches * 10 + n_len,
     }
 
-  def _group_aligned_squads(
+  def _group_dynamic_squads(
     self,
+    blocks: List[Tuple[int, int]],
     raw_players: List[Dict[str, Any]],
     bg_lab: np.ndarray,
-    kill_valid_mask: List[bool]
+    kill_valid_mask: List[bool],
+    s1_h: int,
+    unit_h: float = 0.0
   ) -> List[Dict[str, Any]]:
     """
-    Finds the highest-scoring non-overlapping set of cohesive 4-row squads across rows 0..11
-    via 1D dynamic programming, preventing cross-team contamination when partially scrolled.
+    Groups detected player rows into squads of size 1..4 using inter-team block gaps
+    and chromatic consistency (splits distinct vivid colors inside one block, and merges
+    consecutive same-color fragments split only by narrow intra-team dividers).
     """
-    n_rows = len(raw_players)
-    if n_rows < 4:
-      return []
+    by_blk: Dict[int, List[Dict[str, Any]]] = {}
+    for p in raw_players:
+      by_blk.setdefault(p['blk_id'], []).append(p)
 
-    windows: Dict[int, Optional[Dict[str, Any]]] = {}
-    for start in range(n_rows - 3):
-      windows[start] = self._score_squad_window(raw_players[start:start + 4], bg_lab, kill_valid_mask)
+    pre_runs: List[Tuple[List[Dict[str, Any]], Optional[str], Tuple[int, int]]] = []
+    for blk_id in sorted(by_blk.keys()):
+      blk_rows = by_blk[blk_id]
+      blk_bounds = blocks[blk_id] if blk_id < len(blocks) else (0, s1_h)
 
-    # DP[i] = (best_score, list_of_selected_starts) among rows[i:]
-    dp: List[Tuple[int, List[int]]] = [(0, []) for _ in range(n_rows + 1)]
-    for i in range(n_rows - 1, -1, -1):
-      best_score, best_list = dp[i + 1]
-      w = windows.get(i)
-      if w is not None:
-        cand_score = w['quality_score'] + dp[i + 4][0]
-        if cand_score > best_score:
-          best_score = cand_score
-          best_list = [i] + dp[i + 4][1]
-      dp[i] = (best_score, best_list)
+      row_cnames = []
+      for r in blk_rows:
+        cn, _ = self.color_engine.extract_row_color(
+          r['badge_crop'], bg_lab, slot_idx=r['slot'] - 1, is_alive=r['alive'], allow_dimmed_hue=True, use_vote=False
+        )
+        row_cnames.append(cn)
 
-    selected = []
-    for sq_pos, start_idx in enumerate(dp[0][1]):
-      draft = windows[start_idx]
+      cur_run: List[Dict[str, Any]] = []
+      cur_chrom: Optional[str] = None
+      for r, cn in zip(blk_rows, row_cnames):
+        is_chrom = cn in self.color_engine.CANONICAL_COLORS and cn != "GRAY"
+        if cur_run and (len(cur_run) >= 4 or (is_chrom and cur_chrom is not None and cn != cur_chrom)):
+          pre_runs.append((cur_run, cur_chrom, (cur_run[0]['y_range'][0], cur_run[-1]['y_range'][1])))
+          cur_run = []
+          cur_chrom = None
+        cur_run.append(r)
+        if is_chrom and cur_chrom is None:
+          cur_chrom = cn
+      if cur_run:
+        pre_runs.append((cur_run, cur_chrom, blk_bounds))
+
+    # Re-merge consecutive runs separated by small intra-team gap (<=12px) that share exact chromatic color
+    merged_runs: List[Tuple[List[Dict[str, Any]], Optional[str], Tuple[int, int]]] = []
+    for run, chrom, bnd in pre_runs:
+      if (
+        merged_runs
+        and chrom is not None
+        and len(merged_runs[-1][0]) + len(run) <= 4
+      ):
+        prev_run, prev_chrom, prev_bnd = merged_runs[-1]
+        if prev_chrom == chrom and (run[0]['y_range'][0] - prev_run[-1]['y_range'][1]) <= 12:
+          combined = prev_run + run
+          merged_runs[-1] = (combined, chrom, (prev_bnd[0], bnd[1]))
+          continue
+      merged_runs.append((run, chrom, bnd))
+
+    selected: List[Dict[str, Any]] = []
+    for sq_counter, (run, _chrom, blk_bounds) in enumerate(merged_runs):
+      draft = self._score_squad_slice(run, bg_lab, kill_valid_mask, blk_bounds, s1_h, unit_h=unit_h)
       if draft is not None:
-        draft['sq_idx'] = sq_pos
+        draft['sq_idx'] = sq_counter
         selected.append(draft)
     return selected
 
@@ -2105,13 +2642,13 @@ class ThreadedScoreboardDetector:
     self,
     t_key: str,
     t_obj: Dict[str, Any],
-    is_achromatic_dead: bool = False
+    is_achromatic_dead: bool = False,
+    is_edge_clipped: bool = False
   ) -> Optional[Dict[str, Any]]:
     """
-    Applies temporal latching to prevent dead players/teams from flickering back to ALIVE
-    on single-frame noise, protects live achromatic squads against accidental dead overwrite,
-    and preserves kill counts on dead rows across scrolls.
-    Returns the stabilized team payload (or None if update should be suppressed).
+    Applies temporal latching to prevent dead players/teams from flickering back to ALIVE,
+    reads & locks dead players' kills monotonically once confirmed, and keeps dead/eliminated
+    teams locked to their latest highest kills throughout the match.
     """
     prev = self.persistent_teams.get(t_key)
     tracker = self.team_alive_streaks.setdefault(
@@ -2130,20 +2667,57 @@ class ThreadedScoreboardDetector:
         t_obj['eliminated'] = False
       return t_obj
 
+    # Protect already-registered full teams against partial 1-row top/bottom edge scroll clips
+    prev_players = prev.get('players', [])
+    if is_edge_clipped and len(prev_players) > len(t_obj['players']):
+      if prev.get('eliminated') and prev.get('kills', 0) >= t_obj.get('kills', 0):
+        return None
+      return None
+
+    # If team is confirmed dead on screen: keep latest dead kills (accept clean locked updates, preserve on dropout)
+    was_eliminated = bool(prev.get('eliminated', prev.get('alive', 0) == 0))
+    if was_eliminated and t_obj['alive'] == 0:
+      merged_players = []
+      max_cnt = max(len(prev_players), len(t_obj['players']))
+      all_cur_locked = len(t_obj['players']) > 0 and all(p.get('killLocked', False) for p in t_obj['players'])
+      for p_idx in range(max_cnt):
+        prev_pl = dict(prev_players[p_idx]) if p_idx < len(prev_players) else None
+        cur_pl = dict(t_obj['players'][p_idx]) if p_idx < len(t_obj['players']) else None
+        if cur_pl is not None and prev_pl is not None:
+          cur_pl['alive'] = False
+          cur_pl['hp'] = 0.0
+          cur_pl['color'] = 'DEAD'
+          cur_pl['hex'] = '#555555'
+          if cur_pl.get('killLocked', False):
+            cur_pl['kills'] = cur_pl['kills']
+          else:
+            cur_pl['kills'] = prev_pl.get('kills', 0)
+          merged_players.append(cur_pl)
+        elif prev_pl is not None:
+          merged_players.append(prev_pl)
+        elif cur_pl is not None:
+          merged_players.append(cur_pl)
+      t_obj['players'] = merged_players
+      t_obj['alive'] = 0
+      t_obj['eliminated'] = True
+      t_obj['hp'] = 0.0
+      cur_sum = sum(pl['kills'] for pl in merged_players)
+      t_obj['kills'] = cur_sum if all_cur_locked else max(prev.get('kills', 0), cur_sum)
+      return t_obj
+
     # Guard an already-ALIVE GRAY/WHITE team against ambiguous all-dead achromatic match
     if is_achromatic_dead and prev.get('alive', 0) > 0:
       tracker['dead_streak'] += 1
       if tracker['dead_streak'] < 4:
         return None
     else:
-      prev_players = prev.get('players', [])
       for p_idx, pl in enumerate(t_obj['players']):
         was_alive = prev_players[p_idx].get('alive', True) if p_idx < len(prev_players) else True
         now_alive = pl.get('alive', False)
         if not was_alive and now_alive:
           tracker['pl_revive'][p_idx] += 1
           tracker['pl_dead'][p_idx] = 0
-          if tracker['pl_revive'][p_idx] < 3:
+          if tracker['pl_revive'][p_idx] < 2:
             pl['alive'] = False
             pl['hp'] = 0.0
             pl['color'] = 'DEAD'
@@ -2160,19 +2734,16 @@ class ThreadedScoreboardDetector:
           tracker['pl_dead'][p_idx] = 0
 
     stabilized_alive = sum(1 for pl in t_obj['players'] if pl['alive'])
-    was_eliminated = bool(prev.get('eliminated', prev.get('alive', 0) == 0))
 
     if was_eliminated and stabilized_alive > 0:
       tracker['revive_streak'] += 1
       tracker['dead_streak'] = 0
-      # Never flip a dead team back to alive unless 4 consecutive settled frames confirm revival
-      if tracker['revive_streak'] < 4:
+      if tracker['revive_streak'] < 2:
         stabilized_alive = 0
     elif not was_eliminated and stabilized_alive == 0:
       tracker['dead_streak'] += 1
       tracker['revive_streak'] = 0
       if tracker['dead_streak'] < 2 and not is_achromatic_dead:
-        # Hold briefly for 1 frame before finalizing squad wipe
         stabilized_alive = prev['alive']
         t_obj['players'] = [dict(p) for p in prev['players']]
     else:
@@ -2191,16 +2762,17 @@ class ThreadedScoreboardDetector:
     else:
       t_obj['eliminated'] = False
 
-    # Protect against scroll-warmup zeros & dead-row kill hallucinations
-    prev_players = prev.get('players', [])
+    # Preserve kills monotonically on dead players & guard uninitialized scroll frames
     for p_idx, pl in enumerate(t_obj['players']):
       if p_idx < len(prev_players):
         prev_pl = prev_players[p_idx]
         is_locked = pl.get('killLocked', False)
-        both_dead = (not pl.get('alive', True)) and (not prev_pl.get('alive', True))
-        if not is_locked or both_dead:
-          pl['kills'] = prev_pl.get('kills', pl['kills'])
-        elif not pl.get('alive', True) and pl['kills'] < prev_pl.get('kills', 0):
+        if not pl.get('alive', True):
+          if is_locked or pl['kills'] > prev_pl.get('kills', 0):
+            pl['kills'] = max(prev_pl.get('kills', 0), pl['kills'])
+          else:
+            pl['kills'] = prev_pl.get('kills', pl['kills'])
+        elif not is_locked:
           pl['kills'] = prev_pl.get('kills', pl['kills'])
     t_obj['kills'] = sum(pl['kills'] for pl in t_obj['players'])
     if t_obj['alive'] == 0 and t_obj['kills'] < prev.get('kills', 0):
@@ -2208,18 +2780,85 @@ class ThreadedScoreboardDetector:
 
     return t_obj
 
+  def _apply_roster_map_to_team_obj(self, t_obj: Optional[Dict[str, Any]]):
+    if not isinstance(t_obj, dict):
+      return
+    sq_color = t_obj.get('colorName')
+    if not sq_color:
+      return
+    team_display, team_tag = resolve_team_identity(self.team_name_map, sq_color, self.stream_id)
+    cfg_players = resolve_team_players(self.team_name_map, sq_color, self.stream_id)
+    team_logo = resolve_team_logo(self.team_name_map, sq_color, self.stream_id)
+    t_obj['name'] = team_display
+    t_obj['clanTag'] = team_tag
+    if team_logo:
+      t_obj['logo'] = team_logo
+    else:
+      t_obj.pop('logo', None)
+    if cfg_players:
+      for idx, pl in enumerate(t_obj.get('players', [])):
+        if idx < len(cfg_players):
+          pl['name'] = cfg_players[idx]
+
+  def _refresh_roster_if_changed(self, force: bool = False, push_server: bool = True) -> bool:
+    """Sync dropped files in vision-engine/roster_input/ and hot-reload team_names.json."""
+    now = time.time()
+    if not force and (now - self._last_roster_check) < 1.5:
+      return False
+    self._last_roster_check = now
+
+    if sync_roster_folder_if_changed is not None and self.role != "spectator":
+      try:
+        self._roster_folder_sig, _ = sync_roster_folder_if_changed(
+          self.project_root,
+          self.team_names_file,
+          server_url=(self.server_url if push_server else None),
+          last_sig=self._roster_folder_sig,
+        )
+      except Exception:
+        pass
+
+    try:
+      mtime = os.stat(self.team_names_file).st_mtime
+    except OSError:
+      mtime = None
+
+    if mtime is None:
+      return False
+    if not force and self._team_names_mtime is not None and mtime == self._team_names_mtime:
+      return False
+
+    self._team_names_mtime = mtime
+    self.team_name_map = load_team_names(self.team_names_file)
+
+    persisted = getattr(self, 'persistent_teams', None)
+    if isinstance(persisted, dict):
+      for t_obj in persisted.values():
+        self._apply_roster_map_to_team_obj(t_obj)
+    latest_spec = getattr(self, 'latest_spectated_team', None)
+    if isinstance(latest_spec, dict):
+      self._apply_roster_map_to_team_obj(latest_spec)
+    if hasattr(self, 'last_sync_time'):
+      self.last_sync_time = 0.0
+    if not force:
+      print(f"[Roster:{self.stream_id}] Hot-reloaded {len(self.team_name_map)} teams from {os.path.basename(self.team_names_file)}.")
+    return True
+
   def _ai_worker_loop(self):
     last_ai_run = 0.0
     min_ai_period = 0.035  # ~28 Hz fast lock on scoreboard changes; HP + yellow-eye run at full 60 Hz in _hp_worker_loop
     last_static_s1 = None
     last_static_s2 = None
     static_skip_count = 0
+    last_detected_rows = 12
     while self.running:
       try:
         self.ai_event.wait(timeout=min_ai_period)
         self.ai_event.clear()
         if not self.running:
           break
+
+        self._refresh_roster_if_changed(force=False, push_server=True)
 
         now = time.time()
         elapsed_ai = now - last_ai_run
@@ -2242,15 +2881,21 @@ class ThreadedScoreboardDetector:
           time.sleep(0.05)
           continue
 
-        # Fast static-frame gate: skip heavy KillCountEngine + RapidOCR when scoreboard pixels are unchanged
+        # Fast static-frame gate: skip heavy processing only once all visible kill rows have locked
         s1_thumb = cv2.resize(cv2.cvtColor(slot1, cv2.COLOR_BGR2GRAY), (24, 96), interpolation=cv2.INTER_AREA)
         s2_thumb = cv2.resize(cv2.cvtColor(slot2, cv2.COLOR_BGR2GRAY), (16, 96), interpolation=cv2.INTER_AREA)
+        kills_settled = all(
+          self.kill_engine.states[idx].initialized
+          for idx in range(last_detected_rows)
+          if idx in self.kill_engine.states
+        )
         if (
           last_static_s1 is not None
           and last_static_s2 is not None
           and self.scroll_settling_frames == 0
           and len(self.persistent_teams) > 0
           and self.total_synced_events > 0
+          and kills_settled
           and static_skip_count < 6
           and (now - self.last_sync_time) < self.sync_interval
         ):
@@ -2277,53 +2922,58 @@ class ThreadedScoreboardDetector:
           continue
 
         s1_h, s1_w = slot1.shape[:2]
-        squad_size = 4
-        num_squads = 3
-        num_rows = num_squads * squad_size  # 12 rows
-        row_height = s1_h / float(num_rows)
+        s2_h = max(1, s2_coords[3] - s2_coords[1])
+        blocks, unit_h, dyn_rows = self._detect_dynamic_rows_and_blocks(slot1)
+        num_rows = max(1, len(dyn_rows))
+        last_detected_rows = num_rows
+        badge_w = s1_w if s1_w <= max(48, int(unit_h * 1.6)) else min(s1_w, max(20, int(unit_h * 0.85)))
 
-        # Compute strict trimmed white-text alive/dead status per row
+        # Compute strict trimmed white-text alive/dead status & mapped Slot 2 bounds per real row
         alive_flags: List[bool] = []
-        row_bounds: List[Tuple[int, int, float]] = []
-        for i in range(num_rows):
-          y_start = int(i * row_height)
-          y_end = int((i + 1) * row_height)
-          if y_end > s1_h:
-            break
-          y_center = (y_start + y_end) / 2.0
-          row_bounds.append((y_start, y_end, y_center))
+        row_bounds: List[Tuple[int, int, int, float]] = []
+        s2_row_y_ranges: List[Tuple[int, int]] = []
+        for (blk_id, y_start, y_end, y_center) in dyn_rows:
+          row_bounds.append((blk_id, y_start, y_end, y_center))
           is_alive, _ = self._is_row_alive(
             frame, s1_coords, s2_coords, s1_coords[1] + y_start, s1_coords[1] + y_end
           )
           alive_flags.append(is_alive)
+          s2_y0 = s2_coords[1] + int(round(y_start * s2_h / float(max(1, s1_h))))
+          s2_y1 = s2_coords[1] + int(round(y_end * s2_h / float(max(1, s1_h))))
+          s2_row_y_ranges.append((s2_y0, max(s2_y0 + 6, s2_y1)))
 
-        kill_outputs = self.kill_engine.process_frame(frame, s2_coords, alive_flags=alive_flags)
+        kill_outputs = self.kill_engine.process_frame(
+          frame, s2_coords, alive_flags=alive_flags, row_y_ranges=s2_row_y_ranges
+        )
         scoreboard_valid = self._is_valid_scoreboard_frame(
-          frame, s1_coords, s2_coords, self.kill_engine.last_valid_rows
+          frame, s1_coords, s2_coords, self.kill_engine.last_valid_rows, num_detected_rows=num_rows
         )
 
         raw_players = []
-        bg_lab = self.color_engine.estimate_hud_background_lab(slot1)
-        for i, (y_start, y_end, y_center) in enumerate(row_bounds):
+        bg_lab = self.color_engine.estimate_hud_background_lab(slot1[:, :badge_w])
+        for i, (blk_id, y_start, y_end, y_center) in enumerate(row_bounds):
           is_alive = alive_flags[i]
-          my_pad = max(2, int((y_end - y_start) * 0.16))
-          badge_crop = slot1[min(y_end - 1, y_start + my_pad): max(y_start + my_pad + 1, y_end - my_pad), :]
-          player_name = f"Player_{(i % squad_size) + 1}"
+          my_pad = max(2, int((y_end - y_start) * 0.14))
+          badge_crop = slot1[min(y_end - 1, y_start + my_pad): max(y_start + my_pad + 1, y_end - my_pad), :badge_w]
+          player_name = f"Player_{(i % 4) + 1}"
 
           k_info = kill_outputs[i] if i < len(kill_outputs) else {'kills': 0, 'locked': False, 'conf': 0.0}
           kills = int(k_info['kills'])
+          s2_y0, s2_y1 = s2_row_y_ranges[i]
 
           raw_players.append({
             'slot': i + 1,
-            'squad_idx': i // squad_size,
-            'slot_in_squad': (i % squad_size) + 1,
+            'blk_id': blk_id,
+            'squad_idx': blk_id,
+            'slot_in_squad': (i % 4) + 1,
             'badge_crop': badge_crop,
             'name': player_name,
             'alive': is_alive,
             'kills': kills,
             'kill_locked': bool(k_info.get('locked', False)),
             'y_center': y_center,
-            'y_range': (y_start, y_end)
+            'y_range': (y_start, y_end),
+            's2_y_center': ((s2_y0 + s2_y1) * 0.5) - s2_coords[1]
           })
 
         parsed_players = []
@@ -2334,7 +2984,9 @@ class ThreadedScoreboardDetector:
         team_registered_now = False
 
         if scoreboard_valid:
-          squad_drafts = self._group_aligned_squads(raw_players, bg_lab, self.kill_engine.last_valid_mask)
+          squad_drafts = self._group_dynamic_squads(
+            blocks, raw_players, bg_lab, self.kill_engine.last_valid_mask, s1_h, unit_h=unit_h
+          )
 
           # Anti-Merge Duplicate Color Resolution across visible squads on this frame
           color_groups: Dict[str, List[Dict[str, Any]]] = {}
@@ -2354,17 +3006,23 @@ class ThreadedScoreboardDetector:
               else:
                 loser['skip_persist'] = True
 
-          eye_row = self.detect_yellow_eye_row(frame, s2_coords, num_rows=num_rows) if self.role == "spectator" else None
+          eye_row = self.detect_yellow_eye_row(
+            frame, s2_coords, num_rows=num_rows, row_y_ranges=s2_row_y_ranges
+          ) if self.role == "spectator" else None
 
           for d in squad_drafts:
             squad_rows = d['rows']
             sq_color = d['color']
             sq_hex = d['hex']
             team_display, team_tag = resolve_team_identity(self.team_name_map, sq_color, self.stream_id)
+            cfg_players = resolve_team_players(self.team_name_map, sq_color, self.stream_id)
+            team_logo = resolve_team_logo(self.team_name_map, sq_color, self.stream_id)
             row_slot_indices = [p['slot'] - 1 for p in squad_rows]
             is_spectated_squad = (eye_row is not None and eye_row in row_slot_indices)
 
-            for p in squad_rows:
+            for idx_in_sq, p in enumerate(squad_rows):
+              p['slot_in_squad'] = idx_in_sq + 1
+              p['name'] = cfg_players[idx_in_sq] if idx_in_sq < len(cfg_players) else f"Player_{idx_in_sq + 1}"
               if p['alive']:
                 p['color'] = sq_color
                 p['hex'] = sq_hex
@@ -2376,9 +3034,12 @@ class ThreadedScoreboardDetector:
               parsed_players.append(p)
 
             sq_names = None
-            if self.role == "spectator" and is_spectated_squad:
+            if self.role == "spectator" and is_spectated_squad and not cfg_players:
+              sq_y0 = s1_coords[1] + squad_rows[0]['y_range'][0]
+              sq_y1 = s1_coords[1] + squad_rows[-1]['y_range'][1]
               sq_names = self._extract_spectated_squad_names(
-                frame, s1_coords, s2_coords, squad_rows[0]['slot'] // squad_size, sq_color, num_rows=num_rows, squad_size=squad_size
+                frame, s1_coords, s2_coords, d['sq_idx'], sq_color,
+                num_rows=num_rows, squad_size=len(squad_rows), y_bounds_abs=(sq_y0, sq_y1)
               )
 
             sq_kills = sum(p['kills'] for p in squad_rows)
@@ -2390,6 +3051,7 @@ class ThreadedScoreboardDetector:
               'streamId': self.stream_id,
               'name': team_display,
               'clanTag': team_tag,
+              'logo': team_logo or '',
               'color': sq_hex,
               'colorName': sq_color,
               'kills': sq_kills,
@@ -2401,7 +3063,7 @@ class ThreadedScoreboardDetector:
               'lastSeen': now,
               'players': [{
                 'slot': idx_in_sq + 1,
-                'name': sq_names[idx_in_sq] if (sq_names and idx_in_sq < len(sq_names)) else p['name'],
+                'name': cfg_players[idx_in_sq] if idx_in_sq < len(cfg_players) else (sq_names[idx_in_sq] if (sq_names and idx_in_sq < len(sq_names)) else p['name']),
                 'kills': p['kills'],
                 'alive': p['alive'],
                 'killLocked': p['kill_locked'],
@@ -2445,24 +3107,29 @@ class ThreadedScoreboardDetector:
           draft_meta = t_obj.pop('_meta', {})
           is_achrom_dead = bool(draft_meta.get('is_achromatic_dead', False))
           unanimous = bool(draft_meta.get('unanimous', False))
+          is_edge_clipped = bool(draft_meta.get('is_edge_clipped', False))
 
           if t_key not in self.persistent_teams:
-            if self.roster_locked or len(self.persistent_teams) >= max_cap:
+            if self.roster_locked or len(self.persistent_teams) >= max_cap or is_edge_clipped:
               continue
             streak = self.candidate_team_streaks.get(t_key, 0) + 1
             self.candidate_team_streaks[t_key] = streak
-            # Register ASAP & lock: 1 frame if unanimous 4/4 with strong digits; 2 frames for vivid partial; 3 frames for dead achromatic
-            needed_confirm = 3 if is_achrom_dead else (1 if (unanimous and self.kill_engine.last_valid_rows >= 6) else 2)
+            # Register ASAP & lock: 1 frame if unanimous multi-row with strong digits; 2 frames for vivid partial; 3 frames for dead achromatic
+            needed_confirm = 3 if is_achrom_dead else (1 if (unanimous and self.kill_engine.last_valid_rows >= 4) else 2)
             if streak < needed_confirm:
               continue
-            stabilized = self._apply_team_state_hysteresis(t_key, t_obj, is_achromatic_dead=is_achrom_dead)
+            stabilized = self._apply_team_state_hysteresis(
+              t_key, t_obj, is_achromatic_dead=is_achrom_dead, is_edge_clipped=is_edge_clipped
+            )
             if stabilized is None:
               continue
             self.persistent_teams[t_key] = stabilized
             self.locked_team_colors.add(t_key)
             team_registered_now = True
           else:
-            stabilized = self._apply_team_state_hysteresis(t_key, t_obj, is_achromatic_dead=is_achrom_dead)
+            stabilized = self._apply_team_state_hysteresis(
+              t_key, t_obj, is_achromatic_dead=is_achrom_dead, is_edge_clipped=is_edge_clipped
+            )
             if stabilized is not None:
               self.persistent_teams[t_key] = stabilized
 
@@ -2534,7 +3201,7 @@ class ThreadedScoreboardDetector:
               sync_body['spectatorTeam'] = spectated_team
             if spectator_hp is not None:
               sync_body['spectatorHp'] = spectator_hp
-            resp_data = self._post_sync_fast(json.dumps(sync_body).encode('utf-8'))
+            resp_data = self._post_sync_fast(sync_body)
             if resp_data and (self.total_synced_events % 10 == 1 or spec_changed):
               t_lbl = resp_data.get('spectatedTeamName') or (spectated_team['name'] if spectated_team else 'N/A')
               p_lbls = [p['name'] for p in spectated_team['players']] if spectated_team else []
@@ -2591,8 +3258,7 @@ class ThreadedScoreboardDetector:
           }
           if spectator_hp is not None:
             sync_body['spectatorHp'] = spectator_hp
-          payload = json.dumps(sync_body).encode('utf-8')
-          ok = self._post_sync_fast(payload)
+          ok = self._post_sync_fast(sync_body)
           if ok:
             if self.total_synced_events % 5 == 1 or self.total_synced_events <= 3 or kill_event_changed:
               print(f"[VisionEngine:{self.stream_id}] Synced #{self.total_synced_events}: {len(ranked_teams)} teams to backend (Kills: {total_k}, Alive: {total_a})", flush=True)
@@ -2663,7 +3329,7 @@ class ThreadedScoreboardDetector:
       cv2.putText(preview, status_txt, (s1[0] + 25, y_abs + 4),
                   cv2.FONT_HERSHEY_SIMPLEX, 0.42, text_color, 1, cv2.LINE_AA)
 
-      k_y = s2[1] + int((idx_p + 0.5) * s2_row_h) + 4
+      k_y = s2[1] + int(p.get('s2_y_center', y_center)) + 4
       k_x = max(0, s2[0] - 26)
       k_col = (0, 255, 120) if p.get('kill_locked', False) else (0, 220, 255)
       cv2.putText(preview, f"{p['kills']}", (k_x, k_y),
@@ -2995,7 +3661,7 @@ def run_live_scoreboard(
     min_interval_ms = max(8, int(round(1000.0 / max(1.0, target_fps))))
     try:
       cap = DirectWindowCapture(window_name=win_title, min_interval_ms=min_interval_ms)
-      print(f"[VideoSource] Direct WGC capture attached to window: '{win_title}' (Target FPS: {target_fps:.1f}, min_interval={min_interval_ms}ms)", flush=True)
+      print(f"[VideoSource] Window capture ({cap.backend}) attached to: '{win_title}' (Target FPS: {target_fps:.1f}, min_interval={min_interval_ms}ms)", flush=True)
     except Exception as e:
       print(f"[Error:{stream_id}] WGC capture failed for window '{win_title}': {e}", flush=True)
       detector.running = False
@@ -3090,12 +3756,16 @@ def run_live_scoreboard(
 
   stream_tag = f" [{stream_id}]" if stream_id != "default" else ""
   window_name = f"Free Fire Live Scoreboard Tracker{stream_tag} ['q' Quit | 's' Slots | 'b'/'h' HP | 'l' Lock | 'c' Clear]"
+  ui_click = {'action': None, 'btns': []}
   if display:
     disp_w, disp_h = 1180, 660
     if sys.platform == 'win32':
       try:
         import ctypes
-        ctypes.windll.user32.SetProcessDPIAware()
+        try:
+          ctypes.windll.shcore.SetProcessDpiAwareness(2)
+        except Exception:
+          ctypes.windll.user32.SetProcessDPIAware()
         sw = int(ctypes.windll.user32.GetSystemMetrics(0) or 0)
         sh = int(ctypes.windll.user32.GetSystemMetrics(1) or 0)
         if sw > 300 and sh > 200:
@@ -3103,8 +3773,17 @@ def run_live_scoreboard(
           disp_h = min(disp_h, int(sh * 0.80))
       except Exception:
         pass
+
+    def _on_preview_mouse(event, mx, my, _flags, _param):
+      if event == cv2.EVENT_LBUTTONDOWN:
+        for (x1, y1, x2, y2, act) in ui_click['btns']:
+          if x1 <= mx <= x2 and y1 <= my <= y2:
+            ui_click['action'] = act
+            return
+
     cv2.namedWindow(window_name, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(window_name, disp_w, disp_h)
+    cv2.setMouseCallback(window_name, _on_preview_mouse)
     if stream_id == "stream_1":
       cv2.moveWindow(window_name, 20, 20)
     elif stream_id == "stream_2":
@@ -3179,18 +3858,37 @@ def run_live_scoreboard(
           if ow > 1180 or oh > 660:
             scale = min(1180.0 / float(ow), 660.0 / float(oh))
             overlay = cv2.resize(overlay, (max(1, int(ow * scale)), max(1, int(oh * scale))), interpolation=cv2.INTER_LINEAR)
+          uh, uw = overlay.shape[:2]
+          btns = []
+          bx_right = uw - 8
+          if detector.hp_pipeline is not None:
+            bx1, bx2 = max(4, bx_right - 88), bx_right
+            cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (18, 80, 110), -1)
+            cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (0, 230, 255), 1)
+            cv2.putText(overlay, "[B] HP BAR", (bx1 + 6, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
+            btns.append((bx1, 6, bx2, 28, 'b'))
+            bx_right = bx1 - 6
+          sx1, sx2 = max(4, bx_right - 88), bx_right
+          cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (20, 90, 45), -1)
+          cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (0, 255, 130), 1)
+          cv2.putText(overlay, "[S] SLOTS", (sx1 + 8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
+          btns.append((sx1, 6, sx2, 28, 's'))
+          ui_click['btns'] = btns
           cv2.imshow(window_name, overlay)
 
         key = cv2.waitKey(1) & 0xFF
-        if key == ord('q'):
+        key_ch = chr(key).lower() if 0 <= key < 128 else ''
+        act = ui_click['action'] or key_ch
+        ui_click['action'] = None
+        if act == 'q':
           break
-        elif key == ord('s'):
+        elif act == 's':
           detector.interactive_calibrate_slots(frame)
-        elif key in (ord('b'), ord('h')):
+        elif act in ('b', 'h'):
           detector.interactive_calibrate_hp_border(frame)
-        elif key == ord('l'):
+        elif act == 'l':
           detector.toggle_roster_lock()
-        elif key == ord('c'):
+        elif act == 'c':
           detector.clear_persistent_teams()
 
       proc_time = time.perf_counter() - loop_start

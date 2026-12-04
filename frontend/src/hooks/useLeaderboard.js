@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { initialTeams } from '../data/teamsData';
 
 export function useLeaderboard() {
-  const [teams, setTeams] = useState([]);
+  const [teams, setTeams] = useState(initialTeams);
   const [killFeed, setKillFeed] = useState([]);
   const [pendingReviews, setPendingReviews] = useState([]);
   const [allEvents, setAllEvents] = useState([]);
@@ -96,15 +96,43 @@ export function useLeaderboard() {
     }
   }, [mapServerTeams]);
 
-  // Connect via WebSocket with SSE & REST polling fallback
+  // Connect via WebSocket with SSE & REST polling fallback (auto-resets on open & close)
   useEffect(() => {
     let ws;
     let sse;
     let reconnectTimer;
     let pollInterval;
+    let cancelled = false;
+    let closeResetSent = false;
+
+    const resetUrls = () => {
+      const urls = ['/api/match/reset'];
+      if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+        const host = window.location.hostname || 'localhost';
+        urls.push(`http://${host}:3001/api/match/reset`);
+      }
+      return urls;
+    };
+
+    const sendResetOnClose = () => {
+      if (closeResetSent) return;
+      closeResetSent = true;
+      for (const url of resetUrls()) {
+        try {
+          if (navigator.sendBeacon && navigator.sendBeacon(url)) return;
+        } catch {}
+        try {
+          fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
+        } catch {}
+      }
+    };
+
+    window.addEventListener('pagehide', sendResetOnClose);
+    window.addEventListener('beforeunload', sendResetOnClose);
 
     // Instant REST poll on mount & continuous 800ms heartbeat with 3-tier fallback
     const pollServer = async () => {
+      if (cancelled) return;
       let stateApplied = false;
 
       // Tier 1: Try relative /api/match
@@ -120,8 +148,8 @@ export function useLeaderboard() {
         }
       } catch (err) {}
 
-      // Tier 2: Try direct Port 3001 if running on Vite :5173
-      if (!stateApplied && window.location.port !== '3001') {
+      // Tier 2: Direct Port 3001 fallback only on plain HTTP when Vite proxy is absent
+      if (!stateApplied && window.location.protocol === 'http:' && window.location.port !== '3001') {
         try {
           const host = window.location.hostname || 'localhost';
           const directRes = await fetch(`http://${host}:3001/api/match`);
@@ -152,16 +180,21 @@ export function useLeaderboard() {
       }
     };
 
-    pollServer();
-    pollInterval = setInterval(pollServer, 800);
-
+    let wsCandidateIdx = 0;
     const connectWebSocket = () => {
+      if (cancelled) return;
       try {
-        const wsUrl = `ws://${window.location.hostname || 'localhost'}:3001`;
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const candidates = [`${proto}//${window.location.host}/ws`];
+        if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+          candidates.push(`ws://${window.location.hostname || 'localhost'}:3001`);
+        }
+        const wsUrl = candidates[wsCandidateIdx % candidates.length];
         ws = new WebSocket(wsUrl);
         wsRef.current = ws;
 
         ws.onopen = () => {
+          wsCandidateIdx = 0;
           setConnected(true);
         };
 
@@ -177,8 +210,10 @@ export function useLeaderboard() {
         };
 
         ws.onclose = () => {
-          // Reconnect after 3s
-          reconnectTimer = setTimeout(connectWebSocket, 3000);
+          if (!cancelled) {
+            wsCandidateIdx = (wsCandidateIdx + 1) % candidates.length;
+            reconnectTimer = setTimeout(connectWebSocket, 2500);
+          }
         };
 
         ws.onerror = () => {
@@ -190,6 +225,7 @@ export function useLeaderboard() {
     };
 
     const connectSSE = () => {
+      if (cancelled) return;
       try {
         sse = new EventSource('/api/stream');
         sse.onopen = () => setConnected(true);
@@ -207,9 +243,32 @@ export function useLeaderboard() {
       } catch (e) {}
     };
 
-    connectWebSocket();
+    const initSession = async () => {
+      setTeams(initialTeams);
+      setKillFeed([]);
+      setSpectatorHp(null);
+      for (const url of resetUrls()) {
+        try {
+          const res = await fetch(url, { method: 'POST' });
+          if (res.ok) {
+            const data = await res.json();
+            if (!cancelled && data?.state) applyServerState(data.state);
+            break;
+          }
+        } catch {}
+      }
+      if (cancelled) return;
+      pollServer();
+      pollInterval = setInterval(pollServer, 800);
+      connectWebSocket();
+    };
+
+    initSession();
 
     return () => {
+      cancelled = true;
+      window.removeEventListener('pagehide', sendResetOnClose);
+      window.removeEventListener('beforeunload', sendResetOnClose);
       if (ws) ws.close();
       if (sse) sse.close();
       if (reconnectTimer) clearTimeout(reconnectTimer);
@@ -294,9 +353,27 @@ export function useLeaderboard() {
     sendAction('review:reject', { eventId });
   }, [sendAction]);
 
-  const resetMatch = useCallback(() => {
-    sendAction('match:reset', {});
-  }, [sendAction]);
+  const resetMatch = useCallback(async () => {
+    setTeams(initialTeams);
+    setKillFeed([]);
+    setSpectatorHp(null);
+
+    const urls = ['/api/match/reset'];
+    if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+      const host = window.location.hostname || 'localhost';
+      urls.push(`http://${host}:3001/api/match/reset`);
+    }
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { method: 'POST' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.state) applyServerState(data.state);
+          return;
+        }
+      } catch {}
+    }
+  }, [applyServerState]);
 
   return {
     teams,

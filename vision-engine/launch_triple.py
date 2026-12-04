@@ -19,6 +19,7 @@ from team_names import (
   prompt_lobby_team_names,
   push_team_names_to_server,
 )
+from import_roster import sync_roster_folder_if_changed
 
 
 def _no_proxy_opener() -> urllib.request.OpenerDirector:
@@ -126,20 +127,21 @@ def main():
   opener = _no_proxy_opener()
   team_names_path = args.team_names or default_team_names_path(project_root)
 
-  # Step 1: Lobby 12-team color-name entry BEFORE starting Engine 1
+  # Auto-import latest player/team roster file from vision-engine/roster_input/ if newer than team_names.json
+  try:
+    sig, did_import = sync_roster_folder_if_changed(project_root, team_names_path, server_url=None)
+    if did_import and sig:
+      print(f"[Roster] Auto-imported '{os.path.basename(sig[0])}' -> {os.path.basename(team_names_path)}")
+  except Exception as exc:
+    print(f"[Roster Warning] Failed to auto-import roster_input file: {exc}")
+
+  # Step 1: Load roster automatically from converted team_names.json (only prompt if --setup-teams passed)
   if args.setup_teams:
     team_map = prompt_lobby_team_names(team_names_path, server_url=server_url)
-  elif not args.skip_setup:
-    try:
-      ans = input("[Lobby] Enter/edit 12 team names by slot color before starting? [y/N]: ").strip().lower()
-    except EOFError:
-      ans = ""
-    if ans in ("y", "yes"):
-      team_map = prompt_lobby_team_names(team_names_path, server_url=server_url)
-    else:
-      team_map = load_team_names(team_names_path)
   else:
     team_map = load_team_names(team_names_path)
+    player_total = sum(len(v.get('players', [])) for v in team_map.values() if isinstance(v, dict))
+    print(f"[Roster] Loaded {len(team_map)} teams / {player_total} players from {os.path.basename(team_names_path)} (automatic, no manual prompt).")
 
   workers: list[subprocess.Popen] = []
 

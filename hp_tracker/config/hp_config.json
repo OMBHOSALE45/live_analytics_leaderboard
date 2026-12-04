@@ -33,14 +33,14 @@
   ],
   "core_height_fraction": 0.5,
   "contiguous_gap_threshold": 5,
-  "col_fill_threshold": 0.35,
-  "brightness_threshold": 130,
+  "col_fill_threshold": 0.42,
+  "brightness_threshold": 185,
   "hsv_thresholds": {
     "white_hp": {
       "lower": [
         0,
         0,
-        160
+        175
       ],
       "upper": [
         180,
@@ -75,8 +75,8 @@
     "red_hp_1": {
       "lower": [
         0,
-        90,
-        80
+        125,
+        110
       ],
       "upper": [
         12,
@@ -87,8 +87,8 @@
     "red_hp_2": {
       "lower": [
         168,
-        90,
-        80
+        125,
+        110
       ],
       "upper": [
         180,
@@ -98,14 +98,15 @@
     }
   },
   "smoothing": {
-    "median_window": 2,
+    "median_window": 3,
     "hysteresis_pct": 0.5
   },
   "debounce": {
     "dead_frames_required": 2,
-    "knocked_frames_required": 1,
-    "alive_frames_required": 1
+    "knocked_frames_required": 2,
+    "alive_frames_required": 1,
+    "revive_frames_required": 16
   },
-  "dead_hp_cutoff": 1.5,
+  "dead_hp_cutoff": 2.0,
   "locked": true
 }

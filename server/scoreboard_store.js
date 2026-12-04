@@ -3,35 +3,164 @@
  * Manages dynamically discovered teams across one or more vision streams,
  * merges them into unified rankings by total kills, and broadcasts state.
  */
+const CANONICAL_12_SLOTS = [
+  { colorName: 'GRAY', color: '#A49696', defaultName: 'TEAM 1', defaultTag: '1' },
+  { colorName: 'COBALT BLUE', color: '#214997', defaultName: 'TEAM 2', defaultTag: '2' },
+  { colorName: 'RED', color: '#B90101', defaultName: 'TEAM 3', defaultTag: '3' },
+  { colorName: 'PINK', color: '#FD01AD', defaultName: 'TEAM 4', defaultTag: '4' },
+  { colorName: 'PURPLE', color: '#7A2AC3', defaultName: 'TEAM 5', defaultTag: '5' },
+  { colorName: 'BLUE', color: '#0056FE', defaultName: 'TEAM 6', defaultTag: '6' },
+  { colorName: 'CYAN', color: '#109BB6', defaultName: 'TEAM 7', defaultTag: '7' },
+  { colorName: 'MINT GREEN', color: '#01D9A0', defaultName: 'TEAM 8', defaultTag: '8' },
+  { colorName: 'GREEN', color: '#009D00', defaultName: 'TEAM 9', defaultTag: '9' },
+  { colorName: 'YELLOW', color: '#D6D602', defaultName: 'TEAM 10', defaultTag: '10' },
+  { colorName: 'ORANGE', color: '#FD6000', defaultName: 'TEAM 11', defaultTag: '11' },
+  { colorName: 'BROWN', color: '#946401', defaultName: 'TEAM 12', defaultTag: '12' }
+];
+
+const SLOT_INDEX_BY_COLOR = new Map(CANONICAL_12_SLOTS.map((s, idx) => [s.colorName, idx]));
+
 export class ScoreboardStore {
   constructor() {
     this.matchId = 'ffws-live-match';
     this.map = 'BERMUDA';
     this.status = 'WAITING_FOR_FEED';
-    this.teams = []; // Unified ranked teams merged across active streams
     this.streams = new Map(); // streamId -> { teams, lastSync, lastSyncMs, spectatorHp }
     this.history = []; // History of sync updates
     this.lastSyncTime = null;
-    this.totalKills = 0;
-    this.squadsAlive = 0;
-    this.totalPlayersAlive = 0;
     this.spectatorHp = null;
     this.spectatorTeam = null;
     this.teamNameMap = {};
+    this.resetEpoch = 0;
+    this.teams = this._buildDefaultTeams();
+    this.totalKills = 0;
+    this.squadsAlive = this.teams.length;
+    this.totalPlayersAlive = this.teams.length * 4;
+  }
+
+  _buildDefaultTeams() {
+    return CANONICAL_12_SLOTS.map((slot, idx) => {
+      const resolved = this._resolveTeamIdentity(
+        slot.colorName,
+        'default',
+        slot.defaultName,
+        slot.defaultTag
+      );
+      return {
+        id: `team-${slot.colorName.toLowerCase().replace(/\s+/g, '-')}`,
+        streamId: 'default',
+        name: resolved.name,
+        clanTag: resolved.clanTag,
+        ...(resolved.logo ? { logo: resolved.logo } : {}),
+        rank: idx + 1,
+        default_rank: idx + 1,
+        color: slot.color,
+        colorName: slot.colorName,
+        kills: 0,
+        elims: 0,
+        alive: 4,
+        eliminated: false,
+        locked: false,
+        isVisible: false,
+        totalPlayers: 4,
+        hp: 100,
+        isSpectated: false,
+        players: [1, 2, 3, 4].map((slotNum, pIdx) => ({
+          slot: slotNum,
+          name: resolved.players[pIdx] || `Player_${slotNum}`,
+          kills: 0,
+          alive: true,
+          hp: 100,
+          hpState: 'ALIVE',
+          color: 'GREEN',
+          hex: '#00E676'
+        }))
+      };
+    });
   }
 
   reset() {
-    this.teams = [];
+    this.resetEpoch += 1;
     this.streams.clear();
     this.history = [];
     this.status = 'WAITING_FOR_FEED';
     this.lastSyncTime = null;
-    this.totalKills = 0;
-    this.squadsAlive = 0;
-    this.totalPlayersAlive = 0;
     this.spectatorHp = null;
     this.spectatorTeam = null;
+    this.teams = this._buildDefaultTeams();
+    this.totalKills = 0;
+    this.squadsAlive = this.teams.length;
+    this.totalPlayersAlive = this.teams.length * 4;
     return this.getState();
+  }
+
+  _normalizePlayerList(rawPlayers) {
+    if (!rawPlayers) return [];
+    let items = rawPlayers;
+    if (typeof items === 'string') {
+      items = items.split(/[\n,;|]+/);
+    }
+    if (!Array.isArray(items)) return [];
+    return items
+      .map((item) => (item && typeof item === 'object' ? item.name : item))
+      .map((name) => String(name || '').trim())
+      .filter(Boolean)
+      .slice(0, 4);
+  }
+
+  _resolveColorSlotKey(ref) {
+    if (ref === undefined || ref === null) return null;
+    const raw = String(ref).trim();
+    if (!raw) return null;
+    const upper = raw.toUpperCase();
+    if (SLOT_INDEX_BY_COLOR.has(upper)) return upper;
+
+    // Match 1..12 slot number or "TEAM 1".."TEAM 12" or configured team name/tag
+    const numMatch = upper.match(/^(?:TEAM\s*)?(\d{1,2})$/);
+    if (numMatch) {
+      const idx = Number(numMatch[1]) - 1;
+      if (idx >= 0 && idx < CANONICAL_12_SLOTS.length) {
+        return CANONICAL_12_SLOTS[idx].colorName;
+      }
+    }
+    for (const [k, entry] of Object.entries(this.teamNameMap)) {
+      if (entry.name?.toUpperCase() === upper || entry.tag?.toUpperCase() === upper) {
+        return k;
+      }
+    }
+    return null;
+  }
+
+  _applyRosterNamesToCurrentTeams() {
+    for (const team of this.teams) {
+      const resolved = this._resolveTeamIdentity(team.colorName, team.streamId, team.name, team.clanTag);
+      team.name = resolved.name;
+      team.clanTag = resolved.clanTag;
+      if (resolved.logo) team.logo = resolved.logo;
+      else delete team.logo;
+      if (Array.isArray(team.players) && resolved.players.length > 0) {
+        team.players.forEach((pl, idx) => {
+          if (resolved.players[idx]) pl.name = resolved.players[idx];
+        });
+      }
+    }
+    if (this.spectatorTeam) {
+      const resolvedSpec = this._resolveTeamIdentity(
+        this.spectatorTeam.colorName,
+        this.spectatorTeam.streamId || 'default',
+        this.spectatorTeam.name,
+        this.spectatorTeam.clanTag
+      );
+      this.spectatorTeam.name = resolvedSpec.name;
+      this.spectatorTeam.clanTag = resolvedSpec.clanTag;
+      if (resolvedSpec.logo) this.spectatorTeam.logo = resolvedSpec.logo;
+      else delete this.spectatorTeam.logo;
+      if (Array.isArray(this.spectatorTeam.players) && resolvedSpec.players.length > 0) {
+        this.spectatorTeam.players.forEach((pl, idx) => {
+          if (resolvedSpec.players[idx]) pl.name = resolvedSpec.players[idx];
+        });
+      }
+    }
   }
 
   setTeamNameMap(teamNames) {
@@ -39,13 +168,78 @@ export class ScoreboardStore {
     const next = {};
     for (const [k, v] of Object.entries(teamNames)) {
       const key = String(k).trim().toUpperCase();
-      if (v && typeof v === 'object' && v.name) {
-        next[key] = { name: String(v.name).trim(), tag: v.tag ? String(v.tag).trim().toUpperCase() : undefined };
+      if (v && typeof v === 'object') {
+        const players = this._normalizePlayerList(v.players);
+        const existing = this.teamNameMap[key];
+        const name = v.name ? String(v.name).trim() : (existing?.name || key);
+        const tag = v.tag ? String(v.tag).trim().toUpperCase() : existing?.tag;
+        const logoRaw = v.logo ?? v.logoUrl ?? v.img ?? v.image;
+        const logo = logoRaw !== undefined ? String(logoRaw || '').trim() : existing?.logo;
+        next[key] = {
+          name,
+          ...(tag ? { tag } : {}),
+          ...(logo ? { logo } : {}),
+          ...(players.length > 0 ? { players } : (existing?.players ? { players: existing.players } : {}))
+        };
       } else if (typeof v === 'string' && v.trim()) {
         next[key] = { name: v.trim() };
       }
     }
     this.teamNameMap = next;
+    this._applyRosterNamesToCurrentTeams();
+    return this.getState();
+  }
+
+  setRosterPlayers(payload) {
+    if (!payload || typeof payload !== 'object') return this.getState();
+    const next = { ...this.teamNameMap };
+
+    const applyEntry = (targetKey, entryObj) => {
+      const colKey = this._resolveColorSlotKey(targetKey) || String(targetKey || '').trim().toUpperCase();
+      if (!colKey) return;
+      const cur = next[colKey] || {};
+      const slotMeta = CANONICAL_12_SLOTS.find(s => s.colorName === colKey);
+      if (Array.isArray(entryObj) || typeof entryObj === 'string') {
+        const players = this._normalizePlayerList(entryObj);
+        next[colKey] = {
+          name: cur.name || slotMeta?.defaultName || `TEAM ${colKey}`,
+          ...(cur.tag || slotMeta?.defaultTag ? { tag: cur.tag || slotMeta?.defaultTag } : {}),
+          players
+        };
+        return;
+      }
+      if (entryObj && typeof entryObj === 'object') {
+        const players = entryObj.players !== undefined ? this._normalizePlayerList(entryObj.players) : (cur.players || []);
+        const name = entryObj.name ? String(entryObj.name).trim() : (cur.name || slotMeta?.defaultName || `TEAM ${colKey}`);
+        const tag = entryObj.tag ? String(entryObj.tag).trim().toUpperCase() : (cur.tag || slotMeta?.defaultTag);
+        const logoRaw = entryObj.logo ?? entryObj.logoUrl ?? entryObj.img ?? entryObj.image;
+        const logo = logoRaw !== undefined ? String(logoRaw || '').trim() : cur.logo;
+        next[colKey] = {
+          name,
+          ...(tag ? { tag } : {}),
+          ...(logo ? { logo } : {}),
+          ...(players.length > 0 ? { players } : {})
+        };
+      }
+    };
+
+    if (payload.team !== undefined || payload.color !== undefined || payload.colorName !== undefined) {
+      applyEntry(payload.colorName ?? payload.color ?? payload.team, payload);
+    } else if (Array.isArray(payload.rosters || payload.teams)) {
+      for (const item of (payload.rosters || payload.teams)) {
+        if (item && typeof item === 'object') {
+          applyEntry(item.colorName ?? item.color ?? item.team ?? item.slot, item);
+        }
+      }
+    } else {
+      const mapObj = payload.teamNames || payload.rosters || payload;
+      for (const [k, v] of Object.entries(mapObj)) {
+        applyEntry(k, v);
+      }
+    }
+
+    this.teamNameMap = next;
+    this._applyRosterNamesToCurrentTeams();
     return this.getState();
   }
 
@@ -56,12 +250,16 @@ export class ScoreboardStore {
     if (entry) {
       return {
         name: entry.name,
-        clanTag: entry.tag || fallbackTag
+        clanTag: entry.tag || fallbackTag,
+        logo: entry.logo || null,
+        players: Array.isArray(entry.players) ? entry.players : []
       };
     }
     return {
       name: fallbackName,
-      clanTag: fallbackTag
+      clanTag: fallbackTag,
+      logo: null,
+      players: []
     };
   }
 
@@ -76,12 +274,21 @@ export class ScoreboardStore {
     const isEliminated = Boolean(rawTeam.eliminated) || rawAlive <= 0;
     const computedAlive = isEliminated ? 0 : rawAlive;
 
+    const colorName = String(rawTeam.colorName || 'CYAN').trim().toUpperCase();
+    const resolved = this._resolveTeamIdentity(
+      colorName,
+      streamId,
+      rawTeam.name || `TEAM ${colorName || idx + 1}`,
+      rawTeam.clanTag || colorName.slice(0, 5).toUpperCase()
+    );
+
     const mappedPlayers = players.map((p, pIdx) => {
       const isAlive = !isEliminated && p.alive !== false;
       const playerHp = typeof p.hp === 'number' && isAlive ? Math.round(p.hp * 10) / 10 : (isAlive ? 100 : 0);
+      const rosterName = resolved.players[pIdx];
       return {
         slot: p.slot || pIdx + 1,
-        name: p.name || `Player_${pIdx + 1}`,
+        name: rosterName || p.name || `Player_${pIdx + 1}`,
         kills: p.kills || 0,
         alive: isAlive,
         hp: playerHp,
@@ -99,25 +306,18 @@ export class ScoreboardStore {
               ? Math.round(mappedPlayers.reduce((s, p) => s + p.hp, 0) / mappedPlayers.length)
               : 100));
 
-    const colorName = String(rawTeam.colorName || 'CYAN').trim().toUpperCase();
     const rawId = rawTeam.id || `team-${colorName.toLowerCase().replace(/\s+/g, '-') || `team_${idx}`}`;
     const needsStreamPrefix = streamId !== 'default'
       && (!rawTeam.id || rawId.startsWith('team-'))
       && !rawId.startsWith(`${streamId}-`);
     const teamId = needsStreamPrefix ? `${streamId}-${rawId}` : rawId;
 
-    const resolved = this._resolveTeamIdentity(
-      colorName,
-      streamId,
-      rawTeam.name || `TEAM ${colorName || idx + 1}`,
-      rawTeam.clanTag || colorName.slice(0, 5).toUpperCase()
-    );
-
     return {
       id: teamId,
       streamId,
       name: resolved.name,
       clanTag: resolved.clanTag,
+      ...(resolved.logo || rawTeam.logo ? { logo: resolved.logo || rawTeam.logo } : {}),
       color: rawTeam.color || '#00E5FF',
       colorName,
       kills: computedKills,
@@ -258,19 +458,30 @@ export class ScoreboardStore {
           for (const t of this.teams) {
             t.isSpectated = (t.id === matched.id);
           }
-          // Enrich placeholder player names on leaderboard without disturbing locked kills/alive stats
+          const resolvedSpec = this._resolveTeamIdentity(matched.colorName, streamId, matched.name, matched.clanTag);
+          // External configured JSON roster names take priority; otherwise keep non-placeholder OCR names
           if (Array.isArray(mappedEyeTeam.players) && Array.isArray(matched.players)) {
             matched.players.forEach((mp, idx) => {
+              const cfgName = resolvedSpec.players[idx];
               const ocrName = mappedEyeTeam.players[idx]?.name;
-              if (ocrName && !ocrName.startsWith('Player_')) {
+              if (cfgName) {
+                mp.name = cfgName;
+              } else if (ocrName && !ocrName.startsWith('Player_')) {
                 mp.name = ocrName;
               }
             });
           }
+          const finalPlayers = matched.players.map((mp, idx) => ({
+            ...(mappedEyeTeam.players[idx] || mp),
+            name: resolvedSpec.players[idx] || mp.name || `Player_${idx + 1}`
+          }));
           this.spectatorTeam = {
             ...matched,
+            ...(resolvedSpec.logo || matched.logo || mappedEyeTeam.logo
+              ? { logo: resolvedSpec.logo || matched.logo || mappedEyeTeam.logo }
+              : {}),
             isSpectated: true,
-            players: mappedEyeTeam.players.length > 0 ? mappedEyeTeam.players : matched.players
+            players: finalPlayers.length > 0 ? finalPlayers : matched.players
           };
         } else {
           this.spectatorTeam = mappedEyeTeam;
@@ -304,9 +515,16 @@ export class ScoreboardStore {
       spectatorHp: payload.spectatorHp || null
     });
 
-    // Merge teams across active stream buckets keyed strictly by canonical colorName (zero duplicates)
+    // Seed all 12 canonical slots, preserve previously scanned scrolled squads, then apply newest stream buckets
     const orderedBuckets = Array.from(this.streams.values()).sort((a, b) => a.lastSyncMs - b.lastSyncMs);
     const mergedByKey = new Map();
+    for (const defTeam of this._buildDefaultTeams()) {
+      mergedByKey.set(defTeam.colorName, defTeam);
+    }
+    for (const prevTeam of this.teams) {
+      const key = prevTeam.colorName || prevTeam.id;
+      if (key) mergedByKey.set(key, prevTeam);
+    }
     for (const bucket of orderedBuckets) {
       const seenInBucket = new Set();
       for (const team of bucket.teams) {
@@ -314,22 +532,40 @@ export class ScoreboardStore {
         // Never let a sparse duplicate in the same bucket overwrite an already-populated entry
         if (seenInBucket.has(dedupKey)) continue;
         seenInBucket.add(dedupKey);
-        mergedByKey.set(dedupKey, team);
+        const existing = mergedByKey.get(dedupKey);
+        if (existing && existing.eliminated && (!team.isVisible || (team.eliminated && team.kills === 0 && existing.kills > 0))) {
+          // Lock dead/scrolled-off team stats when scrolled away or momentarily blank
+          const lockedKills = Math.max(existing.kills || 0, team.kills || 0);
+          mergedByKey.set(dedupKey, {
+            ...existing,
+            kills: lockedKills,
+            elims: lockedKills,
+            alive: 0,
+            eliminated: true,
+            hp: 0
+          });
+        } else {
+          mergedByKey.set(dedupKey, team);
+        }
       }
     }
     const spectatedColor = this.spectatorTeam?.colorName || null;
-    const updatedTeams = Array.from(mergedByKey.values()).slice(0, 12);
+    const updatedTeams = Array.from(mergedByKey.values());
 
-    // Rank collectively: 1st by kills DESC, 2nd by alive DESC, 3rd by colorName/id
+    // Rank collectively: 1st by kills DESC, 2nd by alive DESC, 3rd by canonical 12-team sequence
     updatedTeams.sort((a, b) => {
       if (b.kills !== a.kills) return b.kills - a.kills;
       if (b.alive !== a.alive) return b.alive - a.alive;
+      const slotA = SLOT_INDEX_BY_COLOR.has(a.colorName) ? SLOT_INDEX_BY_COLOR.get(a.colorName) : 99;
+      const slotB = SLOT_INDEX_BY_COLOR.has(b.colorName) ? SLOT_INDEX_BY_COLOR.get(b.colorName) : 99;
+      if (slotA !== slotB) return slotA - slotB;
       const colorCmp = a.colorName.localeCompare(b.colorName);
       return colorCmp !== 0 ? colorCmp : a.id.localeCompare(b.id);
     });
+    const ranked12 = updatedTeams.slice(0, 12);
 
     // Assign unified ranking numbers & preserve active spectator highlight
-    updatedTeams.forEach((t, i) => {
+    ranked12.forEach((t, i) => {
       t.rank = i + 1;
       t.default_rank = i + 1;
       if (spectatedColor) {
@@ -337,7 +573,7 @@ export class ScoreboardStore {
       }
     });
 
-    this.teams = updatedTeams;
+    this.teams = ranked12;
     this.totalKills = this.teams.reduce((sum, t) => sum + t.kills, 0);
     this.squadsAlive = this.teams.filter(t => t.alive > 0 && !t.eliminated).length;
     this.totalPlayersAlive = this.teams.reduce((sum, t) => sum + t.alive, 0);
@@ -362,6 +598,7 @@ export class ScoreboardStore {
         id: this.matchId,
         map: this.map,
         status: this.status,
+        resetEpoch: this.resetEpoch,
         lastSync: this.lastSyncTime,
         visionEngineActive: isVisionActive,
         streams: streamStatus,

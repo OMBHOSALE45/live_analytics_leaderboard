@@ -12,34 +12,34 @@ export default function ObsOverlay({ teams, onTeamClick, flashTeamId }) {
 
   return (
     <div 
-      className="w-full min-h-screen overflow-hidden flex flex-col items-center justify-start p-4 bg-[#0a0517]"
-      style={{ backgroundColor: '#0a0517' }}
+      className="w-full min-h-screen overflow-hidden flex flex-col items-center justify-start p-4 bg-transparent"
+      style={{ backgroundColor: 'transparent' }}
     >
       <SvgDefs />
 
       {/* Main Tournament Stage Card */}
-      <div className="w-full max-w-[460px] flex flex-col items-center animate-fadeIn">
+      <div className="w-full max-w-[320px] bg-[#0a0517] border border-purple-900/60 rounded-xl p-2.5 shadow-2xl flex flex-col items-center animate-fadeIn">
         {/* Tournament Name Header */}
-        <div className="w-full bg-[#14082e] border border-purple-500/50 rounded-lg px-4 py-3 flex items-center justify-between shadow-2xl mb-3">
-          <div className="flex items-center gap-3">
+        <div className="w-full bg-[#14082e] border border-purple-500/50 rounded-lg px-3 py-2 flex items-center justify-between gap-2 shadow-2xl mb-2.5">
+          <div className="flex items-center gap-2 min-w-0">
             {/* FFWS Golden Crest Emblem */}
-            <div className="w-9 h-9 relative flex items-center justify-center bg-gradient-to-br from-amber-400 via-amber-500 to-purple-900 rounded p-[1.5px] shadow-[0_0_14px_rgba(246,195,59,0.5)]">
+            <div className="w-8 h-8 flex-shrink-0 relative flex items-center justify-center bg-gradient-to-br from-amber-400 via-amber-500 to-purple-900 rounded p-[1.5px] shadow-[0_0_12px_rgba(246,195,59,0.5)]">
               <div className="w-full h-full bg-[#120726] flex items-center justify-center rounded-[2px]">
-                <svg className="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12 2L15 8L21 9L16.5 13.5L18 19.5L12 16L6 19.5L7.5 13.5L3 9L9 8L12 2Z" />
                 </svg>
               </div>
             </div>
-            <div className="flex flex-col">
-              <span className="font-esports font-black text-amber-400 text-lg tracking-wider uppercase leading-none">
+            <div className="flex flex-col min-w-0">
+              <span className="font-esports font-black text-amber-400 text-[15px] tracking-wide uppercase leading-none whitespace-nowrap">
                 FREE FIRE WORLD SERIES
               </span>
-              <span className="font-rajdhani text-xs text-purple-200 font-bold tracking-widest leading-tight uppercase mt-0.5">
+              <span className="font-rajdhani text-[11px] text-purple-200 font-bold tracking-wider leading-tight uppercase mt-0.5 whitespace-nowrap">
                 FFWS 2025 • GRAND FINALS
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 px-2.5 py-1 bg-red-600 text-white text-[11px] font-esports font-black tracking-widest uppercase rounded shadow-[0_0_10px_rgba(220,38,38,0.7)]">
+          <div className="flex items-center gap-1 px-2 py-0.5 flex-shrink-0 bg-red-600 text-white text-[10px] font-esports font-black tracking-widest uppercase rounded shadow-[0_0_10px_rgba(220,38,38,0.7)]">
             <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
             LIVE
           </div>

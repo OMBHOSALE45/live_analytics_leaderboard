@@ -7,14 +7,17 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
-    allowedHosts: [
-
-      ".trycloudflare.com"
-    ],
+    allowedHosts: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
-        changeOrigin: true
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: true,
+        ws: true
+      },
+      '/ws': {
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: true,
+        ws: true
       }
     }
   }

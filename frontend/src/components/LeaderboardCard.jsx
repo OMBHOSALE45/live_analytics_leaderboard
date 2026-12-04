@@ -1,6 +1,14 @@
 import React from 'react';
 import { getRankSuffix } from '../data/teamsData';
 
+function resolveTeamLogoUrl(rawLogo) {
+  const s = String(rawLogo || '').trim();
+  if (!s) return null;
+  if (/^(?:https?:|data:|blob:)/i.test(s)) return s;
+  if (s.startsWith('/api/')) return s;
+  return `/api/roster/logo?file=${encodeURIComponent(s)}`;
+}
+
 export default function LeaderboardCard({
   teams,
   onTeamClick,
@@ -43,28 +51,30 @@ export default function LeaderboardCard({
 
   return (
     <main
-      className="w-full max-w-[460px] flex flex-col drop-shadow-2xl relative z-10 flex-shrink-0"
+      className="w-full max-w-[300px] flex flex-col drop-shadow-2xl relative z-10 flex-shrink-0"
       data-purpose="leaderboard-overlay"
     >
       {/* Leaderboard Slanted Headers matching FFWS official graphic */}
       <div
-        className="w-full flex items-end justify-between px-1 mb-2 relative z-10"
+        className="w-full flex items-end justify-start px-0.5 mb-2 relative z-10"
         data-purpose="table-header-tabs"
       >
         {/* GAME STANDINGS Slanted Blue Polygon */}
-        <div className="relative bg-gradient-to-r from-[#59c9ed] to-[#7ee7ff] text-[#0d2238] font-black italic tracking-tighter px-7 py-1.5 header-poly transform -skew-x-[12deg] shadow-lg">
-          <span className="inline-block transform skew-x-[12deg] text-xl font-esports uppercase font-black tracking-normal">
+        <div className="relative bg-gradient-to-r from-[#59c9ed] to-[#7ee7ff] text-[#0d2238] font-black italic tracking-tighter px-4 py-1 header-poly transform -skew-x-[12deg] shadow-lg">
+          <span className="inline-block transform skew-x-[12deg] text-base font-esports uppercase font-black tracking-normal">
             GAME STANDINGS
           </span>
         </div>
 
-        {/* ELIMS Slanted Small Cyan Notch Tab - Aligned directly above the right-hand elims & alive bars */}
-        <div className="relative bg-gradient-to-r from-[#6ce8ff] to-[#54c7ec] text-[#0c2438] font-black italic px-4 py-1.5 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[96px] mr-1">
-          <span className="inline-block transform skew-x-[14deg] text-base font-esports uppercase font-black tracking-wider text-center">
-            ELIMS
-          </span>
-          {/* Speech chevron notch pointing down directly at elims */}
-          <div className="elims-notch"></div>
+        {/* ELIMS Slanted Small Cyan Notch Tab - Aligned directly above the centered kill count */}
+        <div className="absolute bottom-0 left-[calc(50%+22px)] -translate-x-1/2">
+          <div className="relative bg-gradient-to-r from-[#6ce8ff] to-[#54c7ec] text-[#0c2438] font-black italic px-2.5 py-1 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[54px]">
+            <span className="inline-block transform skew-x-[14deg] text-sm font-esports uppercase font-black tracking-wider text-center">
+              ELIMS
+            </span>
+            {/* Speech chevron notch pointing down directly at elims */}
+            <div className="elims-notch"></div>
+          </div>
         </div>
       </div>
 
@@ -88,6 +98,7 @@ export default function LeaderboardCard({
             const isFirst = rank === 1;
             const isFlashing = flashTeamId === team.id;
             const squadColor = team.color || '#00E5FF';
+            const teamLogoUrl = resolveTeamLogoUrl(team.logo);
 
             return (
               <div
@@ -113,85 +124,57 @@ export default function LeaderboardCard({
               >
                 {/* Rank Parallelogram Badge */}
                 <div
-                  className={`rank-badge w-12 flex items-center justify-center font-black italic tracking-tighter text-lg skew-badge transition-all duration-300 ${isFirst
+                  className={`rank-badge w-11 flex items-center justify-center font-black italic tracking-tighter text-lg skew-badge transition-all duration-300 ${isFirst
                     ? 'bg-gradient-to-br from-[#ffd84d] to-[#F6C33B] text-[#1b1202] shadow-[0_0_14px_rgba(246,195,59,0.55)] border-t border-amber-200/50'
                     : 'bg-gradient-to-br from-[#8d5fed] to-[#7B4BE5] text-white border-t border-purple-300/30'
                     }`}
                 >
-                  <span className="rank-text unskew font-esports font-black text-xl leading-none">
+                  <span className="rank-text unskew font-esports font-black text-lg leading-none">
                     {getRankSuffix(rank)}
                   </span>
                 </div>
 
                 {/* Team Main Banner Body */}
                 <div
-                  className="flex-1 ml-1.5 px-3 py-2 bg-gradient-to-r from-[#211438] via-[#1a0e2e] to-[#120824] flex items-center justify-between border-y border-purple-900/60 shadow-md group-hover:border-purple-500/80 group-hover:from-[#2c194a] transition-colors duration-150 relative"
+                  className="flex-1 ml-1 px-2.5 py-1.5 bg-gradient-to-r from-[#211438] via-[#1a0e2e] to-[#120824] grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 border-y border-purple-900/60 shadow-md group-hover:border-purple-500/80 group-hover:from-[#2c194a] transition-colors duration-150 relative"
                   style={{ borderLeft: `4px solid ${squadColor}` }}
                 >
                   {/* Left Info: Team Color Emblem & Name */}
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-1.5 min-w-0 justify-self-start">
                     {/* Team Color Pill */}
                     <span
-                      className="w-3.5 h-3.5 rounded-full flex-shrink-0 shadow-sm"
+                      className="w-3 h-3 rounded-full flex-shrink-0 shadow-sm"
                       style={{
                         backgroundColor: squadColor,
                         boxShadow: `0 0 8px ${squadColor}`
                       }}
                     />
 
+                    {/* Optional Team Logo */}
+                    {teamLogoUrl && (
+                      <img
+                        key={teamLogoUrl}
+                        src={teamLogoUrl}
+                        alt={team.clanTag || team.name}
+                        className="w-5 h-5 rounded-sm object-contain flex-shrink-0"
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                      />
+                    )}
+
                     {/* Team Name */}
-                    <span className="team-name text-white font-esports font-black text-2xl tracking-wide uppercase leading-none drop-shadow">
+                    <span className="team-name text-white font-esports font-black text-xl tracking-wide uppercase leading-none drop-shadow whitespace-nowrap truncate">
                       {team.name}
                     </span>
-
-                    {/* Alive count pill */}
-                    <span className="text-[14px] font-bold px-2 py-0.5 rounded-lg bg-purple-950/80 border border-purple-700/50 text-cyan-300 font-mono">
-                      {team.alive ?? 4} ALIVE
-                    </span>
-
-                    {/* Team Live Health Pill (Vision Sync) */}
-                    <div 
-                      className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-black/60 border border-purple-800/50 shadow-sm"
-                      title={`Live Squad HP: ${(team.hp ?? 100).toFixed(1)}%`}
-                    >
-                      <span className="text-[10px] font-mono font-bold text-gray-400">HP</span>
-                      <div className="w-10 h-2 bg-gray-900 rounded-xs overflow-hidden p-[1px] border border-gray-700">
-                        <div 
-                          className="h-full rounded-xs transition-all duration-300"
-                          style={{
-                            width: `${Math.max(0, Math.min(100, team.hp ?? 100))}%`,
-                            backgroundColor: (team.hp ?? 100) > 50 ? '#00e676' : (team.hp ?? 100) > 25 ? '#ffeb3b' : '#ff1744',
-                            boxShadow: `0 0 4px ${(team.hp ?? 100) > 50 ? '#00e676' : (team.hp ?? 100) > 25 ? '#ffeb3b' : '#ff1744'}`
-                          }}
-                        />
-                      </div>
-                      <span 
-                        className="text-[11px] font-mono font-bold"
-                        style={{
-                          color: (team.hp ?? 100) > 50 ? '#69f0ae' : (team.hp ?? 100) > 25 ? '#ffff8d' : '#ff5252'
-                        }}
-                      >
-                        {Math.round(team.hp ?? 100)}%
-                      </span>
-                      {team.isSpectated && (
-                        <span className="text-[9px] uppercase font-bold tracking-wider px-1 bg-cyan-950 border border-cyan-500/60 text-cyan-300 rounded animate-pulse">
-                          LIVE
-                        </span>
-                      )}
-                    </div>
                   </div>
 
-                  {/* Right Info: Elims count & Survival Tally Bars (4 per squad) */}
-                  <div className="flex items-center gap-2.5 flex-shrink-0">
-                    {/* Numerical Elims */}
-                    <span className="elims-count font-esports text-amber-300 font-black text-2xl w-8 text-center tracking-normal leading-none drop-shadow">
-                      {team.elims ?? team.kills ?? 0}
-                    </span>
+                  {/* Center: Numerical Elims */}
+                  <span className="elims-count font-esports text-amber-300 font-black text-xl w-8 text-center tracking-normal leading-none drop-shadow justify-self-center">
+                    {team.elims ?? team.kills ?? 0}
+                  </span>
 
-                    {/* Slanted Survival Tally Bars (////) - full if alive, empty if dead */}
-                    <div className="tally-bars flex items-center gap-1.5 pr-0.5">
-                      {renderAliveBars(team)}
-                    </div>
+                  {/* Right Info: Survival Tally Bars (4 per squad) */}
+                  <div className="tally-bars flex items-center gap-[5px] pr-0.5 justify-self-end flex-shrink-0">
+                    {renderAliveBars(team)}
                   </div>
                 </div>
               </div>

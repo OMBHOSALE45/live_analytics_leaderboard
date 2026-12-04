@@ -7,6 +7,7 @@ import numpy as np
 
 # Ensure hp_tracker can be imported
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+from hp_tracker.tools.plot_hp_border import select_roi_fitted
 
 
 def interactive_calibrate(source: str, config_path: str):
@@ -39,9 +40,8 @@ def interactive_calibrate(source: str, config_path: str):
     print(f"[Loaded Frame] Dimensions: {w} x {h}")
 
     # 1. Select Canvas ROI
-    win_canvas = "Select 1: Spectator HUD Area (Press ENTER/SPACE)"
-    r_canvas = cv2.selectROI(win_canvas, frame, fromCenter=False, showCrosshair=True)
-    cv2.destroyWindow(win_canvas)
+    win_canvas = "Select 1: Spectator HUD Area"
+    r_canvas = select_roi_fitted(win_canvas, frame, banner_text="1: Drag Spectator HUD Area -> CONFIRM / ENTER")
 
     if r_canvas[2] < 20 or r_canvas[3] < 20:
         print("[Warning] Selection canceled or too small. Keeping existing canvas ROI.")
@@ -58,9 +58,8 @@ def interactive_calibrate(source: str, config_path: str):
     # 2. Select 4 Health Bars
     bars_norm = []
     for slot_idx in range(1, 5):
-        win_bar = f"Select Slot {slot_idx} Health Bar Core (Press ENTER/SPACE)"
-        r_bar = cv2.selectROI(win_bar, frame, fromCenter=False, showCrosshair=True)
-        cv2.destroyWindow(win_bar)
+        win_bar = f"Select Slot {slot_idx} Health Bar Core"
+        r_bar = select_roi_fitted(win_bar, frame, banner_text=f"Slot {slot_idx}: Drag HP Bar Core -> CONFIRM / ENTER")
 
         if r_bar[2] < 10 or r_bar[3] < 2:
             print(f"[Warning] Invalid selection for Bar {slot_idx}. Skipping.")

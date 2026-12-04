@@ -1,6 +1,6 @@
 @layer base {
-  body {
-    background-color: #0c0817;
+  html, body {
+    background-color: transparent;
     color: #ffffff;
     overflow-x: hidden;
     font-family: 'Barlow Condensed', sans-serif;

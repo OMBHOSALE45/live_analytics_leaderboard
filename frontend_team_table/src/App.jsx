@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 
 const DEFAULT_SQUAD = {
-  clanTag: 'TAG',
-  fullName: 'TEAM APEX GAMING',
-  logoText: 'apex',
+  clanTag: '1',
+  fullName: 'TEAM 1',
+  logoText: '1',
+  logoUrl: null,
   flagColors: ['#FF9933', '#138808'],
   chakra: true,
   players: [
-    { seat: 1, name: 'TAG.SAHIL7', kills: 1, weapon: 'fist', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
-    { seat: 2, name: 'TAG.KDGOD', kills: 1, weapon: 'sniper', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
-    { seat: 3, name: 'TAG.SHOT017', kills: 0, weapon: 'ar', status: 'parachute', alive: true, hp: 100, hpState: 'ALIVE' },
-    { seat: 4, name: 'TAG.LOUIS', kills: 1, weapon: 'ar', status: 'car', alive: true, hp: 100, hpState: 'ALIVE' },
+    { seat: 1, name: 'Player_1', kills: 0, weapon: 'fist', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
+    { seat: 2, name: 'Player_2', kills: 0, weapon: 'sniper', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
+    { seat: 3, name: 'Player_3', kills: 0, weapon: 'ar', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
+    { seat: 4, name: 'Player_4', kills: 0, weapon: 'ar', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
   ],
 };
 
@@ -108,11 +109,21 @@ function buildSquadState(team, spectatorHp) {
 
   const rawName = (team.name || 'TEAM').trim();
   const tag = (team.clanTag || rawName.replace(/^TEAM\s+/i, '').split(/\s+/)[0].slice(0, 6)).toUpperCase() || 'TEAM';
+  const rawLogo = String(team.logo || '').trim();
+  let logoUrl = null;
+  if (rawLogo) {
+    if (/^(?:https?:|data:|blob:)/i.test(rawLogo) || rawLogo.startsWith('/api/')) {
+      logoUrl = rawLogo;
+    } else {
+      logoUrl = `/api/roster/logo?file=${encodeURIComponent(rawLogo)}`;
+    }
+  }
 
   return {
     clanTag: tag,
     fullName: rawName.toUpperCase(),
     logoText: tag.toLowerCase(),
+    logoUrl,
     flagColors: ['#FF9933', '#138808'],
     chakra: true,
     players,
@@ -138,12 +149,40 @@ function getHpBarClass(hp, hpState) {
 export default function App() {
   const [liveData, setLiveData] = useState(null);
   const [hpLive, setHpLive] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
 
   useEffect(() => {
     let ws;
     let sse;
     let reconnectTimer;
+    let pollInterval;
     let cancelled = false;
+    let closeResetSent = false;
+
+    const resetUrls = () => {
+      const urls = ['/api/match/reset'];
+      if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+        const host = window.location.hostname || 'localhost';
+        urls.push(`http://${host}:3001/api/match/reset`);
+      }
+      return urls;
+    };
+
+    const sendResetOnClose = () => {
+      if (closeResetSent) return;
+      closeResetSent = true;
+      for (const url of resetUrls()) {
+        try {
+          if (navigator.sendBeacon && navigator.sendBeacon(url)) return;
+        } catch {}
+        try {
+          fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
+        } catch {}
+      }
+    };
+
+    window.addEventListener('pagehide', sendResetOnClose);
+    window.addEventListener('beforeunload', sendResetOnClose);
 
     const applyPayload = (data) => {
       if (cancelled || !data) return;
@@ -157,8 +196,14 @@ export default function App() {
     };
 
     const pollMatch = async () => {
-      const host = window.location.hostname || 'localhost';
-      for (const url of ['/api/match', `http://${host}:3001/api/match`, `/live_state.json?t=${Date.now()}`]) {
+      if (cancelled) return;
+      const urls = ['/api/match'];
+      if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+        const host = window.location.hostname || 'localhost';
+        urls.push(`http://${host}:3001/api/match`);
+      }
+      urls.push(`/live_state.json?t=${Date.now()}`);
+      for (const url of urls) {
         try {
           const res = await fetch(url);
           if (res.ok) {
@@ -174,13 +219,20 @@ export default function App() {
       }
     };
 
-    pollMatch();
-    const pollInterval = setInterval(pollMatch, 500);
-
+    let wsCandidateIdx = 0;
     const connectWebSocket = () => {
+      if (cancelled) return;
       try {
-        const host = window.location.hostname || 'localhost';
-        ws = new WebSocket(`ws://${host}:3001`);
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const candidates = [`${proto}//${window.location.host}/ws`];
+        if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+          candidates.push(`ws://${window.location.hostname || 'localhost'}:3001`);
+        }
+        const wsUrl = candidates[wsCandidateIdx % candidates.length];
+        ws = new WebSocket(wsUrl);
+        ws.onopen = () => {
+          wsCandidateIdx = 0;
+        };
         ws.onmessage = (event) => {
           try {
             const msg = JSON.parse(event.data);
@@ -192,7 +244,10 @@ export default function App() {
           }
         };
         ws.onclose = () => {
-          if (!cancelled) reconnectTimer = setTimeout(connectWebSocket, 2500);
+          if (!cancelled) {
+            wsCandidateIdx = (wsCandidateIdx + 1) % candidates.length;
+            reconnectTimer = setTimeout(connectWebSocket, 2500);
+          }
         };
         ws.onerror = () => ws.close();
       } catch {
@@ -210,10 +265,31 @@ export default function App() {
       }
     };
 
-    connectWebSocket();
+    const initSession = async () => {
+      setLiveData(null);
+      setHpLive(false);
+      for (const url of resetUrls()) {
+        try {
+          const res = await fetch(url, { method: 'POST' });
+          if (res.ok) {
+            const data = await res.json();
+            if (!cancelled && data?.state) applyPayload(data.state);
+            break;
+          }
+        } catch {}
+      }
+      if (cancelled) return;
+      pollMatch();
+      pollInterval = setInterval(pollMatch, 500);
+      connectWebSocket();
+    };
+
+    initSession();
 
     return () => {
       cancelled = true;
+      window.removeEventListener('pagehide', sendResetOnClose);
+      window.removeEventListener('beforeunload', sendResetOnClose);
       clearInterval(pollInterval);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (ws) ws.close();
@@ -230,6 +306,10 @@ export default function App() {
   );
   const squad = buildSquadState(activeTeam, spectatorHp);
   const totalElims = squad.players.reduce((sum, p) => sum + (p.kills || 0), 0);
+
+  useEffect(() => {
+    setLogoFailed(false);
+  }, [squad.logoUrl]);
 
   return (
     <div
@@ -250,12 +330,22 @@ export default function App() {
                       className="w-full h-full rounded-full bg-[#1b193d] flex items-center justify-center overflow-hidden border border-purple-400/50"
                       id="teamLogoHolder"
                     >
-                      <div className="flex flex-col items-center justify-center leading-none text-center">
-                        <span className="font-chakra font-black text-cyan-300 text-[11px] tracking-tighter">
-                          {squad.logoText}
-                        </span>
-                        <div className="w-3 h-[2px] bg-ffws-gold rounded mt-0.5" />
-                      </div>
+                      {squad.logoUrl && !logoFailed ? (
+                        <img
+                          key={squad.logoUrl}
+                          src={squad.logoUrl}
+                          alt={squad.clanTag}
+                          className="w-full h-full object-contain p-0.5"
+                          onError={() => setLogoFailed(true)}
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center justify-center leading-none text-center">
+                          <span className="font-chakra font-black text-cyan-300 text-[11px] tracking-tighter">
+                            {squad.logoText}
+                          </span>
+                          <div className="w-3 h-[2px] bg-ffws-gold rounded mt-0.5" />
+                        </div>
+                      )}
                     </div>
                   </div>
 
