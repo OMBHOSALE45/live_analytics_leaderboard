@@ -2,12 +2,64 @@
   "match": {
     "id": "ffws-live-match",
     "map": "BERMUDA",
-    "status": "WAITING_FOR_FEED",
-    "resetEpoch": 8,
-    "lastSync": null,
-    "visionEngineActive": false,
+    "status": "LIVE",
+    "resetEpoch": 17,
+    "lastSync": "2026-12-04T10:29:59.015Z",
+    "visionEngineActive": true,
+    "pointsConfig": {
+      "killPoints": 1,
+      "livePlacement": "floor",
+      "placement": {
+        "1": 12,
+        "2": 9,
+        "3": 8,
+        "4": 7,
+        "5": 6,
+        "6": 5,
+        "7": 4,
+        "8": 3,
+        "9": 2,
+        "10": 1,
+        "11": 0,
+        "12": 0
+      }
+    },
     "streams": {},
-    "spectatorHp": null,
+    "spectatorHp": {
+      "streamId": "default",
+      "isLocked": true,
+      "latencyMs": 1.168,
+      "players": [
+        {
+          "slot": 1,
+          "hp": 0,
+          "state": "DEAD",
+          "isRed": true,
+          "alive": false
+        },
+        {
+          "slot": 2,
+          "hp": 0,
+          "state": "DEAD",
+          "isRed": false,
+          "alive": false
+        },
+        {
+          "slot": 3,
+          "hp": 0,
+          "state": "DEAD",
+          "isRed": false,
+          "alive": false
+        },
+        {
+          "slot": 4,
+          "hp": 0,
+          "state": "DEAD",
+          "isRed": false,
+          "alive": false
+        }
+      ]
+    },
     "spectatorTeam": null,
     "stats": {
       "totalKills": 0,
@@ -77,7 +129,11 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     },
     {
       "id": "team-cobalt-blue",
@@ -139,7 +195,11 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     },
     {
       "id": "team-red",
@@ -201,7 +261,11 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     },
     {
       "id": "team-pink",
@@ -263,7 +327,11 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     },
     {
       "id": "team-purple",
@@ -325,7 +393,11 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     },
     {
       "id": "team-blue",
@@ -387,7 +459,11 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     },
     {
       "id": "team-cyan",
@@ -449,7 +525,11 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     },
     {
       "id": "team-mint-green",
@@ -511,7 +591,11 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     },
     {
       "id": "team-green",
@@ -573,7 +657,11 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     },
     {
       "id": "team-yellow",
@@ -635,7 +723,11 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     },
     {
       "id": "team-orange",
@@ -697,7 +789,11 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     },
     {
       "id": "team-brown",
@@ -759,10 +855,48 @@
           "color": "GREEN",
           "hex": "#00E676"
         }
-      ]
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
     }
   ],
-  "spectatorHp": null,
+  "spectatorHp": {
+    "streamId": "default",
+    "isLocked": true,
+    "latencyMs": 1.168,
+    "players": [
+      {
+        "slot": 1,
+        "hp": 0,
+        "state": "DEAD",
+        "isRed": true,
+        "alive": false
+      },
+      {
+        "slot": 2,
+        "hp": 0,
+        "state": "DEAD",
+        "isRed": false,
+        "alive": false
+      },
+      {
+        "slot": 3,
+        "hp": 0,
+        "state": "DEAD",
+        "isRed": false,
+        "alive": false
+      },
+      {
+        "slot": 4,
+        "hp": 0,
+        "state": "DEAD",
+        "isRed": false,
+        "alive": false
+      }
+    ]
+  },
   "spectatorTeam": null,
   "killFeed": [],
   "pendingReviews": []

@@ -5,6 +5,11 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { ScoreboardStore } from './scoreboard_store.js';
+import {
+  findLatestPointsFormatFile,
+  isPointsFormatFilename,
+  parsePointsFormatText
+} from './points_format.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -132,7 +137,7 @@ function syncRosterInputFolderIfChanged(isStartup = false) {
   try {
     for (const fname of fs.readdirSync(ROSTER_INPUT_DIR)) {
       const lower = fname.toLowerCase();
-      if (lower.startsWith('.') || lower.endsWith('.example')) continue;
+      if (lower.startsWith('.') || lower.endsWith('.example') || isPointsFormatFilename(lower)) continue;
       if (!ROSTER_WATCH_EXTS.has(path.extname(lower))) continue;
       const full = path.join(ROSTER_INPUT_DIR, fname);
       const st = fs.statSync(full);
@@ -170,6 +175,32 @@ function syncRosterInputFolderIfChanged(isStartup = false) {
 }
 
 syncRosterInputFolderIfChanged(true);
+
+let lastPointsFormatSig = null;
+
+function syncPointsFormatIfChanged(isStartup = false) {
+  const latest = findLatestPointsFormatFile(ROSTER_INPUT_DIR);
+  if (!latest) return false;
+  const sig = `${latest.full}|${latest.mtimeMs}|${latest.size}`;
+  if (sig === lastPointsFormatSig) return false;
+  lastPointsFormatSig = sig;
+  try {
+    const raw = fs.readFileSync(latest.full, 'utf8');
+    const cfg = parsePointsFormatText(raw, path.extname(latest.full));
+    const nextState = store.setPointsConfig(cfg);
+    if (!isStartup) {
+      broadcastState(nextState);
+      writeLiveStateFiles(nextState, true);
+      console.log(`[Server] Hot-reloaded points format from ${path.basename(latest.full)} (kill=${cfg.killPoints}, mode=${cfg.livePlacement}).`);
+    }
+    return true;
+  } catch (err) {
+    console.warn('[Server] Failed to parse points format:', err.message);
+    return false;
+  }
+}
+
+syncPointsFormatIfChanged(true);
 
 // Connected clients for live streaming
 const wsClients = new Set();
@@ -330,6 +361,10 @@ function handleClientFrame(socket, buf) {
         streamBarriers.clear();
         broadcastState(newState);
         writeLiveStateFiles(newState, true);
+      } else if (msg.action === 'team:eliminate') {
+        const newState = store.eliminateTeam(msg.payload);
+        broadcastState(newState);
+        writeLiveStateFiles(newState, true);
       }
     } catch {}
   }
@@ -429,7 +464,8 @@ const server = http.createServer((req, res) => {
           resetEpoch: store.resetEpoch,
           teamsCount: newState.leaderboard.length,
           spectatedTeamName: newState.spectatorTeam?.name || null,
-          spectatedColor: newState.spectatorTeam?.colorName || null
+          spectatedColor: newState.spectatorTeam?.colorName || null,
+          manualEliminatedColors: Array.from(store.manualEliminatedColors || [])
         }));
 
         // Async debounced fallback write AFTER WebSocket broadcast & HTTP reply
@@ -543,6 +579,32 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify(store.getState()));
   }
 
+  // API: Points Format configuration
+  if (url.pathname === '/api/points/format' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ pointsConfig: store.pointsConfig }));
+  }
+
+  // API: Manually eliminate (mark dead) a team on the leaderboard
+  if ((url.pathname === '/api/team/eliminate' || url.pathname === '/api/team/dead') && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      try {
+        const payload = body ? JSON.parse(body) : {};
+        const newState = store.eliminateTeam(payload);
+        broadcastState(newState);
+        writeLiveStateFiles(newState, true);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ELIMINATED', state: newState }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
   // API: Reset Match
   if (url.pathname === '/api/match/reset' && req.method === 'POST') {
     const newState = store.reset();
@@ -594,6 +656,7 @@ server.on('upgrade', (req, socket, head) => {
 const teamNamesWatchTimer = setInterval(() => {
   syncRosterInputFolderIfChanged(false);
   reloadTeamNamesIfChanged(false);
+  syncPointsFormatIfChanged(false);
 }, 1500);
 if (typeof teamNamesWatchTimer.unref === 'function') teamNamesWatchTimer.unref();
 

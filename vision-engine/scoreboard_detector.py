@@ -1509,6 +1509,7 @@ class ThreadedScoreboardDetector:
 
     # Persistent team memory across scoreboard scrolls: canonical colorName -> team dict
     self.persistent_teams: Dict[str, Dict[str, Any]] = {}
+    self.manual_eliminated_colors = set()
     self.locked_team_colors: set = set()
     self.candidate_team_streaks: Dict[str, int] = {}
     self.team_alive_streaks: Dict[str, Dict[str, Any]] = {}
@@ -1576,6 +1577,7 @@ class ThreadedScoreboardDetector:
     """Clears all stored teams and unlocks back to Lobby Registration Mode."""
     with self.lock:
       self.persistent_teams.clear()
+      self.manual_eliminated_colors.clear()
       self.locked_team_colors.clear()
       self.candidate_team_streaks.clear()
       self.team_alive_streaks.clear()
@@ -1744,6 +1746,21 @@ class ThreadedScoreboardDetector:
         self.last_synced_hp_sig = None
         self.last_synced_spectator_sig = None
         return None
+    if resp_data and isinstance(resp_data.get('manualEliminatedColors'), list):
+      man_dead = {str(c).strip().upper() for c in resp_data['manualEliminatedColors'] if c}
+      if man_dead:
+        self.manual_eliminated_colors.update(man_dead)
+        for dead_col in man_dead:
+          p_team = self.persistent_teams.get(dead_col)
+          if isinstance(p_team, dict):
+            p_team['alive'] = 0
+            p_team['eliminated'] = True
+            p_team['hp'] = 0.0
+            for pl in p_team.get('players', []):
+              pl['alive'] = False
+              pl['hp'] = 0.0
+              pl['color'] = 'DEAD'
+              pl['hex'] = '#555555'
     return resp_data
 
   def _extract_spectated_squad_names(
@@ -2567,6 +2584,7 @@ class ThreadedScoreboardDetector:
       'unanimous': (effective_matches >= n_len and n_len >= 2),
       'is_achromatic_dead': is_achromatic_dead,
       'is_edge_clipped': is_edge_clipped,
+      'at_border': bool(blk_bounds[0] <= 4 or blk_bounds[1] >= s1_h - 4),
       'digit_hits': digit_hits,
       'quality_score': effective_matches * 10 + n_len,
     }
@@ -2643,7 +2661,8 @@ class ThreadedScoreboardDetector:
     t_key: str,
     t_obj: Dict[str, Any],
     is_achromatic_dead: bool = False,
-    is_edge_clipped: bool = False
+    is_edge_clipped: bool = False,
+    at_border: bool = False
   ) -> Optional[Dict[str, Any]]:
     """
     Applies temporal latching to prevent dead players/teams from flickering back to ALIVE,
@@ -2651,6 +2670,20 @@ class ThreadedScoreboardDetector:
     teams locked to their latest highest kills throughout the match.
     """
     prev = self.persistent_teams.get(t_key)
+    if t_key in getattr(self, 'manual_eliminated_colors', ()):
+      prev_players = prev.get('players', []) if prev else []
+      for p_idx, pl in enumerate(t_obj.get('players', [])):
+        if p_idx < len(prev_players):
+          pl['kills'] = max(prev_players[p_idx].get('kills', 0), pl.get('kills', 0))
+        pl['alive'] = False
+        pl['hp'] = 0.0
+        pl['color'] = 'DEAD'
+        pl['hex'] = '#555555'
+      t_obj['alive'] = 0
+      t_obj['eliminated'] = True
+      t_obj['hp'] = 0.0
+      t_obj['kills'] = max(prev.get('kills', 0) if prev else 0, sum(pl.get('kills', 0) for pl in t_obj.get('players', [])))
+      return t_obj
     tracker = self.team_alive_streaks.setdefault(
       t_key, {'dead_streak': 0, 'revive_streak': 0, 'pl_revive': [0, 0, 0, 0], 'pl_dead': [0, 0, 0, 0]}
     )
@@ -2667,11 +2700,9 @@ class ThreadedScoreboardDetector:
         t_obj['eliminated'] = False
       return t_obj
 
-    # Protect already-registered full teams against partial 1-row top/bottom edge scroll clips
+    # Protect already-registered teams against partial top/bottom edge scroll clips (1..3 missing rows)
     prev_players = prev.get('players', [])
-    if is_edge_clipped and len(prev_players) > len(t_obj['players']):
-      if prev.get('eliminated') and prev.get('kills', 0) >= t_obj.get('kills', 0):
-        return None
+    if (is_edge_clipped or at_border) and len(prev_players) > len(t_obj['players']):
       return None
 
     # If team is confirmed dead on screen: keep latest dead kills (accept clean locked updates, preserve on dropout)
@@ -3108,6 +3139,7 @@ class ThreadedScoreboardDetector:
           is_achrom_dead = bool(draft_meta.get('is_achromatic_dead', False))
           unanimous = bool(draft_meta.get('unanimous', False))
           is_edge_clipped = bool(draft_meta.get('is_edge_clipped', False))
+          at_border = bool(draft_meta.get('at_border', False))
 
           if t_key not in self.persistent_teams:
             if self.roster_locked or len(self.persistent_teams) >= max_cap or is_edge_clipped:
@@ -3119,7 +3151,7 @@ class ThreadedScoreboardDetector:
             if streak < needed_confirm:
               continue
             stabilized = self._apply_team_state_hysteresis(
-              t_key, t_obj, is_achromatic_dead=is_achrom_dead, is_edge_clipped=is_edge_clipped
+              t_key, t_obj, is_achromatic_dead=is_achrom_dead, is_edge_clipped=is_edge_clipped, at_border=at_border
             )
             if stabilized is None:
               continue
@@ -3128,7 +3160,7 @@ class ThreadedScoreboardDetector:
             team_registered_now = True
           else:
             stabilized = self._apply_team_state_hysteresis(
-              t_key, t_obj, is_achromatic_dead=is_achrom_dead, is_edge_clipped=is_edge_clipped
+              t_key, t_obj, is_achromatic_dead=is_achrom_dead, is_edge_clipped=is_edge_clipped, at_border=at_border
             )
             if stabilized is not None:
               self.persistent_teams[t_key] = stabilized

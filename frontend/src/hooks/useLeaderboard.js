@@ -18,6 +18,8 @@ export function useLeaderboard() {
   });
 
   const wsRef = useRef(null);
+  const manualDeadColorsRef = useRef(new Set());
+  const manualDeadIdsRef = useRef(new Set());
 
   // Helper to map backend team format to frontend UI format
   const mapServerTeams = useCallback((serverTeams) => {
@@ -31,9 +33,14 @@ export function useLeaderboard() {
       colorName: st.colorName || 'CYAN',
       elims: st.elims ?? st.kills ?? 0,
       kills: st.kills ?? st.elims ?? 0,
+      points: st.points ?? st.elims ?? st.kills ?? 0,
+      killPoints: st.killPoints ?? st.kills ?? 0,
+      placementPoints: st.placementPoints ?? 0,
+      placement: st.placement ?? null,
       defaultRank: st.default_rank || st.rank || idx + 1,
       rank: st.rank || idx + 1,
       alive: st.alive ?? (st.players ? st.players.filter(p => p.alive !== false).length : 0),
+      eliminated: Boolean(st.eliminated || st.alive === 0),
       totalPlayers: st.totalPlayers || (st.players ? st.players.length : 4),
       damage: st.damage ?? 0,
       hp: typeof st.hp === 'number' ? st.hp : 100,
@@ -54,7 +61,22 @@ export function useLeaderboard() {
     if (!data) return;
 
     if (Array.isArray(data.leaderboard)) {
-      setTeams(mapServerTeams(data.leaderboard));
+      const deadColors = manualDeadColorsRef.current;
+      const deadIds = manualDeadIdsRef.current;
+      const mapped = mapServerTeams(data.leaderboard).map((t) => {
+        const colKey = String(t.colorName || '').trim().toUpperCase();
+        if ((colKey && deadColors.has(colKey)) || (t.id && deadIds.has(t.id))) {
+          return {
+            ...t,
+            alive: 0,
+            eliminated: true,
+            hp: 0,
+            players: (t.players || []).map(p => ({ ...p, alive: false, hp: 0, hpState: 'DEAD' }))
+          };
+        }
+        return t;
+      });
+      setTeams(mapped);
     }
 
     if (data.spectatorHp) {
@@ -244,6 +266,8 @@ export function useLeaderboard() {
     };
 
     const initSession = async () => {
+      manualDeadColorsRef.current.clear();
+      manualDeadIdsRef.current.clear();
       setTeams(initialTeams);
       setKillFeed([]);
       setSpectatorHp(null);
@@ -353,7 +377,56 @@ export function useLeaderboard() {
     sendAction('review:reject', { eventId });
   }, [sendAction]);
 
+  const markTeamDead = useCallback(async (team) => {
+    if (!team) return;
+    const colKey = String(team.colorName || '').trim().toUpperCase();
+    if (colKey) manualDeadColorsRef.current.add(colKey);
+    if (team.id) manualDeadIdsRef.current.add(team.id);
+
+    setTeams(prev => prev.map(t => (
+      t.id === team.id || (colKey && String(t.colorName || '').trim().toUpperCase() === colKey)
+        ? {
+            ...t,
+            alive: 0,
+            eliminated: true,
+            hp: 0,
+            players: (t.players || []).map(p => ({ ...p, alive: false, hp: 0, hpState: 'DEAD' }))
+          }
+        : t
+    )));
+
+    const actionPayload = { teamId: team.id, colorName: team.colorName };
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(JSON.stringify({ action: 'team:eliminate', payload: actionPayload }));
+      } catch {}
+    }
+
+    const urls = ['/api/team/eliminate'];
+    if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+      const host = window.location.hostname || 'localhost';
+      urls.push(`http://${host}:3001/api/team/eliminate`);
+    }
+    const payload = JSON.stringify(actionPayload);
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.state) applyServerState(data.state);
+          return;
+        }
+      } catch {}
+    }
+  }, [applyServerState]);
+
   const resetMatch = useCallback(async () => {
+    manualDeadColorsRef.current.clear();
+    manualDeadIdsRef.current.clear();
     setTeams(initialTeams);
     setKillFeed([]);
     setSpectatorHp(null);
@@ -389,6 +462,7 @@ export function useLeaderboard() {
     reassignKill,
     confirmReview,
     rejectReview,
+    markTeamDead,
     resetMatch
   };
 }
