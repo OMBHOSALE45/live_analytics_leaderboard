@@ -1,0 +1,118 @@
+{
+  "badges_roi": [
+    0.0172,
+    0.675,
+    0.049,
+    0.955
+  ],
+  "canvas_roi": [
+    0.0172,
+    0.651,
+    0.2406,
+    0.9653
+  ],
+  "bars_roi": [
+    [
+      0.0539,
+      0.7118,
+      0.225,
+      0.724
+    ],
+    [
+      0.0539,
+      0.7847,
+      0.225,
+      0.7969
+    ],
+    [
+      0.0539,
+      0.8559,
+      0.225,
+      0.8681
+    ],
+    [
+      0.0539,
+      0.9288,
+      0.225,
+      0.941
+    ]
+  ],
+  "core_height_fraction": 0.5,
+  "contiguous_gap_threshold": 5,
+  "col_fill_threshold": 0.42,
+  "brightness_threshold": 185,
+  "hsv_thresholds": {
+    "white_hp": {
+      "lower": [
+        0,
+        0,
+        175
+      ],
+      "upper": [
+        180,
+        60,
+        255
+      ]
+    },
+    "green_hp": {
+      "lower": [
+        35,
+        60,
+        70
+      ],
+      "upper": [
+        85,
+        255,
+        255
+      ]
+    },
+    "yellow_hp": {
+      "lower": [
+        18,
+        80,
+        80
+      ],
+      "upper": [
+        35,
+        255,
+        255
+      ]
+    },
+    "red_hp_1": {
+      "lower": [
+        0,
+        125,
+        110
+      ],
+      "upper": [
+        12,
+        255,
+        255
+      ]
+    },
+    "red_hp_2": {
+      "lower": [
+        168,
+        125,
+        110
+      ],
+      "upper": [
+        180,
+        255,
+        255
+      ]
+    }
+  },
+  "smoothing": {
+    "median_window": 3,
+    "hysteresis_pct": 0.5
+  },
+  "debounce": {
+    "dead_frames_required": 2,
+    "knocked_frames_required": 2,
+    "alive_frames_required": 1,
+    "revive_frames_required": 16
+  },
+  "dead_hp_cutoff": 2.0,
+  "locked": true
+}

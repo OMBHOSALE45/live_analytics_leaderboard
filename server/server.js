@@ -1,9 +1,15 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { ScoreboardStore } from './scoreboard_store.js';
+import {
+  findLatestPointsFormatFile,
+  isPointsFormatFilename,
+  parsePointsFormatText
+} from './points_format.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,15 +24,238 @@ const MIME_TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
   '.ico': 'image/x-icon'
 };
 
+const ALLOWED_LOGO_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif']);
+const ROSTER_INPUT_DIR = path.join(__dirname, '..', 'vision-engine', 'roster_input');
+const PROJECT_ROOT_DIR = path.join(__dirname, '..');
+const IMPORT_ROSTER_SCRIPT = path.join(__dirname, '..', 'vision-engine', 'import_roster.py');
+const ROSTER_WATCH_EXTS = new Set(['.txt', '.csv', '.tsv', '.json', '.md']);
+
+function _findMatchingLogoInDir(candPath) {
+  const dir = path.dirname(candPath);
+  const targetNorm = path.basename(candPath).replace(/[_\s-]+/g, '').toLowerCase();
+  if (!dir || !targetNorm || !fs.existsSync(dir)) return null;
+  try {
+    for (const fname of fs.readdirSync(dir)) {
+      const fExt = path.extname(fname).toLowerCase();
+      if (!ALLOWED_LOGO_EXTS.has(fExt)) continue;
+      if (fname.replace(/[_\s-]+/g, '').toLowerCase() === targetNorm) {
+        const full = path.join(dir, fname);
+        if (fs.statSync(full).isFile()) return full;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+function resolveRosterLogoPath(rawFile) {
+  const cleaned = String(rawFile || '').trim();
+  if (!cleaned) return null;
+  const ext = path.extname(cleaned).toLowerCase();
+  if (!ALLOWED_LOGO_EXTS.has(ext)) return null;
+
+  const trimmedRel = cleaned.replace(/^[\\/]+/, '');
+  const candidates = [];
+  if (path.isAbsolute(cleaned) && !cleaned.startsWith('/') && !cleaned.startsWith('\\')) {
+    candidates.push(path.normalize(cleaned));
+  }
+  if (path.isAbsolute(cleaned) && fs.existsSync(cleaned)) {
+    candidates.push(path.normalize(cleaned));
+  }
+  candidates.push(
+    path.resolve(ROSTER_INPUT_DIR, trimmedRel),
+    path.resolve(ROSTER_INPUT_DIR, cleaned),
+    path.resolve(PROJECT_ROOT_DIR, trimmedRel),
+    path.resolve(PROJECT_ROOT_DIR, cleaned)
+  );
+  for (const cand of candidates) {
+    try {
+      if (ALLOWED_LOGO_EXTS.has(path.extname(cand).toLowerCase()) && fs.existsSync(cand) && fs.statSync(cand).isFile()) {
+        return cand;
+      }
+      const fuzzy = _findMatchingLogoInDir(cand);
+      if (fuzzy) return fuzzy;
+    } catch {}
+  }
+  return null;
+}
+
 // Initialize In-Memory Scoreboard Store (Zero DB dependency)
 const store = new ScoreboardStore();
+const TEAM_NAMES_PATH = path.join(__dirname, '..', 'config', 'team_names.json');
+let lastTeamNamesMtimeMs = null;
+
+function saveTeamNamesConfig() {
+  try {
+    fs.mkdirSync(path.dirname(TEAM_NAMES_PATH), { recursive: true });
+    fs.writeFileSync(TEAM_NAMES_PATH, JSON.stringify(store.teamNameMap, null, 2), 'utf8');
+    lastTeamNamesMtimeMs = fs.statSync(TEAM_NAMES_PATH).mtimeMs;
+  } catch (err) {
+    console.warn('[Server] Failed to save config/team_names.json:', err.message);
+  }
+}
+
+function reloadTeamNamesIfChanged(force = false) {
+  try {
+    if (!fs.existsSync(TEAM_NAMES_PATH)) return false;
+    const mtimeMs = fs.statSync(TEAM_NAMES_PATH).mtimeMs;
+    if (!force && lastTeamNamesMtimeMs !== null && mtimeMs === lastTeamNamesMtimeMs) {
+      return false;
+    }
+    lastTeamNamesMtimeMs = mtimeMs;
+    const rawNames = JSON.parse(fs.readFileSync(TEAM_NAMES_PATH, 'utf8'));
+    const nextState = store.setTeamNameMap(rawNames);
+    if (!force) {
+      broadcastState(nextState);
+      writeLiveStateFiles(nextState, true);
+      console.log(`[Server] Hot-reloaded config/team_names.json (${Object.keys(rawNames || {}).length} teams).`);
+    }
+    return true;
+  } catch (err) {
+    console.warn('[Server] Failed to load config/team_names.json:', err.message);
+    return false;
+  }
+}
+
+reloadTeamNamesIfChanged(true);
+
+let lastRosterInputSig = null;
+let rosterImportInFlight = false;
+
+function syncRosterInputFolderIfChanged(isStartup = false) {
+  if (rosterImportInFlight || !fs.existsSync(ROSTER_INPUT_DIR) || !fs.existsSync(IMPORT_ROSTER_SCRIPT)) {
+    return;
+  }
+  let latest = null;
+  try {
+    for (const fname of fs.readdirSync(ROSTER_INPUT_DIR)) {
+      const lower = fname.toLowerCase();
+      if (lower.startsWith('.') || lower.endsWith('.example') || isPointsFormatFilename(lower)) continue;
+      if (!ROSTER_WATCH_EXTS.has(path.extname(lower))) continue;
+      const full = path.join(ROSTER_INPUT_DIR, fname);
+      const st = fs.statSync(full);
+      if (!st.isFile()) continue;
+      if (!latest || st.mtimeMs > latest.mtimeMs) {
+        latest = { full, mtimeMs: st.mtimeMs, size: st.size };
+      }
+    }
+  } catch {
+    return;
+  }
+  if (!latest) return;
+  const sig = `${latest.full}|${latest.mtimeMs}|${latest.size}`;
+  if (sig === lastRosterInputSig) return;
+  if (isStartup && lastTeamNamesMtimeMs !== null && lastTeamNamesMtimeMs >= latest.mtimeMs) {
+    lastRosterInputSig = sig;
+    return;
+  }
+  lastRosterInputSig = sig;
+  rosterImportInFlight = true;
+  const pyBin = process.env.PYTHON || 'python';
+  execFile(
+    pyBin,
+    [IMPORT_ROSTER_SCRIPT, latest.full, '--out', TEAM_NAMES_PATH, '--server', ''],
+    { windowsHide: true },
+    (err) => {
+      rosterImportInFlight = false;
+      if (err) {
+        console.warn('[Server] Roster auto-import error:', err.message);
+        return;
+      }
+      reloadTeamNamesIfChanged(false);
+    }
+  );
+}
+
+syncRosterInputFolderIfChanged(true);
+
+let lastPointsFormatSig = null;
+
+function syncPointsFormatIfChanged(isStartup = false) {
+  const latest = findLatestPointsFormatFile(ROSTER_INPUT_DIR);
+  if (!latest) return false;
+  const sig = `${latest.full}|${latest.mtimeMs}|${latest.size}`;
+  if (sig === lastPointsFormatSig) return false;
+  lastPointsFormatSig = sig;
+  try {
+    const raw = fs.readFileSync(latest.full, 'utf8');
+    const cfg = parsePointsFormatText(raw, path.extname(latest.full));
+    const nextState = store.setPointsConfig(cfg);
+    if (!isStartup) {
+      broadcastState(nextState);
+      writeLiveStateFiles(nextState, true);
+      console.log(`[Server] Hot-reloaded points format from ${path.basename(latest.full)} (kill=${cfg.killPoints}, mode=${cfg.livePlacement}).`);
+    }
+    return true;
+  } catch (err) {
+    console.warn('[Server] Failed to parse points format:', err.message);
+    return false;
+  }
+}
+
+syncPointsFormatIfChanged(true);
 
 // Connected clients for live streaming
 const wsClients = new Set();
 const sseClients = new Set();
+const streamBarriers = new Map(); // barrierKey -> Map<streamId, timestampMs>
+
+let pendingLiveState = null;
+let liveStateWriteTimer = null;
+let liveStateWriting = false;
+
+async function flushLiveStateFiles() {
+  if (liveStateWriting || !pendingLiveState) return;
+  liveStateWriting = true;
+  const state = pendingLiveState;
+  pendingLiveState = null;
+  try {
+    const stateJson = JSON.stringify(state, null, 2);
+    const targets = [
+      path.join(__dirname, '..', 'frontend', 'public', 'live_state.json'),
+      path.join(__dirname, '..', 'frontend', 'dist', 'live_state.json'),
+      path.join(__dirname, 'live_state.json')
+    ];
+    await Promise.all(
+      targets.map(async (t) => {
+        try {
+          await fs.promises.mkdir(path.dirname(t), { recursive: true });
+          await fs.promises.writeFile(t, stateJson, 'utf8');
+        } catch {}
+      })
+    );
+  } finally {
+    liveStateWriting = false;
+    if (pendingLiveState) {
+      setImmediate(flushLiveStateFiles);
+    }
+  }
+}
+
+function writeLiveStateFiles(state, immediate = false) {
+  pendingLiveState = state;
+  if (immediate) {
+    if (liveStateWriteTimer) {
+      clearTimeout(liveStateWriteTimer);
+      liveStateWriteTimer = null;
+    }
+    setImmediate(flushLiveStateFiles);
+    return;
+  }
+  if (!liveStateWriteTimer) {
+    liveStateWriteTimer = setTimeout(() => {
+      liveStateWriteTimer = null;
+      flushLiveStateFiles();
+    }, 250);
+  }
+}
 
 function broadcastState(state) {
   const payload = JSON.stringify({
@@ -127,9 +356,15 @@ function handleClientFrame(socket, buf) {
     }
     try {
       const msg = JSON.parse(unmasked.toString('utf8'));
-      if (msg.action === 'reset') {
+      if (msg.action === 'reset' || msg.action === 'match:reset') {
         const newState = store.reset();
+        streamBarriers.clear();
         broadcastState(newState);
+        writeLiveStateFiles(newState, true);
+      } else if (msg.action === 'team:eliminate') {
+        const newState = store.eliminateTeam(msg.payload);
+        broadcastState(newState);
+        writeLiveStateFiles(newState, true);
       }
     } catch {}
   }
@@ -156,6 +391,7 @@ function handleWsUpgrade(req, socket, head) {
     ''
   ].join('\r\n');
 
+  socket.setNoDelay(true);
   socket.write(responseHeaders);
   wsClients.add(socket);
 
@@ -211,25 +447,118 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
       try {
         const payload = JSON.parse(body);
+        if (payload.resetEpoch !== undefined && payload.resetEpoch !== null && Number(payload.resetEpoch) !== store.resetEpoch) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({
+            status: 'RESET_REQUIRED',
+            resetEpoch: store.resetEpoch,
+            teamsCount: store.teams.length
+          }));
+        }
         const newState = store.syncScoreboard(payload);
         broadcastState(newState);
 
-        // Also write live_state.json directly to static paths for instant frontend fallback
-        try {
-          const stateJson = JSON.stringify(newState, null, 2);
-          const targets = [
-            path.join(__dirname, '..', 'frontend', 'public', 'live_state.json'),
-            path.join(__dirname, '..', 'frontend', 'dist', 'live_state.json'),
-            path.join(__dirname, 'live_state.json')
-          ];
-          for (const t of targets) {
-            fs.mkdirSync(path.dirname(t), { recursive: true });
-            fs.writeFileSync(t, stateJson, 'utf8');
-          }
-        } catch {}
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          status: 'SYNCED',
+          resetEpoch: store.resetEpoch,
+          teamsCount: newState.leaderboard.length,
+          spectatedTeamName: newState.spectatorTeam?.name || null,
+          spectatedColor: newState.spectatorTeam?.colorName || null,
+          manualEliminatedColors: Array.from(store.manualEliminatedColors || [])
+        }));
+
+        // Async debounced fallback write AFTER WebSocket broadcast & HTTP reply
+        writeLiveStateFiles(newState, false);
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // API: Multi-stream ready barrier so parallel vision engines start frame-0 together
+  if (url.pathname === '/api/streams/barrier' && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      try {
+        const payload = body ? JSON.parse(body) : {};
+        const key = String(payload.key || 'default');
+        if (payload.reset) {
+          streamBarriers.delete(key);
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ reset: true, ready: false, arrived: 0 }));
+        }
+
+        const expected = Math.max(1, Number(payload.expected) || 1);
+        const streamId = String(payload.streamId || 'default');
+        const now = Date.now();
+        let entry = streamBarriers.get(key);
+        if (!entry) {
+          entry = new Map();
+          streamBarriers.set(key, entry);
+        }
+        // Drop stale registrations older than 30s so restarted runs never use old check-ins
+        for (const [id, ts] of entry.entries()) {
+          if (now - ts > 30000) entry.delete(id);
+        }
+        entry.set(streamId, now);
 
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ status: 'SYNCED', teamsCount: newState.leaderboard.length }));
+        res.end(JSON.stringify({
+          ready: entry.size >= expected,
+          arrived: entry.size,
+          expected
+        }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // API: Serve team logo image files referenced by vision-engine/roster_input/ files
+  if (url.pathname === '/api/roster/logo' && req.method === 'GET') {
+    const target = resolveRosterLogoPath(url.searchParams.get('file'));
+    if (!target) {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Logo file not found' }));
+    }
+    try {
+      const data = fs.readFileSync(target);
+      const ext = path.extname(target).toLowerCase();
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'Cache-Control': 'no-cache'
+      });
+      return res.end(data);
+    } catch {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Failed to read logo file' }));
+    }
+  }
+
+  // API: Lobby 12-team & player roster mapping (backed by config/team_names.json)
+  if ((url.pathname === '/api/roster/colors' || url.pathname === '/api/roster/players') && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ teamNames: store.teamNameMap, configPath: 'config/team_names.json' }));
+  }
+
+  if ((url.pathname === '/api/roster/colors' || url.pathname === '/api/roster/players') && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      try {
+        const payload = body ? JSON.parse(body) : {};
+        const newState = store.setRosterPlayers(payload);
+        saveTeamNamesConfig();
+        broadcastState(newState);
+        writeLiveStateFiles(newState, true);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'SAVED', count: Object.keys(store.teamNameMap).length, teamNames: store.teamNameMap }));
       } catch (err) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: err.message }));
@@ -250,12 +579,40 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify(store.getState()));
   }
 
+  // API: Points Format configuration
+  if (url.pathname === '/api/points/format' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ pointsConfig: store.pointsConfig }));
+  }
+
+  // API: Manually eliminate (mark dead) a team on the leaderboard
+  if ((url.pathname === '/api/team/eliminate' || url.pathname === '/api/team/dead') && req.method === 'POST') {
+    let body = '';
+    req.on('data', chunk => { body += chunk; });
+    req.on('end', () => {
+      try {
+        const payload = body ? JSON.parse(body) : {};
+        const newState = store.eliminateTeam(payload);
+        broadcastState(newState);
+        writeLiveStateFiles(newState, true);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'ELIMINATED', state: newState }));
+      } catch (err) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
   // API: Reset Match
   if (url.pathname === '/api/match/reset' && req.method === 'POST') {
     const newState = store.reset();
+    streamBarriers.clear();
     broadcastState(newState);
+    writeLiveStateFiles(newState, true);
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ success: true, message: 'Match reset' }));
+    return res.end(JSON.stringify({ success: true, message: 'Match reset', resetEpoch: store.resetEpoch, state: newState }));
   }
 
   // Health endpoint
@@ -296,7 +653,15 @@ server.on('upgrade', (req, socket, head) => {
   handleWsUpgrade(req, socket, head);
 });
 
+const teamNamesWatchTimer = setInterval(() => {
+  syncRosterInputFolderIfChanged(false);
+  reloadTeamNamesIfChanged(false);
+  syncPointsFormatIfChanged(false);
+}, 1500);
+if (typeof teamNamesWatchTimer.unref === 'function') teamNamesWatchTimer.unref();
+
 server.listen(PORT, '0.0.0.0', () => {
+  writeLiveStateFiles(store.getState(), true);
   console.log(`====================================================`);
   console.log(` Free Fire Live Leaderboard Server (In-Memory Engine)`);
   console.log(` Port:           ${PORT}`);

@@ -2,10 +2,11 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { initialTeams } from '../data/teamsData';
 
 export function useLeaderboard() {
-  const [teams, setTeams] = useState([]);
+  const [teams, setTeams] = useState(initialTeams);
   const [killFeed, setKillFeed] = useState([]);
   const [pendingReviews, setPendingReviews] = useState([]);
   const [allEvents, setAllEvents] = useState([]);
+  const [spectatorHp, setSpectatorHp] = useState(null);
   const [connected, setConnected] = useState(false);
   const [matchInfo, setMatchInfo] = useState({
     id: 'ffws-live-match',
@@ -17,6 +18,8 @@ export function useLeaderboard() {
   });
 
   const wsRef = useRef(null);
+  const manualDeadColorsRef = useRef(new Set());
+  const manualDeadIdsRef = useRef(new Set());
 
   // Helper to map backend team format to frontend UI format
   const mapServerTeams = useCallback((serverTeams) => {
@@ -30,12 +33,26 @@ export function useLeaderboard() {
       colorName: st.colorName || 'CYAN',
       elims: st.elims ?? st.kills ?? 0,
       kills: st.kills ?? st.elims ?? 0,
+      points: st.points ?? st.elims ?? st.kills ?? 0,
+      killPoints: st.killPoints ?? st.kills ?? 0,
+      placementPoints: st.placementPoints ?? 0,
+      placement: st.placement ?? null,
       defaultRank: st.default_rank || st.rank || idx + 1,
       rank: st.rank || idx + 1,
       alive: st.alive ?? (st.players ? st.players.filter(p => p.alive !== false).length : 0),
+      eliminated: Boolean(st.eliminated || st.alive === 0),
       totalPlayers: st.totalPlayers || (st.players ? st.players.length : 4),
       damage: st.damage ?? 0,
-      players: st.players || []
+      hp: typeof st.hp === 'number' ? st.hp : 100,
+      isSpectated: Boolean(st.isSpectated),
+      players: (st.players || []).map((p, pIdx) => ({
+        slot: p.slot || pIdx + 1,
+        name: p.name || `Player_${pIdx + 1}`,
+        kills: p.kills || 0,
+        alive: p.alive !== false,
+        hp: typeof p.hp === 'number' ? p.hp : (p.alive !== false ? 100 : 0),
+        hpState: p.hpState || p.hp_state || (p.alive !== false ? 'ALIVE' : 'DEAD')
+      }))
     }));
   }, []);
 
@@ -44,7 +61,28 @@ export function useLeaderboard() {
     if (!data) return;
 
     if (Array.isArray(data.leaderboard)) {
-      setTeams(mapServerTeams(data.leaderboard));
+      const deadColors = manualDeadColorsRef.current;
+      const deadIds = manualDeadIdsRef.current;
+      const mapped = mapServerTeams(data.leaderboard).map((t) => {
+        const colKey = String(t.colorName || '').trim().toUpperCase();
+        if ((colKey && deadColors.has(colKey)) || (t.id && deadIds.has(t.id))) {
+          return {
+            ...t,
+            alive: 0,
+            eliminated: true,
+            hp: 0,
+            players: (t.players || []).map(p => ({ ...p, alive: false, hp: 0, hpState: 'DEAD' }))
+          };
+        }
+        return t;
+      });
+      setTeams(mapped);
+    }
+
+    if (data.spectatorHp) {
+      setSpectatorHp(data.spectatorHp);
+    } else if (data.match?.spectatorHp) {
+      setSpectatorHp(data.match.spectatorHp);
     }
 
     if (Array.isArray(data.killFeed)) {
@@ -80,15 +118,43 @@ export function useLeaderboard() {
     }
   }, [mapServerTeams]);
 
-  // Connect via WebSocket with SSE & REST polling fallback
+  // Connect via WebSocket with SSE & REST polling fallback (auto-resets on open & close)
   useEffect(() => {
     let ws;
     let sse;
     let reconnectTimer;
     let pollInterval;
+    let cancelled = false;
+    let closeResetSent = false;
+
+    const resetUrls = () => {
+      const urls = ['/api/match/reset'];
+      if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+        const host = window.location.hostname || 'localhost';
+        urls.push(`http://${host}:3001/api/match/reset`);
+      }
+      return urls;
+    };
+
+    const sendResetOnClose = () => {
+      if (closeResetSent) return;
+      closeResetSent = true;
+      for (const url of resetUrls()) {
+        try {
+          if (navigator.sendBeacon && navigator.sendBeacon(url)) return;
+        } catch {}
+        try {
+          fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
+        } catch {}
+      }
+    };
+
+    window.addEventListener('pagehide', sendResetOnClose);
+    window.addEventListener('beforeunload', sendResetOnClose);
 
     // Instant REST poll on mount & continuous 800ms heartbeat with 3-tier fallback
     const pollServer = async () => {
+      if (cancelled) return;
       let stateApplied = false;
 
       // Tier 1: Try relative /api/match
@@ -104,8 +170,8 @@ export function useLeaderboard() {
         }
       } catch (err) {}
 
-      // Tier 2: Try direct Port 3001 if running on Vite :5173
-      if (!stateApplied && window.location.port !== '3001') {
+      // Tier 2: Direct Port 3001 fallback only on plain HTTP when Vite proxy is absent
+      if (!stateApplied && window.location.protocol === 'http:' && window.location.port !== '3001') {
         try {
           const host = window.location.hostname || 'localhost';
           const directRes = await fetch(`http://${host}:3001/api/match`);
@@ -136,16 +202,21 @@ export function useLeaderboard() {
       }
     };
 
-    pollServer();
-    pollInterval = setInterval(pollServer, 800);
-
+    let wsCandidateIdx = 0;
     const connectWebSocket = () => {
+      if (cancelled) return;
       try {
-        const wsUrl = `ws://${window.location.hostname || 'localhost'}:3001`;
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const candidates = [`${proto}//${window.location.host}/ws`];
+        if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+          candidates.push(`ws://${window.location.hostname || 'localhost'}:3001`);
+        }
+        const wsUrl = candidates[wsCandidateIdx % candidates.length];
         ws = new WebSocket(wsUrl);
         wsRef.current = ws;
 
         ws.onopen = () => {
+          wsCandidateIdx = 0;
           setConnected(true);
         };
 
@@ -161,8 +232,10 @@ export function useLeaderboard() {
         };
 
         ws.onclose = () => {
-          // Reconnect after 3s
-          reconnectTimer = setTimeout(connectWebSocket, 3000);
+          if (!cancelled) {
+            wsCandidateIdx = (wsCandidateIdx + 1) % candidates.length;
+            reconnectTimer = setTimeout(connectWebSocket, 2500);
+          }
         };
 
         ws.onerror = () => {
@@ -174,6 +247,7 @@ export function useLeaderboard() {
     };
 
     const connectSSE = () => {
+      if (cancelled) return;
       try {
         sse = new EventSource('/api/stream');
         sse.onopen = () => setConnected(true);
@@ -191,9 +265,34 @@ export function useLeaderboard() {
       } catch (e) {}
     };
 
-    connectWebSocket();
+    const initSession = async () => {
+      manualDeadColorsRef.current.clear();
+      manualDeadIdsRef.current.clear();
+      setTeams(initialTeams);
+      setKillFeed([]);
+      setSpectatorHp(null);
+      for (const url of resetUrls()) {
+        try {
+          const res = await fetch(url, { method: 'POST' });
+          if (res.ok) {
+            const data = await res.json();
+            if (!cancelled && data?.state) applyServerState(data.state);
+            break;
+          }
+        } catch {}
+      }
+      if (cancelled) return;
+      pollServer();
+      pollInterval = setInterval(pollServer, 800);
+      connectWebSocket();
+    };
+
+    initSession();
 
     return () => {
+      cancelled = true;
+      window.removeEventListener('pagehide', sendResetOnClose);
+      window.removeEventListener('beforeunload', sendResetOnClose);
       if (ws) ws.close();
       if (sse) sse.close();
       if (reconnectTimer) clearTimeout(reconnectTimer);
@@ -278,15 +377,83 @@ export function useLeaderboard() {
     sendAction('review:reject', { eventId });
   }, [sendAction]);
 
-  const resetMatch = useCallback(() => {
-    sendAction('match:reset', {});
-  }, [sendAction]);
+  const markTeamDead = useCallback(async (team) => {
+    if (!team) return;
+    const colKey = String(team.colorName || '').trim().toUpperCase();
+    if (colKey) manualDeadColorsRef.current.add(colKey);
+    if (team.id) manualDeadIdsRef.current.add(team.id);
+
+    setTeams(prev => prev.map(t => (
+      t.id === team.id || (colKey && String(t.colorName || '').trim().toUpperCase() === colKey)
+        ? {
+            ...t,
+            alive: 0,
+            eliminated: true,
+            hp: 0,
+            players: (t.players || []).map(p => ({ ...p, alive: false, hp: 0, hpState: 'DEAD' }))
+          }
+        : t
+    )));
+
+    const actionPayload = { teamId: team.id, colorName: team.colorName };
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      try {
+        wsRef.current.send(JSON.stringify({ action: 'team:eliminate', payload: actionPayload }));
+      } catch {}
+    }
+
+    const urls = ['/api/team/eliminate'];
+    if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+      const host = window.location.hostname || 'localhost';
+      urls.push(`http://${host}:3001/api/team/eliminate`);
+    }
+    const payload = JSON.stringify(actionPayload);
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.state) applyServerState(data.state);
+          return;
+        }
+      } catch {}
+    }
+  }, [applyServerState]);
+
+  const resetMatch = useCallback(async () => {
+    manualDeadColorsRef.current.clear();
+    manualDeadIdsRef.current.clear();
+    setTeams(initialTeams);
+    setKillFeed([]);
+    setSpectatorHp(null);
+
+    const urls = ['/api/match/reset'];
+    if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+      const host = window.location.hostname || 'localhost';
+      urls.push(`http://${host}:3001/api/match/reset`);
+    }
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { method: 'POST' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.state) applyServerState(data.state);
+          return;
+        }
+      } catch {}
+    }
+  }, [applyServerState]);
 
   return {
     teams,
     killFeed,
     pendingReviews,
     allEvents,
+    spectatorHp,
     matchInfo,
     connected,
     addKill,
@@ -295,6 +462,7 @@ export function useLeaderboard() {
     reassignKill,
     confirmReview,
     rejectReview,
+    markTeamDead,
     resetMatch
   };
 }
