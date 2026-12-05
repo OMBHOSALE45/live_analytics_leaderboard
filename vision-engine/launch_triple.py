@@ -1,6 +1,6 @@
-"""Concurrent launcher for the updated 12-team + Live Spectator pipeline:
-- Engine 1 (stream_1): All 12 teams on a single OpenCV scoreboard engine
-- Spectator Feed (spectator): Live stream feed (Slot 3 player names + yellow eye + HP)
+"""Concurrent launcher for the updated 12-team + Main Stream pipeline:
+- Engine 1 (stream_1): Background Leaderboard Worker (all 12 teams, lobby -> match lock, continuous kills/alive)
+- Main Stream (spectator): Active Bottom-Left Team Color (1-4 badges) + 4 Live HP Bars only
 """
 
 import argparse
@@ -181,7 +181,7 @@ def main():
       team_names_path, enable_hp=True, sync_peers=2
     )
 
-    print("[Launcher] Spawning Engine 1 (12 teams) and Spectator Feed (Player Names + Eye + HP) simultaneously...", flush=True)
+    print("[Launcher] Spawning Leaderboard Worker (12 teams) and Main Stream Worker (Bottom-Left Badge Color + Live HP)...", flush=True)
     workers.append(subprocess.Popen(cmd1, cwd=project_root))
     workers.append(subprocess.Popen(cmd_spec, cwd=project_root))
 

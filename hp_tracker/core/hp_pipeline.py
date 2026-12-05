@@ -29,9 +29,15 @@ class HPTrackerPipeline:
 
         self.config_path = config_path
         self.config = {}
+        self._last_config_mtime: Optional[float] = None
+        self._last_config_check: float = 0.0
         if os.path.exists(config_path):
             with open(config_path, "r", encoding="utf-8") as f:
                 self.config = json.load(f)
+            try:
+                self._last_config_mtime = os.stat(config_path).st_mtime
+            except OSError:
+                pass
 
         self.dark_masker = DarkMasker(self.config)
         self.bar_analyzer = BarAnalyzer(self.config)
@@ -41,13 +47,62 @@ class HPTrackerPipeline:
         self.avg_latency_ms = 0.0
 
     def reload_config(self):
-        """Reloads configuration from disk and resets lock."""
-        if os.path.exists(self.config_path):
+        """Reloads configuration from disk, refreshes dark-mask lock, and flushes temporal buffers."""
+        if self.config_path and os.path.exists(self.config_path):
             with open(self.config_path, "r", encoding="utf-8") as f:
                 self.config = json.load(f)
+            try:
+                self._last_config_mtime = os.stat(self.config_path).st_mtime
+            except OSError:
+                pass
             self.dark_masker._load_config_dict(self.config)
             self.bar_analyzer._load_config_dict(self.config)
             self.temporal_filter._load_config_dict(self.config)
+            self.temporal_filter.flush_buffers()
+
+    def check_and_reload_if_changed(self, min_interval: float = 1.0) -> bool:
+        """Hot-reloads hp_config.json automatically when externally recalibrated."""
+        now = time.time()
+        if (now - self._last_config_check) < min_interval:
+            return False
+        self._last_config_check = now
+        if not self.config_path or not os.path.exists(self.config_path):
+            return False
+        try:
+            mtime = os.stat(self.config_path).st_mtime
+        except OSError:
+            return False
+        if self._last_config_mtime is not None and mtime == self._last_config_mtime:
+            return False
+        self.reload_config()
+        return True
+
+    def get_badges_norm(self) -> List[float]:
+        """Returns resolution-independent [x1, y1, x2, y2] (0.0-1.0) for bottom-left 1-4 color badges."""
+        raw = self.config.get("badges_roi")
+        if isinstance(raw, list) and len(raw) == 4:
+            return [float(v) for v in raw]
+        canvas = self.config.get("canvas_roi") or self.dark_masker.canvas_roi or [0.017, 0.65, 0.24, 0.965]
+        bars = self.config.get("bars_roi") or self.dark_masker.bars_roi
+        cx1, cy1, cx2, cy2 = [float(v) for v in canvas]
+        if isinstance(bars, list) and len(bars) >= 4:
+            bx1 = min(float(b[0]) for b in bars)
+            by1 = max(0.0, min(float(b[1]) for b in bars) - 0.025)
+            by2 = min(1.0, max(float(b[3]) for b in bars) + 0.015)
+            right_edge = max(cx1 + 0.012, bx1 - 0.004)
+            left_edge = max(0.0, min(cx1, right_edge - 0.032))
+            return [round(left_edge, 4), round(by1, 4), round(right_edge, 4), round(by2, 4)]
+        return [round(cx1, 4), round(cy1, 4), round(min(1.0, cx1 + 0.035), 4), round(cy2, 4)]
+
+    def get_badges_pixel_box(self, frame: np.ndarray) -> Tuple[int, int, int, int]:
+        """Converts normalized bottom-left badges_roi to clamped native pixel (x1, y1, x2, y2)."""
+        fh, fw = frame.shape[:2]
+        nx1, ny1, nx2, ny2 = self.get_badges_norm()
+        x1 = max(0, min(fw - 2, int(round(nx1 * fw))))
+        y1 = max(0, min(fh - 2, int(round(ny1 * fh))))
+        x2 = max(x1 + 2, min(fw, int(round(nx2 * fw))))
+        y2 = max(y1 + 4, min(fh, int(round(ny2 * fh))))
+        return x1, y1, x2, y2
 
     def reset_lock(self):
         """Manually unlocks the bar positions to allow re-acquisition."""
@@ -62,11 +117,26 @@ class HPTrackerPipeline:
         bh: int,
         save: bool = True
     ) -> Tuple[List[List[float]], List[float]]:
+        """Recalibrates HP bar ROIs cleanly via recalibrate_left_hud."""
+        bars_roi, canvas_roi, _ = self.recalibrate_left_hud(
+            frame, (bx, by, bw, bh), badges_box=None, save=save
+        )
+        return bars_roi, canvas_roi
+
+    def recalibrate_left_hud(
+        self,
+        frame: np.ndarray,
+        hp_box: Tuple[int, int, int, int],
+        badges_box: Optional[Tuple[int, int, int, int]] = None,
+        save: bool = True
+    ) -> Tuple[List[List[float]], List[float], List[float]]:
         """
-        Recalibrates dark-masking canvas and 4 HP bar ROIs from a user-drawn bounding box,
-        locks them immediately onto the frame, flushes stale temporal buffers, and persists
-        the updated configuration to disk.
+        Recalibrates bottom-left squad HUD (1-4 color badges ROI + 4 white health bars ROI),
+        unlocks old positions, snaps/locks DarkMasker immediately onto new white bars,
+        flushes stale temporal buffers, and persists normalized 0.0-1.0 coords to hp_config.json.
         """
+        self.dark_masker.reset_lock()
+        bx, by, bw, bh = hp_box
         bars_roi, canvas_roi = DarkMasker.extract_bars_from_border(frame, bx, by, bw, bh, num_bars=4)
         self.dark_masker.update_rois(bars_roi, canvas_roi, lock_immediately=True)
         h, w = frame.shape[:2]
@@ -76,14 +146,32 @@ class HPTrackerPipeline:
 
         self.config["canvas_roi"] = canvas_roi
         self.config["bars_roi"] = bars_roi
+        if badges_box is not None and badges_box[2] >= 6 and badges_box[3] >= 20:
+            ux, uy, uw, uh = badges_box
+            badges_norm = [
+                round(max(0.0, ux / float(w)), 4),
+                round(max(0.0, uy / float(h)), 4),
+                round(min(1.0, (ux + uw) / float(w)), 4),
+                round(min(1.0, (uy + uh) / float(h)), 4),
+            ]
+        else:
+            # Refresh derived left badge strip if user skipped explicit badge box selection
+            self.config.pop("badges_roi", None)
+            badges_norm = self.get_badges_norm()
+
+        self.config["badges_roi"] = badges_norm
         self.config["locked"] = True
 
         if save and self.config_path:
             os.makedirs(os.path.dirname(self.config_path), exist_ok=True)
             with open(self.config_path, "w", encoding="utf-8") as f:
                 json.dump(self.config, f, indent=2)
+            try:
+                self._last_config_mtime = os.stat(self.config_path).st_mtime
+            except OSError:
+                pass
 
-        return bars_roi, canvas_roi
+        return bars_roi, canvas_roi, badges_norm
 
     def process_frame(
         self,
