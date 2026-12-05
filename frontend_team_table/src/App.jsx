@@ -73,9 +73,12 @@ function buildSquadState(team, spectatorHp) {
     ? team.players.slice(0, 4)
     : DEFAULT_SQUAD.players;
 
+  const hasExplicitSlots = basePlayers.some((p) => p && (p.slot !== undefined || p.seat !== undefined));
   const players = [0, 1, 2, 3].map((idx) => {
     const slotNum = idx + 1;
-    const tp = basePlayers[idx];
+    const tp = hasExplicitSlots
+      ? basePlayers.find((p) => Number(p?.slot || p?.seat) === slotNum)
+      : basePlayers[idx];
     const hpEntry = hpBySlot.get(slotNum);
     const rawHp = typeof hpEntry?.hp === 'number'
       ? hpEntry.hp
@@ -313,13 +316,13 @@ export default function App() {
 
   return (
     <div
-      className="w-[420px] transition-all duration-300 select-none"
+      className="w-[500px] h-[320px] transition-all duration-300 select-none"
       data-purpose="esports-squad-card"
       id="ffws-squad-overlay"
     >
-      <div className="rounded-lg overflow-hidden border-2 border-purple-700/60 bg-[#12092a]/95">
+      <div className="w-full h-full flex flex-col rounded-lg overflow-hidden border-2 border-purple-700/60 bg-[#12092a]/95">
             {/* Squad Header */}
-            <div className="relative ffws-header-bg px-3 py-2 flex items-center justify-between border-b-2 border-purple-500/40 overflow-hidden">
+            <div className="relative ffws-header-bg px-4 py-2.5 flex items-center justify-between border-b-2 border-purple-500/40 overflow-hidden flex-shrink-0">
               <div className="absolute -right-8 -top-8 w-44 h-24 bg-gradient-to-l from-cyan-400/25 via-purple-300/30 to-transparent transform -rotate-12 pointer-events-none blur-sm" />
               <div className="absolute left-20 top-0 bottom-0 w-24 bg-gradient-to-r from-purple-400/20 to-transparent pointer-events-none transform skew-x-12" />
 
@@ -391,7 +394,7 @@ export default function App() {
             </div>
 
             {/* Squad Roster Rows */}
-            <div className="flex flex-col divide-y divide-purple-900/60 font-hud">
+            <div className="flex-1 flex flex-col divide-y divide-purple-900/60 font-hud min-h-0">
               {squad.players.map((player, idx) => {
                 const isAlt = idx % 2 === 1;
                 const isDead = player.hpState === 'DEAD' || player.hp <= 0;
@@ -403,7 +406,7 @@ export default function App() {
                     key={player.seat}
                     className={`${isAlt ? 'ffws-player-row-alt' : 'ffws-player-row'} ${
                       isKnocked ? 'knocked-active border-l-4 border-red-500' : ''
-                    } ${isDead ? 'opacity-50 grayscale' : ''} flex items-center justify-between px-3 py-2 transition-colors duration-150 hover:bg-purple-900/40 relative overflow-hidden`}
+                    } ${isDead ? 'opacity-50 grayscale' : ''} flex-1 flex items-center justify-between px-3.5 py-1.5 transition-colors duration-150 hover:bg-purple-900/40 relative overflow-hidden`}
                   >
                     {/* Full-row HP background bleed: delayed damage-drain trail + live HP fill */}
                     <div

@@ -164,7 +164,8 @@ export class ScoreboardStore {
       else delete team.logo;
       if (Array.isArray(team.players) && resolved.players.length > 0) {
         team.players.forEach((pl, idx) => {
-          if (resolved.players[idx]) pl.name = resolved.players[idx];
+          const slotIdx = (Number(pl.slot) || idx + 1) - 1;
+          if (resolved.players[slotIdx]) pl.name = resolved.players[slotIdx];
         });
       }
     }
@@ -181,7 +182,8 @@ export class ScoreboardStore {
       else delete this.spectatorTeam.logo;
       if (Array.isArray(this.spectatorTeam.players) && resolvedSpec.players.length > 0) {
         this.spectatorTeam.players.forEach((pl, idx) => {
-          if (resolvedSpec.players[idx]) pl.name = resolvedSpec.players[idx];
+          const slotIdx = (Number(pl.slot) || idx + 1) - 1;
+          if (resolvedSpec.players[slotIdx]) pl.name = resolvedSpec.players[slotIdx];
         });
       }
     }
@@ -307,12 +309,13 @@ export class ScoreboardStore {
     );
 
     const mappedPlayers = players.map((p, pIdx) => {
+      const slotNum = Number(p.slot) || pIdx + 1;
       const isAlive = !isEliminated && p.alive !== false;
       const playerHp = typeof p.hp === 'number' && isAlive ? Math.round(p.hp * 10) / 10 : (isAlive ? 100 : 0);
-      const rosterName = resolved.players[pIdx];
+      const rosterName = resolved.players[slotNum - 1];
       return {
-        slot: p.slot || pIdx + 1,
-        name: rosterName || p.name || `Player_${pIdx + 1}`,
+        slot: slotNum,
+        name: rosterName || p.name || `Player_${slotNum}`,
         kills: p.kills || 0,
         alive: isAlive,
         hp: playerHp,
@@ -469,8 +472,8 @@ export class ScoreboardStore {
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
 
-    // Fast-path for sub-millisecond spectator HP / knocked / yellow-eye / player-names lookup
-    if (payload.hpOnly && (payload.spectatorHp || payload.spectatorTeam || Array.isArray(payload.spectatedPlayerNames))) {
+    // Fast-path for sub-millisecond Main Stream HP / Knocked / Bottom-Left Badge Color lookup
+    if (payload.hpOnly && (payload.spectatorHp || payload.spectatorTeam || payload.spectatorTeamColor || Array.isArray(payload.spectatedPlayerNames))) {
       this.matchId = payload.matchId || this.matchId;
       this.status = 'LIVE';
       this.lastSyncTime = nowIso;
@@ -483,46 +486,52 @@ export class ScoreboardStore {
           this.spectatorTeam = matched;
         }
       }
-      if (payload.spectatorTeam) {
-        const mappedEyeTeam = this._mapTeam(payload.spectatorTeam, 0, streamId);
-        // Reconcile against locked 12-team leaderboard entry by canonical colorName
-        const matched = this.teams.find(t => t.colorName === mappedEyeTeam.colorName);
+      const rawSpecColor = payload.spectatorTeamColor || payload.spectatorTeam?.colorName;
+      if (payload.spectatorTeam || rawSpecColor) {
+        const specInput = payload.spectatorTeam || { colorName: rawSpecColor };
+        const mappedSpecTeam = this._mapTeam(specInput, 0, streamId);
+        // Reconcile against background Leaderboard Worker's 12-team data by canonical colorName
+        const matched = this.teams.find(t => t.colorName === mappedSpecTeam.colorName);
         if (matched) {
           for (const t of this.teams) {
             t.isSpectated = (t.id === matched.id);
           }
           const resolvedSpec = this._resolveTeamIdentity(matched.colorName, streamId, matched.name, matched.clanTag);
-          // External configured JSON roster names take priority; otherwise keep non-placeholder OCR names
-          if (Array.isArray(mappedEyeTeam.players) && Array.isArray(matched.players)) {
-            matched.players.forEach((mp, idx) => {
-              const cfgName = resolvedSpec.players[idx];
-              const ocrName = mappedEyeTeam.players[idx]?.name;
-              if (cfgName) {
-                mp.name = cfgName;
-              } else if (ocrName && !ocrName.startsWith('Player_')) {
-                mp.name = ocrName;
-              }
-            });
-          }
+          const hpPlayers = Array.isArray(payload.spectatorHp?.players) ? payload.spectatorHp.players : [];
           const matchedManualDead = Boolean(matched.manualEliminated || this.manualEliminatedColors.has(matched.colorName));
           const finalPlayers = matched.players.map((mp, idx) => {
-            const base = mappedEyeTeam.players[idx] || mp;
-            const resolvedName = resolvedSpec.players[idx] || mp.name || `Player_${idx + 1}`;
-            return matchedManualDead
-              ? { ...base, name: resolvedName, alive: false, hp: 0, hpState: 'DEAD', color: 'DEAD', hex: '#555555' }
-              : { ...base, name: resolvedName };
+            const slotNum = Number(mp.slot) || idx + 1;
+            const incomingPl = mappedSpecTeam.players?.find(ip => Number(ip.slot) === slotNum) || mappedSpecTeam.players?.[idx];
+            const hpEntry = hpPlayers.find(hpP => Number(hpP.slot) === slotNum) || hpPlayers[slotNum - 1] || hpPlayers[idx];
+            const resolvedName = resolvedSpec.players[slotNum - 1] || mp.name || incomingPl?.name || `Player_${slotNum}`;
+            // Preserve background Leaderboard Worker's kills; overlay live Main Stream HP bars
+            const keepKills = Math.max(mp.kills || 0, incomingPl?.kills || 0);
+            if (matchedManualDead) {
+              return { ...mp, kills: keepKills, name: resolvedName, alive: false, hp: 0, hpState: 'DEAD', color: 'DEAD', hex: '#555555' };
+            }
+            const nextAlive = hpEntry ? (hpEntry.state !== 'DEAD' && Number(hpEntry.hp ?? 100) > 0) : mp.alive;
+            const nextHp = typeof hpEntry?.hp === 'number' ? hpEntry.hp : mp.hp;
+            const nextHpState = hpEntry?.state || mp.hpState || (nextAlive ? 'ALIVE' : 'DEAD');
+            return {
+              ...mp,
+              name: resolvedName,
+              kills: keepKills,
+              alive: nextAlive,
+              hp: nextHp,
+              hpState: nextHpState
+            };
           });
           this.spectatorTeam = {
             ...matched,
-            ...(resolvedSpec.logo || matched.logo || mappedEyeTeam.logo
-              ? { logo: resolvedSpec.logo || matched.logo || mappedEyeTeam.logo }
+            ...(resolvedSpec.logo || matched.logo || mappedSpecTeam.logo
+              ? { logo: resolvedSpec.logo || matched.logo || mappedSpecTeam.logo }
               : {}),
             ...(matchedManualDead ? { alive: 0, eliminated: true, hp: 0, manualEliminated: true } : {}),
             isSpectated: true,
             players: finalPlayers.length > 0 ? finalPlayers : matched.players
           };
         } else {
-          this.spectatorTeam = mappedEyeTeam;
+          this.spectatorTeam = mappedSpecTeam;
         }
       }
       const existingBucket = this.streams.get(streamId);
@@ -722,12 +731,31 @@ export class ScoreboardStore {
     if (this.spectatorTeam) {
       const syncedSpec = ranked12.find(t => t.colorName === this.spectatorTeam.colorName);
       if (syncedSpec) {
+        const hpPlayers = Array.isArray(this.spectatorHp?.players) ? this.spectatorHp.players : [];
+        const syncedPlayers = (Array.isArray(syncedSpec.players) ? syncedSpec.players : []).map((sp, idx) => {
+          const prevSpecPl = Array.isArray(this.spectatorTeam.players) ? this.spectatorTeam.players[idx] : null;
+          const hpEntry = hpPlayers.find(h => Number(h.slot) === (sp.slot || idx + 1)) || hpPlayers[idx];
+          return {
+            ...sp,
+            hp: typeof hpEntry?.hp === 'number' ? hpEntry.hp : (prevSpecPl?.hp ?? sp.hp),
+            hpState: hpEntry?.state || prevSpecPl?.hpState || sp.hpState,
+            alive: hpEntry ? (hpEntry.state !== 'DEAD' && Number(hpEntry.hp ?? 100) > 0) : (prevSpecPl?.alive ?? sp.alive)
+          };
+        });
         this.spectatorTeam = {
           ...this.spectatorTeam,
+          name: syncedSpec.name,
+          clanTag: syncedSpec.clanTag,
+          ...(syncedSpec.logo ? { logo: syncedSpec.logo } : {}),
+          kills: syncedSpec.kills,
+          elims: syncedSpec.elims,
+          alive: syncedSpec.alive,
+          eliminated: syncedSpec.eliminated,
           placement: syncedSpec.placement,
           placementPoints: syncedSpec.placementPoints,
           killPoints: syncedSpec.killPoints,
-          points: syncedSpec.points
+          points: syncedSpec.points,
+          players: syncedPlayers.length > 0 ? syncedPlayers : this.spectatorTeam.players
         };
       }
     }

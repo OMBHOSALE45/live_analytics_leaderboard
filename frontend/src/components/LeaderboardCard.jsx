@@ -16,7 +16,7 @@ export default function LeaderboardCard({
   onSelectSquad,
   onMarkDead
 }) {
-  const ROW_HEIGHT = 52; // 46px row + 6px gap -> all 12 rows (618px) fit inside 450x750 card
+  const ROW_HEIGHT = 61; // 54px row + 7px gap -> all 12 rows (725px) fit cleanly inside 550x850 card
 
   // Authentic Free Fire 4 slanted player survival status bars (////) with Live Health Telemetry
   const renderAliveBars = (team) => {
@@ -33,7 +33,7 @@ export default function LeaderboardCard({
       bars.push(
         <div
           key={i}
-          className="relative flex flex-col justify-end w-2.5 h-6 bg-gray-950/80 border border-purple-800/60 rounded-xs overflow-hidden transform -skew-x-[14deg]"
+          className="relative flex flex-col justify-end w-3.5 h-7 bg-gray-950/80 border border-purple-800/60 rounded-xs overflow-hidden transform -skew-x-[14deg]"
           title={`Squad Member ${i + 1} (${p?.name || 'Player'}): ${playerHp.toFixed(1)}% HP [${isPlayerAlive ? 'ALIVE' : 'ELIMINATED'}]`}
         >
           <div
@@ -57,7 +57,7 @@ export default function LeaderboardCard({
     >
       {/* Leaderboard Slanted Headers matching FFWS official graphic */}
       <div
-        className="w-full h-[28px] flex items-end justify-between pl-0.5 pr-2.5 mb-2 relative z-10"
+        className="w-full h-[28px] flex items-end justify-between pl-0.5 pr-3 mb-2 relative z-10"
         data-purpose="table-header-tabs"
       >
         {/* GAME STANDINGS Slanted Blue Polygon */}
@@ -67,10 +67,10 @@ export default function LeaderboardCard({
           </span>
         </div>
 
-        {/* Right Column Header Tabs: ELIMS | (Bars Spacer) | PTS */}
-        <div className="flex items-end gap-2">
-          <div className="w-[44px] flex justify-center">
-            <div className="relative bg-gradient-to-r from-[#6ce8ff] to-[#54c7ec] text-[#0c2438] font-black italic px-2 py-0.5 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[44px]">
+        {/* Right Column Header Tabs: ELIMS | PTS | (Alive Bars Spacer) */}
+        <div className="flex items-end gap-3">
+          <div className="w-[72px] flex justify-center">
+            <div className="relative bg-gradient-to-r from-[#6ce8ff] to-[#54c7ec] text-[#0c2438] font-black italic px-3 py-0.5 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[54px]">
               <span className="inline-block transform skew-x-[14deg] text-xs font-esports uppercase font-black tracking-wider text-center">
                 ELIMS
               </span>
@@ -78,16 +78,16 @@ export default function LeaderboardCard({
             </div>
           </div>
 
-          <div className="w-[46px]" aria-hidden="true" />
-
-          <div className="w-[46px] flex justify-center">
-            <div className="relative bg-gradient-to-r from-[#ffe270] to-[#f6c33b] text-[#1b1202] font-black italic px-2 py-0.5 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[44px]">
+          <div className="w-[72px] flex justify-center">
+            <div className="relative bg-gradient-to-r from-[#ffe270] to-[#f6c33b] text-[#1b1202] font-black italic px-3 py-0.5 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[54px]">
               <span className="inline-block transform skew-x-[14deg] text-xs font-esports uppercase font-black tracking-wider text-center">
                 PTS
               </span>
               <div className="elims-notch" style={{ borderTopColor: '#f6c33b' }}></div>
             </div>
           </div>
+
+          <div className="w-[84px]" aria-hidden="true" />
         </div>
       </div>
 
@@ -97,7 +97,7 @@ export default function LeaderboardCard({
         className="w-full select-none relative transition-all duration-300"
         data-purpose="team-rows-container"
         id="leaderboard-rows-container"
-        style={{ height: `${Math.max(1, teams.length) * ROW_HEIGHT - 6}px` }}
+        style={{ height: `${Math.max(1, teams.length) * ROW_HEIGHT - 7}px` }}
       >
         {teams.length === 0 ? (
           <div className="p-8 text-center bg-[#150a26]/90 border border-purple-500/30 rounded shadow-xl flex flex-col items-center justify-center gap-3">
@@ -126,7 +126,7 @@ export default function LeaderboardCard({
                   top: 0,
                   left: 0,
                   right: 0,
-                  height: '46px',
+                  height: '54px',
                   transform: `translateY(${rankIndex * ROW_HEIGHT}px)`,
                   transition: 'transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease',
                   zIndex: 20 - rankIndex
@@ -150,14 +150,14 @@ export default function LeaderboardCard({
 
                 {/* Team Main Banner Body */}
                 <div
-                  className="flex-1 ml-1 px-2.5 py-1 bg-gradient-to-r from-[#211438] via-[#1a0e2e] to-[#120824] grid grid-cols-[minmax(0,1fr)_44px_auto_46px] items-center gap-2 border-y border-purple-900/60 shadow-md group-hover:border-purple-500/80 group-hover:from-[#2c194a] transition-colors duration-150 relative"
+                  className="flex-1 ml-1 px-3 py-1 bg-gradient-to-r from-[#211438] via-[#1a0e2e] to-[#120824] grid grid-cols-[minmax(0,1fr)_72px_72px_84px] items-center gap-3 border-y border-purple-900/60 shadow-md group-hover:border-purple-500/80 group-hover:from-[#2c194a] transition-colors duration-150 relative"
                   style={{ borderLeft: `4px solid ${squadColor}` }}
                 >
                   {/* Left Info: Team Color Emblem, Logo & Name */}
-                  <div className="flex items-center gap-1.5 min-w-0 justify-self-start">
+                  <div className="flex items-center gap-2.5 min-w-0 justify-self-start">
                     {/* Team Color Pill */}
                     <span
-                      className="w-3 h-3 rounded-full flex-shrink-0 shadow-sm"
+                      className="w-4 h-4 rounded-full flex-shrink-0 shadow-sm"
                       style={{
                         backgroundColor: squadColor,
                         boxShadow: `0 0 8px ${squadColor}`
@@ -170,31 +170,31 @@ export default function LeaderboardCard({
                         key={teamLogoUrl}
                         src={teamLogoUrl}
                         alt={team.clanTag || team.name}
-                        className="w-5 h-5 rounded-sm object-contain flex-shrink-0"
+                        className="w-8 h-8 rounded-sm object-contain flex-shrink-0"
                         onError={(e) => { e.currentTarget.style.display = 'none'; }}
                       />
                     )}
 
                     {/* Team Name */}
-                    <span className="team-name text-white font-esports font-black text-xl tracking-wide uppercase leading-none drop-shadow whitespace-nowrap truncate">
+                    <span className="team-name text-white font-esports font-black text-[26px] tracking-wide uppercase leading-none drop-shadow whitespace-nowrap truncate">
                       {team.name}
                     </span>
                   </div>
 
-                  {/* Center: Numerical Elims */}
-                  <span className="elims-count font-esports text-amber-300 font-black text-xl w-[44px] text-center tracking-normal leading-none drop-shadow tabular-nums">
+                  {/* Elims */}
+                  <span className="elims-count font-esports text-amber-300 font-black text-[26px] w-[72px] text-center tracking-normal leading-none drop-shadow tabular-nums">
                     {team.elims ?? team.kills ?? 0}
                   </span>
 
-                  {/* Survival Tally Bars (4 per squad) */}
-                  <div className="tally-bars flex items-center gap-[5px] justify-center flex-shrink-0 w-[46px]">
-                    {renderAliveBars(team)}
-                  </div>
-
-                  {/* Rightmost Column (next to green bars): Total Team Match Points */}
-                  <span className="points-count font-esports text-cyan-300 font-black text-xl w-[46px] text-center tracking-normal leading-none drop-shadow tabular-nums">
+                  {/* Total Team Match Points (right before alive bars) */}
+                  <span className="points-count font-esports text-cyan-300 font-black text-[26px] w-[72px] text-center tracking-normal leading-none drop-shadow tabular-nums">
                     {team.points ?? team.elims ?? team.kills ?? 0}
                   </span>
+
+                  {/* Rightmost: Survival Tally Bars (4 per squad) */}
+                  <div className="tally-bars flex items-center gap-[7px] justify-center flex-shrink-0 w-[84px]">
+                    {renderAliveBars(team)}
+                  </div>
                 </div>
 
                 {/* Manual Eliminate Button (~70px past right end of row) */}

@@ -168,56 +168,64 @@ def interactive_plot_border(source: str = "image", config_path: str = None) -> b
     h, w = frame.shape[:2]
     print(f"[Loaded Frame] Dimensions: {w}x{h}")
 
-    win_title = "Plot Spectator HP Border"
+    badges_roi_px = select_roi_fitted(
+        "Left HUD 1/2: Color Badges (1-4)",
+        frame,
+        banner_text="LEFT HUD 1/2: Drag box around 1-4 COLOR BADGES -> CONFIRM (ESC keep auto)"
+    )
+
+    win_title = "Left HUD 2/2: 4 White Health Bars"
     roi = select_roi_fitted(
         win_title,
         frame,
-        banner_text="HP BORDER: Drag box around 4 HP bars -> CONFIRM / ENTER"
+        banner_text="LEFT HUD 2/2: Drag box around 4 WHITE HP BARS -> CONFIRM / ENTER"
     )
 
     bx, by, bw, bh = roi
     if bw < 20 or bh < 20:
-        print("[Warning] Border selection canceled or too small. No changes made.")
+        print("[Warning] HP Border selection canceled or too small. No changes made.")
         if cap is not None:
             cap.release()
         return False
 
-    print(f"[Border Selected] Box: x={bx}, y={by}, w={bw}, h={bh}")
+    print(f"[HP Border Selected] Box: x={bx}, y={by}, w={bw}, h={bh}")
 
-    bars_roi, canvas_roi = DarkMasker.extract_bars_from_border(frame, bx, by, bw, bh, num_bars=4)
+    from hp_tracker.core.hp_pipeline import HPTrackerPipeline
+    pipeline = HPTrackerPipeline(config_path=config_path)
+    bars_roi, canvas_roi, badges_norm = pipeline.recalibrate_left_hud(
+        frame,
+        hp_box=(bx, by, bw, bh),
+        badges_box=badges_roi_px if (badges_roi_px[2] >= 6 and badges_roi_px[3] >= 20) else None,
+        save=True
+    )
 
-    print("\n[Derived Locked Normalized Coordinates]")
+    print("\n[Derived Locked Normalized Coordinates (0.0-1.0)]")
+    print(f"Badges ROI: {badges_norm}")
     print(f"Canvas ROI: {canvas_roi}")
     for idx, b in enumerate(bars_roi):
         print(f"  Bar {idx + 1} ROI: {b} -> px x=[{int(b[0]*w)}..{int(b[2]*w)}], y=[{int(b[1]*h)}..{int(b[3]*h)}]")
 
-    if os.path.exists(config_path):
-        with open(config_path, "r", encoding="utf-8") as f:
-            cfg = json.load(f)
-    else:
-        cfg = {}
+    print(f"\n[Success] Saved permanently locked Left HUD coordinates to {config_path}!")
 
-    cfg["canvas_roi"] = canvas_roi
-    cfg["bars_roi"] = bars_roi
-    cfg["locked"] = True  # Permanently lock onto these exact calibrated white-bar coordinates
-
-    os.makedirs(os.path.dirname(config_path), exist_ok=True)
-    with open(config_path, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=2)
-
-    print(f"\n[Success] Saved permanently locked coordinates to {config_path}!")
-
-    # Verify Dark Masking & Alignment on the spot
-    masker = DarkMasker(cfg)
-    dark_canvas, cores, coords, cbox = masker.mask_and_slice(frame)
+    dark_canvas, cores, coords, cbox = pipeline.dark_masker.mask_and_slice(frame)
+    b_x1, b_y1, b_x2, b_y2 = pipeline.get_badges_pixel_box(frame)
 
     verify_frame = frame.copy()
+    cv2.rectangle(verify_frame, (b_x1, b_y1), (b_x2, b_y2), (255, 220, 0), 2)
+    slot_h = (b_y2 - b_y1) / 4.0
+    for idx in range(4):
+        sy = int(round(b_y1 + idx * slot_h))
+        cv2.line(verify_frame, (b_x1, sy), (b_x2, sy), (255, 220, 0), 1)
     for idx, (x1, y1, x2, y2) in enumerate(coords):
         cv2.rectangle(verify_frame, (x1, y1), (x2, y2), (0, 255, 0), 1)
         cv2.putText(verify_frame, f"P{idx+1} LOCKED", (x2 + 6, y2), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 0), 1)
 
-    cv2.namedWindow("Alignment Verification [Green = Locked Core]", cv2.WINDOW_NORMAL)
-    cv2.imshow("Alignment Verification [Green = Locked Core]", verify_frame[cbox[1]:cbox[3], cbox[0]:min(w, cbox[2] + 100)])
+    vx1 = max(0, min(cbox[0], b_x1) - 10)
+    vy1 = max(0, min(cbox[1], b_y1) - 10)
+    vx2 = min(w, max(cbox[2], b_x2) + 110)
+    vy2 = min(h, max(cbox[3], b_y2) + 10)
+    cv2.namedWindow("Left HUD Verification [Cyan=Badges | Green=HP Bars]", cv2.WINDOW_NORMAL)
+    cv2.imshow("Left HUD Verification [Cyan=Badges | Green=HP Bars]", verify_frame[vy1:vy2, vx1:vx2])
 
     preview_win = "Dark Mask Preview [Pure Black Canvas] - Press any key to close"
     cv2.namedWindow(preview_win, cv2.WINDOW_NORMAL)
