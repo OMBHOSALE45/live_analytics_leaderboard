@@ -1,0 +1,84 @@
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: fit-content;
+  height: fit-content;
+  background: transparent !important;
+  overflow: hidden;
+  font-family: 'Barlow Condensed', sans-serif;
+}
+
+.studio-backdrop {
+  background: radial-gradient(circle at 50% 45%, #160b2b 0%, #090614 100%);
+  min-height: 100vh;
+  width: 100vw;
+}
+
+/* Left icy-cyan triangular badge from Stitch Standalone 4-Team Layout */
+.ice-badge {
+  clip-path: polygon(0% 0%, 100% 0%, 54% 100%, 46% 100%);
+  background: linear-gradient(155deg, #d8f1ff 0%, #99d3f5 50%, #6cb4e0 100%);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+}
+
+/* Angled dark purple bars stacked seamlessly with continuous taper */
+.angled-bar-top {
+  background: linear-gradient(90deg, #251138 0%, #190b28 100%);
+  clip-path: polygon(0% 0%, 100% 0%, 95% 100%, 3% 100%);
+  border-top: 1px solid rgba(173, 128, 255, 0.28);
+}
+
+.angled-bar-bottom {
+  background: linear-gradient(90deg, #2b1342 0%, #160924 100%);
+  clip-path: polygon(3% 0%, 95% 0%, 90% 100%, 6% 100%);
+  border-bottom: 1px solid rgba(173, 128, 255, 0.22);
+}
+
+.angled-bar-win {
+  background: linear-gradient(90deg, #1d0c30 0%, #10061c 100%);
+  clip-path: polygon(6% 0%, 90% 0%, 85% 100%, 9% 100%);
+  border-bottom: 1px solid rgba(0, 240, 255, 0.35);
+}
+
+/* Larger downward-pointing player status triangles */
+.status-triangle {
+  width: 24px;
+  height: 21px;
+  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
+  transition: background-color 120ms ease, filter 120ms ease, opacity 120ms ease, transform 120ms ease;
+}
+
+.status-alive {
+  background-color: #00f0ff;
+  filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.7));
+}
+
+@keyframes knocked-triangle-pulse {
+  0%, 100% {
+    background-color: #ff4668;
+    filter: drop-shadow(0 0 5px rgba(255, 70, 104, 0.6));
+    transform: scale(1);
+  }
+  50% {
+    background-color: #ff1f4b;
+    filter: drop-shadow(0 0 10px rgba(255, 45, 85, 0.95));
+    transform: scale(1.08);
+  }
+}
+
+.status-knocked {
+  background-color: #ff4668;
+  filter: drop-shadow(0 0 6px rgba(255, 70, 104, 0.6));
+  animation: knocked-triangle-pulse 0.9s ease-in-out infinite;
+}
+
+.status-eliminated {
+  background-color: #7a7a8c;
+  opacity: 0.72;
+}
+
+.status-mixed {
+  background: linear-gradient(135deg, #ff4668 50%, #7a7a8c 50%);
+}

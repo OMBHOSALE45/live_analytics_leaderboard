@@ -1,0 +1,12 @@
+1)open backend with server.js.
+2)open frontend 1 for leaderboard
+3)open frontend 1 for hp team stats
+4)make frontend 1 overlay on  main stream
+5)make frontend 2 overlay on main stream
+6)make sure free fire is full screen and open.
+7)make sure two obs are open and second obs is sharing screen to other laptop with  recording on.
+8)check vision engine getting applied on ff window twice.
+9)make sure usb phone is connected and scrcpy is running .
+10)make sure scrcpy source is getting applied to vision engine.
+11)if usb not getting connected , solution: scrcpy --select-usb
+											scrcpy -d   # short version
