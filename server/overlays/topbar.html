@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>FFWS Match Top-Bar HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1920px;
+      height: 1080px;
+      background: transparent !important;
+      overflow: hidden;
+      user-select: none;
+      font-family: 'Barlow Condensed', 'Segoe UI', Arial, sans-serif;
+    }
+
+    .hud-top-bar {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      height: 44px;
+      min-width: 96px;
+      padding: 0 18px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(44, 21, 82, 0.94) 0%, rgba(22, 10, 44, 0.96) 55%, rgba(13, 6, 28, 0.97) 100%);
+      border: 1.5px solid rgba(178, 146, 255, 0.45);
+      box-shadow:
+        0 6px 20px rgba(6, 2, 16, 0.7),
+        inset 0 1px 0 rgba(226, 209, 255, 0.22),
+        0 0 12px rgba(124, 58, 237, 0.22);
+    }
+
+    .hud-pill.timer-pill {
+      min-width: 124px;
+    }
+
+    .hud-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      color: #ffffff;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+    }
+
+    .hud-value {
+      color: #ffffff;
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-top-bar" role="status" aria-label="Live Match HUD">
+    <!-- 1. Match Timer (Display-Only MM:SS) -->
+    <div class="hud-pill timer-pill" title="Match Timer">
+      <svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="10" y1="2" x2="14" y2="2" />
+        <line x1="12" y1="14" x2="15" y2="11" />
+        <circle cx="12" cy="14" r="8" />
+      </svg>
+      <span id="hud-timer" class="hud-value">00:00</span>
+    </div>
+
+    <!-- 2. Teams Alive -->
+    <div class="hud-pill" title="Teams Alive">
+      <svg class="hud-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M5 3a1 1 0 0 1 1 1v1h11.382a1 1 0 0 1 .894 1.447L16.618 9.5l1.658 3.053A1 1 0 0 1 17.382 14H6v7a1 1 0 1 1-2 0V4a1 1 0 0 1 1-1Z" />
+      </svg>
+      <span id="hud-teams-alive" class="hud-value">0</span>
+    </div>
+
+    <!-- 3. Players Alive -->
+    <div class="hud-pill" title="Players Alive">
+      <svg class="hud-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm-7.5 9a1.5 1.5 0 0 1-1.5-1.5C3 15.91 7.03 14 12 14s9 1.91 9 5.5a1.5 1.5 0 0 1-1.5 1.5h-15Z" />
+      </svg>
+      <span id="hud-players-alive" class="hud-value">0</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STREAM_URL = 'http://127.0.0.1:3001/api/stream';
+      const RECONNECT_MS = 1500;
+
+      const timerEl = document.getElementById('hud-timer');
+      const teamsEl = document.getElementById('hud-teams-alive');
+      const playersEl = document.getElementById('hud-players-alive');
+
+      // Purely in-memory display stopwatch (never persisted anywhere)
+      let timerRunning = false;
+      let timerStartMs = 0;
+      let timerInterval = null;
+      let eventSource = null;
+      let reconnectTimer = null;
+
+      function formatMMSS(totalSeconds) {
+        const safe = Math.max(0, Math.floor(totalSeconds));
+        const mins = Math.floor(safe / 60);
+        const secs = safe % 60;
+        return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+      }
+
+      function renderTimer(totalSeconds) {
+        timerEl.textContent = formatMMSS(totalSeconds);
+      }
+
+      function startTimer() {
+        if (timerRunning) return;
+        timerRunning = true;
+        timerStartMs = Date.now();
+        renderTimer(0);
+        timerInterval = setInterval(function () {
+          renderTimer(Math.floor((Date.now() - timerStartMs) / 1000));
+        }, 250);
+      }
+
+      function resetTimer() {
+        if (timerInterval !== null) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        timerRunning = false;
+        timerStartMs = 0;
+        renderTimer(0);
+      }
+
+      function handleTimerAction(action) {
+        if (action === 'start') startTimer();
+        else if (action === 'reset') resetTimer();
+        else if (timerRunning) resetTimer();
+        else startTimer();
+      }
+
+      function updateCountsFromPayload(payload) {
+        const data = payload && payload.data ? payload.data : payload;
+        const teams = Array.isArray(data && data.leaderboard)
+          ? data.leaderboard
+          : (Array.isArray(data && data.teams) ? data.teams : null);
+        if (!teams) return;
+
+        const teamsAlive = teams.filter(function (t) {
+          return Number(t && t.alive) > 0;
+        }).length;
+        const playersAlive = teams.reduce(function (sum, t) {
+          return sum + Math.max(0, Number(t && t.alive) || 0);
+        }, 0);
+
+        teamsEl.textContent = String(teamsAlive);
+        playersEl.textContent = String(playersAlive);
+      }
+
+      function scheduleReconnect() {
+        if (reconnectTimer !== null) return;
+        reconnectTimer = setTimeout(function () {
+          reconnectTimer = null;
+          connectStream();
+        }, RECONNECT_MS);
+      }
+
+      function connectStream() {
+        if (eventSource) {
+          try { eventSource.close(); } catch (_) {}
+          eventSource = null;
+        }
+        try {
+          eventSource = new EventSource(STREAM_URL);
+        } catch (_) {
+          scheduleReconnect();
+          return;
+        }
+
+        eventSource.onmessage = function (evt) {
+          try {
+            updateCountsFromPayload(JSON.parse(evt.data));
+          } catch (_) {}
+        };
+
+        eventSource.addEventListener('timer', function (evt) {
+          try {
+            const msg = evt && evt.data ? JSON.parse(evt.data) : null;
+            handleTimerAction(msg && msg.action);
+          } catch (_) {
+            handleTimerAction('toggle');
+          }
+        });
+
+        eventSource.onerror = function () {
+          try { eventSource.close(); } catch (_) {}
+          eventSource = null;
+          scheduleReconnect();
+        };
+      }
+
+      renderTimer(0);
+      connectStream();
+    })();
+  </script>
+</body>
+</html>

@@ -16,6 +16,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = process.env.PORT || 3001;
 const DIST_PATH = path.join(__dirname, '..', 'frontend', 'dist');
+const OVERLAYS_DIR = path.join(__dirname, 'overlays');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -254,6 +255,18 @@ function writeLiveStateFiles(state, immediate = false) {
       liveStateWriteTimer = null;
       flushLiveStateFiles();
     }, 250);
+  }
+}
+
+function broadcastSseEvent(eventName, payload) {
+  const data = typeof payload === 'string' ? payload : JSON.stringify(payload);
+  const frame = `event: ${eventName}\ndata: ${data}\n\n`;
+  for (const res of Array.from(sseClients)) {
+    try {
+      res.write(frame);
+    } catch {
+      sseClients.delete(res);
+    }
   }
 }
 
@@ -615,10 +628,39 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify({ success: true, message: 'Match reset', resetEpoch: store.resetEpoch, state: newState }));
   }
 
+  // API: Display-only Top-Bar Timer control (start/reset/toggle via one-shot SSE event, never stored)
+  if ((url.pathname === '/api/timer/start' || url.pathname === '/api/timer/reset' || url.pathname === '/api/timer/toggle') && req.method === 'POST') {
+    const action = url.pathname.split('/').pop();
+    broadcastSseEvent('timer', { action });
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ ok: true, action, clients: sseClients.size }));
+  }
+
   // Health endpoint
   if (url.pathname === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ status: 'ONLINE', port: PORT }));
+  }
+
+  // Serve static HTML overlays (e.g. /overlays/topbar.html for OBS Browser Source)
+  if (url.pathname.startsWith('/overlays/') && req.method === 'GET') {
+    const rel = url.pathname.slice('/overlays/'.length);
+    const resolved = path.resolve(OVERLAYS_DIR, rel);
+    const relCheck = path.relative(OVERLAYS_DIR, resolved);
+    if (!relCheck || relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Forbidden' }));
+    }
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+      const ext = path.extname(resolved).toLowerCase();
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'Cache-Control': 'no-cache'
+      });
+      return res.end(fs.readFileSync(resolved));
+    }
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ error: 'Overlay not found' }));
   }
 
   // Serve Frontend UI (SPA from frontend/dist)
@@ -667,6 +709,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(` Port:           ${PORT}`);
   console.log(` Web UI:         http://localhost:${PORT}`);
   console.log(` OBS Overlay:    http://localhost:${PORT}/#/overlay`);
+  console.log(` Top-Bar HUD:    http://localhost:${PORT}/overlays/topbar.html`);
   console.log(` Referee Console:http://localhost:${PORT}/#/referee`);
   console.log(` Scoreboard Sync:POST http://localhost:${PORT}/api/scoreboard/sync`);
   console.log(` WebSocket:      ws://localhost:${PORT}`);
