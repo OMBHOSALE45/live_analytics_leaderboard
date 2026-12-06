@@ -51,6 +51,20 @@ def _reset_barrier(opener: urllib.request.OpenerDirector, server_url: str):
     pass
 
 
+def _reset_timer(opener: urllib.request.OpenerDirector, server_url: str):
+  try:
+    req = urllib.request.Request(
+      f"{server_url}/api/timer/reset",
+      data=b'{}',
+      headers={'Content-Type': 'application/json'},
+      method='POST'
+    )
+    with opener.open(req, timeout=0.6):
+      pass
+  except Exception:
+    pass
+
+
 def _build_worker_cmd(
   detector_script: str,
   source: str,
@@ -154,6 +168,7 @@ def main():
         proc.wait(timeout=3.0)
       except Exception:
         proc.kill()
+    _reset_timer(opener, server_url)
 
   def _handle_stop(*_):
     raise KeyboardInterrupt()

@@ -2,10 +2,17 @@
   "match": {
     "id": "ffws-live-match",
     "map": "BERMUDA",
+<<<<<<< HEAD
     "status": "WAITING_FOR_FEED",
     "resetEpoch": 5,
     "lastSync": null,
     "visionEngineActive": false,
+=======
+    "status": "LIVE",
+    "resetEpoch": 0,
+    "lastSync": "2026-12-06T06:11:57.051Z",
+    "visionEngineActive": true,
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
     "pointsConfig": {
       "killPoints": 1,
       "livePlacement": "floor",
@@ -24,6 +31,7 @@
         "12": 0
       }
     },
+<<<<<<< HEAD
     "streams": {},
     "spectatorHp": null,
     "spectatorTeam": null,
@@ -94,6 +102,47 @@
           "hpState": "ALIVE",
           "color": "GREEN",
           "hex": "#00E676"
+=======
+    "streams": {
+      "default": {
+        "lastSync": "2026-12-06T06:11:57.051Z",
+        "active": true,
+        "teamsCount": 5
+      }
+    },
+    "spectatorHp": {
+      "streamId": "default",
+      "isLocked": true,
+      "latencyMs": 1.4,
+      "players": [
+        {
+          "slot": 1,
+          "hp": 100,
+          "state": "ALIVE",
+          "isRed": false,
+          "alive": true
+        },
+        {
+          "slot": 2,
+          "hp": 100,
+          "state": "ALIVE",
+          "isRed": false,
+          "alive": true
+        },
+        {
+          "slot": 3,
+          "hp": 73.5,
+          "state": "ALIVE",
+          "isRed": false,
+          "alive": true
+        },
+        {
+          "slot": 4,
+          "hp": 100,
+          "state": "ALIVE",
+          "isRed": false,
+          "alive": true
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
         }
       ],
       "placement": null,
@@ -101,6 +150,7 @@
       "killPoints": 0,
       "points": 0
     },
+<<<<<<< HEAD
     {
       "id": "team-cobalt-blue",
       "streamId": "default",
@@ -117,12 +167,38 @@
       "eliminated": false,
       "locked": false,
       "isVisible": false,
+=======
+    "spectatorTeam": null,
+    "stats": {
+      "totalKills": 13,
+      "squadsAlive": 11,
+      "totalSquads": 12,
+      "totalPlayersAlive": 44
+    }
+  },
+  "leaderboard": [
+    {
+      "id": "team-pink",
+      "streamId": "default",
+      "name": "TG",
+      "clanTag": "TG",
+      "logo": "./logos/TG.png",
+      "color": "#FD01AD",
+      "colorName": "PINK",
+      "kills": 6,
+      "elims": 6,
+      "alive": 4,
+      "eliminated": false,
+      "locked": true,
+      "isVisible": true,
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
       "totalPlayers": 4,
       "hp": 100,
       "isSpectated": false,
       "players": [
         {
           "slot": 1,
+<<<<<<< HEAD
           "name": "★彡[ᴠᴇɴᴏᴍ_x_ғᴜʀʏ]彡★",
           "kills": 0,
           "alive": true,
@@ -154,10 +230,44 @@
         {
           "slot": 4,
           "name": "ツ_₦ł₲Ⱨ₮₥₳ⱤɆ_〆",
+=======
+          "name": "꧁༺DΞMΘN_LΘRD༻꧂",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PINK",
+          "hex": "#FD01AD"
+        },
+        {
+          "slot": 2,
+          "name": "†_₴Ⱨ₳ĐØ₩_₱Ⱨ₳₦₮Ø₥_†",
+          "kills": 3,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PINK",
+          "hex": "#FD01AD"
+        },
+        {
+          "slot": 3,
+          "name": "么_ⱠɄ₵ł₣ɆⱤ_Ӿ_么",
+          "kills": 2,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PINK",
+          "hex": "#FD01AD"
+        },
+        {
+          "slot": 4,
+          "name": "★_₳฿Ɏ₴₴_₩₳Ⱡ₭ɆⱤ_★",
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
           "kills": 0,
           "alive": true,
           "hp": 100,
           "hpState": "ALIVE",
+<<<<<<< HEAD
           "color": "GREEN",
           "hex": "#00E676"
         }
@@ -166,6 +276,19 @@
       "placementPoints": 0,
       "killPoints": 0,
       "points": 0
+=======
+          "color": "PINK",
+          "hex": "#FD01AD"
+        }
+      ],
+      "_lastVisibleMs": 1796537515328,
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 6,
+      "points": 6,
+      "rank": 1,
+      "default_rank": 1
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
     },
     {
       "id": "team-red",
@@ -177,12 +300,21 @@
       "default_rank": 3,
       "color": "#B90101",
       "colorName": "RED",
+<<<<<<< HEAD
       "kills": 0,
       "elims": 0,
       "alive": 4,
       "eliminated": false,
       "locked": false,
       "isVisible": false,
+=======
+      "kills": 4,
+      "elims": 4,
+      "alive": 4,
+      "eliminated": false,
+      "locked": true,
+      "isVisible": true,
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
       "totalPlayers": 4,
       "hp": 100,
       "isSpectated": false,
@@ -194,8 +326,13 @@
           "alive": true,
           "hp": 100,
           "hpState": "ALIVE",
+<<<<<<< HEAD
           "color": "GREEN",
           "hex": "#00E676"
+=======
+          "color": "RED",
+          "hex": "#B90101"
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
         },
         {
           "slot": 2,
@@ -204,18 +341,32 @@
           "alive": true,
           "hp": 100,
           "hpState": "ALIVE",
+<<<<<<< HEAD
           "color": "GREEN",
           "hex": "#00E676"
+=======
+          "color": "RED",
+          "hex": "#B90101"
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
         },
         {
           "slot": 3,
           "name": "❖_₩₳ⱤⱠØⱤĐ_999+_❖",
+<<<<<<< HEAD
           "kills": 0,
           "alive": true,
           "hp": 100,
           "hpState": "ALIVE",
           "color": "GREEN",
           "hex": "#00E676"
+=======
+          "kills": 4,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "RED",
+          "hex": "#B90101"
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
         },
         {
           "slot": 4,
@@ -224,6 +375,7 @@
           "alive": true,
           "hp": 100,
           "hpState": "ALIVE",
+<<<<<<< HEAD
           "color": "GREEN",
           "hex": "#00E676"
         }
@@ -300,11 +452,27 @@
       "points": 0
     },
     {
+=======
+          "color": "RED",
+          "hex": "#B90101"
+        }
+      ],
+      "_lastVisibleMs": 1796537515328,
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 4,
+      "points": 4,
+      "rank": 2,
+      "default_rank": 2
+    },
+    {
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
       "id": "team-purple",
       "streamId": "default",
       "name": "RNTX",
       "clanTag": "RNTX",
       "logo": "./logos/RNTX.png",
+<<<<<<< HEAD
       "rank": 5,
       "default_rank": 5,
       "color": "#7A2AC3",
@@ -707,6 +875,627 @@
       "colorName": "ORANGE",
       "kills": 0,
       "elims": 0,
+=======
+      "color": "#7A2AC3",
+      "colorName": "PURPLE",
+      "kills": 2,
+      "elims": 2,
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
+      "alive": 4,
+      "eliminated": false,
+      "locked": false,
+      "isVisible": false,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+<<<<<<< HEAD
+          "name": "么_₦Ɇ₩₮Ø₦_Ӿ_99_么",
+=======
+          "name": "『Cʜᴀᴏs』•Vᴏɪᴅツ",
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+<<<<<<< HEAD
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 2,
+          "name": "❖_₭ⱤɎ₱₮Ø₦ł₮Ɇ_❖",
+=======
+          "color": "PURPLE",
+          "hex": "#7A2AC3"
+        },
+        {
+          "slot": 2,
+          "name": "꧁༒☬A̷P̷O̷C̷A̷L̷Y̷P̷S̷E̷☬༒꧂",
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+<<<<<<< HEAD
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 3,
+          "name": "〆_₴Ɏ₦₮₳Ӿ_ɆⱤⱤØⱤ_〆",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 4,
+          "name": "父_ⱧɎ₱ɆⱤ_₦ØV₳_父",
+=======
+          "color": "PURPLE",
+          "hex": "#7A2AC3"
+        },
+        {
+          "slot": 3,
+          "name": "父_Ø฿ⱠłVłØ₦_₣łⱤɆ_父",
+          "kills": 2,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PURPLE",
+          "hex": "#7A2AC3"
+        },
+        {
+          "slot": 4,
+          "name": "×͜×ㅤɆ₵Ⱡł₱₴Ɇㅤ×͜×",
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+<<<<<<< HEAD
+          "color": "GREEN",
+          "hex": "#00E676"
+        }
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
+    },
+    {
+      "id": "team-brown",
+      "streamId": "default",
+      "name": "BRU",
+      "clanTag": "BRU",
+      "logo": "./logos/BRU.png",
+      "rank": 12,
+      "default_rank": 12,
+      "color": "#946401",
+      "colorName": "BROWN",
+=======
+          "color": "PURPLE",
+          "hex": "#7A2AC3"
+        }
+      ],
+      "_lastVisibleMs": 1796537482403,
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 2,
+      "points": 2,
+      "rank": 3,
+      "default_rank": 3
+    },
+    {
+      "id": "team-gray",
+      "streamId": "default",
+      "name": "TAG",
+      "clanTag": "TAG",
+      "logo": "./logos/TAG.png",
+      "color": "#A49696",
+      "colorName": "GRAY",
+      "kills": 1,
+      "elims": 1,
+      "alive": 0,
+      "eliminated": true,
+      "locked": true,
+      "isVisible": false,
+      "totalPlayers": 2,
+      "hp": 0,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "꧁༺₦Ї₦ℑ₳_₭łŁŁɆⱤ༻꧂",
+          "kills": 0,
+          "alive": false,
+          "hp": 0,
+          "hpState": "DEAD",
+          "color": "DEAD",
+          "hex": "#555555"
+        },
+        {
+          "slot": 3,
+          "name": "父_฿ⱤɄ₮₳Ⱡ_₩ØⱠ₣_父",
+          "kills": 1,
+          "alive": false,
+          "hp": 0,
+          "hpState": "DEAD",
+          "color": "DEAD",
+          "hex": "#555555"
+        }
+      ],
+      "_lastVisibleMs": 1796537482403,
+      "placement": 12,
+      "placementPoints": 0,
+      "killPoints": 1,
+      "points": 1,
+      "rank": 4,
+      "default_rank": 4
+    },
+    {
+      "id": "team-cobalt-blue",
+      "streamId": "default",
+      "name": "RES",
+      "clanTag": "RES",
+      "logo": "./logos/RES.png",
+      "color": "#214997",
+      "colorName": "COBALT BLUE",
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
+      "kills": 0,
+      "elims": 0,
+      "alive": 4,
+      "eliminated": false,
+<<<<<<< HEAD
+      "locked": false,
+      "isVisible": false,
+=======
+      "locked": true,
+      "isVisible": true,
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+<<<<<<< HEAD
+          "name": "ツ_ⱤɆVɆ₦₳₦₮_007_ツ",
+=======
+          "name": "★彡[ᴠᴇɴᴏᴍ_x_ғᴜʀʏ]彡★",
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+<<<<<<< HEAD
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 2,
+          "name": "⚡_Ø₥Ɇ₲₳_₩₳VɆ_⚡",
+=======
+          "color": "COBALT BLUE",
+          "hex": "#214997"
+        },
+        {
+          "slot": 2,
+          "name": "☠_₴Ⱡ₳Ʉ₲Ⱨ₮ɆⱤ_☠",
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+<<<<<<< HEAD
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 3,
+          "name": "☠_₱₴Ɏ₵ⱧØ_Ӿ_01_☠",
+=======
+          "color": "COBALT BLUE",
+          "hex": "#214997"
+        },
+        {
+          "slot": 3,
+          "name": "『Sʜᴀʀᴋ』•BʟᴏᴏᴅY×",
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+<<<<<<< HEAD
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 4,
+          "name": "꧁༺Ʉ₦₭₦Ø₩₦_₴ØɄⱠ༻꧂",
+=======
+          "color": "COBALT BLUE",
+          "hex": "#214997"
+        },
+        {
+          "slot": 4,
+          "name": "ツ_₦ł₲Ⱨ₮₥₳ⱤɆ_〆",
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+<<<<<<< HEAD
+          "color": "GREEN",
+          "hex": "#00E676"
+        }
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0
+    }
+  ],
+  "spectatorHp": null,
+=======
+          "color": "COBALT BLUE",
+          "hex": "#214997"
+        }
+      ],
+      "_lastVisibleMs": 1796537515328,
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0,
+      "rank": 5,
+      "default_rank": 5
+    },
+    {
+      "id": "team-blue",
+      "streamId": "default",
+      "name": "NG PROS",
+      "clanTag": "NG",
+      "rank": 6,
+      "default_rank": 6,
+      "color": "#0056FE",
+      "colorName": "BLUE",
+      "kills": 0,
+      "elims": 0,
+      "alive": 4,
+      "eliminated": false,
+      "locked": false,
+      "isVisible": false,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "☠_₦Ɇ₵ⱤØ₥₳₦₵ɆⱤ_☠",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 2,
+          "name": "❖_₲ⱧØ₴₮_ⱤłĐɆⱤ_❖",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 3,
+          "name": "〆_V₳Ⱡ₭ɎⱤłɆ_Ӿ_〆",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 4,
+          "name": "⚡_₮ł₮₳₦_₴Ⱡ₳ɎɆⱤ_⚡",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        }
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0,
+      "logo": "./logos/NG_PROS.png"
+    },
+    {
+      "id": "team-cyan",
+      "streamId": "default",
+      "name": "NEB",
+      "clanTag": "NEB",
+      "rank": 7,
+      "default_rank": 7,
+      "color": "#109BB6",
+      "colorName": "CYAN",
+      "kills": 0,
+      "elims": 0,
+      "alive": 4,
+      "eliminated": false,
+      "locked": false,
+      "isVisible": false,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "么•ŁɆ₲Ɇ₦Đ•444",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 2,
+          "name": "×͜×ㅤ₱ⱤØ_ⱧɆ₳Đ₴ⱧØ₮ㅤ〆",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 3,
+          "name": "『Gᴏᴅ』•SɴɪᴘᴇR父",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 4,
+          "name": "ツ_₩Ⱨł₮Ɇ_444_Ӿ",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        }
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0,
+      "logo": "./logos/NEB.png"
+    },
+    {
+      "id": "team-mint-green",
+      "streamId": "default",
+      "name": "NS",
+      "clanTag": "NS",
+      "rank": 8,
+      "default_rank": 8,
+      "color": "#01D9A0",
+      "colorName": "MINT GREEN",
+      "kills": 0,
+      "elims": 0,
+      "alive": 4,
+      "eliminated": false,
+      "locked": false,
+      "isVisible": false,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "★_₮ØӾł₵_₲₳₥ɆⱤ_★",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 2,
+          "name": "꧁༺₵ⱠɄ₮₵Ⱨ_₲ØĐ༻꧂",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 3,
+          "name": "❖_Ø₦Ɇ_₮₳₱_₭ł₦₲_❖",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 4,
+          "name": "〆_ⱤɄ₴ⱧɆⱤ_777_〆",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        }
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0,
+      "logo": "./logos/NS.png"
+    },
+    {
+      "id": "team-green",
+      "streamId": "default",
+      "name": "RRQ",
+      "clanTag": "RRQ",
+      "rank": 9,
+      "default_rank": 9,
+      "color": "#009D00",
+      "colorName": "GREEN",
+      "kills": 0,
+      "elims": 0,
+      "alive": 4,
+      "eliminated": false,
+      "locked": false,
+      "isVisible": false,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "父_₴₩Ɇ₳₮Ɏ_₦ØØ฿_父",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 2,
+          "name": "么_ɆⱠł₮Ɇ_₴ⱧØØ₮ɆⱤ_么",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 3,
+          "name": "⚡_₣Ⱡ₳₴Ⱨ_₳ł₥_⚡",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 4,
+          "name": "×͜×ㅤⱤ₳ł₴₮₳Ɽ_Ӿㅤツ",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        }
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0,
+      "logo": "./logos/RRQ.png"
+    },
+    {
+      "id": "team-yellow",
+      "streamId": "default",
+      "name": "FX",
+      "clanTag": "FX",
+      "rank": 10,
+      "default_rank": 10,
+      "color": "#D6D602",
+      "colorName": "YELLOW",
+      "kills": 0,
+      "elims": 0,
+      "alive": 4,
+      "eliminated": false,
+      "locked": false,
+      "isVisible": false,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "꧁༒☬Z̷E̷R̷O̷_̷M̷E̷R̷C̷Y̷☬༒꧂",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 2,
+          "name": "†_Ӿ_₱₳Ɽ₳ĐØӾ_Ӿ_†",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 3,
+          "name": "『X』•V̷E̷R̷T̷E̷X̷×",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        },
+        {
+          "slot": 4,
+          "name": "★彡[ᴄʏʙᴇʀ_ɢʟɪᴛᴄʜ]彡★",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "GREEN",
+          "hex": "#00E676"
+        }
+      ],
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 0,
+      "points": 0,
+      "logo": "./logos/FX.png"
+    },
+    {
+      "id": "team-orange",
+      "streamId": "default",
+      "name": "FL",
+      "clanTag": "FL",
+      "rank": 11,
+      "default_rank": 11,
+      "color": "#FD6000",
+      "colorName": "ORANGE",
+      "kills": 0,
+      "elims": 0,
       "alive": 4,
       "eliminated": false,
       "locked": false,
@@ -759,14 +1548,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0
+      "points": 0,
+      "logo": "./logos/FL.png"
     },
     {
       "id": "team-brown",
       "streamId": "default",
       "name": "BRU",
       "clanTag": "BRU",
-      "logo": "./logos/BRU.png",
       "rank": 12,
       "default_rank": 12,
       "color": "#946401",
@@ -825,10 +1614,46 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0
+      "points": 0,
+      "logo": "./logos/BRU.png"
     }
   ],
-  "spectatorHp": null,
+  "spectatorHp": {
+    "streamId": "default",
+    "isLocked": true,
+    "latencyMs": 1.4,
+    "players": [
+      {
+        "slot": 1,
+        "hp": 100,
+        "state": "ALIVE",
+        "isRed": false,
+        "alive": true
+      },
+      {
+        "slot": 2,
+        "hp": 100,
+        "state": "ALIVE",
+        "isRed": false,
+        "alive": true
+      },
+      {
+        "slot": 3,
+        "hp": 73.5,
+        "state": "ALIVE",
+        "isRed": false,
+        "alive": true
+      },
+      {
+        "slot": 4,
+        "hp": 100,
+        "state": "ALIVE",
+        "isRed": false,
+        "alive": true
+      }
+    ]
+  },
+>>>>>>> 58c3542595399f04b7d9f1b6fec3f89e8d98c5a4
   "spectatorTeam": null,
   "killFeed": [],
   "pendingReviews": []

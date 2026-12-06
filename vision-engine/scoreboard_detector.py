@@ -1724,6 +1724,38 @@ class ThreadedScoreboardDetector:
       state = "MATCH LOCKED" if self.roster_locked else "LOBBY REGISTRATION"
       print(f"[Leaderboard] Mode -> {state} ({len(self.persistent_teams)} teams registered)", flush=True)
 
+  def _send_timer_action(self, action: str, sync: bool = False):
+    """Sends a display-only timer action ('start' or 'reset') to the server."""
+    base_url = (self.server_url or 'http://127.0.0.1:3001').rstrip('/')
+    target_url = f"{base_url}/api/timer/{action}"
+
+    def _send():
+      try:
+        req = urllib.request.Request(
+          target_url,
+          data=b'{}',
+          headers={'Content-Type': 'application/json'},
+          method='POST'
+        )
+        with self.http_opener.open(req, timeout=0.6) as resp:
+          resp.read()
+        print(f"[Timer:{self.stream_id}] {action.upper()} display stopwatch via POST {target_url}", flush=True)
+      except Exception as e:
+        print(f"[Timer:{self.stream_id}] {action.upper()} failed ({target_url}): {e}", flush=True)
+
+    if sync:
+      _send()
+    else:
+      threading.Thread(target=_send, daemon=True).start()
+
+  def start_match_timer(self):
+    """Starts the display-only match stopwatch from 00:00 (press 't')."""
+    self._send_timer_action('start', sync=False)
+
+  def reset_match_timer(self, sync: bool = True):
+    """Resets the display-only match stopwatch back to 00:00 on OpenCV close."""
+    self._send_timer_action('reset', sync=sync)
+
   def _resolve_hp_config_path(self, for_save: bool = False) -> str:
     if self.hp_config_file:
       return self.hp_config_file if os.path.isabs(self.hp_config_file) else os.path.join(self.project_root, self.hp_config_file)
@@ -4118,7 +4150,7 @@ def run_live_scoreboard(
   )
 
   stream_tag = f" [{stream_id}]" if stream_id != "default" else ""
-  window_name = f"Free Fire Live Scoreboard Tracker{stream_tag} ['q' Quit | 's' Slots | 'b'/'h' HP | 'l' Lock | 'c' Clear]"
+  window_name = f"Free Fire Live Scoreboard Tracker{stream_tag} ['q' Quit | 's' Slots | 'b'/'h' HP | 'l' Lock | 't' Start Timer | 'c' Clear]"
   ui_click = {'action': None, 'btns': []}
   if display:
     disp_w, disp_h = 1180, 660
@@ -4154,7 +4186,7 @@ def run_live_scoreboard(
     elif stream_id == "spectator":
       cv2.moveWindow(window_name, 260, 140)
 
-  print("\n[Tracker Active] Controls: 'l' = Lock Roster | 's' = Scoreboard Slots | 'b'/'h' = HP Border | 'c' = Clear | 'q' = Quit\n")
+  print("\n[Tracker Active] Controls: 'l' = Lock Roster | 't' = Start Timer (resets on close) | 's' = Scoreboard Slots | 'b'/'h' = HP Border | 'c' = Clear | 'q' = Quit\n")
 
   frame_interval = 1.0 / target_fps
   last_frame_time = time.perf_counter()
@@ -4181,8 +4213,16 @@ def run_live_scoreboard(
                           cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 230, 255), 2, cv2.LINE_AA)
               cv2.imshow(window_name, wait_canvas)
             if display:
-              if (cv2.waitKey(1) & 0xFF) == ord('q'):
+              wait_key = cv2.waitKey(1) & 0xFF
+              if wait_key == ord('q'):
                 break
+              elif wait_key in (ord('t'), ord('T')):
+                detector.start_match_timer()
+              try:
+                if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
+                  break
+              except Exception:
+                pass
             time.sleep(0.005)
             continue
           print("[VideoSource] Reached end of video. Looping stream...")  
@@ -4253,8 +4293,17 @@ def run_live_scoreboard(
           detector.interactive_calibrate_hp_border(frame)
         elif act == 'l':
           detector.toggle_roster_lock()
+        elif act == 't':
+          detector.start_match_timer()
         elif act == 'c':
           detector.clear_persistent_teams()
+
+        if display:
+          try:
+            if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
+              break
+          except Exception:
+            pass
 
       proc_time = time.perf_counter() - loop_start
       sleep_dur = frame_interval - proc_time
@@ -4265,6 +4314,7 @@ def run_live_scoreboard(
     print("\n[Stopped] Interrupted by user.")
   finally:
     detector.running = False
+    detector.reset_match_timer(sync=True)
     if cap is not None:
       cap.release()
     if display:
