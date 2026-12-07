@@ -10,45 +10,50 @@ body,
 }
 
 .font-hud {
-  font-family: 'Rajdhani', sans-serif;
-  letter-spacing: 0.05em;
+  font-family: 'Barlow Condensed', 'Rajdhani', sans-serif;
+  letter-spacing: 0.03em;
 }
 
 .font-esports-heading {
-  font-family: 'Chakra Petch', sans-serif;
+  font-family: 'Barlow Condensed', 'Chakra Petch', sans-serif;
 }
 
 .font-tall-num {
-  font-family: 'Teko', sans-serif;
-  line-height: 0.85;
+  font-family: 'Barlow Condensed', 'Teko', sans-serif;
+  line-height: 0.9;
 }
 
-.skew-esports {
-  transform: skewX(-14deg);
-}
-
-.unskew-esports {
-  transform: skewX(14deg);
-}
-
-.skew-subtle {
-  transform: skewX(-8deg);
-}
-
-.unskew-subtle {
-  transform: skewX(8deg);
+.ffws-logo-block {
+  background: linear-gradient(180deg, #7428c8 0%, #5b1ba3 100%);
 }
 
 .ffws-header-bg {
-  background: linear-gradient(100deg, #5b1a9e 0%, #26114a 45%, #15092a 100%);
+  background: linear-gradient(
+    95deg,
+    #6e23c6 0%,
+    #4c168f 28%,
+    #250b48 56%,
+    #110522 80%,
+    #07020e 100%
+  );
 }
 
-.ffws-player-row {
-  background: linear-gradient(90deg, rgba(27, 13, 56, 0.95) 0%, rgba(39, 18, 79, 0.92) 50%, rgba(20, 10, 42, 0.95) 100%);
+.ffws-header-flare {
+  background:
+    radial-gradient(ellipse at 64% 10%, rgba(226, 232, 255, 0.65) 0%, rgba(168, 85, 247, 0.28) 38%, transparent 72%),
+    linear-gradient(164deg, transparent 38%, rgba(216, 180, 254, 0.35) 48%, rgba(168, 85, 247, 0.14) 55%, transparent 64%);
 }
 
-.ffws-player-row-alt {
-  background: linear-gradient(90deg, rgba(34, 16, 70, 0.95) 0%, rgba(48, 22, 97, 0.92) 50%, rgba(26, 12, 53, 0.95) 100%);
+.ffws-player-track {
+  background: rgba(24, 13, 44, 0.68);
+}
+
+.ffws-hp-frosted {
+  background: linear-gradient(90deg, rgba(176, 170, 194, 0.78) 0%, rgba(138, 132, 158, 0.68) 100%);
+}
+
+.ffws-hp-knocked {
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.85) 0%, rgba(239, 68, 68, 0.68) 50%, rgba(220, 38, 38, 0.82) 100%);
 }
 
 .glow-gold {

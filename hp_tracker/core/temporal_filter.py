@@ -45,11 +45,35 @@ class SlotFilter:
         self.candidate_state = initial_state
         self.candidate_frames = 0
 
-    def update(self, raw_hp: float, tentative_state: str) -> Dict[str, Any]:
+    def update(
+        self,
+        raw_hp: float,
+        tentative_state: str,
+        slot_dimmed: Optional[bool] = None,
+        is_occluded: bool = False
+    ) -> Dict[str, Any]:
         """
         Updates the slot with a new observation and returns filtered results.
-        Locks DEAD slots at 0.0 HP and prevents DEAD -> KNOCKED or brief sky/wall DEAD -> ALIVE flickers.
+        - slot_dimmed is True -> OpenCV confirms the player badge is dimmed -> force DEAD (0.0 HP).
+        - is_occluded is True (with slot_dimmed is not True) -> blue kill-streak notification covers
+          an alive player's bar -> freeze/hold last alive HP instead of falsely marking DEAD.
+        - Otherwise -> follow dark-masked bar observation directly (0.0% -> DEAD cleanly).
         """
+        if slot_dimmed is True:
+            raw_hp = 0.0
+            tentative_state = "DEAD"
+        elif is_occluded and slot_dimmed is not True:
+            if self.current_state in ("ALIVE", "KNOCKED"):
+                return {
+                    'hp': round(float(self.current_smoothed_hp), 1),
+                    'state': self.current_state,
+                    'raw_hp': raw_hp,
+                    'is_debouncing': False
+                }
+            if self.current_state == "UNDECIDED":
+                raw_hp = 100.0
+                tentative_state = "ALIVE"
+
         if self.current_state == "UNDECIDED":
             # Fast initial acquisition (2 consistent frames on startup or squad switch)
             if tentative_state == self.candidate_state:
@@ -83,7 +107,8 @@ class SlotFilter:
                 else:
                     self.candidate_state = "ALIVE"
                     self.candidate_frames = 1
-                if self.candidate_frames >= self.revive_frames_required:
+                req_revive = 4 if slot_dimmed is False else self.revive_frames_required
+                if self.candidate_frames >= req_revive:
                     self.current_state = "ALIVE"
                     self.candidate_frames = 0
                     self.history.clear()
@@ -224,7 +249,8 @@ class TemporalFilter:
     def filter_observations(
         self,
         raw_observations: List[Dict[str, Any]],
-        team_id: Optional[Any] = None
+        team_id: Optional[Any] = None,
+        slot_dimmed_flags: Optional[List[Optional[bool]]] = None
     ) -> List[Dict[str, Any]]:
         """
         Processes a list of 4 raw bar observations through temporal filtering.
@@ -239,7 +265,17 @@ class TemporalFilter:
         for i, obs in enumerate(raw_observations):
             if i >= len(self.slots):
                 break
-            res = self.slots[i].update(obs['raw_hp'], obs['state'])
+            dim_flag = (
+                slot_dimmed_flags[i]
+                if slot_dimmed_flags is not None and i < len(slot_dimmed_flags)
+                else None
+            )
+            res = self.slots[i].update(
+                obs['raw_hp'],
+                obs['state'],
+                slot_dimmed=dim_flag,
+                is_occluded=bool(obs.get('is_occluded', False))
+            )
             res['slot'] = i + 1
             filtered_results.append(res)
 

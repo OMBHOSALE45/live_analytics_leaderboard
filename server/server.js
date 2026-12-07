@@ -1,5 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,37 @@ const __dirname = path.dirname(__filename);
 
 const PORT = process.env.PORT || 3001;
 const DIST_PATH = path.join(__dirname, '..', 'frontend', 'dist');
+const HEALTHBAR_DIST_PATH = path.join(__dirname, '..', 'frontend_team_table', 'dist');
+const TOP4_DIST_PATH = path.join(__dirname, '..', 'frontend_4player_roster', 'dist');
 const OVERLAYS_DIR = path.join(__dirname, 'overlays');
+
+function tryServeSpaDir(res, appDir, subPath) {
+  if (!fs.existsSync(appDir)) return false;
+  const normalizedSub = !subPath || subPath === '/' ? 'index.html' : subPath.replace(/^\/+/, '');
+  let filePath = path.resolve(appDir, normalizedSub);
+  const relCheck = path.relative(appDir, filePath);
+  if (relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
+    filePath = path.join(appDir, 'index.html');
+  }
+  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(appDir, 'index.html');
+  }
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  try {
+    res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-cache' });
+    res.end(fs.readFileSync(filePath));
+    return true;
+  } catch {
+    try {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(fs.readFileSync(path.join(appDir, 'index.html')));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -422,6 +453,7 @@ function handleWsUpgrade(req, socket, head) {
     } catch {}
   });
 
+  socket.on('end', () => wsClients.delete(socket));
   socket.on('close', () => wsClients.delete(socket));
   socket.on('error', () => wsClients.delete(socket));
 }
@@ -663,27 +695,21 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify({ error: 'Overlay not found' }));
   }
 
+  // Serve built Health Bar & Top-4 UIs alongside Leaderboard & Top-Bar on single port 3001
+  if (url.pathname === '/healthbar' || url.pathname === '/top4') {
+    res.writeHead(302, { Location: `${url.pathname}/${url.search || ''}` });
+    return res.end();
+  }
+  if (url.pathname.startsWith('/healthbar/') && req.method === 'GET') {
+    if (tryServeSpaDir(res, HEALTHBAR_DIST_PATH, url.pathname.slice('/healthbar/'.length))) return;
+  }
+  if (url.pathname.startsWith('/top4/') && req.method === 'GET') {
+    if (tryServeSpaDir(res, TOP4_DIST_PATH, url.pathname.slice('/top4/'.length))) return;
+  }
+
   // Serve Frontend UI (SPA from frontend/dist)
-  if (fs.existsSync(DIST_PATH)) {
-    let filePath = path.join(DIST_PATH, url.pathname === '/' ? 'index.html' : url.pathname);
-    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-      filePath = path.join(DIST_PATH, 'index.html');
-    }
-    const ext = path.extname(filePath).toLowerCase();
-    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-    try {
-      const content = fs.readFileSync(filePath);
-      res.writeHead(200, { 'Content-Type': contentType });
-      return res.end(content);
-    } catch {
-      try {
-        const fallback = fs.readFileSync(path.join(DIST_PATH, 'index.html'));
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        return res.end(fallback);
-      } catch {
-        // Fallback to 404
-      }
-    }
+  if (tryServeSpaDir(res, DIST_PATH, url.pathname === '/' ? 'index.html' : url.pathname)) {
+    return;
   }
 
   res.writeHead(404, { 'Content-Type': 'application/json' });
@@ -707,11 +733,23 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`====================================================`);
   console.log(` Free Fire Live Leaderboard Server (In-Memory Engine)`);
   console.log(` Port:           ${PORT}`);
-  console.log(` Web UI:         http://localhost:${PORT}`);
+  console.log(` Leaderboard:    http://localhost:${PORT}/`);
   console.log(` OBS Overlay:    http://localhost:${PORT}/#/overlay`);
+  console.log(` Health Bar HUD: http://localhost:${PORT}/healthbar/`);
+  console.log(` Top-4 HUD:      http://localhost:${PORT}/top4/`);
   console.log(` Top-Bar HUD:    http://localhost:${PORT}/overlays/topbar.html`);
   console.log(` Referee Console:http://localhost:${PORT}/#/referee`);
   console.log(` Scoreboard Sync:POST http://localhost:${PORT}/api/scoreboard/sync`);
   console.log(` WebSocket:      ws://localhost:${PORT}`);
+  for (const [ifName, ifaces] of Object.entries(os.networkInterfaces())) {
+    for (const iface of ifaces || []) {
+      if (iface.family === 'IPv4' && !iface.internal) {
+        const tag = ifName.toLowerCase().includes('tailscale') || iface.address.startsWith('100.')
+          ? 'TAILSCALE'
+          : 'LAN';
+        console.log(` [${tag}] Share Base:  http://${iface.address}:${PORT} (all 4 UIs)`);
+      }
+    }
+  }
   console.log(`====================================================`);
 });

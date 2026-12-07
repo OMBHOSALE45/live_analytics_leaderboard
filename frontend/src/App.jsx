@@ -8,11 +8,8 @@ export default function App() {
   const { teams, markTeamDead } = useLeaderboard();
   const [flashTeamId, setFlashTeamId] = useState(null);
 
-  // Deterministically sorted teams: total match points first, then elims, alive, defaultRank
+  // Deterministically sorted teams: elims/kills DESC, then alive DESC, then defaultRank
   const sortedTeams = [...teams].sort((a, b) => {
-    const ptsA = a.points ?? a.elims ?? 0;
-    const ptsB = b.points ?? b.elims ?? 0;
-    if (ptsB !== ptsA) return ptsB - ptsA;
     if (b.elims !== a.elims) return b.elims - a.elims;
     if (b.alive !== a.alive) return b.alive - a.alive;
     return a.defaultRank - b.defaultRank;

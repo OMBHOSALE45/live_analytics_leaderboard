@@ -295,10 +295,19 @@ export default function App() {
     pollMatch();
     const pollInterval = setInterval(pollMatch, 500);
 
+    let wsCandidateIdx = 0;
     const connectWebSocket = () => {
       try {
-        const host = window.location.hostname || 'localhost';
-        ws = new WebSocket(`ws://${host}:3001`);
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const candidates = [`${proto}//${window.location.host}/ws`];
+        if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+          const host = window.location.hostname || 'localhost';
+          candidates.push(`ws://${host}:3001`);
+        }
+        ws = new WebSocket(candidates[wsCandidateIdx % candidates.length]);
+        ws.onopen = () => {
+          wsCandidateIdx = 0;
+        };
         ws.onmessage = (event) => {
           try {
             const msg = JSON.parse(event.data);
@@ -310,7 +319,10 @@ export default function App() {
           }
         };
         ws.onclose = () => {
-          if (!cancelled) reconnectTimer = setTimeout(connectWebSocket, 2500);
+          if (!cancelled) {
+            wsCandidateIdx = (wsCandidateIdx + 1) % candidates.length;
+            reconnectTimer = setTimeout(connectWebSocket, 2500);
+          }
         };
         ws.onerror = () => ws.close();
       } catch {

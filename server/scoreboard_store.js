@@ -706,9 +706,8 @@ export class ScoreboardStore {
       t.points = totalPts;
     });
 
-    // Rank collectively: 1st by total points DESC, 2nd by kills DESC, 3rd by alive DESC, 4th by canonical 12-team sequence
+    // Rank collectively by kills DESC, then alive DESC, then canonical 12-team sequence
     updatedTeams.sort((a, b) => {
-      if (b.points !== a.points) return b.points - a.points;
       if (b.kills !== a.kills) return b.kills - a.kills;
       if (b.alive !== a.alive) return b.alive - a.alive;
       const slotA = SLOT_INDEX_BY_COLOR.has(a.colorName) ? SLOT_INDEX_BY_COLOR.get(a.colorName) : 99;
