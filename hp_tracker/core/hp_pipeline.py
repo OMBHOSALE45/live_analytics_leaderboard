@@ -176,7 +176,8 @@ class HPTrackerPipeline:
     def process_frame(
         self,
         frame: np.ndarray,
-        team_id: Optional[Any] = None
+        team_id: Optional[Any] = None,
+        slot_dimmed_flags: Optional[List[Optional[bool]]] = None
     ) -> Dict[str, Any]:
         """
         Executes end-to-end health bar extraction on a single frame.
@@ -193,7 +194,11 @@ class HPTrackerPipeline:
             raw_observations.append(analysis)
 
         # Step 3: Temporal Filtering, Hysteresis & Debouncing
-        filtered_players = self.temporal_filter.filter_observations(raw_observations, team_id=team_id)
+        filtered_players = self.temporal_filter.filter_observations(
+            raw_observations,
+            team_id=team_id,
+            slot_dimmed_flags=slot_dimmed_flags
+        )
 
         for i, p in enumerate(filtered_players):
             if i < len(core_coords):
@@ -201,6 +206,7 @@ class HPTrackerPipeline:
             if i < len(raw_observations):
                 p['binary_core'] = raw_observations[i]['binary_core']
                 p['is_red'] = raw_observations[i]['is_red']
+                p['is_occluded'] = raw_observations[i].get('is_occluded', False)
 
         t1 = time.perf_counter()
         latency_ms = (t1 - t0) * 1000.0

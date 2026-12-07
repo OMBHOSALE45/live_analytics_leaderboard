@@ -18,8 +18,8 @@ const DEFAULT_SQUAD = {
 function WeaponIcon({ weapon }) {
   if (weapon === 'fist') {
     return (
-      <div className="w-6 h-6 flex items-center justify-center text-gray-200" title="Melee / Fist">
-        <svg className="w-4 h-4 fill-white filter drop-shadow" viewBox="0 0 24 24">
+      <div className="w-16 h-7 flex items-center justify-center text-white" title="Melee / Fist">
+        <svg className="w-7 h-7 fill-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]" viewBox="0 0 24 24">
           <path d="M19.5 7.5a2.5 2.5 0 0 0-2.5-2.5c-.3 0-.6.1-.8.2-.5-.7-1.3-1.2-2.2-1.2-.5 0-.9.1-1.3.4-.5-.9-1.4-1.4-2.5-1.4-1.4 0-2.5 1-2.7 2.3-.3-.1-.7-.1-1-.1-2.2 0-4 1.8-4 4 0 .9.3 1.8.8 2.5L2 14.5V20c0 1.1.9 2 2 2h8.5c2.4 0 4.6-1.3 5.8-3.4l2.7-4.7c.3-.5.5-1.1.5-1.7V7.5z" />
         </svg>
       </div>
@@ -27,17 +27,16 @@ function WeaponIcon({ weapon }) {
   }
   if (weapon === 'sniper') {
     return (
-      <div className="flex items-center" title="Sniper Rifle (AWM / Kar98k)">
-        <svg className="w-10 h-3 fill-white filter drop-shadow" viewBox="0 0 64 20">
+      <div className="w-16 h-7 flex items-center justify-center" title="Sniper Rifle (AWM / Kar98k)">
+        <svg className="w-16 h-6 fill-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]" viewBox="0 0 64 20">
           <path d="M2 14h10l3-4h18v2h-12l-2 3h-8v3H1l1-4zm24-6h12v2H26V8zm14 2h14v2H40v-2zm15 0h8v1h-8v-1zM28 12h14l4 4h-6l-3-2h-8l-1-2z" />
         </svg>
-        <span className="w-2.5 h-1.5 bg-yellow-300 rounded-full blur-[1px] ml-0.5 muzzle-glow" />
       </div>
     );
   }
   return (
-    <div className="w-9 h-4 flex items-center justify-center" title="Assault Rifle">
-      <svg className="w-8 h-3.5 fill-white" viewBox="0 0 48 18">
+    <div className="w-16 h-7 flex items-center justify-center" title="Assault Rifle">
+      <svg className="w-14 h-5 fill-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]" viewBox="0 0 48 18">
         <path d="M2 12h7l2-4h18v2h-8l-2 4h-5v3H2v-5zm22-3h16v2H24V9zm16 1h6v1h-6v-1zM27 12h8l2 5h-4l-2-3h-4v-2z" />
       </svg>
     </div>
@@ -138,15 +137,9 @@ function getHpBarClass(hp, hpState) {
     return 'bg-transparent';
   }
   if (hpState === 'KNOCKED') {
-    return 'knocked-bleed-bar bg-gradient-to-r from-red-700/80 via-red-500/65 to-rose-500/35 border-r-2 border-red-400 shadow-[inset_0_0_18px_rgba(239,68,68,0.5)]';
+    return 'knocked-bleed-bar ffws-hp-knocked border-r-2 border-red-400 shadow-[inset_0_0_18px_rgba(239,68,68,0.5)]';
   }
-  if (hp <= 25) {
-    return 'bg-gradient-to-r from-red-600/65 via-rose-500/35 to-red-400/15 border-r-2 border-red-400/90';
-  }
-  if (hp <= 50) {
-    return 'bg-gradient-to-r from-amber-500/45 via-amber-400/25 to-amber-300/10 border-r-2 border-amber-300/85';
-  }
-  return 'bg-gradient-to-r from-emerald-500/45 via-emerald-500/25 to-teal-400/10 border-r-2 border-emerald-400/80';
+  return `ffws-hp-frosted ${hp < 99.5 ? 'border-r-2 border-white/80' : ''}`;
 }
 
 export default function App() {
@@ -161,6 +154,8 @@ export default function App() {
     let pollInterval;
     let cancelled = false;
     let closeResetSent = false;
+    const isLocalClient = typeof window !== 'undefined'
+      && ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname);
 
     const resetUrls = () => {
       const urls = ['/api/match/reset'];
@@ -172,20 +167,22 @@ export default function App() {
     };
 
     const sendResetOnClose = () => {
-      if (closeResetSent) return;
+      if (!isLocalClient || closeResetSent) return;
       closeResetSent = true;
       for (const url of resetUrls()) {
         try {
           if (navigator.sendBeacon && navigator.sendBeacon(url)) return;
-        } catch {}
+        } catch { }
         try {
-          fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
-        } catch {}
+          fetch(url, { method: 'POST', keepalive: true }).catch(() => { });
+        } catch { }
       }
     };
 
-    window.addEventListener('pagehide', sendResetOnClose);
-    window.addEventListener('beforeunload', sendResetOnClose);
+    if (isLocalClient) {
+      window.addEventListener('pagehide', sendResetOnClose);
+      window.addEventListener('beforeunload', sendResetOnClose);
+    }
 
     const applyPayload = (data) => {
       if (cancelled || !data) return;
@@ -262,24 +259,26 @@ export default function App() {
               if (msg.type === 'init' || msg.type === 'leaderboard:update') {
                 applyPayload(msg.data);
               }
-            } catch {}
+            } catch { }
           };
-        } catch {}
+        } catch { }
       }
     };
 
     const initSession = async () => {
-      setLiveData(null);
-      setHpLive(false);
-      for (const url of resetUrls()) {
-        try {
-          const res = await fetch(url, { method: 'POST' });
-          if (res.ok) {
-            const data = await res.json();
-            if (!cancelled && data?.state) applyPayload(data.state);
-            break;
-          }
-        } catch {}
+      if (isLocalClient) {
+        setLiveData(null);
+        setHpLive(false);
+        for (const url of resetUrls()) {
+          try {
+            const res = await fetch(url, { method: 'POST' });
+            if (res.ok) {
+              const data = await res.json();
+              if (!cancelled && data?.state) applyPayload(data.state);
+              break;
+            }
+          } catch { }
+        }
       }
       if (cancelled) return;
       pollMatch();
@@ -316,145 +315,151 @@ export default function App() {
 
   return (
     <div
-      className="w-[500px] h-[320px] transition-all duration-300 select-none"
+      className="w-[500px] h-[420px] flex flex-col bg-transparent transition-all duration-300 select-none overflow-hidden"
       data-purpose="esports-squad-card"
       id="ffws-squad-overlay"
     >
-      <div className="w-full h-full flex flex-col rounded-lg overflow-hidden border-2 border-purple-700/60 bg-[#12092a]/95">
-            {/* Squad Header */}
-            <div className="relative ffws-header-bg px-4 py-2.5 flex items-center justify-between border-b-2 border-purple-500/40 overflow-hidden flex-shrink-0">
-              <div className="absolute -right-8 -top-8 w-44 h-24 bg-gradient-to-l from-cyan-400/25 via-purple-300/30 to-transparent transform -rotate-12 pointer-events-none blur-sm" />
-              <div className="absolute left-20 top-0 bottom-0 w-24 bg-gradient-to-r from-purple-400/20 to-transparent pointer-events-none transform skew-x-12" />
+      {/* Squad Header matching reference broadcast overlay */}
+      <div className="relative h-[116px] w-full flex-shrink-0">
+        {/* Bottom Header Banner (spans full 500px width under the circle emblem) */}
+        <div className="absolute left-0 right-0 bottom-0 h-[62px] ffws-header-bg overflow-hidden flex items-center justify-between pl-[138px] pr-5">
+          <div className="absolute inset-0 ffws-header-flare pointer-events-none" />
+          <div className="absolute top-0 left-[222px] right-0 h-[1.5px] bg-gradient-to-r from-white/75 via-purple-300/50 to-transparent pointer-events-none" />
 
-              <div className="flex items-center space-x-3 z-10">
-                <div className="relative">
-                  <div className="w-12 h-12 rounded-full p-[2px] bg-gradient-to-tr from-cyan-400 via-purple-500 to-ffws-gold shadow-md flex items-center justify-center">
-                    <div
-                      className="w-full h-full rounded-full bg-[#1b193d] flex items-center justify-center overflow-hidden border border-purple-400/50"
-                      id="teamLogoHolder"
-                    >
-                      {squad.logoUrl && !logoFailed ? (
-                        <img
-                          key={squad.logoUrl}
-                          src={squad.logoUrl}
-                          alt={squad.clanTag}
-                          className="w-full h-full object-contain p-0.5"
-                          onError={() => setLogoFailed(true)}
-                        />
-                      ) : (
-                        <div className="flex flex-col items-center justify-center leading-none text-center">
-                          <span className="font-chakra font-black text-cyan-300 text-[11px] tracking-tighter">
-                            {squad.logoText}
-                          </span>
-                          <div className="w-3 h-[2px] bg-ffws-gold rounded mt-0.5" />
-                        </div>
-                      )}
-                    </div>
-                  </div>
+          <h2 className="relative z-10 font-hud font-semibold text-[34px] tracking-wide text-white uppercase leading-none truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+            {squad.clanTag}
+          </h2>
 
-                  {/* Country Flag Badge */}
-                  <div className="absolute -top-1 -right-3 z-20 shadow-md border border-white/40 rounded-[2px] overflow-hidden w-6 h-4 bg-white flex flex-col justify-between">
-                    <div className="w-full h-1/3" style={{ backgroundColor: squad.flagColors[0] }} />
-                    <div className="w-full h-1/3 bg-white flex items-center justify-center relative">
-                      {squad.chakra && (
-                        <div className="w-1.5 h-1.5 rounded-full border-[1px] border-[#000080] flex items-center justify-center">
-                          <div className="w-0.5 h-0.5 bg-[#000080] rounded-full" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="w-full h-1/3" style={{ backgroundColor: squad.flagColors[1] }} />
-                  </div>
-                </div>
+          <div className="relative z-10 flex items-baseline gap-4 flex-shrink-0">
+            <span className="font-hud font-medium text-[28px] text-white/85 tracking-wide leading-none">
+              Elim
+            </span>
+            <span className="font-tall-num text-[38px] font-semibold text-white tracking-normal tabular-nums min-w-[22px] text-right leading-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+              {totalElims}
+            </span>
+          </div>
+        </div>
 
-                <div className="pl-2">
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-chakra font-black text-2xl tracking-wider text-white uppercase drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-                      {squad.clanTag}
-                    </h2>
-                    {hpLive && (
-                      <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-[9px] font-chakra font-bold text-emerald-300 tracking-wider uppercase">
-                        HP SYNC
-                      </span>
-                    )}
-                  </div>
-                  <p className="font-chakra text-[10px] text-purple-300 font-semibold tracking-widest -mt-1 uppercase">
-                    {squad.fullName}
-                  </p>
-                </div>
+        {/* Left Solid Purple Block + Oversized Circular Emblem */}
+        <div className="absolute top-0 left-0 w-[126px] h-[116px] ffws-logo-block flex items-center justify-center z-10 shadow-[4px_0_14px_rgba(12,4,26,0.45)]">
+          <div
+            className="w-[106px] h-[106px] rounded-full bg-[#1f2f73] border-[1.5px] border-white/85 flex items-center justify-center overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.55)]"
+            id="teamLogoHolder"
+          >
+            {squad.logoUrl && !logoFailed ? (
+              <img
+                key={squad.logoUrl}
+                src={squad.logoUrl}
+                alt={squad.clanTag}
+                className="w-full h-full object-contain p-1.5"
+                onError={() => setLogoFailed(true)}
+              />
+            ) : (
+              <span className="font-hud font-bold text-white text-2xl tracking-tight uppercase">
+                {squad.logoText}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Country Flag Flush Next to Logo Block (transparent area to its right) */}
+        <div className="absolute top-0 left-[126px] w-[96px] h-[54px] z-20 overflow-hidden shadow-md bg-white flex flex-col justify-between">
+          <div className="w-full h-1/3" style={{ backgroundColor: squad.flagColors[0] }} />
+          <div className="w-full h-1/3 bg-white flex items-center justify-center relative">
+            {squad.chakra && (
+              <div className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#000080] flex items-center justify-center">
+                <div className="w-1 h-1 bg-[#000080] rounded-full" />
+              </div>
+            )}
+          </div>
+          <div className="w-full h-1/3" style={{ backgroundColor: squad.flagColors[1] }} />
+        </div>
+      </div>
+
+      {/* Squad Roster Rows (4 rows x ~76px = 304px) */}
+      <div className="flex-1 flex flex-col font-hud min-h-0">
+        {squad.players.map((player) => {
+          const isDead = player.hpState === 'DEAD' || player.hp <= 0;
+          const isKnocked = player.hpState === 'KNOCKED';
+          const hpPct = Math.max(0, Math.min(100, player.hp ?? 100));
+
+          return (
+            <div
+              key={player.seat}
+              className={`${isKnocked ? 'knocked-active' : ''} flex-1 flex items-stretch relative overflow-hidden border-t-[2px] border-[#0a0316]`}
+            >
+              {/* Left Seat Number Box */}
+              <div
+                className={`w-[48px] flex items-center justify-center flex-shrink-0 border-r-[2px] border-[#0a0316] ${
+                  isDead
+                    ? 'bg-[#05020b] text-white/25'
+                    : isKnocked
+                      ? 'bg-red-950/95 text-red-200'
+                      : 'bg-[#10041e] text-white'
+                }`}
+              >
+                <span className="font-tall-num text-[36px] font-semibold leading-none tabular-nums">
+                  {player.seat}
+                </span>
               </div>
 
-              <div className="flex items-center space-x-2 z-10 pr-2">
-                <span className="font-chakra font-bold text-sm tracking-widest text-purple-200 uppercase">
-                  Elim
-                </span>
-                <span className="font-tall-num text-4xl text-white font-bold tracking-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] min-w-[24px] text-right">
-                  {totalElims}
-                </span>
-              </div>
-            </div>
-
-            {/* Squad Roster Rows */}
-            <div className="flex-1 flex flex-col divide-y divide-purple-900/60 font-hud min-h-0">
-              {squad.players.map((player, idx) => {
-                const isAlt = idx % 2 === 1;
-                const isDead = player.hpState === 'DEAD' || player.hp <= 0;
-                const isKnocked = player.hpState === 'KNOCKED';
-                const hpPct = Math.max(0, Math.min(100, player.hp ?? 100));
-
-                return (
-                  <div
-                    key={player.seat}
-                    className={`${isAlt ? 'ffws-player-row-alt' : 'ffws-player-row'} ${
-                      isKnocked ? 'knocked-active border-l-4 border-red-500' : ''
-                    } ${isDead ? 'opacity-50 grayscale' : ''} flex-1 flex items-center justify-between px-3.5 py-1.5 transition-colors duration-150 hover:bg-purple-900/40 relative overflow-hidden`}
-                  >
-                    {/* Full-row HP background bleed: delayed damage-drain trail + live HP fill */}
+              {/* Right Translucent Track + Live HP Bar */}
+              <div
+                className={`flex-1 relative flex items-center justify-between pl-4 pr-5 overflow-hidden ${
+                  isDead
+                    ? 'bg-[#080311]/95 border-t border-white/10'
+                    : 'ffws-player-track border-t border-white/25'
+                }`}
+              >
+                {!isDead && (
+                  <>
                     <div
-                      className={`absolute inset-y-0 left-0 ${isKnocked ? 'bg-red-500/35' : 'bg-white/20'} transition-[width] duration-500 ease-out pointer-events-none z-0`}
+                      className={`absolute inset-y-0 left-0 ${isKnocked ? 'bg-red-500/35' : 'bg-white/15'} transition-[width] duration-500 ease-out pointer-events-none z-0`}
                       style={{ width: `${hpPct}%` }}
                     />
                     <div
                       className={`absolute inset-y-0 left-0 ${getHpBarClass(hpPct, player.hpState)} transition-[width] duration-75 ease-linear pointer-events-none z-0`}
                       style={{ width: `${hpPct}%` }}
                     />
+                  </>
+                )}
 
-                    <div className="relative z-10 flex items-center space-x-3 min-w-0">
-                      <div className={`w-6 h-6 rounded border flex items-center justify-center font-chakra font-bold text-sm shadow-inner flex-shrink-0 ${
-                        isKnocked
-                          ? 'bg-red-950/90 border-red-500/80 text-red-200'
-                          : 'bg-[#0d071e] border-purple-700/50 text-white'
-                      }`}>
-                        {player.seat}
-                      </div>
-                      <span className={`font-chakra font-bold text-sm tracking-wide uppercase drop-shadow truncate ${
-                        isKnocked ? 'text-red-100' : 'text-white'
-                      }`}>
-                        {player.name}
-                      </span>
-                      {isKnocked && (
-                        <span className="px-1.5 py-0.5 rounded bg-red-600/90 border border-red-300/40 text-[9px] font-chakra font-bold text-white tracking-wider uppercase animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]">
-                          KNOCKED
-                        </span>
-                      )}
-                      {isDead && (
-                        <span className="px-1.5 py-0.5 rounded bg-gray-800 border border-gray-600 text-[9px] font-chakra font-bold text-gray-300 tracking-wider uppercase">
-                          DEAD
-                        </span>
-                      )}
-                    </div>
+                <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={`font-hud font-semibold text-[30px] tracking-wide uppercase truncate leading-none ${
+                      isDead
+                        ? 'text-white/30'
+                        : isKnocked
+                          ? 'text-red-100 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]'
+                          : 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]'
+                    }`}
+                  >
+                    {player.name}
+                  </span>
+                  {isKnocked && (
+                    <span className="px-1.5 py-0.5 rounded bg-red-600/90 border border-red-300/40 text-[10px] font-chakra font-bold text-white tracking-wider uppercase animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]">
+                      KNOCKED
+                    </span>
+                  )}
+                  {isDead && (
+                    <span className="px-1.5 py-0.5 rounded bg-[#140924] border border-white/15 text-[10px] font-chakra font-bold text-white/35 tracking-wider uppercase">
+                      DEAD
+                    </span>
+                  )}
+                </div>
 
-                    <div className="relative z-10 flex items-center space-x-3 flex-shrink-0">
-                      <WeaponIcon weapon={player.weapon} />
-                      <span className="font-tall-num text-2xl font-bold text-white tracking-normal min-w-[16px] text-right">
-                        {player.kills}
-                      </span>
-                      <StatusBadge status={player.status} />
-                    </div>
-                  </div>
-                );
-              })}
+                <div className={`relative z-10 flex items-center gap-5 flex-shrink-0 ${isDead ? 'opacity-25 grayscale' : ''}`}>
+                  <WeaponIcon weapon={player.weapon} />
+                  <span className="font-tall-num text-[36px] font-semibold text-white tracking-normal min-w-[22px] text-right leading-none tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
+                    {player.kills}
+                  </span>
+                  <StatusBadge status={player.status} />
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <meta name="viewport" content="width=400, height=80, initial-scale=1.0" />
   <title>FFWS Match Top-Bar HUD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,8 +15,8 @@
     html, body {
       margin: 0;
       padding: 0;
-      width: 1920px;
-      height: 1080px;
+      width: 400px;
+      height: 80px;
       background: transparent !important;
       overflow: hidden;
       user-select: none;
@@ -24,14 +24,13 @@
     }
 
     .hud-top-bar {
-      position: fixed;
-      top: 18px;
-      left: 50%;
-      transform: translateX(-50%);
+      width: 400px;
+      height: 80px;
+      padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      gap: 10px;
       pointer-events: none;
     }
 
@@ -39,26 +38,26 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      height: 44px;
-      min-width: 96px;
-      padding: 0 18px;
+      gap: 9px;
+      flex: 1;
+      height: 56px;
+      padding: 0 12px;
       border-radius: 10px;
       background: linear-gradient(180deg, rgba(44, 21, 82, 0.94) 0%, rgba(22, 10, 44, 0.96) 55%, rgba(13, 6, 28, 0.97) 100%);
       border: 1.5px solid rgba(178, 146, 255, 0.45);
       box-shadow:
-        0 6px 20px rgba(6, 2, 16, 0.7),
+        0 4px 14px rgba(6, 2, 16, 0.7),
         inset 0 1px 0 rgba(226, 209, 255, 0.22),
-        0 0 12px rgba(124, 58, 237, 0.22);
+        0 0 10px rgba(124, 58, 237, 0.22);
     }
 
     .hud-pill.timer-pill {
-      min-width: 124px;
+      flex: 1.35;
     }
 
     .hud-icon {
-      width: 20px;
-      height: 20px;
+      width: 24px;
+      height: 24px;
       flex-shrink: 0;
       color: #ffffff;
       filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
@@ -66,7 +65,7 @@
 
     .hud-value {
       color: #ffffff;
-      font-size: 26px;
+      font-size: 30px;
       font-weight: 800;
       line-height: 1;
       letter-spacing: 0.04em;
@@ -106,7 +105,12 @@
 
   <script>
     (function () {
-      const STREAM_URL = 'http://127.0.0.1:3001/api/stream';
+      const params = new URLSearchParams(window.location.search);
+      const streamOrigin = (
+        params.get('server')
+        || (window.location.protocol.startsWith('http') ? window.location.origin : 'http://127.0.0.1:3001')
+      ).replace(/\/+$/, '');
+      const STREAM_URL = streamOrigin + '/api/stream';
       const RECONNECT_MS = 1500;
 
       const timerEl = document.getElementById('hud-timer');

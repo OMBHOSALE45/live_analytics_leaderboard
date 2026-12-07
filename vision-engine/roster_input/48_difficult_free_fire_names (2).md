@@ -7,10 +7,10 @@ All 48 players organized into 12 squads of 4 players each, complete with team lo
 * **Color Code:** `#a49696`
 * **RGB:** `rgb(164, 150, 150)`
 
-1. `꧁༺₦Ї₦ℑ₳_₭łŁŁɆⱤ༻꧂`
-2. `×͜×ㅤⱤɆ₳₱ɆⱤㅤ〆`
-3. `父_฿ⱤɄ₮₳Ⱡ_₩ØⱠ₣_父`
-4. `么•ĐɆ₴₮ⱤØɎɆⱤ•么`
+1. `Ꮇʜㅤϴᴍ`
+2. `ᎷʜㅤᏚᴏʜᴀᴍ`
+3. `ᎷʜㅤᏒɪᴛᴇꜱʜ`
+4. `ᎷʜㅤKsb`
 
 ## Team 2: <img src="./logos/RES.png" alt="RES Logo" width="24" height="24" align="absmiddle" /> RES
 

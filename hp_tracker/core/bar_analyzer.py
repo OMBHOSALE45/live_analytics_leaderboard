@@ -90,13 +90,7 @@ class BarAnalyzer:
         # 1. White HP mask (Standard healthy bar)
         mask_white = cv2.inRange(hsv, self.hsv_ranges["white"][0], self.hsv_ranges["white"][1])
 
-        # 2. Green HP mask
-        mask_green = cv2.inRange(hsv, self.hsv_ranges["green"][0], self.hsv_ranges["green"][1])
-
-        # 3. Yellow HP mask
-        mask_yellow = cv2.inRange(hsv, self.hsv_ranges["yellow"][0], self.hsv_ranges["yellow"][1])
-
-        # 4. Red / Knocked HP mask (strict pure crimson red; rejects brown/wood/skin wall bleed behind dead slots)
+        # 2. Red / Knocked HP mask (strict pure crimson/orange-red; rejects brown/green terrain bleed behind dead slots)
         mask_red1 = cv2.inRange(hsv, self.hsv_ranges["red1"][0], self.hsv_ranges["red1"][1])
         mask_red2 = cv2.inRange(hsv, self.hsv_ranges["red2"][0], self.hsv_ranges["red2"][1])
         b_ch, g_ch, r_ch = cv2.split(core_bgr)
@@ -108,12 +102,11 @@ class BarAnalyzer:
         ).astype(np.uint8) * 255
         mask_red = cv2.bitwise_or(cv2.bitwise_or(mask_red1, mask_red2), bgr_red)
 
-        # Combined multi-color active health mask
-        active_mask = cv2.bitwise_or(mask_white, mask_green)
-        active_mask = cv2.bitwise_or(active_mask, mask_yellow)
-        active_mask = cv2.bitwise_or(active_mask, mask_red)
+        # Bottom-left Spectator HP bars are strictly white (alive) or red/orange (knocked);
+        # exclude green/yellow ranges so grass/dirt behind transparent dead bars never registers as HP.
+        active_mask = cv2.bitwise_or(mask_white, mask_red)
 
-        # Fallback high-contrast thresholding on bright pixels
+        # Fallback high-contrast thresholding on neutral/white bright pixels
         gray = cv2.cvtColor(core_bgr, cv2.COLOR_BGR2GRAY)
         _, bright_mask = cv2.threshold(gray, self.brightness_threshold, 255, cv2.THRESH_BINARY)
         combined_mask = cv2.bitwise_or(active_mask, bright_mask)
@@ -124,6 +117,23 @@ class BarAnalyzer:
         is_red_dominant = bool(total_active > 0 and (red_count / float(total_active)) >= 0.35)
 
         return combined_mask, is_red_dominant
+
+    @staticmethod
+    def _is_blue_banner_occluded(core_bgr: np.ndarray) -> bool:
+        """Detects bright cyan/blue kill-streak notification banners covering an alive player's bar."""
+        if core_bgr is None or core_bgr.size == 0:
+            return False
+        hsv = cv2.cvtColor(core_bgr, cv2.COLOR_BGR2HSV)
+        b_ch = core_bgr[:, :, 0].astype(np.int16)
+        r_ch = core_bgr[:, :, 2].astype(np.int16)
+        blue_banner = (
+            (hsv[:, :, 0] >= 85)
+            & (hsv[:, :, 0] <= 128)
+            & (hsv[:, :, 1] >= 95)
+            & (hsv[:, :, 2] >= 135)
+            & ((b_ch - r_ch) >= 55)
+        )
+        return bool(np.mean(blue_banner) >= 0.25)
 
     def analyze_bar(self, core_bgr: np.ndarray) -> Dict[str, Any]:
         """
@@ -146,6 +156,7 @@ class BarAnalyzer:
                 'last_filled_x': -1,
                 'bar_width': 0,
                 'is_red': False,
+                'is_occluded': False,
                 'binary_core': np.zeros((1, 1), dtype=np.uint8)
             }
 
@@ -157,9 +168,11 @@ class BarAnalyzer:
                 'last_filled_x': -1,
                 'bar_width': w_bar,
                 'is_red': False,
+                'is_occluded': False,
                 'binary_core': np.zeros((1, 1), dtype=np.uint8)
             }
 
+        is_occluded = self._is_blue_banner_occluded(core_bgr)
         bin_core, is_red = self.binarize_bar_core(core_bgr)
 
         # -------------------------------------------------------------
@@ -210,5 +223,6 @@ class BarAnalyzer:
             'last_filled_x': last_filled_x,
             'bar_width': w_bar,
             'is_red': is_red,
+            'is_occluded': is_occluded,
             'binary_core': bin_core
         }

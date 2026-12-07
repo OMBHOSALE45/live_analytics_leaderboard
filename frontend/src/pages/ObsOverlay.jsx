@@ -3,11 +3,8 @@ import SvgDefs from '../components/SvgDefs';
 import LeaderboardCard from '../components/LeaderboardCard';
 
 export default function ObsOverlay({ teams, onTeamClick, flashTeamId, onMarkDead }) {
-  // Sort teams deterministically: total match points first, then elims, alive, defaultRank
+  // Sort teams deterministically: elims/kills DESC, then alive DESC, then defaultRank
   const sortedTeams = [...teams].sort((a, b) => {
-    const ptsA = a.points ?? a.elims ?? 0;
-    const ptsB = b.points ?? b.elims ?? 0;
-    if (ptsB !== ptsA) return ptsB - ptsA;
     if (b.elims !== a.elims) return b.elims - a.elims;
     if (b.alive !== a.alive) return b.alive - a.alive;
     return a.defaultRank - b.defaultRank;

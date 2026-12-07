@@ -2125,6 +2125,9 @@ class ThreadedScoreboardDetector:
       fg_count = int(np.count_nonzero(vibrant))
       fg_ratio = fg_count / float(total_px)
 
+      slot_body_v = float(np.percentile(val, 65))
+      slot_peak_v = float(np.percentile(val, 95))
+      slot_sp_p65 = float(np.percentile(spread, 65))
       slot_color = "DIMMED"
       score = 0.0
       if fg_count >= 6 and fg_ratio >= 0.14:
@@ -2154,10 +2157,32 @@ class ThreadedScoreboardDetector:
         'box': (x0, y0, x1, y1),
         'color': slot_color,
         'score': round(score, 1),
+        'body_v': slot_body_v,
+        'peak_v': slot_peak_v,
+        'sp_p65': slot_sp_p65,
+        'dimmed': (slot_color == "DIMMED"),
       })
       if score > best_score:
         best_score = score
         best_color = slot_color
+
+    brightest_body_v = max((s.get('body_v', 0.0) for s in slot_results), default=0.0)
+    brightest_sp_p65 = max((s.get('sp_p65', 0.0) for s in slot_results), default=0.0)
+    for s in slot_results:
+      if brightest_sp_p65 >= 45.0:
+        # Colored squad badges: dimmed dead badges lose >=30% RGB chroma spread AND >=18% body brightness
+        rel_dimmed = (
+          s.get('sp_p65', 0.0) < (brightest_sp_p65 * 0.72)
+          and s.get('body_v', 0.0) < (brightest_body_v * 0.85)
+        )
+      else:
+        rel_dimmed = (
+          brightest_body_v >= 100.0
+          and s.get('body_v', 0.0) < (brightest_body_v * 0.74)
+        )
+      s['dimmed'] = bool(s['color'] == "DIMMED" or rel_dimmed)
+      if s['dimmed']:
+        s['color'] = "DIMMED"
 
     if not best_color or best_score <= 0.0:
       return None, None, slot_results
@@ -2185,9 +2210,12 @@ class ThreadedScoreboardDetector:
         continue
       try:
         self.hp_pipeline.check_and_reload_if_changed()
+        slot_dimmed_flags = None
         if self.role == "spectator":
           self._refresh_roster_if_changed(force=False, push_server=False)
           detected_color, detected_hex, badge_slots = self.detect_bottom_left_team_color(frame)
+          if len(badge_slots) == 4 and any(not bs.get('dimmed', True) for bs in badge_slots):
+            slot_dimmed_flags = [bool(bs.get('dimmed', False)) for bs in badge_slots]
           with self.lock:
             self.spectated_badge_slots = badge_slots
             if detected_color is not None:
@@ -2195,7 +2223,11 @@ class ThreadedScoreboardDetector:
               spectated_color = detected_color
 
         with self.hp_lock:
-          hp_result = self.hp_pipeline.process_frame(frame, team_id=spectated_color)
+          hp_result = self.hp_pipeline.process_frame(
+            frame,
+            team_id=spectated_color,
+            slot_dimmed_flags=slot_dimmed_flags
+          )
         spectator_hp = self._build_spectator_hp(hp_result)
         with self.lock:
           self.latest_hp_result = hp_result

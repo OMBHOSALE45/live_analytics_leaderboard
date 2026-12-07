@@ -126,6 +126,8 @@ export function useLeaderboard() {
     let pollInterval;
     let cancelled = false;
     let closeResetSent = false;
+    const isLocalClient = typeof window !== 'undefined'
+      && ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname);
 
     const resetUrls = () => {
       const urls = ['/api/match/reset'];
@@ -137,7 +139,7 @@ export function useLeaderboard() {
     };
 
     const sendResetOnClose = () => {
-      if (closeResetSent) return;
+      if (!isLocalClient || closeResetSent) return;
       closeResetSent = true;
       for (const url of resetUrls()) {
         try {
@@ -149,8 +151,10 @@ export function useLeaderboard() {
       }
     };
 
-    window.addEventListener('pagehide', sendResetOnClose);
-    window.addEventListener('beforeunload', sendResetOnClose);
+    if (isLocalClient) {
+      window.addEventListener('pagehide', sendResetOnClose);
+      window.addEventListener('beforeunload', sendResetOnClose);
+    }
 
     // Instant REST poll on mount & continuous 800ms heartbeat with 3-tier fallback
     const pollServer = async () => {
@@ -268,18 +272,20 @@ export function useLeaderboard() {
     const initSession = async () => {
       manualDeadColorsRef.current.clear();
       manualDeadIdsRef.current.clear();
-      setTeams(initialTeams);
-      setKillFeed([]);
-      setSpectatorHp(null);
-      for (const url of resetUrls()) {
-        try {
-          const res = await fetch(url, { method: 'POST' });
-          if (res.ok) {
-            const data = await res.json();
-            if (!cancelled && data?.state) applyServerState(data.state);
-            break;
-          }
-        } catch {}
+      if (isLocalClient) {
+        setTeams(initialTeams);
+        setKillFeed([]);
+        setSpectatorHp(null);
+        for (const url of resetUrls()) {
+          try {
+            const res = await fetch(url, { method: 'POST' });
+            if (res.ok) {
+              const data = await res.json();
+              if (!cancelled && data?.state) applyServerState(data.state);
+              break;
+            }
+          } catch {}
+        }
       }
       if (cancelled) return;
       pollServer();
