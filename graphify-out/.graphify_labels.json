@@ -1,8 +1,6 @@
 {
   "2": "Kill-Feed Detection & Consensus Pipeline",
-  "3": "Scoreboard Kill & Badge Detector",
   "4": "Frontend Package & Build Config",
-  "7": "Node Broadcast Server & Store",
   "8": "React Broadcast UI & Pages",
   "10": "SQLite Kill Event Ledger",
   "11": "Video Source & Spectator Simulator",

@@ -67,10 +67,10 @@ export default function LeaderboardCard({
           </span>
         </div>
 
-        {/* Right Column Header Tabs: ELIMS | (Alive Bars Spacer) */}
-        <div className="flex items-end gap-4">
-          <div className="w-[88px] flex justify-center">
-            <div className="relative bg-gradient-to-r from-[#6ce8ff] to-[#54c7ec] text-[#0c2438] font-black italic px-3.5 py-0.5 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[64px]">
+        {/* Right Column Header Tabs: ELIMS | PTS | (Alive Bars Spacer) */}
+        <div className="flex items-end gap-3">
+          <div className="w-[74px] flex justify-center">
+            <div className="relative bg-gradient-to-r from-[#6ce8ff] to-[#54c7ec] text-[#0c2438] font-black italic px-3 py-0.5 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[60px]">
               <span className="inline-block transform skew-x-[14deg] text-xs font-esports uppercase font-black tracking-wider text-center">
                 ELIMS
               </span>
@@ -78,7 +78,16 @@ export default function LeaderboardCard({
             </div>
           </div>
 
-          <div className="w-[108px]" aria-hidden="true" />
+          <div className="w-[74px] flex justify-center">
+            <div className="relative bg-gradient-to-r from-[#ffd84d] to-[#F6C33B] text-[#1b1202] font-black italic px-3 py-0.5 elims-poly transform -skew-x-[14deg] shadow-lg flex items-center justify-center min-w-[60px]">
+              <span className="inline-block transform skew-x-[14deg] text-xs font-esports uppercase font-black tracking-wider text-center">
+                PTS
+              </span>
+              <div className="elims-notch"></div>
+            </div>
+          </div>
+
+          <div className="w-[104px]" aria-hidden="true" />
         </div>
       </div>
 
@@ -141,7 +150,7 @@ export default function LeaderboardCard({
 
                 {/* Team Main Banner Body */}
                 <div
-                  className="flex-1 ml-1 px-4 py-1 bg-gradient-to-r from-[#211438] via-[#1a0e2e] to-[#120824] grid grid-cols-[minmax(0,1fr)_88px_108px] items-center gap-4 border-y border-purple-900/60 shadow-md group-hover:border-purple-500/80 group-hover:from-[#2c194a] transition-colors duration-150 relative"
+                  className="flex-1 ml-1 px-4 py-1 bg-gradient-to-r from-[#211438] via-[#1a0e2e] to-[#120824] grid grid-cols-[minmax(0,1fr)_74px_74px_104px] items-center gap-3 border-y border-purple-900/60 shadow-md group-hover:border-purple-500/80 group-hover:from-[#2c194a] transition-colors duration-150 relative"
                   style={{ borderLeft: `4px solid ${squadColor}` }}
                 >
                   {/* Left Info: Team Color Emblem, Logo & Name */}
@@ -173,12 +182,17 @@ export default function LeaderboardCard({
                   </div>
 
                   {/* Elims */}
-                  <span className="elims-count font-esports text-amber-300 font-black text-[28px] w-[88px] text-center tracking-normal leading-none drop-shadow tabular-nums">
+                  <span className="elims-count font-esports text-cyan-300 font-black text-[26px] w-[74px] text-center tracking-normal leading-none drop-shadow tabular-nums">
                     {team.elims ?? team.kills ?? 0}
                   </span>
 
+                  {/* Points */}
+                  <span className="points-count font-esports text-amber-300 font-black text-[26px] w-[74px] text-center tracking-normal leading-none drop-shadow tabular-nums">
+                    {team.points ?? team.elims ?? team.kills ?? 0}
+                  </span>
+
                   {/* Rightmost: Survival Tally Bars (4 per squad) */}
-                  <div className="tally-bars flex items-center gap-[9px] justify-center flex-shrink-0 w-[108px]">
+                  <div className="tally-bars flex items-center gap-[8px] justify-center flex-shrink-0 w-[104px]">
                     {renderAliveBars(team)}
                   </div>
                 </div>

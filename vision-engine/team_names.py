@@ -25,6 +25,30 @@ def default_team_names_path(project_root: str) -> str:
   return os.path.join(project_root, 'config', 'team_names.json')
 
 
+def load_vision_api_key(project_root: Optional[str] = None, cli_key: Optional[str] = None) -> str:
+  """Resolves VISION_API_KEY from CLI override, environment variable, or server/.env."""
+  if cli_key and str(cli_key).strip():
+    return str(cli_key).strip()
+  env_key = os.environ.get('VISION_API_KEY', '').strip()
+  if env_key:
+    return env_key
+  root = project_root or os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+  env_path = os.path.join(root, 'server', '.env')
+  if os.path.exists(env_path):
+    try:
+      with open(env_path, 'r', encoding='utf-8') as f:
+        for raw in f:
+          line = raw.strip()
+          if not line or line.startswith('#') or '=' not in line:
+            continue
+          k, v = line.split('=', 1)
+          if k.strip() == 'VISION_API_KEY':
+            return v.strip().strip('"').strip("'")
+    except Exception:
+      pass
+  return ''
+
+
 def _derive_tag(name: str) -> str:
   cleaned = name.strip().upper()
   if cleaned.startswith("TEAM "):
@@ -144,11 +168,15 @@ def resolve_team_identity(
   return f"TEAM {col_key}", col_key[:5]
 
 
-def push_team_names_to_server(mapping: Dict[str, Dict[str, str]], server_url: str):
+def push_team_names_to_server(mapping: Dict[str, Dict[str, str]], server_url: str, api_key: Optional[str] = None):
   try:
     url = server_url.rstrip('/').replace('localhost', '127.0.0.1') + '/api/roster/colors'
     data = json.dumps({'teamNames': mapping}).encode('utf-8')
-    req = urllib.request.Request(url, data=data, headers={'Content-Type': 'application/json'}, method='POST')
+    headers = {'Content-Type': 'application/json'}
+    resolved_key = load_vision_api_key(cli_key=api_key)
+    if resolved_key:
+      headers['X-Vision-Key'] = resolved_key
+    req = urllib.request.Request(url, data=data, headers=headers, method='POST')
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with opener.open(req, timeout=1.0):
       pass

@@ -16,6 +16,7 @@ import urllib.request
 from team_names import (
   default_team_names_path,
   load_team_names,
+  load_vision_api_key,
   prompt_lobby_team_names,
   push_team_names_to_server,
 )
@@ -37,12 +38,15 @@ def _is_server_healthy(opener: urllib.request.OpenerDirector, server_url: str) -
     return False
 
 
-def _reset_barrier(opener: urllib.request.OpenerDirector, server_url: str):
+def _reset_barrier(opener: urllib.request.OpenerDirector, server_url: str, api_key: str = ''):
   try:
+    headers = {'Content-Type': 'application/json'}
+    if api_key:
+      headers['X-Vision-Key'] = api_key
     req = urllib.request.Request(
       f"{server_url}/api/streams/barrier",
       data=json.dumps({'reset': True}).encode('utf-8'),
-      headers={'Content-Type': 'application/json'},
+      headers=headers,
       method='POST'
     )
     with opener.open(req, timeout=1.0):
@@ -51,12 +55,15 @@ def _reset_barrier(opener: urllib.request.OpenerDirector, server_url: str):
     pass
 
 
-def _reset_timer(opener: urllib.request.OpenerDirector, server_url: str):
+def _reset_timer(opener: urllib.request.OpenerDirector, server_url: str, api_key: str = ''):
   try:
+    headers = {'Content-Type': 'application/json'}
+    if api_key:
+      headers['X-Vision-Key'] = api_key
     req = urllib.request.Request(
       f"{server_url}/api/timer/reset",
       data=b'{}',
-      headers={'Content-Type': 'application/json'},
+      headers=headers,
       method='POST'
     )
     with opener.open(req, timeout=0.6):
@@ -81,7 +88,8 @@ def _build_worker_cmd(
   hp_config: Optional[str],
   team_names_file: str,
   enable_hp: bool,
-  sync_peers: int
+  sync_peers: int,
+  api_key: str = ''
 ) -> list[str]:
   cmd = [
     sys.executable,
@@ -98,6 +106,8 @@ def _build_worker_cmd(
     '--team-names', team_names_file,
     '--no-local-json',
   ]
+  if api_key:
+    cmd.extend(['--api-key', api_key])
   cmd.append('--display' if display else '--no-display')
   if not enable_hp:
     cmd.append('--no-hp')
@@ -130,10 +140,12 @@ def main():
   parser.add_argument("--team-names", type=str, default=None, help="12-team slot-color JSON path (default config/team_names.json)")
   parser.add_argument("--setup-teams", action="store_true", default=False, help="Prompt to enter all 12 lobby team names before starting engines")
   parser.add_argument("--skip-setup", action="store_true", default=False, help="Skip lobby team-name prompt and use saved config/team_names.json")
+  parser.add_argument("--api-key", type=str, default=None, help="Shared VISION_API_KEY header for backend ingestion routes")
   args = parser.parse_args()
 
   project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
   detector_script = os.path.join(os.path.dirname(__file__), 'scoreboard_detector.py')
+  vision_api_key = load_vision_api_key(project_root, args.api_key)
   if args.list_cameras:
     subprocess.run([sys.executable, '-u', detector_script, '--list-cameras'], check=False)
     return
@@ -168,7 +180,7 @@ def main():
         proc.wait(timeout=3.0)
       except Exception:
         proc.kill()
-    _reset_timer(opener, server_url)
+    _reset_timer(opener, server_url, vision_api_key)
 
   def _handle_stop(*_):
     raise KeyboardInterrupt()
@@ -179,21 +191,21 @@ def main():
 
   try:
     if _is_server_healthy(opener, server_url):
-      _reset_barrier(opener, server_url)
+      _reset_barrier(opener, server_url, vision_api_key)
       if team_map:
-        push_team_names_to_server(team_map, server_url)
+        push_team_names_to_server(team_map, server_url, vision_api_key)
     else:
       print(f"[Launcher Warning] Server not detected at {server_url}. Start your Node server manually for sync.", flush=True)
 
     cmd1 = _build_worker_cmd(
       detector_script, args.source1, 'stream_1', 'scoreboard', server_url,
       12, args.gap, args.fps, args.display, args.calibrate, False, args.calib1, None,
-      team_names_path, enable_hp=False, sync_peers=2
+      team_names_path, enable_hp=False, sync_peers=2, api_key=vision_api_key
     )
     cmd_spec = _build_worker_cmd(
       detector_script, args.source_spectator, 'spectator', 'spectator', server_url,
       12, args.gap, args.fps, args.display, args.calibrate, args.calibrate_hp, args.calib3, args.hp_config,
-      team_names_path, enable_hp=True, sync_peers=2
+      team_names_path, enable_hp=True, sync_peers=2, api_key=vision_api_key
     )
 
     print("[Launcher] Spawning Leaderboard Worker (12 teams) and Main Stream Worker (Bottom-Left Badge Color + Live HP)...", flush=True)
