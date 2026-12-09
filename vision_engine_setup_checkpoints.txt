@@ -10,3 +10,4 @@
 10)make sure scrcpy source is getting applied to vision engine.
 11)if usb not getting connected , solution: scrcpy --select-usb
 											scrcpy -d   # short version
+12)DB-pass : EVE_45151807

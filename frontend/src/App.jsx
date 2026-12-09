@@ -2,23 +2,97 @@ import React, { useCallback, useEffect, useState } from 'react';
 import './App.css';
 import SvgDefs from './components/SvgDefs';
 import LeaderboardCard from './components/LeaderboardCard';
-import LiveSpectatorHealthCard from './components/LiveSpectatorHealthCard';
 import AdminLogin from './components/AdminLogin';
+import GameStandingsPoster from './components/GameStandingsPoster';
+import GameSchedulePoster from './components/GameSchedulePoster';
 import AdminDashboard from './pages/AdminDashboard';
 import ObsOverlay from './pages/ObsOverlay';
 import { useLeaderboard } from './hooks/useLeaderboard';
+import { useTournamentState } from './hooks/useTournamentState';
 import { adminApiFetch, getStoredToken, setStoredToken } from './utils/authApi';
 
 function resolveRouteMode() {
   if (typeof window === 'undefined') return 'public';
   const params = new URLSearchParams(window.location.search);
-  if (params.get('obs') === '1' || params.get('obs') === 'true') return 'obs';
+  const viewParam = (params.get('view') || '').toLowerCase();
+  const obsParam = (params.get('obs') || '').toLowerCase();
+  if (viewParam === 'standings' || obsParam === 'standings') return 'standings';
+  if (viewParam === 'schedule' || obsParam === 'schedule') return 'schedule';
+  if (obsParam === '1' || obsParam === 'true') return 'obs';
   const p = window.location.pathname.toLowerCase();
   const h = window.location.hash.toLowerCase();
   if (p.startsWith('/admin') || h.startsWith('#/admin') || h.startsWith('#/referee')) {
     return 'admin';
   }
   return 'public';
+}
+
+function StandingsBroadcastRoute() {
+  const { tournament, loading, authRequired } = useTournamentState();
+  if (authRequired) {
+    return (
+      <div className="min-h-screen ff-bg-mesh flex items-center justify-center p-4 text-amber-300 font-esports text-2xl uppercase">
+        Valid ?key= required to view Tournament Standings
+      </div>
+    );
+  }
+  if (loading || !tournament) {
+    return (
+      <div className="min-h-screen bg-[#0d0521] flex items-center justify-center text-cyan-300 font-esports text-2xl uppercase">
+        Loading Standings Stage...
+      </div>
+    );
+  }
+  const lb = tournament.leaderboard || {};
+  const gamesBanked = Number(lb.gamesBanked || 0);
+  const rows = gamesBanked > 0
+    ? lb.cumulativeStandings
+    : (lb.lastMatch?.teams || lb.cumulativeStandings || []);
+
+  return (
+    <div className="min-h-screen bg-[#0c041d] p-4 md:p-6 flex items-center justify-center">
+      <div className="w-full max-w-7xl">
+        <GameStandingsPoster
+          header={lb.header}
+          rows={rows}
+          gamesBanked={gamesBanked}
+        />
+      </div>
+    </div>
+  );
+}
+
+function ScheduleBroadcastRoute() {
+  const { tournament, loading, authRequired } = useTournamentState();
+  if (authRequired) {
+    return (
+      <div className="min-h-screen ff-bg-mesh flex items-center justify-center p-4 text-amber-300 font-esports text-2xl uppercase">
+        Valid ?key= required to view Match Schedule
+      </div>
+    );
+  }
+  if (loading || !tournament) {
+    return (
+      <div className="min-h-screen bg-[#0d0521] flex items-center justify-center text-cyan-300 font-esports text-2xl uppercase">
+        Loading Match Schedule...
+      </div>
+    );
+  }
+  const sched = tournament.schedule || {};
+  const isTransparent = sched.highlightConfig?.mode === 'transparent';
+
+  return (
+    <div className={`min-h-screen ${isTransparent ? 'bg-transparent' : 'bg-[#0c041d]'} p-4 md:p-6 flex items-center justify-center`}>
+      <div className="w-full max-w-7xl">
+        <GameSchedulePoster
+          header={sched.header}
+          highlightConfig={sched.highlightConfig}
+          fixtures={sched.fixtures}
+          obsMode
+        />
+      </div>
+    </div>
+  );
 }
 
 function ObsRoute() {
@@ -29,8 +103,6 @@ function ObsRoute() {
 function PublicRoute() {
   const {
     teams,
-    spectatorHp,
-    spectatorTeam,
     connected,
     authRequired,
     flashTeamId,
@@ -108,15 +180,9 @@ function PublicRoute() {
           </div>
         </header>
 
-        <main className="grid grid-cols-1 lg:grid-cols-[minmax(0,560px)_1fr] gap-6 items-start justify-center">
-          <div className="w-full">
+        <main className="flex justify-center">
+          <div className="w-full max-w-[600px]">
             <LeaderboardCard teams={teams} flashTeamId={flashTeamId} />
-          </div>
-          <div className="flex flex-col items-start">
-            <LiveSpectatorHealthCard
-              spectatorHp={spectatorHp}
-              fallbackTeam={spectatorTeam || teams[0]}
-            />
           </div>
         </main>
       </div>
@@ -126,10 +192,12 @@ function PublicRoute() {
 
 function AdminSessionView({ user, token, onLogout }) {
   const leaderboardState = useLeaderboard({ token });
+  const tournamentState = useTournamentState({ token });
   return (
     <AdminDashboard
       user={user}
       leaderboardState={leaderboardState}
+      tournamentState={tournamentState}
       onLogout={onLogout}
     />
   );
@@ -197,6 +265,8 @@ function AdminRoute() {
 export default function App() {
   const mode = resolveRouteMode();
   if (mode === 'obs') return <ObsRoute />;
+  if (mode === 'standings') return <StandingsBroadcastRoute />;
+  if (mode === 'schedule') return <ScheduleBroadcastRoute />;
   if (mode === 'admin') return <AdminRoute />;
   return <PublicRoute />;
 }

@@ -1,0 +1,296 @@
+import React from 'react';
+import { resolveStandingsLogo } from '../utils/authApi';
+
+function resolveYoutubeEmbed(rawUrl) {
+  if (!rawUrl) return '';
+  try {
+    const u = new URL(String(rawUrl).trim());
+    let videoId = '';
+    if (u.hostname.includes('youtu.be')) {
+      videoId = u.pathname.replace(/^\/+/, '').split('/')[0];
+    } else if (u.pathname.startsWith('/shorts/')) {
+      videoId = u.pathname.split('/')[2] || '';
+    } else if (u.pathname.startsWith('/embed/')) {
+      videoId = u.pathname.split('/')[2] || '';
+    } else {
+      videoId = u.searchParams.get('v') || '';
+    }
+    if (!videoId) return '';
+    return `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&mute=1&loop=1&playlist=${encodeURIComponent(videoId)}&controls=0&rel=0`;
+  } catch {
+    return '';
+  }
+}
+
+function isImagePath(url) {
+  return /\.(png|jpe?g|webp|gif|svg|avif)(\?.*)?$/i.test(String(url || '').trim());
+}
+
+function resolveMediaUrl(raw) {
+  if (!raw) return '';
+  const s = String(raw).trim();
+  if (!s) return '';
+  if (/^(?:https?:|data:|blob:)/i.test(s) || s.startsWith('/uploads/') || s.startsWith('/api/')) return s;
+  return `/api/roster/logo?file=${encodeURIComponent(s)}`;
+}
+
+export default function GameSchedulePoster({
+  header = {},
+  highlightConfig = {},
+  fixtures = [],
+  obsMode = false
+}) {
+  const mode = highlightConfig.mode || 'url';
+  const isTransparentCenter = mode === 'transparent';
+  const youtubeEmbed = mode === 'youtube'
+    ? resolveYoutubeEmbed(highlightConfig.youtubeUrl || highlightConfig.url)
+    : '';
+
+  const activeMediaSrc = mode === 'local_file'
+    ? resolveMediaUrl(highlightConfig.localFileUrl)
+    : mode === 'image'
+      ? resolveMediaUrl(highlightConfig.imageUrl || highlightConfig.url)
+      : resolveMediaUrl(highlightConfig.url);
+
+  const slots = Array.isArray(fixtures) ? fixtures : [];
+  const gridColsClass =
+    slots.length <= 2
+      ? 'grid-cols-1 sm:grid-cols-2'
+      : slots.length <= 4
+        ? 'grid-cols-2 md:grid-cols-4'
+        : slots.length <= 6
+          ? 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-6'
+          : 'grid-cols-2 sm:grid-cols-4 xl:grid-cols-6';
+
+  return (
+    <div
+      className={`relative w-full overflow-hidden rounded-lg border border-purple-500/40 text-white shadow-[0_0_55px_rgba(91,33,182,0.45)] select-none ${
+        obsMode && isTransparentCenter ? 'bg-[#120726]/85' : 'bg-[#120628]'
+      }`}
+      style={
+        obsMode && isTransparentCenter
+          ? undefined
+          : {
+              backgroundImage:
+                'radial-gradient(circle at 20% 25%, rgba(139,92,246,0.22) 0%, transparent 45%), radial-gradient(circle at 85% 65%, rgba(236,72,153,0.16) 0%, transparent 45%), linear-gradient(135deg, #0d0521 0%, #1d0c41 55%, #0b041a 100%)'
+            }
+      }
+    >
+      <div className="relative z-10 p-4 md:p-5 space-y-4">
+        {/* Top Broadcast Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-purple-600/40 pb-3 relative">
+          <div className="flex items-center gap-3">
+            {/* Lightning Crest */}
+            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#F6C33B] to-[#d97706] p-[2px] shadow-[0_0_16px_rgba(246,195,59,0.5)] flex-shrink-0">
+              <div className="w-full h-full rounded-full bg-[#190a36] flex items-center justify-center">
+                <svg className="w-6 h-6 text-[#F6C33B]" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
+                </svg>
+              </div>
+            </div>
+            <div>
+              <h2
+                className="font-esports font-black italic text-3xl sm:text-4xl uppercase tracking-wider leading-none"
+                style={{
+                  background: 'linear-gradient(180deg, #FFF7CC 0%, #F6C33B 65%, #D97706 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent'
+                }}
+              >
+                {header.title || 'GAME SCHEDULE'}
+              </h2>
+              <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-purple-200 mt-0.5">
+                {header.brand || 'FFWS GF2026'}{' '}
+                <span className="text-[#ff2e79] mx-1">|</span>{' '}
+                {header.subtitle || 'KO PHASE 1 | DAY 6 | SESSION 1'}
+              </p>
+            </div>
+          </div>
+
+          {/* Neon Accent Speed Lines */}
+          <div className="hidden sm:flex items-center gap-2">
+            <div className="h-[3px] w-28 bg-gradient-to-r from-[#5BE2FF] via-[#a855f7] to-[#F6C33B] rounded-full" />
+            <div className="h-[3px] w-14 bg-[#ff2e79] rounded-full" />
+          </div>
+        </div>
+
+        {/* Center Highlight Clip Display Stage */}
+        <div
+          className={`relative w-full aspect-video max-h-[360px] rounded-md overflow-hidden border ${
+            isTransparentCenter
+              ? 'border-dashed border-cyan-400/60 bg-transparent'
+              : 'border-purple-600/45 bg-black/55'
+          } flex items-center justify-center`}
+        >
+          {isTransparentCenter ? (
+            obsMode ? null : (
+              <div className="text-center p-6 space-y-1">
+                <div className="font-esports font-black text-2xl uppercase text-cyan-300 tracking-wider">
+                  TRANSPARENT OBS WINDOW CUTOUT
+                </div>
+                <p className="text-xs text-purple-300/80">
+                  Keep your local MP4 / replay source underneath this Browser Source in OBS Studio.
+                </p>
+              </div>
+            )
+          ) : mode === 'youtube' ? (
+            youtubeEmbed ? (
+              <iframe
+                src={youtubeEmbed}
+                title="After-Match Highlights"
+                className="w-full h-full border-0"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+              />
+            ) : (
+              <div className="text-center p-4 text-xs text-purple-300">
+                Paste a valid YouTube / Shorts / Embed URL in Highlights Config to preview here.
+              </div>
+            )
+          ) : activeMediaSrc ? (
+            mode === 'image' || isImagePath(activeMediaSrc) ? (
+              <img
+                src={activeMediaSrc}
+                alt="After-Match Highlights"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <video
+                key={activeMediaSrc}
+                src={activeMediaSrc}
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="w-full h-full object-cover"
+              />
+            )
+          ) : (
+            <div className="text-center p-6 space-y-1">
+              <div className="font-esports font-black text-2xl uppercase tracking-wider text-purple-200/80">
+                AFTER-MATCH HIGHLIGHTS DISPLAY STAGE
+              </div>
+              <p className="text-xs text-purple-400">
+                Configure a Video URL, YouTube clip, Local File upload, Image, or Transparent OBS window on the left.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Pink Divider Accent */}
+        <div className="h-[2px] w-full bg-gradient-to-r from-[#ff2e79] via-purple-500/70 to-transparent" />
+
+        {/* Bottom Match Fixtures Row */}
+        <div className={`grid ${gridColsClass} gap-3`}>
+          {slots.map((slot) => {
+            const isCompleted = slot.status === 'Completed (Winner)';
+            const isNextUp = slot.status === 'Next Up';
+            const isLive = slot.status === 'Live';
+            const winnerLogo = resolveStandingsLogo(slot.winnerLogo);
+            const mapPhoto = resolveMediaUrl(slot.mapPhoto);
+
+            return (
+              <div
+                key={slot.id || slot.matchNumber}
+                className={`relative rounded-sm overflow-hidden flex flex-col justify-between min-h-[205px] border transition ${
+                  isNextUp
+                    ? 'border-2 border-[#F6C33B] shadow-[0_0_22px_rgba(246,195,59,0.45)]'
+                    : isLive
+                      ? 'border-2 border-red-500 shadow-[0_0_22px_rgba(239,68,68,0.45)]'
+                      : 'border-purple-600/50'
+                }`}
+                style={{
+                  backgroundImage: isNextUp
+                    ? 'linear-gradient(170deg, #0f3f4a 0%, #3b0764 72%, #14062b 100%)'
+                    : 'linear-gradient(170deg, #25104b 0%, #14082c 55%, #4c1d95 100%)'
+                }}
+              >
+                {/* Optional Map Background Photo */}
+                {mapPhoto && (
+                  <img
+                    src={mapPhoto}
+                    alt={slot.mapName}
+                    className="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#110524] via-transparent to-[#0f0524]/70 pointer-events-none" />
+
+                {/* Top Badge (NEXT UP / LIVE / WATERMARK) */}
+                <div className="relative z-10 p-2 flex items-start justify-end min-h-[28px]">
+                  {isNextUp && (
+                    <span
+                      className="px-2 py-0.5 bg-[#ff2e79] text-white font-esports font-black italic text-[10px] uppercase tracking-wider shadow"
+                      style={{ transform: 'skewX(-12deg)' }}
+                    >
+                      NEXT UP
+                    </span>
+                  )}
+                  {isLive && (
+                    <span className="px-2 py-0.5 rounded bg-red-600 text-white font-esports font-black text-[10px] uppercase animate-pulse shadow">
+                      LIVE NOW
+                    </span>
+                  )}
+                </div>
+
+                {/* Card Center Content: Winner Emblem or Scheduled State */}
+                <div className="relative z-10 px-2 py-2 flex-1 flex flex-col items-center justify-center text-center gap-1.5">
+                  {isCompleted ? (
+                    <>
+                      <div className="w-16 h-16 rounded-full border-2 border-[#F6C33B]/80 bg-[#120726]/90 p-1.5 flex items-center justify-center shadow-[0_0_18px_rgba(246,195,59,0.3)]">
+                        {winnerLogo ? (
+                          <img
+                            src={winnerLogo}
+                            alt={slot.winnerName || 'Winner'}
+                            className="w-full h-full object-contain"
+                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          />
+                        ) : (
+                          <span className="font-esports font-black text-xl text-[#F6C33B]">
+                            {(slot.winnerTag || slot.winnerName || 'WIN').slice(0, 4)}
+                          </span>
+                        )}
+                      </div>
+
+                      {(slot.winnerRegion || slot.winnerTag) && (
+                        <span className="px-2 py-0.5 rounded bg-black/75 border border-purple-500/40 text-[10px] font-mono font-bold text-purple-100 uppercase">
+                          {[slot.winnerRegion, slot.winnerTag].filter(Boolean).join(' ')}
+                        </span>
+                      )}
+
+                      <div className="font-esports font-black text-base uppercase tracking-wide text-white leading-tight line-clamp-2 drop-shadow">
+                        {slot.winnerName || 'WINNER TBD'}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-center space-y-1">
+                      <span className="inline-block px-2 py-0.5 rounded bg-black/65 border border-purple-600/40 text-[10px] font-mono font-bold text-cyan-200">
+                        {slot.startTime || 'TBD'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Bottom Map Strip + Gold GAME X Ribbon */}
+                <div className="relative z-10 px-2 pb-2 pt-1 space-y-1">
+                  <div
+                    className={`w-full text-center font-esports font-black uppercase tracking-wider text-xs py-0.5 rounded-xs ${
+                      isNextUp
+                        ? 'bg-[#ff2e79] text-white'
+                        : 'bg-black/45 text-purple-100 border border-purple-700/40'
+                    }`}
+                  >
+                    {slot.mapName || 'BERMUDA'}
+                  </div>
+                  <div className="w-full text-center bg-gradient-to-r from-[#ffd84d] to-[#F6C33B] text-[#1f1200] font-esports font-black italic text-sm uppercase tracking-wider py-0.5 rounded-xs shadow">
+                    {slot.label || `GAME ${slot.matchNumber}`}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

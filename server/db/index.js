@@ -34,6 +34,9 @@ class SupabaseDataStore {
           this.localData = {
             users: parsed.users,
             logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+            tournamentStates: parsed.tournamentStates && typeof parsed.tournamentStates === 'object'
+              ? parsed.tournamentStates
+              : {},
             nextUserId: Number(parsed.nextUserId) || (parsed.users.length + 1),
             nextLogId: Number(parsed.nextLogId) || ((parsed.logs?.length || 0) + 1)
           };
@@ -316,12 +319,68 @@ class SupabaseDataStore {
       );
       return res.rows;
     }
-    if (this.mode === 'supabase-rest') {
+      if (this.mode === 'supabase-rest') {
       return await this._rest(
         `admin_audit_logs?select=id,user_id,username,action,target_team,payload,created_at&order=created_at.desc,id.desc&limit=${safeLimit}`
       );
     }
     return this.localData.logs.slice(0, safeLimit);
+  }
+
+  async getTournamentState(stateKey) {
+    const cleanKey = String(stateKey || 'default').trim().slice(0, 64);
+    if (!cleanKey) return null;
+    try {
+      if (this.mode === 'supabase-postgres') {
+        const res = await this.pool.query(
+          'SELECT data, updated_at FROM tournament_states WHERE state_key = $1 LIMIT 1',
+          [cleanKey]
+        );
+        return res.rows[0]?.data || null;
+      }
+      if (this.mode === 'supabase-rest') {
+        const rows = await this._rest(`tournament_states?select=data,updated_at&state_key=eq.${encodeURIComponent(cleanKey)}&limit=1`);
+        return rows[0]?.data || null;
+      }
+      const statesMap = this.localData.tournamentStates || {};
+      return statesMap[cleanKey] || null;
+    } catch (err) {
+      console.warn('[DB Tournament Read Warning]', err.message);
+      return null;
+    }
+  }
+
+  async saveTournamentState(stateKey, data) {
+    const cleanKey = String(stateKey || 'default').trim().slice(0, 64);
+    if (!cleanKey) return;
+    const payload = data && typeof data === 'object' ? data : {};
+    try {
+      if (this.mode === 'supabase-postgres') {
+        await this.pool.query(
+          `INSERT INTO tournament_states (state_key, data, updated_at)
+           VALUES ($1, $2::jsonb, NOW())
+           ON CONFLICT (state_key)
+           DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+          [cleanKey, JSON.stringify(payload)]
+        );
+        return;
+      }
+      if (this.mode === 'supabase-rest') {
+        await this._rest('tournament_states?on_conflict=state_key', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates',
+          body: { state_key: cleanKey, data: payload, updated_at: new Date().toISOString() }
+        });
+        return;
+      }
+      if (!this.localData.tournamentStates || typeof this.localData.tournamentStates !== 'object') {
+        this.localData.tournamentStates = {};
+      }
+      this.localData.tournamentStates[cleanKey] = payload;
+      this._saveLocalFallback();
+    } catch (err) {
+      console.warn('[DB Tournament Write Warning]', err.message);
+    }
   }
 }
 

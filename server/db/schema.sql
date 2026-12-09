@@ -23,6 +23,13 @@ CREATE TABLE IF NOT EXISTS admin_audit_logs (
 
 CREATE INDEX IF NOT EXISTS idx_audit_created_at ON admin_audit_logs (created_at DESC);
 
+CREATE TABLE IF NOT EXISTS tournament_states (
+  state_key VARCHAR(64) PRIMARY KEY,
+  data JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Lock down Supabase Data API (anon/authenticated) access; backend connects with postgres / service_role
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_audit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tournament_states ENABLE ROW LEVEL SECURITY;

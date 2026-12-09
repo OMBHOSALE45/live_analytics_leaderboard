@@ -86,3 +86,50 @@ export async function adminApiFetch(path, options = {}, onUnauthorized = null) {
   throw lastError || new Error('Backend server unreachable');
 }
 
+export async function adminMediaUpload(file, onUnauthorized = null) {
+  const token = getStoredToken();
+  const headers = {
+    'X-File-Name': encodeURIComponent(file.name || 'media.bin'),
+    ...(file.type ? { 'Content-Type': file.type } : {})
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const targetPath = appendAuthParams('/api/media/upload');
+  let lastError = null;
+  for (const url of getApiBaseUrls(targetPath)) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: file
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        setStoredToken('');
+        if (typeof onUnauthorized === 'function') onUnauthorized(data.error || 'Session expired');
+      }
+      if (!res.ok) {
+        const err = new Error(data.error || `Upload failed (${res.status})`);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    } catch (err) {
+      if (err?.status) throw err;
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('Upload failed');
+}
+
+export function resolveStandingsLogo(rawLogo) {
+  if (!rawLogo) return '';
+  const s = String(rawLogo).trim();
+  if (!s) return '';
+  if (/^(?:https?:|data:|blob:)/i.test(s) || s.startsWith('/api/') || s.startsWith('/uploads/')) {
+    return s;
+  }
+  return `/api/roster/logo?file=${encodeURIComponent(s)}`;
+}
+

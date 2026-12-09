@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ColorTeamTable from '../components/ColorTeamTable';
+import LeaderboardStandingsTab from '../components/LeaderboardStandingsTab';
+import MatchScheduleTab from '../components/MatchScheduleTab';
 import { adminApiFetch, getOverlayKeyFromLocation } from '../utils/authApi';
 
 function resolveTeamLogoUrl(rawLogo) {
@@ -10,8 +12,19 @@ function resolveTeamLogoUrl(rawLogo) {
   return `/api/roster/logo?file=${encodeURIComponent(s)}`;
 }
 
-export default function AdminDashboard({ user, leaderboardState, onLogout }) {
+export default function AdminDashboard({
+  user,
+  leaderboardState,
+  tournamentState,
+  onLogout
+}) {
   const { teams, connected, matchInfo, lastSyncMs, refreshState } = leaderboardState;
+  const {
+    tournament,
+    availableLogos,
+    applyTournamentPayload,
+    refreshTournament
+  } = tournamentState || {};
   const [activeTab, setActiveTab] = useState('live');
   const [actionBusy, setActionBusy] = useState('');
   const [feedback, setFeedback] = useState({ type: '', text: '' });
@@ -71,6 +84,47 @@ export default function AdminDashboard({ user, leaderboardState, onLogout }) {
     if (activeTab === 'users' && isSuperAdmin) loadUsers();
     if (activeTab === 'audit') loadAudit();
   }, [activeTab, isSuperAdmin, loadUsers, loadAudit]);
+
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    let mounted = true;
+    (async () => {
+      try {
+        const res = await adminApiFetch('/api/admin/overlay-key', {}, onLogout);
+        if (mounted && typeof res?.overlayKey === 'string') {
+          setShareKey(res.overlayKey);
+        }
+      } catch {
+        // Keep query key fallback if request fails
+      }
+    })();
+    return () => { mounted = false; };
+  }, [isSuperAdmin, onLogout]);
+
+  const handleSaveOverlayKey = async (e) => {
+    e.preventDefault();
+    if (!isSuperAdmin) return;
+    setActionBusy('overlay-key');
+    try {
+      const cleaned = shareKey.trim();
+      const res = await adminApiFetch(
+        '/api/admin/overlay-key',
+        { method: 'POST', body: JSON.stringify({ overlayKey: cleaned }) },
+        onLogout
+      );
+      setShareKey(res?.overlayKey ?? cleaned);
+      notify(
+        'ok',
+        cleaned
+          ? 'Overlay Key saved & enforced immediately across OBS, Schedule, and Viewer links!'
+          : 'Overlay Key cleared (public/OBS overlays are now open without ?key=).'
+      );
+    } catch (err) {
+      notify('err', err?.message || 'Failed to update overlay key');
+    } finally {
+      setActionBusy('');
+    }
+  };
 
   const runLiveAction = async (busyKey, path, body, okMsg) => {
     setActionBusy(busyKey);
@@ -192,6 +246,8 @@ export default function AdminDashboard({ user, leaderboardState, onLogout }) {
   const tabs = [
     { id: 'live', label: 'Live Controls' },
     { id: 'teams', label: 'Team & Player Names' },
+    { id: 'standings', label: 'Leaderboard' },
+    { id: 'schedule', label: 'Match Schedule & Highlights' },
     ...(isSuperAdmin ? [{ id: 'users', label: 'Admin Users' }] : []),
     { id: 'audit', label: 'Audit Log' }
   ];
@@ -251,6 +307,8 @@ export default function AdminDashboard({ user, leaderboardState, onLogout }) {
             </span>
             {[
               { label: 'OBS Standings', path: '/?obs=1' },
+              { label: 'Poster Standings', path: '/?view=standings' },
+              { label: 'Match Schedule', path: '/?view=schedule' },
               { label: 'Top-4 Roster', path: '/top4/' },
               { label: 'Spectator HP', path: '/healthbar/' },
               { label: 'Spectator Top-Bar', path: '/overlays/topbar.html' },
@@ -267,16 +325,32 @@ export default function AdminDashboard({ user, leaderboardState, onLogout }) {
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-purple-300 font-semibold">Overlay Key:</span>
-            <input
-              type="text"
-              value={shareKey}
-              onChange={(e) => setShareKey(e.target.value)}
-              placeholder="OVERLAY_KEY (e.g. ffws2026)"
-              className="w-40 px-2 py-1 rounded bg-black/50 border border-purple-800/70 text-xs text-amber-200 placeholder-purple-400/40 focus:outline-none focus:border-cyan-400"
-            />
-          </div>
+          {isSuperAdmin ? (
+            <form onSubmit={handleSaveOverlayKey} className="flex flex-wrap items-center gap-2">
+              <span className="text-purple-300 font-semibold">Overlay Key:</span>
+              <input
+                type="text"
+                value={shareKey}
+                onChange={(e) => setShareKey(e.target.value)}
+                placeholder="Blank = open overlays"
+                className="w-40 px-2 py-1 rounded bg-black/50 border border-purple-800/70 text-xs text-amber-200 placeholder-purple-400/40 focus:outline-none focus:border-cyan-400"
+              />
+              <button
+                type="submit"
+                disabled={actionBusy === 'overlay-key'}
+                className="px-3 py-1 rounded bg-gradient-to-r from-[#F6C33B] to-[#f59e0b] text-[#1a1000] font-esports font-black uppercase tracking-wider hover:brightness-110 transition disabled:opacity-60"
+              >
+                {actionBusy === 'overlay-key' ? 'Saving...' : 'Save Overlay Key'}
+              </button>
+            </form>
+          ) : (
+            <div className="flex items-center gap-2 text-purple-400/80">
+              <span>Overlay Key:</span>
+              <span className="px-2 py-0.5 rounded bg-black/40 border border-purple-900/60 text-[11px] font-mono">
+                {shareKey ? 'Protected (Super Admin Managed)' : 'Super Admin Only'}
+              </span>
+            </div>
+          )}
         </section>
 
         {/* Tabs Navigation */}
@@ -547,7 +621,37 @@ export default function AdminDashboard({ user, leaderboardState, onLogout }) {
 
         {/* TAB 2: TEAM & PLAYER NAMES */}
         {activeTab === 'teams' && (
-          <ColorTeamTable onUnauthorized={onLogout} onSaved={refreshState} />
+          <ColorTeamTable
+            onUnauthorized={onLogout}
+            onSaved={async () => {
+              await refreshState();
+              if (typeof refreshTournament === 'function') await refreshTournament();
+            }}
+          />
+        )}
+
+        {/* TAB 3: CUMULATIVE LEADERBOARD & FINAL STANDINGS */}
+        {activeTab === 'standings' && (
+          <LeaderboardStandingsTab
+            liveTeams={teams}
+            tournament={tournament}
+            onUnauthorized={onLogout}
+            onTournamentUpdated={applyTournamentPayload}
+            onRefreshLive={refreshState}
+            notify={notify}
+          />
+        )}
+
+        {/* TAB 4: MATCH SCHEDULE & AFTER-MATCH HIGHLIGHTS */}
+        {activeTab === 'schedule' && (
+          <MatchScheduleTab
+            liveTeams={teams}
+            tournament={tournament}
+            availableLogos={availableLogos}
+            onUnauthorized={onLogout}
+            onTournamentUpdated={applyTournamentPayload}
+            notify={notify}
+          />
         )}
 
         {/* TAB 3: ADMIN USERS (SUPER_ADMIN ONLY) */}

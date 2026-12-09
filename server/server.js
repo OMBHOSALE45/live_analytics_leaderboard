@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { ScoreboardStore } from './scoreboard_store.js';
+import tournamentStore from './tournament_store.js';
 import {
   findLatestPointsFormatFile,
   isPointsFormatFilename,
@@ -21,6 +22,7 @@ import {
   checkVisionKeyRequest,
   clearLoginRateLimit,
   getClientIp,
+  getOverlayKey,
   signAdminToken
 } from './middleware/auth.js';
 
@@ -36,6 +38,7 @@ const DIST_PATH = path.join(__dirname, '..', 'frontend', 'dist');
 const HEALTHBAR_DIST_PATH = path.join(__dirname, '..', 'frontend_team_table', 'dist');
 const TOP4_DIST_PATH = path.join(__dirname, '..', 'frontend_4player_roster', 'dist');
 const OVERLAYS_DIR = path.join(__dirname, 'overlays');
+const UPLOADS_DIR = path.join(__dirname, 'uploads');
 
 function tryServeSpaDir(res, appDir, subPath) {
   if (!fs.existsSync(appDir)) return false;
@@ -77,8 +80,18 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.gif': 'image/gif',
   '.avif': 'image/avif',
-  '.ico': 'image/x-icon'
+  '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/x-m4v',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.ogv': 'video/ogg'
 };
+
+const ALLOWED_MEDIA_EXTS = new Set([
+  '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif',
+  '.mp4', '.m4v', '.webm', '.mov', '.ogv'
+]);
 
 const ALLOWED_LOGO_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif']);
 const ROSTER_INPUT_DIR = path.join(__dirname, '..', 'vision-engine', 'roster_input');
@@ -343,6 +356,97 @@ function broadcastState(state) {
   }
 }
 
+function broadcastTournament(tournamentState) {
+  const payload = JSON.stringify({
+    type: 'tournament:update',
+    timestamp: new Date().toISOString(),
+    data: {
+      ...tournamentState,
+      availableLogos: listAvailableLogos()
+    }
+  });
+
+  for (const client of Array.from(wsClients)) {
+    if (!client.destroyed && client.writable) {
+      sendWsFrame(client, payload);
+    } else {
+      wsClients.delete(client);
+    }
+  }
+
+  for (const res of Array.from(sseClients)) {
+    try {
+      res.write(`data: ${payload}\n\n`);
+    } catch {
+      sseClients.delete(res);
+    }
+  }
+}
+
+function listAvailableLogos() {
+  const results = [];
+  const seen = new Set();
+  const logoDirs = [
+    path.join(ROSTER_INPUT_DIR, 'LOGOS'),
+    path.join(PROJECT_ROOT_DIR, 'LOGOS'),
+    path.join(PROJECT_ROOT_DIR, 'logos')
+  ];
+  for (const dir of logoDirs) {
+    if (!fs.existsSync(dir)) continue;
+    try {
+      for (const fname of fs.readdirSync(dir)) {
+        const ext = path.extname(fname).toLowerCase();
+        if (!ALLOWED_LOGO_EXTS.has(ext)) continue;
+        const norm = fname.toLowerCase();
+        if (seen.has(norm)) continue;
+        seen.add(norm);
+        const relFolder = path.basename(dir);
+        results.push({
+          filename: fname,
+          label: path.basename(fname, ext),
+          url: `/api/roster/logo?file=${encodeURIComponent(`${relFolder}/${fname}`)}`
+        });
+      }
+    } catch {}
+  }
+  return results;
+}
+
+function serveMediaWithRange(req, res, filePath) {
+  const stat = fs.statSync(filePath);
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  const totalSize = stat.size;
+  const range = req.headers.range;
+
+  if (range) {
+    const match = range.match(/^bytes=(\d*)-(\d*)$/);
+    if (match) {
+      const start = match[1] ? parseInt(match[1], 10) : 0;
+      const end = match[2] ? Math.min(parseInt(match[2], 10), totalSize - 1) : totalSize - 1;
+      if (start <= end && start < totalSize) {
+        res.writeHead(206, {
+          'Content-Range': `bytes ${start}-${end}/${totalSize}`,
+          'Accept-Ranges': 'bytes',
+          'Content-Length': (end - start) + 1,
+          'Content-Type': contentType,
+          'Cache-Control': 'no-cache'
+        });
+        fs.createReadStream(filePath, { start, end }).pipe(res);
+        return;
+      }
+    }
+  }
+
+  res.writeHead(200, {
+    'Accept-Ranges': 'bytes',
+    'Content-Length': totalSize,
+    'Content-Type': contentType,
+    'Cache-Control': 'no-cache'
+  });
+  fs.createReadStream(filePath).pipe(res);
+}
+
 // RFC 6455 Minimal WebSocket Implementation
 function sendWsFrame(socket, message) {
   try {
@@ -510,7 +614,7 @@ const server = http.createServer(async (req, res) => {
   // CORS headers (supports Admin Auth Bearer, Vision X-Vision-Key, and Tailscale Funnel)
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Vision-Key, X-Overlay-Key');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Vision-Key, X-Overlay-Key, X-File-Name');
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -765,6 +869,58 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, resetEpoch: store.resetEpoch, state: newState });
   }
 
+  if (url.pathname === '/api/admin/overlay-key' && req.method === 'GET') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
+    return sendJson(res, 200, { overlayKey: getOverlayKey() });
+  }
+
+  if (url.pathname === '/api/admin/overlay-key' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
+    try {
+      const body = await readJsonBody(req);
+      const nextKey = String(body.overlayKey ?? '').trim();
+      if (nextKey.length > 128) {
+        return sendJson(res, 400, { error: 'Overlay key must be 128 characters or fewer' });
+      }
+      process.env.OVERLAY_KEY = nextKey;
+      await db.saveTournamentState('overlay_settings', {
+        overlayKey: nextKey,
+        updatedBy: auth.user.username,
+        updatedAt: new Date().toISOString()
+      });
+
+      const envPath = path.join(__dirname, '.env');
+      if (!process.env.SKIP_ENV_FILE_WRITE && fs.existsSync(envPath)) {
+        try {
+          const rawEnv = fs.readFileSync(envPath, 'utf8');
+          const escapedLine = `OVERLAY_KEY=${nextKey}`;
+          const hasLine = /^OVERLAY_KEY=.*$/m.test(rawEnv);
+          const nextEnv = hasLine
+            ? rawEnv.replace(/^OVERLAY_KEY=.*$/m, escapedLine)
+            : `${rawEnv.replace(/\s*$/, '')}\n${escapedLine}\n`;
+          fs.writeFileSync(envPath, nextEnv, 'utf8');
+        } catch (err) {
+          console.warn('[Server] Could not update OVERLAY_KEY in .env:', err.message);
+        }
+      }
+
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'UPDATE_OVERLAY_KEY',
+        targetTeam: null,
+        payload: { enabled: Boolean(nextKey), keyLength: nextKey.length }
+      });
+      return sendJson(res, 200, { ok: true, overlayKey: nextKey });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
   // -------------------- SUPER_ADMIN USER & AUDIT ROUTES --------------------
   if (url.pathname === '/api/admin/users' && req.method === 'GET') {
     const auth = await authenticateAdminRequest(req);
@@ -899,6 +1055,7 @@ const server = http.createServer(async (req, res) => {
       const newState = store.setRosterPlayers(payload);
       saveTeamNamesConfig();
       broadcastState(newState);
+      broadcastTournament(tournamentStore.getState(store.teamNameMap));
       writeLiveStateFiles(newState, true);
       if (adminUser) {
         await db.logAdminAudit({
@@ -986,6 +1143,256 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, action, clients: sseClients.size });
   }
 
+  // -------------------- TOURNAMENT CUMULATIVE LEADERBOARD, SCHEDULE & MEDIA --------------------
+  if (url.pathname === '/api/tournament/state' && req.method === 'GET') {
+    if (!(await checkReadAccess(req, url))) {
+      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+    }
+    return sendJson(res, 200, {
+      ...tournamentStore.getState(store.teamNameMap),
+      availableLogos: listAvailableLogos()
+    });
+  }
+
+  if (url.pathname === '/api/admin/leaderboard/commit-match' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const liveTeams = Array.isArray(body.teams) && body.teams.length > 0 ? body.teams : store.teams;
+      const result = await tournamentStore.commitMatch({
+        liveTeams,
+        teamNameMap: store.teamNameMap,
+        matchNumber: body.matchNumber,
+        matchLabel: body.matchLabel,
+        applyWinnerToSchedule: body.applyWinnerToSchedule !== false
+      });
+
+      if (body.resetLiveMatch) {
+        const nextLiveState = store.reset();
+        streamBarriers.clear();
+        broadcastState(nextLiveState);
+        broadcastSseEvent('match_reset', {
+          resetEpoch: store.resetEpoch,
+          state: nextLiveState
+        });
+        writeLiveStateFiles(nextLiveState, true);
+      }
+
+      broadcastTournament(result.state);
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'COMMIT_MATCH',
+        targetTeam: result.matchRecord?.winnerColorName || null,
+        payload: {
+          matchNumber: result.matchRecord?.matchNumber,
+          matchLabel: result.matchRecord?.matchLabel,
+          winnerName: result.matchRecord?.winnerName,
+          resetLiveMatch: Boolean(body.resetLiveMatch)
+        }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        matchRecord: result.matchRecord,
+        updatedFixture: result.updatedFixture,
+        ...result.state,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  if (url.pathname === '/api/admin/leaderboard/update' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const nextTournament = await tournamentStore.updateLeaderboardMeta(body, store.teamNameMap);
+      broadcastTournament(nextTournament);
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'UPDATE_STANDINGS',
+        targetTeam: null,
+        payload: { hasHeader: Boolean(body.header), hasManualEdits: Boolean(body.cumulativeByColor) }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        ...nextTournament,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  if (url.pathname === '/api/admin/leaderboard/extract-final' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const result = await tournamentStore.extractFinalStandings(
+        {
+          confirm: body.confirm === true,
+          resetAfter: body.resetAfter !== false,
+          titleOverride: body.title
+        },
+        store.teamNameMap
+      );
+      broadcastTournament(result.state);
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'EXTRACT_FINAL_STANDINGS',
+        targetTeam: result.extracted?.winnerName || null,
+        payload: {
+          extractedId: result.extracted?.id,
+          gamesBanked: result.extracted?.gamesBanked,
+          resetAfter: body.resetAfter !== false
+        }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        extracted: result.extracted,
+        ...result.state,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  if (url.pathname === '/api/admin/schedule' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const nextTournament = await tournamentStore.updateSchedule(body, store.teamNameMap);
+      broadcastTournament(nextTournament);
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'UPDATE_SCHEDULE',
+        targetTeam: null,
+        payload: {
+          totalMatches: nextTournament.schedule?.totalMatches,
+          clipMode: nextTournament.schedule?.highlightConfig?.mode
+        }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        ...nextTournament,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  if (url.pathname === '/api/admin/schedule/apply-winner' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const result = await tournamentStore.applyWinnerToFixture(body, store.teamNameMap);
+      broadcastTournament(result.state);
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'APPLY_MATCH_WINNER',
+        targetTeam: result.updatedFixture?.winnerName || null,
+        payload: { matchNumber: body.matchNumber, winnerTeamKey: body.winnerTeamKey }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        updatedFixture: result.updatedFixture,
+        ...result.state,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  if (url.pathname === '/api/media/upload' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    const rawName = decodeURIComponent(String(req.headers['x-file-name'] || url.searchParams.get('filename') || 'clip.mp4'));
+    const ext = path.extname(rawName).toLowerCase() || '.mp4';
+    if (!ALLOWED_MEDIA_EXTS.has(ext)) {
+      return sendJson(res, 400, { error: `Unsupported media file extension: ${ext}` });
+    }
+    const maxBytes = 150 * 1024 * 1024;
+    const baseName = path.basename(rawName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'media';
+    const savedName = `${Date.now()}_${baseName}${ext}`;
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    const destPath = path.join(UPLOADS_DIR, savedName);
+
+    try {
+      await new Promise((resolve, reject) => {
+        let total = 0;
+        let failed = false;
+        const ws = fs.createWriteStream(destPath);
+        req.on('data', (chunk) => {
+          total += chunk.length;
+          if (total > maxBytes) {
+            failed = true;
+            ws.destroy();
+            req.destroy();
+            try { fs.unlinkSync(destPath); } catch {}
+            reject(new Error('File exceeds 150 MB limit'));
+            return;
+          }
+          ws.write(chunk);
+        });
+        req.on('end', () => {
+          if (!failed) {
+            ws.end(() => resolve());
+          }
+        });
+        req.on('error', (err) => {
+          ws.destroy();
+          try { fs.unlinkSync(destPath); } catch {}
+          reject(err);
+        });
+      });
+
+      const stats = fs.statSync(destPath);
+      const fileUrl = `/uploads/${encodeURIComponent(savedName)}`;
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'UPLOAD_MEDIA',
+        targetTeam: null,
+        payload: { filename: savedName, size: stats.size }
+      });
+      return sendJson(res, 201, {
+        success: true,
+        url: fileUrl,
+        filename: savedName,
+        size: stats.size,
+        mimeType: MIME_TYPES[ext] || 'application/octet-stream'
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  if (url.pathname.startsWith('/uploads/') && req.method === 'GET') {
+    const rel = decodeURIComponent(url.pathname.slice('/uploads/'.length));
+    const resolved = path.resolve(UPLOADS_DIR, rel);
+    const relCheck = path.relative(UPLOADS_DIR, resolved);
+    if (!relCheck || relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
+      return sendJson(res, 403, { error: 'Forbidden' });
+    }
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+      return serveMediaWithRange(req, res, resolved);
+    }
+    return sendJson(res, 404, { error: 'Uploaded media not found' });
+  }
+
   // Health endpoint
   if (url.pathname === '/health') {
     return sendJson(res, 200, { status: 'ONLINE', port: PORT, dbMode: db.mode });
@@ -1056,6 +1463,13 @@ if (typeof teamNamesWatchTimer.unref === 'function') teamNamesWatchTimer.unref()
 async function startServer() {
   try {
     await db.init();
+    if (!process.env.SKIP_DB_OVERLAY_KEY_LOAD) {
+      const savedOverlaySettings = await db.getTournamentState('overlay_settings');
+      if (savedOverlaySettings && typeof savedOverlaySettings.overlayKey === 'string') {
+        process.env.OVERLAY_KEY = savedOverlaySettings.overlayKey.trim();
+      }
+    }
+    await tournamentStore.init(db, store.teamNameMap);
   } catch (err) {
     console.error('[DB Fatal Startup Error]', err.message);
     process.exit(1);
@@ -1070,6 +1484,8 @@ async function startServer() {
     console.log(` Port:            ${PORT}`);
     console.log(` Dashboard:       http://localhost:${PORT}/${keyQuery}`);
     console.log(` OBS Overlay:     http://localhost:${PORT}/?obs=1${keySuffix}`);
+    console.log(` OBS Standings:   http://localhost:${PORT}/?view=standings${keySuffix}`);
+    console.log(` OBS Schedule:    http://localhost:${PORT}/?view=schedule${keySuffix}`);
     console.log(` Admin Console:   http://localhost:${PORT}/admin`);
     console.log(` Health Bar HUD:  http://localhost:${PORT}/healthbar/${keyQuery}`);
     console.log(` Top-4 HUD:       http://localhost:${PORT}/top4/${keyQuery}`);
