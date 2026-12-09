@@ -72,10 +72,13 @@ lerna-debug.log*
 
 # Environment & Secret Variables
 .env
+**/.env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+server/admin_overrides.json
+server/db/local_auth_fallback.json
 
 # Operating System & IDE Metadata
 .DS_Store

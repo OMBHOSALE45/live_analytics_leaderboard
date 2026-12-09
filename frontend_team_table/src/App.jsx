@@ -154,8 +154,14 @@ export default function App() {
     let pollInterval;
     let cancelled = false;
     let closeResetSent = false;
-    const isLocalClient = typeof window !== 'undefined'
-      && ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname);
+    const shouldAutoReset = false;
+    const overlayKey = typeof window !== 'undefined'
+      ? (new URLSearchParams(window.location.search).get('key') || '').trim()
+      : '';
+    const withKey = (rawUrl) => {
+      if (!overlayKey) return rawUrl;
+      return `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}key=${encodeURIComponent(overlayKey)}`;
+    };
 
     const resetUrls = () => {
       const urls = ['/api/match/reset'];
@@ -167,7 +173,7 @@ export default function App() {
     };
 
     const sendResetOnClose = () => {
-      if (!isLocalClient || closeResetSent) return;
+      if (!shouldAutoReset || closeResetSent) return;
       closeResetSent = true;
       for (const url of resetUrls()) {
         try {
@@ -179,7 +185,7 @@ export default function App() {
       }
     };
 
-    if (isLocalClient) {
+    if (shouldAutoReset) {
       window.addEventListener('pagehide', sendResetOnClose);
       window.addEventListener('beforeunload', sendResetOnClose);
     }
@@ -197,10 +203,10 @@ export default function App() {
 
     const pollMatch = async () => {
       if (cancelled) return;
-      const urls = ['/api/match'];
+      const urls = [withKey('/api/match')];
       if (window.location.protocol === 'http:' && window.location.port !== '3001') {
         const host = window.location.hostname || 'localhost';
-        urls.push(`http://${host}:3001/api/match`);
+        urls.push(withKey(`http://${host}:3001/api/match`));
       }
       urls.push(`/live_state.json?t=${Date.now()}`);
       for (const url of urls) {
@@ -224,9 +230,9 @@ export default function App() {
       if (cancelled) return;
       try {
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const candidates = [`${proto}//${window.location.host}/ws`];
+        const candidates = [withKey(`${proto}//${window.location.host}/ws`)];
         if (window.location.protocol === 'http:' && window.location.port !== '3001') {
-          candidates.push(`ws://${window.location.hostname || 'localhost'}:3001`);
+          candidates.push(withKey(`ws://${window.location.hostname || 'localhost'}:3001`));
         }
         const wsUrl = candidates[wsCandidateIdx % candidates.length];
         ws = new WebSocket(wsUrl);
@@ -252,7 +258,7 @@ export default function App() {
         ws.onerror = () => ws.close();
       } catch {
         try {
-          sse = new EventSource('/api/stream');
+          sse = new EventSource(withKey('/api/stream'));
           sse.onmessage = (e) => {
             try {
               const msg = JSON.parse(e.data);
@@ -266,7 +272,7 @@ export default function App() {
     };
 
     const initSession = async () => {
-      if (isLocalClient) {
+      if (shouldAutoReset) {
         setLiveData(null);
         setHpLive(false);
         for (const url of resetUrls()) {

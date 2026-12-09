@@ -193,6 +193,11 @@ export default function LeaderboardCard({
                     {team.elims ?? team.kills ?? 0}
                   </span>
 
+                  {/* Points */}
+                  <span className="points-count font-esports text-amber-300 font-black text-[26px] w-[74px] text-center tracking-normal leading-none drop-shadow tabular-nums">
+                    {team.points ?? team.elims ?? team.kills ?? 0}
+                  </span>
+
                   {/* Rightmost: Survival Tally Bars (4 per squad) */}
                   <div className="tally-bars flex items-center gap-[6px] justify-center flex-shrink-0 w-[76px]">
                     {renderAliveBars(team)}

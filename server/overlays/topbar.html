@@ -110,7 +110,8 @@
         params.get('server')
         || (window.location.protocol.startsWith('http') ? window.location.origin : 'http://127.0.0.1:3001')
       ).replace(/\/+$/, '');
-      const STREAM_URL = streamOrigin + '/api/stream';
+      const overlayKey = (params.get('key') || '').trim();
+      const STREAM_URL = streamOrigin + '/api/stream' + (overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '');
       const RECONNECT_MS = 1500;
 
       const timerEl = document.getElementById('hud-timer');

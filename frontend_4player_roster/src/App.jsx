@@ -274,9 +274,17 @@ export default function App() {
       }
     };
 
+    const overlayKey = typeof window !== 'undefined'
+      ? (new URLSearchParams(window.location.search).get('key') || '').trim()
+      : '';
+    const withKey = (rawUrl) => {
+      if (!overlayKey) return rawUrl;
+      return `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}key=${encodeURIComponent(overlayKey)}`;
+    };
+
     const pollMatch = async () => {
       const host = window.location.hostname || 'localhost';
-      for (const url of ['/api/match', `http://${host}:3001/api/match`, `/live_state.json?t=${Date.now()}`]) {
+      for (const url of [withKey('/api/match'), withKey(`http://${host}:3001/api/match`), `/live_state.json?t=${Date.now()}`]) {
         try {
           const res = await fetch(url);
           if (res.ok) {
@@ -299,10 +307,10 @@ export default function App() {
     const connectWebSocket = () => {
       try {
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const candidates = [`${proto}//${window.location.host}/ws`];
+        const candidates = [withKey(`${proto}//${window.location.host}/ws`)];
         if (window.location.protocol === 'http:' && window.location.port !== '3001') {
           const host = window.location.hostname || 'localhost';
-          candidates.push(`ws://${host}:3001`);
+          candidates.push(withKey(`ws://${host}:3001`));
         }
         ws = new WebSocket(candidates[wsCandidateIdx % candidates.length]);
         ws.onopen = () => {
@@ -327,7 +335,7 @@ export default function App() {
         ws.onerror = () => ws.close();
       } catch {
         try {
-          sse = new EventSource('/api/stream');
+          sse = new EventSource(withKey('/api/stream'));
           sse.onmessage = (e) => {
             try {
               const msg = JSON.parse(e.data);

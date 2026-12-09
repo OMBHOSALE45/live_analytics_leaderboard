@@ -1,19 +1,15 @@
 import React from 'react';
 import SvgDefs from '../components/SvgDefs';
 import LeaderboardCard from '../components/LeaderboardCard';
+import { sortTeamsDeterministically } from '../hooks/useLeaderboard';
 
-export default function ObsOverlay({ teams, onTeamClick, flashTeamId, onMarkDead }) {
-  // Sort teams deterministically: elims/kills DESC, then alive DESC, then defaultRank
-  const sortedTeams = [...teams].sort((a, b) => {
-    if (b.elims !== a.elims) return b.elims - a.elims;
-    if (b.alive !== a.alive) return b.alive - a.alive;
-    return a.defaultRank - b.defaultRank;
-  });
+export default function ObsOverlay({ teams, flashTeamId }) {
+  const sortedTeams = sortTeamsDeterministically(teams);
 
   return (
-    <div 
-      className="w-full min-h-screen flex flex-col items-center justify-start p-4 bg-transparent"
-      style={{ backgroundColor: 'transparent' }}
+    <div
+      className="min-h-screen w-full bg-transparent flex items-start justify-end p-5 overflow-hidden select-none"
+      data-purpose="obs-transparent-overlay"
     >
       <SvgDefs />
 
@@ -37,9 +33,7 @@ export default function ObsOverlay({ teams, onTeamClick, flashTeamId, onMarkDead
         {/* Live Game Standings Leaderboard Card */}
         <LeaderboardCard
           teams={sortedTeams}
-          onTeamClick={onTeamClick}
           flashTeamId={flashTeamId}
-          onMarkDead={onMarkDead}
         />
       </div>
     </div>

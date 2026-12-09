@@ -19,6 +19,7 @@ try:
   from team_names import (
     default_team_names_path,
     load_team_names,
+    load_vision_api_key,
     prompt_lobby_team_names,
     resolve_team_identity,
     resolve_team_logo,
@@ -28,6 +29,7 @@ except ImportError:
   from .team_names import (
     default_team_names_path,
     load_team_names,
+    load_vision_api_key,
     prompt_lobby_team_names,
     resolve_team_identity,
     resolve_team_logo,
@@ -1584,7 +1586,8 @@ class ThreadedScoreboardDetector:
     hp_config_file: Optional[str] = None,
     role: str = "scoreboard",
     enable_hp: bool = True,
-    team_names_file: Optional[str] = None
+    team_names_file: Optional[str] = None,
+    api_key: Optional[str] = None
   ):
     os.environ['NO_PROXY'] = 'localhost,127.0.0.1'
     os.environ['no_proxy'] = 'localhost,127.0.0.1'
@@ -1598,6 +1601,7 @@ class ThreadedScoreboardDetector:
     self.role = (role or "scoreboard").strip().lower()
     self.enable_hp = bool(enable_hp)
     self.project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    self.api_key = load_vision_api_key(self.project_root, api_key)
     self.team_names_file = team_names_file or default_team_names_path(self.project_root)
     self._roster_folder_sig = None
     self._team_names_mtime: Optional[float] = None
@@ -1731,10 +1735,13 @@ class ThreadedScoreboardDetector:
 
     def _send():
       try:
+        req_headers = {'Content-Type': 'application/json'}
+        if self.api_key:
+          req_headers['X-Vision-Key'] = self.api_key
         req = urllib.request.Request(
           target_url,
           data=b'{}',
-          headers={'Content-Type': 'application/json'},
+          headers=req_headers,
           method='POST'
         )
         with self.http_opener.open(req, timeout=0.6) as resp:
@@ -1868,6 +1875,8 @@ class ThreadedScoreboardDetector:
       sync_body = {**sync_body, 'resetEpoch': self.server_reset_epoch}
     payload_bytes = json.dumps(sync_body).encode('utf-8')
     headers = {'Content-Type': 'application/json', 'Connection': 'keep-alive'}
+    if self.api_key:
+      headers['X-Vision-Key'] = self.api_key
     resp_data: Optional[Dict[str, Any]] = None
     with self._http_lock:
       for _ in range(2):
@@ -3636,18 +3645,7 @@ class ThreadedScoreboardDetector:
             'killFeed': []
           }
 
-          if self.write_local_json:
-            for target_path in [
-              os.path.join(self.project_root, 'frontend', 'public', 'live_state.json'),
-              os.path.join(self.project_root, 'frontend', 'dist', 'live_state.json'),
-              os.path.join(self.project_root, 'server', 'live_state.json')
-            ]:
-              try:
-                os.makedirs(os.path.dirname(target_path), exist_ok=True)
-                with open(target_path, 'w', encoding='utf-8') as f:
-                  json.dump(live_state_obj, f, indent=2)
-              except Exception:
-                pass
+          # Node backend is the sole source of truth for live_state.json (preserves admin overrides).
 
           sync_body = {
             'matchId': 'ffws-live-match',
@@ -3823,20 +3821,24 @@ def wait_for_stream_barrier(
   http_opener: urllib.request.OpenerDirector,
   stream_id: str,
   expected_peers: int,
-  timeout: float = 15.0
+  timeout: float = 15.0,
+  api_key: str = ''
 ):
   """Block briefly until all expected peer streams finish warm-up so frame 0 aligns."""
   if expected_peers <= 1:
     return
   deadline = time.time() + max(1.0, timeout)
   payload = json.dumps({'streamId': stream_id, 'expected': expected_peers}).encode('utf-8')
+  headers = {'Content-Type': 'application/json'}
+  if api_key:
+    headers['X-Vision-Key'] = api_key
   print(f"[Barrier:{stream_id}] Warm-up ready, waiting for {expected_peers} peer stream(s)...", flush=True)
   while time.time() < deadline:
     try:
       req = urllib.request.Request(
         f"{server_url}/api/streams/barrier",
         data=payload,
-        headers={'Content-Type': 'application/json'},
+        headers=headers,
         method='POST'
       )
       with http_opener.open(req, timeout=1.0) as resp:
@@ -4048,8 +4050,11 @@ def run_live_scoreboard(
   enable_hp: bool = True,
   team_names_file: Optional[str] = None,
   setup_teams: bool = False,
-  target_fps_override: float = 60.0
+  target_fps_override: float = 60.0,
+  api_key: Optional[str] = None
 ):
+  if api_key and str(api_key).strip():
+    os.environ['VISION_API_KEY'] = str(api_key).strip()
   if setup_teams:
     root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
     prompt_lobby_team_names(team_names_file or default_team_names_path(root_dir), server_url=server_url)
@@ -4069,7 +4074,8 @@ def run_live_scoreboard(
     hp_config_file=hp_config_file,
     role=role,
     enable_hp=enable_hp,
-    team_names_file=team_names_file
+    team_names_file=team_names_file,
+    api_key=api_key
   )
 
   is_image = False
@@ -4178,7 +4184,8 @@ def run_live_scoreboard(
     detector.http_opener,
     detector.stream_id,
     sync_peers,
-    timeout=barrier_timeout
+    timeout=barrier_timeout,
+    api_key=detector.api_key
   )
 
   stream_tag = f" [{stream_id}]" if stream_id != "default" else ""
@@ -4367,7 +4374,8 @@ if __name__ == '__main__':
   parser.add_argument("--calibrate-hp", action="store_true", help="Launch interactive Spectator HP dark-mask border selector on startup")
   parser.add_argument("--stream-id", type=str, default="default", help="Unique stream identifier (e.g. stream_1, stream_2)")
   parser.add_argument("--max-teams", type=int, default=12, help="Maximum persistent teams tracked by this stream (e.g. 6 for 6+6 split)")
-  parser.add_argument("--no-local-json", dest="write_local_json", action="store_false", default=True, help="Disable direct live_state.json writes from Python (use in multi-stream)")
+  parser.add_argument("--no-local-json", dest="write_local_json", action="store_false", default=True, help="Disable direct live_state.json writes from Python (deprecated; server owns disk state)")
+  parser.add_argument("--api-key", type=str, default=None, help="Shared VISION_API_KEY header for backend ingestion routes")
   parser.add_argument("--calibration", type=str, default=None, help="Optional per-stream slot calibration JSON path")
   parser.add_argument("--hp-config", type=str, default=None, help="Optional per-stream HP dark-mask config JSON path")
   parser.add_argument("--sync-peers", type=int, default=1, help="Wait for N total streams at startup barrier before reading frames")
@@ -4396,6 +4404,7 @@ if __name__ == '__main__':
     stream_id=args.stream_id,
     max_teams=args.max_teams,
     write_local_json=args.write_local_json,
+    api_key=args.api_key,
     calibration_file=args.calibration,
     hp_config_file=args.hp_config,
     sync_peers=args.sync_peers,

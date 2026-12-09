@@ -1,0 +1,777 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import ColorTeamTable from '../components/ColorTeamTable';
+import { adminApiFetch, getOverlayKeyFromLocation } from '../utils/authApi';
+
+function resolveTeamLogoUrl(rawLogo) {
+  if (!rawLogo) return '';
+  const s = String(rawLogo).trim();
+  if (!s) return '';
+  if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('/api/')) return s;
+  return `/api/roster/logo?file=${encodeURIComponent(s)}`;
+}
+
+export default function AdminDashboard({ user, leaderboardState, onLogout }) {
+  const { teams, connected, matchInfo, lastSyncMs, refreshState } = leaderboardState;
+  const [activeTab, setActiveTab] = useState('live');
+  const [actionBusy, setActionBusy] = useState('');
+  const [feedback, setFeedback] = useState({ type: '', text: '' });
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  // Share Links helper state
+  const [shareKey, setShareKey] = useState(() => getOverlayKeyFromLocation());
+  const [copiedLabel, setCopiedLabel] = useState('');
+
+  // Super Admin Users state
+  const [users, setUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [newUserForm, setNewUserForm] = useState({ username: '', password: '', role: 'ADMIN' });
+  const [resetPwTarget, setResetPwTarget] = useState({ id: null, password: '' });
+
+  // Audit Log state
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+
+  const notify = (type, text) => {
+    setFeedback({ type, text });
+    if (type === 'ok') {
+      setTimeout(() => {
+        setFeedback((cur) => (cur.text === text ? { type: '', text: '' } : cur));
+      }, 3500);
+    }
+  };
+
+  const loadUsers = useCallback(async () => {
+    if (!isSuperAdmin) return;
+    setUsersLoading(true);
+    try {
+      const res = await adminApiFetch('/api/admin/users', {}, onLogout);
+      setUsers(Array.isArray(res?.users) ? res.users : []);
+    } catch (err) {
+      notify('err', err?.message || 'Failed to load admin users');
+    } finally {
+      setUsersLoading(false);
+    }
+  }, [isSuperAdmin, onLogout]);
+
+  const loadAudit = useCallback(async () => {
+    setAuditLoading(true);
+    try {
+      const res = await adminApiFetch('/api/admin/audit?limit=100', {}, onLogout);
+      setAuditLogs(Array.isArray(res?.logs) ? res.logs : []);
+    } catch (err) {
+      notify('err', err?.message || 'Failed to load audit log');
+    } finally {
+      setAuditLoading(false);
+    }
+  }, [onLogout]);
+
+  useEffect(() => {
+    if (activeTab === 'users' && isSuperAdmin) loadUsers();
+    if (activeTab === 'audit') loadAudit();
+  }, [activeTab, isSuperAdmin, loadUsers, loadAudit]);
+
+  const runLiveAction = async (busyKey, path, body, okMsg) => {
+    setActionBusy(busyKey);
+    try {
+      await adminApiFetch(
+        path,
+        { method: 'POST', body: JSON.stringify(body || {}) },
+        onLogout
+      );
+      await refreshState();
+      notify('ok', okMsg);
+    } catch (err) {
+      notify('err', err?.message || 'Action failed');
+    } finally {
+      setActionBusy('');
+    }
+  };
+
+  const handleResetMatch = async () => {
+    if (!confirmReset) {
+      setConfirmReset(true);
+      setTimeout(() => setConfirmReset(false), 4000);
+      return;
+    }
+    setConfirmReset(false);
+    await runLiveAction('reset', '/api/admin/reset-match', {}, 'Match reset to initial baseline (epoch incremented)');
+  };
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    setActionBusy('create-user');
+    try {
+      await adminApiFetch(
+        '/api/admin/users',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            username: newUserForm.username.trim(),
+            password: newUserForm.password,
+            role: newUserForm.role
+          })
+        },
+        onLogout
+      );
+      setNewUserForm({ username: '', password: '', role: 'ADMIN' });
+      notify('ok', 'Admin account created');
+      await loadUsers();
+    } catch (err) {
+      notify('err', err?.message || 'Could not create user');
+    } finally {
+      setActionBusy('');
+    }
+  };
+
+  const handleToggleUserActive = async (targetUser) => {
+    setActionBusy(`toggle-${targetUser.id}`);
+    try {
+      await adminApiFetch(
+        `/api/admin/users/${targetUser.id}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ is_active: !targetUser.is_active })
+        },
+        onLogout
+      );
+      notify('ok', `Account ${targetUser.username} ${!targetUser.is_active ? 'enabled' : 'revoked'}`);
+      await loadUsers();
+    } catch (err) {
+      notify('err', err?.message || 'Failed to update account');
+    } finally {
+      setActionBusy('');
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    if (!resetPwTarget.id || resetPwTarget.password.length < 8) {
+      notify('err', 'New password must be at least 8 characters');
+      return;
+    }
+    setActionBusy(`pw-${resetPwTarget.id}`);
+    try {
+      await adminApiFetch(
+        `/api/admin/users/${resetPwTarget.id}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ password: resetPwTarget.password })
+        },
+        onLogout
+      );
+      setResetPwTarget({ id: null, password: '' });
+      notify('ok', 'Password updated cleanly');
+    } catch (err) {
+      notify('err', err?.message || 'Failed to reset password');
+    } finally {
+      setActionBusy('');
+    }
+  };
+
+  const buildShareUrl = (pathSuffix) => {
+    if (typeof window === 'undefined') return pathSuffix;
+    const base = window.location.origin;
+    const key = shareKey.trim();
+    if (!key) return `${base}${pathSuffix}`;
+    return `${base}${pathSuffix}${pathSuffix.includes('?') ? '&' : '?'}key=${encodeURIComponent(key)}`;
+  };
+
+  const copyShareLink = async (label, pathSuffix) => {
+    const url = buildShareUrl(pathSuffix);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLabel(label);
+      setTimeout(() => setCopiedLabel(''), 2000);
+    } catch {
+      notify('ok', `Share URL: ${url}`);
+    }
+  };
+
+  const tabs = [
+    { id: 'live', label: 'Live Controls' },
+    { id: 'teams', label: 'Team & Player Names' },
+    ...(isSuperAdmin ? [{ id: 'users', label: 'Admin Users' }] : []),
+    { id: 'audit', label: 'Audit Log' }
+  ];
+
+  return (
+    <div className="min-h-screen ff-bg-mesh tactical-grid text-white p-4 md:p-6 font-rajdhani">
+      <div className="max-w-7xl mx-auto space-y-4">
+        {/* Top Command Header */}
+        <header className="flex flex-wrap items-center justify-between gap-4 bg-[#140929]/95 border border-purple-700/50 rounded-md px-4 py-3 shadow-xl">
+          <div className="flex items-center gap-3">
+            <span className={`w-3 h-3 rounded-full ${connected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
+            <div>
+              <h1 className="font-esports font-black text-2xl md:text-3xl uppercase tracking-wide text-[#F6C33B] leading-none">
+                FFWS REFEREE & ADMIN CONSOLE
+              </h1>
+              <p className="text-xs text-purple-300 mt-0.5">
+                {connected ? 'Live Server Stream Connected' : 'Polling Fallback Active'} •{' '}
+                {lastSyncMs ? `Updated ${new Date(lastSyncMs).toLocaleTimeString()}` : 'Waiting telemetry'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold">
+            <span className="px-3 py-1.5 rounded bg-black/50 border border-purple-800/70 font-mono">
+              SQUADS: <span className="text-emerald-400">{matchInfo.squadsAlive}/12</span> • KILLS:{' '}
+              <span className="text-amber-300">{matchInfo.totalKills}</span>
+            </span>
+
+            <span className="px-3 py-1.5 rounded bg-purple-950/90 border border-cyan-500/40 text-cyan-200 uppercase">
+              {user?.username} ({user?.role})
+            </span>
+
+            <a
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+              className="px-3 py-1.5 rounded bg-[#1d0e3b] border border-purple-700/60 hover:border-cyan-400 text-purple-100 transition"
+            >
+              Public View
+            </a>
+
+            <button
+              type="button"
+              onClick={onLogout}
+              className="px-3 py-1.5 rounded bg-red-950/80 border border-red-600/60 text-red-200 hover:bg-red-900/70 transition uppercase"
+            >
+              Logout
+            </button>
+          </div>
+        </header>
+
+        {/* Shareable OBS & Funnel Links Bar */}
+        <section className="flex flex-wrap items-center justify-between gap-2 bg-[#100622]/90 border border-purple-900/60 rounded-md px-3.5 py-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="uppercase tracking-wider text-purple-300 font-bold mr-1">
+              Quick Overlay Links:
+            </span>
+            {[
+              { label: 'OBS Standings', path: '/?obs=1' },
+              { label: 'Top-4 Roster', path: '/top4/' },
+              { label: 'Spectator HP', path: '/healthbar/' },
+              { label: 'Spectator Top-Bar', path: '/overlays/topbar.html' },
+              { label: 'Public Viewer', path: '/' }
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => copyShareLink(item.label, item.path)}
+                className="px-2.5 py-1 rounded bg-purple-950/80 border border-purple-700/50 hover:border-cyan-400 text-cyan-200 transition"
+                title={buildShareUrl(item.path)}
+              >
+                {copiedLabel === item.label ? `Copied ${item.label}!` : `Copy ${item.label}`}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-purple-300 font-semibold">Overlay Key:</span>
+            <input
+              type="text"
+              value={shareKey}
+              onChange={(e) => setShareKey(e.target.value)}
+              placeholder="OVERLAY_KEY (e.g. ffws2026)"
+              className="w-40 px-2 py-1 rounded bg-black/50 border border-purple-800/70 text-xs text-amber-200 placeholder-purple-400/40 focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+        </section>
+
+        {/* Tabs Navigation */}
+        <nav className="flex flex-wrap gap-2 border-b border-purple-800/60 pb-2">
+          {tabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-4 py-2 rounded-t font-esports font-black text-base uppercase tracking-wider transition ${active
+                    ? 'bg-gradient-to-r from-[#5BE2FF] to-[#34bce0] text-[#091c2e] shadow-md'
+                    : 'bg-[#170c2f] text-purple-200 hover:bg-[#231247] border border-purple-800/50'
+                  }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Global Status Toast */}
+        {feedback.text && (
+          <div
+            className={`px-4 py-2.5 rounded border text-sm font-semibold ${feedback.type === 'err'
+                ? 'bg-red-950/85 border-red-500/60 text-red-200'
+                : 'bg-emerald-950/85 border-emerald-500/60 text-emerald-200'
+              }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        {/* TAB 1: LIVE CONTROLS */}
+        {activeTab === 'live' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#140a28]/95 border border-purple-800/60 rounded-md p-3.5">
+              <div>
+                <h2 className="font-esports font-black text-xl uppercase text-cyan-300 tracking-wide">
+                  Two-Layer Non-Destructive Score Adjustments
+                </h2>
+                <p className="text-xs text-purple-300/80">
+                  Admin Kill / Point / Dead deltas persist cleanly across continuous Vision Engine updates.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={Boolean(actionBusy)}
+                  onClick={() =>
+                    runLiveAction(
+                      'clear-overrides',
+                      '/api/admin/clear-overrides',
+                      {},
+                      'Cleared all admin deltas & restored raw Vision telemetry'
+                    )
+                  }
+                  className="px-3.5 py-2 rounded text-xs font-bold uppercase tracking-wider bg-amber-950/80 border border-amber-500/60 text-amber-200 hover:bg-amber-900/70 transition"
+                >
+                  Clear Admin Overrides
+                </button>
+
+                <button
+                  type="button"
+                  disabled={Boolean(actionBusy)}
+                  onClick={handleResetMatch}
+                  className={`px-4 py-2 rounded text-xs font-black uppercase tracking-wider border transition ${confirmReset
+                      ? 'bg-red-600 border-red-300 text-white animate-pulse'
+                      : 'bg-red-950/80 border-red-600/60 text-red-200 hover:bg-red-900/80'
+                    }`}
+                >
+                  {confirmReset ? 'CONFIRM RESET MATCH (WIN/KILLS -> 0)?' : 'Reset Match'}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {teams.map((team, idx) => {
+                const ov = team.adminOverrides || {};
+                const killDelta = Number(ov.killDelta || 0);
+                const ptsDelta = Number(ov.pointsDelta || 0);
+                const forcedDead = ov.forceDead === true;
+                const forcedAlive = ov.forceDead === false;
+                const isAlive = (team.alive ?? 0) > 0;
+                const logoUrl = resolveTeamLogoUrl(team.logo || team.logoFile);
+
+                return (
+                  <div
+                    key={team.colorName || team.id}
+                    className={`rounded-md border p-3.5 flex flex-col gap-3 transition ${isAlive
+                        ? 'bg-[#140a28]/95 border-purple-700/60'
+                        : 'bg-[#0e071a]/80 border-purple-950/70 opacity-80'
+                      }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="font-esports font-black text-lg w-8 h-8 rounded bg-purple-900/80 border border-purple-600/50 flex items-center justify-center text-[#F6C33B]">
+                          #{idx + 1}
+                        </span>
+                        <span
+                          className="w-3.5 h-3.5 rounded-full flex-shrink-0 border border-white/30"
+                          style={{ backgroundColor: team.color || '#A49696' }}
+                        />
+                        {logoUrl && (
+                          <img
+                            src={logoUrl}
+                            alt={team.name}
+                            className="w-7 h-7 rounded object-contain flex-shrink-0 bg-black/40"
+                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-esports font-black text-xl uppercase truncate text-white">
+                              {team.name}
+                            </span>
+                            <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/40 text-purple-300">
+                              {team.colorName}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-purple-300/80 font-mono">
+                            Vision: {team.visionKills ?? team.elims} kills • {team.visionAlive ?? team.alive}/4 alive
+                            {forcedDead && (
+                              <span className="ml-2 text-red-400 font-bold">[FORCE DEAD]</span>
+                            )}
+                            {forcedAlive && (
+                              <span className="ml-2 text-emerald-400 font-bold">[FORCE ALIVE]</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        {[0, 1, 2, 3].map((barIdx) => (
+                          <span
+                            key={barIdx}
+                            className={`w-2 h-5 rounded-xs ${barIdx < (team.alive ?? 0)
+                                ? 'bg-[#FFCC00] shadow-[0_0_6px_rgba(255,204,0,0.8)]'
+                                : 'bg-black/60 border border-purple-800/50'
+                              }`}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-purple-900/50">
+                      {/* Kills controls */}
+                      <div className="flex items-center gap-1.5 bg-black/35 px-2.5 py-1.5 rounded border border-purple-900/50">
+                        <span className="text-xs uppercase font-bold text-gray-300 mr-1">
+                          Elims: <strong className="text-amber-300 text-base font-esports">{team.elims}</strong>
+                          {killDelta !== 0 && (
+                            <span className="ml-1 text-[11px] text-cyan-300">
+                              ({killDelta > 0 ? `+${killDelta}` : killDelta})
+                            </span>
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runLiveAction(
+                              `k-sub-${team.colorName}`,
+                              '/api/admin/kill',
+                              { teamKey: team.colorName, delta: -1 },
+                              `${team.name}: -1 Kill`
+                            )
+                          }
+                          className="px-2 py-0.5 rounded bg-purple-900/80 hover:bg-purple-700 text-xs font-black"
+                        >
+                          -1
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runLiveAction(
+                              `k-add-${team.colorName}`,
+                              '/api/admin/kill',
+                              { teamKey: team.colorName, delta: 1 },
+                              `${team.name}: +1 Kill`
+                            )
+                          }
+                          className="px-2 py-0.5 rounded bg-amber-500 text-black hover:bg-amber-400 text-xs font-black"
+                        >
+                          +1
+                        </button>
+                      </div>
+
+                      {/* Points controls */}
+                      <div className="flex items-center gap-1.5 bg-black/35 px-2.5 py-1.5 rounded border border-purple-900/50">
+                        <span className="text-xs uppercase font-bold text-gray-300 mr-1">
+                          Pts: <strong className="text-cyan-300 text-base font-esports">{team.points ?? team.elims}</strong>
+                          {ptsDelta !== 0 && (
+                            <span className="ml-1 text-[11px] text-amber-300">
+                              ({ptsDelta > 0 ? `+${ptsDelta}` : ptsDelta})
+                            </span>
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runLiveAction(
+                              `p-sub-${team.colorName}`,
+                              '/api/admin/points',
+                              { teamKey: team.colorName, delta: -1 },
+                              `${team.name}: -1 Pt`
+                            )
+                          }
+                          className="px-2 py-0.5 rounded bg-purple-900/80 hover:bg-purple-700 text-xs font-black"
+                        >
+                          -1
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runLiveAction(
+                              `p-add-${team.colorName}`,
+                              '/api/admin/points',
+                              { teamKey: team.colorName, delta: 1 },
+                              `${team.name}: +1 Pt`
+                            )
+                          }
+                          className="px-2 py-0.5 rounded bg-cyan-500 text-black hover:bg-cyan-400 text-xs font-black"
+                        >
+                          +1
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runLiveAction(
+                              `p-booyah-${team.colorName}`,
+                              '/api/admin/points',
+                              { teamKey: team.colorName, delta: 12 },
+                              `${team.name}: +12 Pts (BOOYAH)`
+                            )
+                          }
+                          className="px-2 py-0.5 rounded bg-emerald-500 text-black hover:bg-emerald-400 text-xs font-black"
+                          title="Award 12 placement points"
+                        >
+                          +12 BOOYAH
+                        </button>
+                      </div>
+
+                      {/* Dead / Restore status toggle */}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          runLiveAction(
+                            `status-${team.colorName}`,
+                            '/api/admin/status',
+                            { teamKey: team.colorName, forceDead: isAlive },
+                            `${team.name}: ${isAlive ? 'Marked DEAD' : 'Restored ALIVE'}`
+                          )
+                        }
+                        className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition ${isAlive
+                            ? 'bg-red-950/80 border-red-500/60 text-red-200 hover:bg-red-900'
+                            : 'bg-emerald-950/80 border-emerald-500/60 text-emerald-200 hover:bg-emerald-900'
+                          }`}
+                      >
+                        {isAlive ? 'Mark Dead' : 'Restore Alive'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: TEAM & PLAYER NAMES */}
+        {activeTab === 'teams' && (
+          <ColorTeamTable onUnauthorized={onLogout} onSaved={refreshState} />
+        )}
+
+        {/* TAB 3: ADMIN USERS (SUPER_ADMIN ONLY) */}
+        {activeTab === 'users' && isSuperAdmin && (
+          <div className="space-y-4">
+            <form
+              onSubmit={handleCreateUser}
+              className="bg-[#140a28]/95 border border-purple-800/60 rounded-md p-4 flex flex-wrap items-end gap-3"
+            >
+              <div>
+                <label className="block text-xs uppercase font-bold text-purple-300 mb-1">
+                  New Username
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newUserForm.username}
+                  onChange={(e) => setNewUserForm((f) => ({ ...f, username: e.target.value }))}
+                  placeholder="referee_1"
+                  className="px-3 py-2 rounded bg-[#090414] border border-purple-700/60 text-sm text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+              <div>
+                <label className="block text-xs uppercase font-bold text-purple-300 mb-1">
+                  Password (min 8 chars)
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newUserForm.password}
+                  onChange={(e) => setNewUserForm((f) => ({ ...f, password: e.target.value }))}
+                  placeholder="••••••••"
+                  className="px-3 py-2 rounded bg-[#090414] border border-purple-700/60 text-sm text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+              <div>
+                <label className="block text-xs uppercase font-bold text-purple-300 mb-1">
+                  Role
+                </label>
+                <select
+                  value={newUserForm.role}
+                  onChange={(e) => setNewUserForm((f) => ({ ...f, role: e.target.value }))}
+                  className="px-3 py-2 rounded bg-[#090414] border border-purple-700/60 text-sm text-white focus:outline-none focus:border-cyan-400"
+                >
+                  <option value="ADMIN">ADMIN (Referee / Operator)</option>
+                  <option value="SUPER_ADMIN">SUPER_ADMIN (Owner)</option>
+                </select>
+              </div>
+              <button
+                type="submit"
+                disabled={actionBusy === 'create-user'}
+                className="px-4 py-2 rounded font-esports font-black text-base uppercase tracking-wider bg-gradient-to-r from-[#F6C33B] to-[#ffa800] text-black hover:brightness-110 transition"
+              >
+                {actionBusy === 'create-user' ? 'CREATING...' : 'CREATE USER'}
+              </button>
+            </form>
+
+            <div className="bg-[#120824]/95 border border-purple-800/60 rounded-md overflow-hidden">
+              <div className="px-4 py-3 border-b border-purple-900/60 flex items-center justify-between">
+                <h2 className="font-esports font-black text-xl uppercase text-cyan-300">
+                  Authorized Staff Accounts ({users.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={loadUsers}
+                  className="text-xs px-3 py-1 rounded bg-purple-900/70 border border-purple-700/60 hover:border-cyan-400"
+                >
+                  {usersLoading ? 'Refreshing...' : 'Refresh'}
+                </button>
+              </div>
+
+              <div className="divide-y divide-purple-900/50">
+                {users.map((u) => {
+                  const isSelf = Number(u.id) === Number(user?.id) || String(u.id) === String(user?.id);
+                  return (
+                    <div
+                      key={u.id}
+                      className="px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`px-2 py-0.5 rounded text-[11px] font-black uppercase ${u.is_active
+                              ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/60'
+                              : 'bg-red-950 text-red-300 border border-red-700/60'
+                            }`}
+                        >
+                          {u.is_active ? 'ACTIVE' : 'REVOKED'}
+                        </span>
+                        <span className="font-bold text-base text-white">{u.username}</span>
+                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-purple-950 text-cyan-300 border border-purple-800/60">
+                          {u.role}
+                        </span>
+                        {isSelf && (
+                          <span className="text-xs text-amber-300 font-bold">(You)</span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {resetPwTarget.id === u.id ? (
+                          <form onSubmit={handleResetPassword} className="flex items-center gap-1.5">
+                            <input
+                              type="password"
+                              minLength={8}
+                              required
+                              placeholder="New password"
+                              value={resetPwTarget.password}
+                              onChange={(e) =>
+                                setResetPwTarget((p) => ({ ...p, password: e.target.value }))
+                              }
+                              className="w-36 px-2 py-1 rounded bg-black border border-purple-600 text-xs"
+                            />
+                            <button
+                              type="submit"
+                              className="px-2.5 py-1 rounded bg-cyan-500 text-black text-xs font-black"
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setResetPwTarget({ id: null, password: '' })}
+                              className="px-2 py-1 rounded bg-purple-900 text-xs"
+                            >
+                              Cancel
+                            </button>
+                          </form>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setResetPwTarget({ id: u.id, password: '' })}
+                            className="px-3 py-1 rounded bg-purple-900/70 border border-purple-700/60 text-xs font-bold hover:border-cyan-400"
+                          >
+                            Reset Password
+                          </button>
+                        )}
+
+                        {!isSelf && (
+                          <button
+                            type="button"
+                            disabled={actionBusy === `toggle-${u.id}`}
+                            onClick={() => handleToggleUserActive(u)}
+                            className={`px-3 py-1 rounded text-xs font-black uppercase border ${u.is_active
+                                ? 'bg-red-950/80 border-red-600/60 text-red-200 hover:bg-red-900'
+                                : 'bg-emerald-950/80 border-emerald-600/60 text-emerald-200 hover:bg-emerald-900'
+                              }`}
+                          >
+                            {u.is_active ? 'Disable Instantly' : 'Enable'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: AUDIT LOG */}
+        {activeTab === 'audit' && (
+          <div className="bg-[#120824]/95 border border-purple-800/60 rounded-md overflow-hidden">
+            <div className="px-4 py-3 border-b border-purple-900/60 flex items-center justify-between">
+              <div>
+                <h2 className="font-esports font-black text-xl uppercase text-cyan-300">
+                  Referee & Admin Action Audit Trail
+                </h2>
+                <p className="text-xs text-purple-300/80">
+                  Every login, override, roster edit, reset, and user management change is timestamped in Supabase.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={loadAudit}
+                className="text-xs px-3 py-1.5 rounded bg-purple-900/70 border border-purple-700/60 hover:border-cyan-400 font-bold"
+              >
+                {auditLoading ? 'Loading...' : 'Refresh Logs'}
+              </button>
+            </div>
+
+            <div className="overflow-x-auto max-h-[540px]">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#1b0c36] text-purple-200 uppercase font-mono">
+                  <tr>
+                    <th className="px-3 py-2.5">Timestamp</th>
+                    <th className="px-3 py-2.5">Admin</th>
+                    <th className="px-3 py-2.5">Action</th>
+                    <th className="px-3 py-2.5">Target</th>
+                    <th className="px-3 py-2.5">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-purple-950/70 font-mono">
+                  {auditLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-purple-400">
+                        No audit events recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    auditLogs.map((entry) => (
+                      <tr key={entry.id} className="hover:bg-purple-950/40">
+                        <td className="px-3 py-2 whitespace-nowrap text-gray-400">
+                          {entry.created_at ? new Date(entry.created_at).toLocaleString() : '-'}
+                        </td>
+                        <td className="px-3 py-2 font-bold text-amber-300">{entry.username}</td>
+                        <td className="px-3 py-2">
+                          <span className="px-2 py-0.5 rounded bg-purple-900/70 text-cyan-300 border border-purple-700/50">
+                            {entry.action}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-purple-200">{entry.target_team || '-'}</td>
+                        <td className="px-3 py-2 text-gray-300 max-w-md truncate">
+                          {typeof entry.payload === 'string'
+                            ? entry.payload
+                            : JSON.stringify(entry.payload || {})}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
