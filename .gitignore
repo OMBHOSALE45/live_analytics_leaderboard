@@ -105,4 +105,6 @@ graphify-out/.graphify_*
 slot_calibration_*.json
 hp_tracker/config/hp_config_*.json
 
+# Large local test videos (>100MB GitHub limit)
+vision-engine/Assets/*.mp4
 

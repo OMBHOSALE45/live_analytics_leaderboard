@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FFWS Active Spectated Player Card</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      min-width: 580px;
+      min-height: 200px;
+      background: transparent !important;
+      overflow: hidden;
+      user-select: none;
+      font-family: 'Barlow Condensed', 'Teko', 'Segoe UI', Arial, sans-serif;
+    }
+
+    .hud-stage {
+      --hud-scale: 1;
+      --hp-pct: 100%;
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) scale(var(--hud-scale));
+      transform-origin: bottom center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 220ms ease-out;
+    }
+
+    body.pos-bottom-left .hud-stage {
+      left: 36px;
+      transform: scale(var(--hud-scale));
+      transform-origin: bottom left;
+    }
+
+    .hud-stage.visible {
+      opacity: 1;
+    }
+
+    .player-card {
+      width: 544px;
+      display: grid;
+      grid-template-columns: 420px 118px;
+      column-gap: 6px;
+      align-items: end;
+      filter: drop-shadow(0 8px 20px rgba(8, 2, 20, 0.72));
+    }
+
+    /* Left Main Block (Rows 1, 2, 3) */
+    .main-block {
+      width: 420px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Row 1: Header Bar (Angled Split) */
+    .header-row {
+      height: 38px;
+      display: flex;
+      align-items: stretch;
+      position: relative;
+    }
+
+    .name-cell {
+      flex: 1 1 70%;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      padding: 0 28px 0 14px;
+      background: linear-gradient(135deg, #1c0933 0%, #2a0e4a 100%);
+      border: 1px solid rgba(165, 110, 255, 0.35);
+      border-right: none;
+      border-bottom: none;
+    }
+
+    .player-name {
+      display: block;
+      width: 100%;
+      color: #ffffff;
+      font-size: 25px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+    }
+
+    .elim-cell {
+      flex: 0 0 144px;
+      margin-left: -20px;
+      padding: 0 14px 0 26px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      background: linear-gradient(135deg, #c81d66 0%, #e02472 100%);
+      clip-path: polygon(20px 0, 100% 0, 100% 100%, 0 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 210, 232, 0.3);
+    }
+
+    .elim-label {
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    .elim-count {
+      color: #ffffff;
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Row 2: Player Health Bar */
+    .hp-row {
+      position: relative;
+      height: 24px;
+      width: 100%;
+      background: #2b2238;
+      border: 1px solid rgba(165, 110, 255, 0.35);
+      border-top: 2px solid #f0c040;
+      overflow: hidden;
+    }
+
+    .hp-ghost {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--hp-pct, 100%);
+      background: rgba(240, 238, 233, 0.34);
+      transition: width 550ms ease-out;
+    }
+
+    .hp-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--hp-pct, 100%);
+      background: linear-gradient(180deg, #f5f3ee 0%, #e4e0d8 100%);
+      transition: width 120ms linear, background 150ms ease;
+    }
+
+    .hp-row.knocked .hp-fill {
+      background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%);
+    }
+
+    .hp-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      padding-left: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.03em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .hp-text-light {
+      color: #f0eee9;
+    }
+
+    .hp-text-dark {
+      color: #19092b;
+      clip-path: inset(0 calc(100% - var(--hp-pct, 100%)) 0 0);
+      transition: clip-path 120ms linear;
+    }
+
+    /* Row 3: Equipment & Weapons (2-Column Panel) */
+    .equip-row {
+      height: 94px;
+      display: grid;
+      grid-template-columns: 98px 1fr;
+      border: 1px solid rgba(165, 110, 255, 0.35);
+      border-top: none;
+    }
+
+    .armor-col {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      background: linear-gradient(180deg, #1c0933 0%, #2a0e4a 100%);
+      border-right: 1px solid rgba(165, 110, 255, 0.35);
+    }
+
+    .armor-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 13px;
+      transition: opacity 160ms ease;
+    }
+
+    .armor-cell:first-child {
+      border-bottom: 1px solid rgba(165, 110, 255, 0.25);
+    }
+
+    .armor-cell.is-empty {
+      opacity: 0.24;
+    }
+
+    .armor-icon {
+      width: 28px;
+      height: 28px;
+      color: #facc15;
+      flex-shrink: 0;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+    }
+
+    .lvl-bars {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 2.5px;
+      width: 14px;
+    }
+
+    .lvl-bar {
+      height: 3px;
+      width: 100%;
+      border-radius: 1px;
+      background: rgba(255, 255, 255, 0.18);
+      transform: skewX(-16deg);
+      transition: background 140ms ease, box-shadow 140ms ease;
+    }
+
+    .lvl-bar.active {
+      background: #ffffff;
+      box-shadow: 0 0 4px rgba(255, 255, 255, 0.45);
+    }
+
+    .weapons-col {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      background: transparent;
+    }
+
+    .gun-slot {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 12px;
+      background: linear-gradient(180deg, rgba(28, 9, 51, 0.95) 0%, rgba(42, 14, 74, 0.95) 100%);
+      overflow: hidden;
+    }
+
+    .gun-slot:first-child {
+      border-bottom: 1px solid rgba(165, 110, 255, 0.28);
+    }
+
+    .gun-slot.is-held {
+      box-shadow: inset 3px 0 0 #f0c040;
+      background: linear-gradient(90deg, rgba(240, 192, 64, 0.16) 0%, rgba(42, 14, 74, 0.96) 40%);
+    }
+
+    .slot-content {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gun-svg {
+      width: 82%;
+      height: 30px;
+      color: rgba(240, 238, 233, 0.86);
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+    }
+
+    .gun-slot.is-empty .gun-svg {
+      color: rgba(240, 238, 233, 0.28);
+    }
+
+    .gun-img {
+      max-width: 92%;
+      max-height: 38px;
+      object-fit: contain;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+    }
+
+    .gun-name-fallback {
+      color: #f0eee9;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Right Side: Square Character Portrait Box */
+    .char-box {
+      width: 118px;
+      height: 118px;
+      position: relative;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: linear-gradient(180deg, #2a0e4a 0%, #1c0933 100%);
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .char-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+
+    .char-svg {
+      width: 86%;
+      height: 86%;
+      color: rgba(240, 238, 233, 0.55);
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+    }
+
+    /* Transparent slot mode for zero-CPU OBS direct-crop overlays */
+    .transparent-slot {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+
+    .transparent-slot .slot-content {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud-stage" class="hud-stage visible" role="status" aria-label="Active Spectated Player">
+    <div class="player-card">
+      <!-- Left Main Block -->
+      <div class="main-block">
+        <!-- Row 1: Player Name + Angled Elim Badge -->
+        <div class="header-row">
+          <div class="name-cell">
+            <span id="player-name" class="player-name">WAITING...</span>
+          </div>
+          <div class="elim-cell">
+            <span class="elim-label">Elim</span>
+            <span id="player-kills" class="elim-count">0</span>
+          </div>
+        </div>
+
+        <!-- Row 2: Live Health Bar -->
+        <div id="hp-row" class="hp-row">
+          <div id="hp-ghost" class="hp-ghost"></div>
+          <div id="hp-fill" class="hp-fill"></div>
+          <div id="hp-text-light" class="hp-text hp-text-light">200/200</div>
+          <div id="hp-text-dark" class="hp-text hp-text-dark">200/200</div>
+        </div>
+
+        <!-- Row 3: Armor Stack (Helmet + Vest) + Primary/Secondary Gun Slots -->
+        <div class="equip-row">
+          <div class="armor-col">
+            <!-- Helmet (Lv. 1 default at match start, max Lv. 5) -->
+            <div id="armor-helmet" class="armor-cell" title="Helmet Level">
+              <svg class="armor-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 3C7.2 3 3.5 6.7 3.5 11.4v3.1c0 .9.5 1.7 1.3 2.1l2.7 1.3c.7.3 1.5-.2 1.5-1v-2.6h6v2.6c0 .8.8 1.3 1.5 1l2.7-1.3c.8-.4 1.3-1.2 1.3-2.1v-3.1C20.5 6.7 16.8 3 12 3Zm-5.5 8.5c0-2.8 2.4-5 5.5-5s5.5 2.2 5.5 5v.8H6.5v-.8Z" />
+              </svg>
+              <div id="helmet-bars" class="lvl-bars">
+                <span class="lvl-bar active"></span>
+                <span class="lvl-bar"></span>
+                <span class="lvl-bar"></span>
+                <span class="lvl-bar"></span>
+                <span class="lvl-bar"></span>
+              </div>
+            </div>
+
+            <!-- Vest (Lv. 1 default at match start, max Lv. 5) -->
+            <div id="armor-vest" class="armor-cell" title="Vest Level">
+              <svg class="armor-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7.5 3 5 6.2V10l-1.5 1.8V19c0 1.1.9 2 2 2h13c1.1 0 2-.9 2-2v-7.2L19 10V6.2L16.5 3h-2.4c-.3 1.3-1.1 2.2-2.1 2.2S10.2 4.3 9.9 3H7.5Zm1.5 7.5h6v2H9v-2Zm0 4h6v2H9v-2Z" />
+              </svg>
+              <div id="vest-bars" class="lvl-bars">
+                <span class="lvl-bar active"></span>
+                <span class="lvl-bar"></span>
+                <span class="lvl-bar"></span>
+                <span class="lvl-bar"></span>
+                <span class="lvl-bar"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="weapons-col">
+            <!-- Primary Weapon -->
+            <div id="slot-gun-1" class="gun-slot is-empty" title="Primary Weapon">
+              <div id="gun-1-content" class="slot-content">
+                <svg class="gun-svg" viewBox="0 0 120 34" fill="currentColor" aria-hidden="true">
+                  <path d="M6 12h42l4-4h26v4h24l4 2v3H88l-3 5H68v7h-7v-7H47l-6 9H28l4-10H12l-6 5V12Zm69-2v2h7v-2h-7Z" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- Secondary Weapon -->
+            <div id="slot-gun-2" class="gun-slot is-empty" title="Secondary Weapon">
+              <div id="gun-2-content" class="slot-content">
+                <svg class="gun-svg" viewBox="0 0 120 34" fill="currentColor" aria-hidden="true">
+                  <path d="M16 13h36l3-3h24v3h18v4H77l-3 4H59l-2 9h-8l1-9H35l-4 7H22l3-8H16v-7Z" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Side: Character Portrait Box -->
+      <div id="slot-character" class="char-box" title="Active Character">
+        <div id="char-content" class="slot-content">
+          <svg class="char-svg" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+            <circle cx="32" cy="22" r="12" />
+            <path d="M11 60c1.4-12.5 9.8-20 21-20s19.6 7.5 21 20H11Z" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const posParam = (params.get('pos') || 'bottom-center').trim().toLowerCase();
+      if (posParam === 'bottom-left' || posParam === 'left') {
+        document.body.classList.add('pos-bottom-left');
+      }
+
+      const scaleParam = Number(params.get('scale'));
+      const autohide = params.get('autohide') === '1';
+      const stageEl = document.getElementById('hud-stage');
+      if (autohide && params.get('preview') !== '1') {
+        stageEl.classList.remove('visible');
+      }
+      if (Number.isFinite(scaleParam) && scaleParam > 0.25 && scaleParam <= 3) {
+        stageEl.style.setProperty('--hud-scale', String(scaleParam));
+      }
+
+      const overlayKey = (params.get('key') || '').trim();
+      const baseStreamUrl = window.location.protocol.startsWith('http')
+        ? '/api/stream'
+        : 'http://127.0.0.1:3001/api/stream';
+      const STREAM_URL = baseStreamUrl + (overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '');
+      const RECONNECT_MS = 1500;
+
+      const nameEl = document.getElementById('player-name');
+      const killsEl = document.getElementById('player-kills');
+      const hpRowEl = document.getElementById('hp-row');
+      const hpLightEl = document.getElementById('hp-text-light');
+      const hpDarkEl = document.getElementById('hp-text-dark');
+      const helmetCellEl = document.getElementById('armor-helmet');
+      const helmetBarsEl = document.getElementById('helmet-bars');
+      const vestCellEl = document.getElementById('armor-vest');
+      const vestBarsEl = document.getElementById('vest-bars');
+      const gun1SlotEl = document.getElementById('slot-gun-1');
+      const gun2SlotEl = document.getElementById('slot-gun-2');
+      const gun1ContentEl = document.getElementById('gun-1-content');
+      const gun2ContentEl = document.getElementById('gun-2-content');
+      const charSlotEl = document.getElementById('slot-character');
+      const charContentEl = document.getElementById('char-content');
+
+      const DEFAULT_GUN1_HTML = gun1ContentEl.innerHTML;
+      const DEFAULT_GUN2_HTML = gun2ContentEl.innerHTML;
+      const DEFAULT_CHAR_HTML = charContentEl.innerHTML;
+
+      function applyTransparentMode(mode) {
+        const val = String(mode || '').trim().toLowerCase();
+        const gunsOn = val === '1' || val === 'true' || val === 'all' || val.includes('gun');
+        const charOn = val === '1' || val === 'true' || val === 'all' || val.includes('char');
+        gun1SlotEl.classList.toggle('transparent-slot', gunsOn);
+        gun2SlotEl.classList.toggle('transparent-slot', gunsOn);
+        charSlotEl.classList.toggle('transparent-slot', charOn);
+      }
+
+      const initialTransparent = params.get('transparent');
+      if (initialTransparent !== null) {
+        applyTransparentMode(initialTransparent || '1');
+      }
+
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 't' || e.key === 'T') {
+          const next = !charSlotEl.classList.contains('transparent-slot');
+          gun1SlotEl.classList.toggle('transparent-slot', next);
+          gun2SlotEl.classList.toggle('transparent-slot', next);
+          charSlotEl.classList.toggle('transparent-slot', next);
+        }
+      });
+
+      function setArmorLevel(cellEl, barsEl, level) {
+        const maxLvl = barsEl.children.length || 4;
+        const lvl = Math.max(0, Math.min(maxLvl, Math.round(Number(level) || 0)));
+        cellEl.classList.toggle('is-empty', lvl <= 0);
+        const bars = barsEl.children;
+        for (let i = 0; i < bars.length; i++) {
+          bars[i].classList.toggle('active', i < lvl);
+        }
+      }
+
+      function setGunSlot(slotEl, contentEl, defaultHtml, gunData, cacheKey) {
+        if (gunData === undefined || gunData === null || gunData === '') {
+          if (slotEl.dataset.renderedKey !== 'default') {
+            contentEl.innerHTML = defaultHtml;
+            slotEl.dataset.renderedKey = 'default';
+          }
+          slotEl.classList.add('is-empty');
+          return;
+        }
+        slotEl.classList.remove('is-empty');
+        const rawUrl = typeof gunData === 'string'
+          ? (/^(https?:|\/|\.\/|data:)/i.test(gunData) ? gunData : '')
+          : (gunData.icon || gunData.url || gunData.image || '');
+        const label = typeof gunData === 'string'
+          ? (rawUrl ? '' : gunData)
+          : (gunData.name || gunData.id || '');
+        const originPrefix = window.location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:3001';
+        const url = rawUrl || (label ? (originPrefix + '/overlays/weapons/' + encodeURIComponent(label.toLowerCase()) + '.png') : '');
+
+        const sig = url ? ('img:' + url) : ('txt:' + label);
+        if (slotEl.dataset.renderedKey === sig) return;
+        slotEl.dataset.renderedKey = sig;
+
+        if (url) {
+          const img = document.createElement('img');
+          img.className = 'gun-img';
+          img.alt = label || 'Weapon';
+          img.src = url;
+          img.onerror = function () {
+            if (label) {
+              const span = document.createElement('span');
+              span.className = 'gun-name-fallback';
+              span.textContent = label.toUpperCase();
+              contentEl.innerHTML = '';
+              contentEl.appendChild(span);
+            } else {
+              contentEl.innerHTML = defaultHtml;
+            }
+          };
+          contentEl.innerHTML = '';
+          contentEl.appendChild(img);
+        } else if (label) {
+          const span = document.createElement('span');
+          span.className = 'gun-name-fallback';
+          span.textContent = label.toUpperCase();
+          contentEl.innerHTML = '';
+          contentEl.appendChild(span);
+        } else {
+          contentEl.innerHTML = defaultHtml;
+        }
+      }
+
+      function setCharacterPortrait(charData) {
+        if (!charData) {
+          if (charSlotEl.dataset.renderedKey !== 'default') {
+            charContentEl.innerHTML = DEFAULT_CHAR_HTML;
+            charSlotEl.dataset.renderedKey = 'default';
+          }
+          return;
+        }
+        const url = typeof charData === 'string'
+          ? (/^(https?:|\/|\.\/|data:)/i.test(charData) ? charData : '')
+          : (charData.portrait || charData.avatar || charData.url || charData.image || charData.icon || '');
+        const sig = url ? ('img:' + url) : 'default';
+        if (charSlotEl.dataset.renderedKey === sig) return;
+        charSlotEl.dataset.renderedKey = sig;
+
+        if (url) {
+          const img = document.createElement('img');
+          img.className = 'char-img';
+          img.alt = 'Character';
+          img.src = url;
+          img.onerror = function () { charContentEl.innerHTML = DEFAULT_CHAR_HTML; };
+          charContentEl.innerHTML = '';
+          charContentEl.appendChild(img);
+        } else {
+          charContentEl.innerHTML = DEFAULT_CHAR_HTML;
+        }
+      }
+
+      let lastConfirmedPlayer = null;
+
+      function applyView(view) {
+        stageEl.classList.add('visible');
+
+        const hp = Math.max(0, Math.min(200, Math.round(Number(view.hp ?? 200))));
+        const pct = Math.max(0, Math.min(100, (hp / 200) * 100));
+        const isKnocked = String(view.state || '').toUpperCase() === 'KNOCKED';
+
+        nameEl.textContent = String(view.name || ('PLAYER ' + (view.slot || '')));
+        killsEl.textContent = String(Math.max(0, Math.round(Number(view.kills ?? 0))));
+
+        const hpLabel = hp + '/200';
+        hpLightEl.textContent = hpLabel;
+        hpDarkEl.textContent = hpLabel;
+        stageEl.style.setProperty('--hp-pct', pct.toFixed(2) + '%');
+        hpRowEl.classList.toggle('knocked', isKnocked);
+
+        const defaultArmor = String(view.state || '').toUpperCase() === 'DEAD' ? 0 : 1;
+        setArmorLevel(helmetCellEl, helmetBarsEl, view.helmetLevel ?? view.helmet ?? defaultArmor);
+        setArmorLevel(vestCellEl, vestBarsEl, view.vestLevel ?? view.vest ?? defaultArmor);
+
+        const weaponsObj = view.weapons && typeof view.weapons === 'object' ? view.weapons : null;
+        const guns = Array.isArray(view.guns) ? view.guns : [view.primaryGun, view.secondaryGun];
+        const primaryGun = weaponsObj ? weaponsObj.primary : guns[0];
+        const secondaryGun = weaponsObj ? weaponsObj.secondary : guns[1];
+        const activeSlot = String(weaponsObj?.activeSlot || '').toLowerCase();
+        setGunSlot(gun1SlotEl, gun1ContentEl, DEFAULT_GUN1_HTML, primaryGun, '1');
+        setGunSlot(gun2SlotEl, gun2ContentEl, DEFAULT_GUN2_HTML, secondaryGun, '2');
+        gun1SlotEl.classList.toggle('is-held', activeSlot === 'primary');
+        gun2SlotEl.classList.toggle('is-held', activeSlot === 'secondary');
+        setCharacterPortrait(view.character || view.characterUrl);
+
+        if (initialTransparent === null && typeof view.transparentSlots === 'boolean') {
+          applyTransparentMode(view.transparentSlots ? '1' : '0');
+        }
+      }
+
+      function resolveFromPayload(data) {
+        if (!data || typeof data !== 'object') return;
+        const ap = data.activePlayer || null;
+        const specTeam = data.spectatorTeam || data.match?.spectatorTeam || null;
+        const leaderboard = Array.isArray(data.leaderboard) ? data.leaderboard : [];
+        const specHpPlayers = Array.isArray(data.spectatorHp?.players)
+          ? data.spectatorHp.players
+          : (Array.isArray(data.match?.spectatorHp?.players) ? data.match.spectatorHp.players : []);
+
+        if (ap && ap.slot) {
+          const teamColor = String(ap.teamColor || specTeam?.colorName || '').toUpperCase();
+          const slotNum = Number(ap.slot);
+          const teamRec = leaderboard.find(function (t) {
+            return String(t.colorName || '').toUpperCase() === teamColor;
+          }) || (String(specTeam?.colorName || '').toUpperCase() === teamColor ? specTeam : null);
+          const rosterPlayers = Array.isArray(teamRec?.players) ? teamRec.players : [];
+          const matchedPlayer = rosterPlayers.find(function (p) { return Number(p.slot) === slotNum; })
+            || rosterPlayers[slotNum - 1]
+            || null;
+          const hpEntry = specHpPlayers.find(function (h) { return Number(h.slot) === slotNum; })
+            || specHpPlayers[slotNum - 1]
+            || null;
+
+          const liveHp = hpEntry && typeof hpEntry.hp === 'number'
+            ? Math.round(hpEntry.hp * 2)
+            : (typeof ap.hp === 'number' ? Math.round(ap.hp) : (typeof ap.hpPct === 'number' ? Math.round(ap.hpPct * 2) : 200));
+          const liveState = String(hpEntry?.state || ap.state || (liveHp <= 0 ? 'DEAD' : 'ALIVE')).toUpperCase();
+
+          const candidate = {
+            teamColor: teamColor,
+            slot: slotNum,
+            name: matchedPlayer?.name || ap.name || ('Player_' + slotNum),
+            kills: Number(matchedPlayer?.kills ?? ap.kills ?? 0),
+            hp: liveState === 'DEAD' ? 0 : liveHp,
+            state: liveState,
+            helmetLevel: ap.helmetLevel ?? ap.helmet ?? (liveState === 'DEAD' ? 0 : 1),
+            vestLevel: ap.vestLevel ?? ap.vest ?? (liveState === 'DEAD' ? 0 : 1),
+            weapons: ap.weapons || null,
+            guns: ap.guns || [ap.primaryGun, ap.secondaryGun],
+            character: ap.character || ap.characterUrl || null,
+            transparentSlots: ap.transparentSlots
+          };
+
+          // Hold last confirmed alive player data during brief dead/occluded transitions
+          if (candidate.state !== 'DEAD' && candidate.hp > 0) {
+            lastConfirmedPlayer = candidate;
+            applyView(candidate);
+            return;
+          }
+          if (lastConfirmedPlayer && lastConfirmedPlayer.teamColor === candidate.teamColor && lastConfirmedPlayer.slot === candidate.slot) {
+            applyView(candidate);
+            return;
+          }
+        }
+
+        // Brief occlusion guard: keep last confirmed card visible if same spectated team is alive
+        if (lastConfirmedPlayer) {
+          const sameTeamColor = String(specTeam?.colorName || '').toUpperCase() === lastConfirmedPlayer.teamColor;
+          const teamEliminated = Boolean(specTeam && (specTeam.eliminated || Number(specTeam.alive) <= 0));
+          if (!specTeam || (sameTeamColor && !teamEliminated)) {
+            const hpEntry = specHpPlayers.find(function (h) { return Number(h.slot) === lastConfirmedPlayer.slot; })
+              || specHpPlayers[lastConfirmedPlayer.slot - 1]
+              || null;
+            if (hpEntry && typeof hpEntry.hp === 'number') {
+              lastConfirmedPlayer = Object.assign({}, lastConfirmedPlayer, {
+                hp: hpEntry.state === 'DEAD' ? 0 : Math.round(hpEntry.hp * 2),
+                state: String(hpEntry.state || 'ALIVE').toUpperCase()
+              });
+              applyView(lastConfirmedPlayer);
+            }
+            return;
+          }
+          // Team switched or eliminated with no confirmed slot yet -> fade out cleanly
+          if (specTeam && (teamEliminated || !sameTeamColor)) {
+            lastConfirmedPlayer = null;
+            if (autohide) stageEl.classList.remove('visible');
+          }
+        }
+
+        // Fallback before above-head slot locks: display first alive player from spectated squad
+        if (!ap && specTeam && Array.isArray(specTeam.players) && specTeam.players.length > 0) {
+          const firstAlive = specTeam.players.find(function (p) { return p && p.alive !== false; }) || specTeam.players[0];
+          const fbSlot = Number(firstAlive?.slot || 1);
+          const hpEntry = specHpPlayers.find(function (h) { return Number(h.slot) === fbSlot; }) || specHpPlayers[fbSlot - 1] || null;
+          const fbHp = hpEntry && typeof hpEntry.hp === 'number' ? Math.round(hpEntry.hp * 2) : Math.round(Number(firstAlive?.hp ?? 100) * 2);
+          const fbState = String(hpEntry?.state || firstAlive?.hpState || (fbHp <= 0 ? 'DEAD' : 'ALIVE')).toUpperCase();
+          if (fbState !== 'DEAD' || !autohide) {
+            applyView({
+              teamColor: String(specTeam.colorName || '').toUpperCase(),
+              slot: fbSlot,
+              name: firstAlive?.name || ('Player_' + fbSlot),
+              kills: Number(firstAlive?.kills || 0),
+              hp: fbState === 'DEAD' ? 0 : fbHp,
+              state: fbState
+            });
+          }
+        }
+      }
+
+      if (params.get('preview') === '1') {
+        applyView({
+          teamColor: 'MAGENTA',
+          slot: 1,
+          name: 'FX.BOPS',
+          kills: 5,
+          hp: 200,
+          state: 'ALIVE',
+          helmetLevel: 5,
+          vestLevel: 5
+        });
+      }
+
+      let eventSource = null;
+      let reconnectTimer = null;
+
+      function scheduleReconnect() {
+        if (reconnectTimer !== null) return;
+        reconnectTimer = setTimeout(function () {
+          reconnectTimer = null;
+          connectStream();
+        }, RECONNECT_MS);
+      }
+
+      function connectStream() {
+        if (eventSource) {
+          try { eventSource.close(); } catch (_) {}
+          eventSource = null;
+        }
+        try {
+          eventSource = new EventSource(STREAM_URL);
+        } catch (_) {
+          scheduleReconnect();
+          return;
+        }
+        eventSource.onmessage = function (evt) {
+          try {
+            const payload = JSON.parse(evt.data);
+            resolveFromPayload(payload && payload.data ? payload.data : payload);
+          } catch (_) {}
+        };
+        eventSource.onerror = function () {
+          try { eventSource.close(); } catch (_) {}
+          eventSource = null;
+          scheduleReconnect();
+        };
+      }
+
+      connectStream();
+    })();
+  </script>
+</body>
+</html>

@@ -77,6 +77,25 @@ class HPTrackerPipeline:
         self.reload_config()
         return True
 
+    DEFAULT_HEAD_CORRIDOR_ROI = [0.35, 0.28, 0.65, 0.65]
+    DEFAULT_WEAPON_PRIMARY_ROI = [0.785, 0.088, 0.858, 0.132]
+    DEFAULT_WEAPON_SECONDARY_ROI = [0.86, 0.088, 0.933, 0.132]
+
+    @staticmethod
+    def _norm_to_pixel_box(
+        norm: List[float],
+        fw: int,
+        fh: int,
+        min_w: int = 2,
+        min_h: int = 4
+    ) -> Tuple[int, int, int, int]:
+        nx1, ny1, nx2, ny2 = [float(v) for v in norm]
+        x1 = max(0, min(fw - min_w, int(round(nx1 * fw))))
+        y1 = max(0, min(fh - min_h, int(round(ny1 * fh))))
+        x2 = max(x1 + min_w, min(fw, int(round(nx2 * fw))))
+        y2 = max(y1 + min_h, min(fh, int(round(ny2 * fh))))
+        return x1, y1, x2, y2
+
     def get_badges_norm(self) -> List[float]:
         """Returns resolution-independent [x1, y1, x2, y2] (0.0-1.0) for bottom-left 1-4 color badges."""
         raw = self.config.get("badges_roi")
@@ -97,12 +116,157 @@ class HPTrackerPipeline:
     def get_badges_pixel_box(self, frame: np.ndarray) -> Tuple[int, int, int, int]:
         """Converts normalized bottom-left badges_roi to clamped native pixel (x1, y1, x2, y2)."""
         fh, fw = frame.shape[:2]
-        nx1, ny1, nx2, ny2 = self.get_badges_norm()
-        x1 = max(0, min(fw - 2, int(round(nx1 * fw))))
-        y1 = max(0, min(fh - 2, int(round(ny1 * fh))))
-        x2 = max(x1 + 2, min(fw, int(round(nx2 * fw))))
-        y2 = max(y1 + 4, min(fh, int(round(ny2 * fh))))
-        return x1, y1, x2, y2
+        return self._norm_to_pixel_box(self.get_badges_norm(), fw, fh, min_w=2, min_h=4)
+
+    def get_head_corridor_norm(self) -> List[float]:
+        """Returns normalized [x1, y1, x2, y2] vertical corridor above spectated player's head."""
+        raw = self.config.get("head_corridor_roi")
+        if isinstance(raw, list) and len(raw) == 4:
+            return [float(v) for v in raw]
+        return list(self.DEFAULT_HEAD_CORRIDOR_ROI)
+
+    def get_head_corridor_pixel_box(self, frame: np.ndarray) -> Tuple[int, int, int, int]:
+        """Converts normalized head_corridor_roi to clamped native pixel (x1, y1, x2, y2)."""
+        fh, fw = frame.shape[:2]
+        return self._norm_to_pixel_box(self.get_head_corridor_norm(), fw, fh, min_w=16, min_h=24)
+
+    def get_helmet_pixel_box(self, frame: np.ndarray) -> Optional[Tuple[int, int, int, int]]:
+        """Returns clamped pixel box for optional helmet_roi if configured, else None."""
+        raw = self.config.get("helmet_roi")
+        if not (isinstance(raw, list) and len(raw) == 4):
+            return None
+        fh, fw = frame.shape[:2]
+        return self._norm_to_pixel_box(raw, fw, fh, min_w=8, min_h=8)
+
+    def get_vest_pixel_box(self, frame: np.ndarray) -> Optional[Tuple[int, int, int, int]]:
+        """Returns clamped pixel box for optional vest_roi if configured, else None."""
+        raw = self.config.get("vest_roi")
+        if not (isinstance(raw, list) and len(raw) == 4):
+            return None
+        fh, fw = frame.shape[:2]
+        return self._norm_to_pixel_box(raw, fw, fh, min_w=8, min_h=8)
+
+    def get_armor_pixel_box(self, frame: np.ndarray) -> Optional[Tuple[int, int, int, int]]:
+        """Returns combined pixel box for armor_roi (Helmet + Vest) if configured, else None."""
+        raw = self.config.get("armor_roi")
+        if isinstance(raw, list) and len(raw) == 4:
+            fh, fw = frame.shape[:2]
+            return self._norm_to_pixel_box(raw, fw, fh, min_w=16, min_h=8)
+        hlm = self.config.get("helmet_roi")
+        vst = self.config.get("vest_roi")
+        if isinstance(hlm, list) and len(hlm) == 4 and isinstance(vst, list) and len(vst) == 4:
+            union_norm = [
+                min(float(hlm[0]), float(vst[0])),
+                min(float(hlm[1]), float(vst[1])),
+                max(float(hlm[2]), float(vst[2])),
+                max(float(hlm[3]), float(vst[3])),
+            ]
+            fh, fw = frame.shape[:2]
+            return self._norm_to_pixel_box(union_norm, fw, fh, min_w=16, min_h=8)
+        return None
+
+    def get_weapon_norm(self, slot: str = "primary") -> List[float]:
+        """Returns normalized [x1, y1, x2, y2] for top-right weapon slot ('primary' or 'secondary')."""
+        is_primary = str(slot).strip().lower() == "primary"
+        key = "weapon_primary_roi" if is_primary else "weapon_secondary_roi"
+        default = self.DEFAULT_WEAPON_PRIMARY_ROI if is_primary else self.DEFAULT_WEAPON_SECONDARY_ROI
+        raw = self.config.get(key)
+        if isinstance(raw, list) and len(raw) == 4:
+            return [float(v) for v in raw]
+        return list(default)
+
+    def get_weapons_pixel_box(self, frame: np.ndarray) -> Tuple[int, int, int, int]:
+        """Converts combined weapons_roi (or union of primary + secondary) to pixel coords."""
+        fh, fw = frame.shape[:2]
+        raw = self.config.get("weapons_roi")
+        if isinstance(raw, list) and len(raw) == 4:
+            return self._norm_to_pixel_box(raw, fw, fh, min_w=16, min_h=8)
+        p = self.get_weapon_norm("primary")
+        s = self.get_weapon_norm("secondary")
+        return self._norm_to_pixel_box([min(p[0], s[0]), min(p[1], s[1]), max(p[2], s[2]), max(p[3], s[3])], fw, fh, min_w=16, min_h=8)
+
+    def get_weapon_pixel_box(self, frame: np.ndarray, slot: str = "primary") -> Tuple[int, int, int, int]:
+        """Converts normalized weapon_primary_roi or weapon_secondary_roi to clamped pixel coords."""
+        fh, fw = frame.shape[:2]
+        return self._norm_to_pixel_box(self.get_weapon_norm(slot), fw, fh, min_w=12, min_h=8)
+
+    @staticmethod
+    def _split_box_to_pair_norm(
+        box: Tuple[int, int, int, int],
+        w: int,
+        h: int
+    ) -> Tuple[List[float], List[float], List[float]]:
+        """Normalizes a single outer box and splits it 50/50 horizontally (if wide) or vertically (if tall)."""
+        rx, ry, rw, rh = box
+        x1 = round(max(0.0, rx / float(w)), 4)
+        y1 = round(max(0.0, ry / float(h)), 4)
+        x2 = round(min(1.0, (rx + rw) / float(w)), 4)
+        y2 = round(min(1.0, (ry + rh) / float(h)), 4)
+        whole = [x1, y1, x2, y2]
+        if rw >= rh:
+            mx = round((x1 + x2) * 0.5, 4)
+            return whole, [x1, y1, mx, y2], [mx, y1, x2, y2]
+        my = round((y1 + y2) * 0.5, 4)
+        return whole, [x1, y1, x2, my], [x1, my, x2, y2]
+
+    def _save_config_to_disk(self):
+        if self.config_path:
+            os.makedirs(os.path.dirname(self.config_path), exist_ok=True)
+            with open(self.config_path, "w", encoding="utf-8") as f:
+                json.dump(self.config, f, indent=2)
+            try:
+                self._last_config_mtime = os.stat(self.config_path).st_mtime
+            except OSError:
+                pass
+
+    def _apply_gear_boxes_to_config(
+        self,
+        w: int,
+        h: int,
+        weapons_box: Optional[Tuple[int, int, int, int]] = None,
+        armor_box: Optional[Tuple[int, int, int, int]] = None,
+        weapon_primary_box: Optional[Tuple[int, int, int, int]] = None,
+        weapon_secondary_box: Optional[Tuple[int, int, int, int]] = None,
+    ):
+        if weapons_box is not None and weapons_box[2] >= 16 and weapons_box[3] >= 8:
+            whole_w, p_norm, s_norm = self._split_box_to_pair_norm(weapons_box, w, h)
+            self.config["weapons_roi"] = whole_w
+            self.config["weapon_primary_roi"] = p_norm
+            self.config["weapon_secondary_roi"] = s_norm
+        else:
+            for key, box, default_norm in (
+                ("weapon_primary_roi", weapon_primary_box, self.DEFAULT_WEAPON_PRIMARY_ROI),
+                ("weapon_secondary_roi", weapon_secondary_box, self.DEFAULT_WEAPON_SECONDARY_ROI),
+            ):
+                if box is not None and box[2] >= 12 and box[3] >= 8:
+                    rx, ry, rw, rh = box
+                    self.config[key] = [
+                        round(max(0.0, rx / float(w)), 4),
+                        round(max(0.0, ry / float(h)), 4),
+                        round(min(1.0, (rx + rw) / float(w)), 4),
+                        round(min(1.0, (ry + rh) / float(h)), 4),
+                    ]
+                elif key not in self.config:
+                    self.config[key] = list(default_norm)
+
+        if armor_box is not None and armor_box[2] >= 16 and armor_box[3] >= 8:
+            whole_a, h_norm, v_norm = self._split_box_to_pair_norm(armor_box, w, h)
+            self.config["armor_roi"] = whole_a
+            self.config["helmet_roi"] = h_norm
+            self.config["vest_roi"] = v_norm
+
+    def recalibrate_gear_hud(
+        self,
+        frame: np.ndarray,
+        weapons_box: Optional[Tuple[int, int, int, int]] = None,
+        armor_box: Optional[Tuple[int, int, int, int]] = None,
+        save: bool = True
+    ):
+        """Calibrates 1 outer box for Both Weapons and/or 1 outer box for Helmet + Vest."""
+        h, w = frame.shape[:2]
+        self._apply_gear_boxes_to_config(w, h, weapons_box=weapons_box, armor_box=armor_box)
+        if save:
+            self._save_config_to_disk()
 
     def reset_lock(self):
         """Manually unlocks the bar positions to allow re-acquisition."""
@@ -128,6 +292,11 @@ class HPTrackerPipeline:
         frame: np.ndarray,
         hp_box: Tuple[int, int, int, int],
         badges_box: Optional[Tuple[int, int, int, int]] = None,
+        head_corridor_box: Optional[Tuple[int, int, int, int]] = None,
+        weapons_box: Optional[Tuple[int, int, int, int]] = None,
+        armor_box: Optional[Tuple[int, int, int, int]] = None,
+        weapon_primary_box: Optional[Tuple[int, int, int, int]] = None,
+        weapon_secondary_box: Optional[Tuple[int, int, int, int]] = None,
         save: bool = True
     ) -> Tuple[List[List[float]], List[float], List[float]]:
         """
@@ -160,16 +329,28 @@ class HPTrackerPipeline:
             badges_norm = self.get_badges_norm()
 
         self.config["badges_roi"] = badges_norm
+        if head_corridor_box is not None and head_corridor_box[2] >= 16 and head_corridor_box[3] >= 24:
+            rx, ry, rw, rh = head_corridor_box
+            self.config["head_corridor_roi"] = [
+                round(max(0.0, rx / float(w)), 4),
+                round(max(0.0, ry / float(h)), 4),
+                round(min(1.0, (rx + rw) / float(w)), 4),
+                round(min(1.0, (ry + rh) / float(h)), 4),
+            ]
+        elif "head_corridor_roi" not in self.config:
+            self.config["head_corridor_roi"] = list(self.DEFAULT_HEAD_CORRIDOR_ROI)
+
+        self._apply_gear_boxes_to_config(
+            w, h,
+            weapons_box=weapons_box,
+            armor_box=armor_box,
+            weapon_primary_box=weapon_primary_box,
+            weapon_secondary_box=weapon_secondary_box,
+        )
         self.config["locked"] = True
 
-        if save and self.config_path:
-            os.makedirs(os.path.dirname(self.config_path), exist_ok=True)
-            with open(self.config_path, "w", encoding="utf-8") as f:
-                json.dump(self.config, f, indent=2)
-            try:
-                self._last_config_mtime = os.stat(self.config_path).st_mtime
-            except OSError:
-                pass
+        if save:
+            self._save_config_to_disk()
 
         return bars_roi, canvas_roi, badges_norm
 
