@@ -210,11 +210,11 @@ export default function GameSchedulePoster({
                   <img
                     src={mapPhoto}
                     alt={slot.mapName}
-                    className="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none"
+                    className="absolute inset-0 w-full h-full object-cover opacity-90 pointer-events-none"
                     onError={(e) => { e.currentTarget.style.display = 'none'; }}
                   />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#110524] via-transparent to-[#0f0524]/70 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0b041c]/85 via-transparent to-[#0b041c]/25 pointer-events-none" />
 
                 {/* Top Badge (NEXT UP / LIVE / WATERMARK) */}
                 <div className="relative z-10 p-2 flex items-start justify-end min-h-[28px]">
@@ -237,29 +237,28 @@ export default function GameSchedulePoster({
                 <div className="relative z-10 px-2 py-2 flex-1 flex flex-col items-center justify-center text-center gap-1.5">
                   {isCompleted ? (
                     <>
-                      <div className="w-16 h-16 rounded-full border-2 border-[#F6C33B]/80 bg-[#120726]/90 p-1.5 flex items-center justify-center shadow-[0_0_18px_rgba(246,195,59,0.3)]">
+                      <div className="w-20 h-20 flex items-center justify-center">
                         {winnerLogo ? (
                           <img
                             src={winnerLogo}
-                            alt={slot.winnerName || 'Winner'}
-                            className="w-full h-full object-contain"
+                            alt={slot.winnerName || slot.winnerTag || 'Winner'}
+                            className="w-full h-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]"
                             onError={(e) => { e.currentTarget.style.display = 'none'; }}
                           />
                         ) : (
-                          <span className="font-esports font-black text-xl text-[#F6C33B]">
+                          <span className="font-esports font-black text-2xl text-[#F6C33B] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
                             {(slot.winnerTag || slot.winnerName || 'WIN').slice(0, 4)}
                           </span>
                         )}
                       </div>
 
-                      {(slot.winnerRegion || slot.winnerTag) && (
-                        <span className="px-2 py-0.5 rounded bg-black/75 border border-purple-500/40 text-[10px] font-mono font-bold text-purple-100 uppercase">
-                          {[slot.winnerRegion, slot.winnerTag].filter(Boolean).join(' ')}
-                        </span>
-                      )}
-
-                      <div className="font-esports font-black text-base uppercase tracking-wide text-white leading-tight line-clamp-2 drop-shadow">
-                        {slot.winnerName || 'WINNER TBD'}
+                      <div className="px-2.5 py-0.5 rounded bg-black/65 font-esports font-black text-base uppercase tracking-wide text-white leading-tight line-clamp-1 drop-shadow">
+                        {[
+                          slot.winnerRegion && slot.winnerRegion.toUpperCase() !== (slot.winnerName || slot.winnerTag || '').toUpperCase()
+                            ? slot.winnerRegion
+                            : '',
+                          slot.winnerName || slot.winnerTag || 'WINNER TBD'
+                        ].filter(Boolean).join(' • ')}
                       </div>
                     </>
                   ) : (

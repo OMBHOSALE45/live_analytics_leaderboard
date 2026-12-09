@@ -82,7 +82,9 @@ function buildDefaultState(teamNameMap = {}) {
         groupLabel: 'GROUP B&C'
       },
       gamesBanked: 0,
+      activeView: 'final',
       lastMatch: null,
+      gamesByNumber: {},
       cumulativeByColor: buildDefaultCumulativeMap(teamNameMap),
       matchHistory: [],
       extractedFinals: []
@@ -145,10 +147,23 @@ export class TournamentStore {
     const base = buildDefaultState(teamNameMap);
     if (loaded && typeof loaded === 'object') {
       if (loaded.leaderboard) {
+        const rawGamesByNum = loaded.leaderboard.gamesByNumber && typeof loaded.leaderboard.gamesByNumber === 'object'
+          ? loaded.leaderboard.gamesByNumber
+          : {};
+        // Backfill per-game records cleanly from legacy matchHistory if upgrading
+        if (Object.keys(rawGamesByNum).length === 0 && Array.isArray(loaded.leaderboard.matchHistory)) {
+          for (const rec of loaded.leaderboard.matchHistory) {
+            const num = Number(rec?.matchNumber);
+            if (num >= 1 && !rawGamesByNum[String(num)]) {
+              rawGamesByNum[String(num)] = rec;
+            }
+          }
+        }
         this.data.leaderboard = {
           ...base.leaderboard,
           ...loaded.leaderboard,
           header: { ...base.leaderboard.header, ...(loaded.leaderboard.header || {}) },
+          gamesByNumber: rawGamesByNum,
           cumulativeByColor: {
             ...base.leaderboard.cumulativeByColor,
             ...(loaded.leaderboard.cumulativeByColor || {})
@@ -156,6 +171,9 @@ export class TournamentStore {
           matchHistory: Array.isArray(loaded.leaderboard.matchHistory) ? loaded.leaderboard.matchHistory : [],
           extractedFinals: Array.isArray(loaded.leaderboard.extractedFinals) ? loaded.leaderboard.extractedFinals : []
         };
+        if (Object.keys(rawGamesByNum).length > 0) {
+          this._recomputeCumulativeFromGames(teamNameMap);
+        }
       }
       if (loaded.schedule) {
         const count = Math.max(1, Math.min(12, Number(loaded.schedule.totalMatches) || 6));
@@ -206,6 +224,40 @@ export class TournamentStore {
     this.data.leaderboard.cumulativeByColor = cumMap;
   }
 
+  _recomputeCumulativeFromGames(teamNameMap = {}) {
+    const cumMap = buildDefaultCumulativeMap(teamNameMap);
+    const gamesByNum = this.data.leaderboard.gamesByNumber || {};
+    const orderedGames = Object.values(gamesByNum).sort(
+      (a, b) => (Number(a?.matchNumber) || 0) - (Number(b?.matchNumber) || 0)
+    );
+
+    for (const game of orderedGames) {
+      const teams = Array.isArray(game?.teams) ? game.teams : [];
+      for (const row of teams) {
+        const key = String(row?.colorName || '').toUpperCase();
+        const cum = cumMap[key];
+        if (!cum) continue;
+        cum.elimsPts = Math.round((cum.elimsPts + Number(row.elimsPts || 0)) * 100) / 100;
+        cum.placementPts = Math.round((cum.placementPts + Number(row.placementPts || 0)) * 100) / 100;
+        cum.totalPts = Math.round((cum.totalPts + Number(row.totalPts || 0)) * 100) / 100;
+        cum.booyahs += Number(row.booyahs || 0);
+        cum.matchesPlayed += 1;
+      }
+    }
+
+    this.data.leaderboard.cumulativeByColor = cumMap;
+    this.data.leaderboard.gamesBanked = orderedGames.length;
+    this.data.leaderboard.matchHistory = [...orderedGames];
+    if (orderedGames.length === 0) {
+      this.data.leaderboard.lastMatch = null;
+    } else {
+      const latestByTime = [...orderedGames].sort((a, b) =>
+        String(b?.recordedAt || '').localeCompare(String(a?.recordedAt || ''))
+      );
+      this.data.leaderboard.lastMatch = latestByTime[0] || orderedGames[orderedGames.length - 1];
+    }
+  }
+
   async _persist() {
     try {
       fs.writeFileSync(LOCAL_TOURNAMENT_FILE, JSON.stringify(this.data, null, 2), 'utf8');
@@ -220,11 +272,32 @@ export class TournamentStore {
   getState(teamNameMap = {}) {
     this._syncCumulativeMetadata(teamNameMap);
     const cumulativeStandings = sortStandingsRows(Object.values(this.data.leaderboard.cumulativeByColor));
+    const gamesByNum = {};
+    for (const [k, rec] of Object.entries(this.data.leaderboard.gamesByNumber || {})) {
+      if (!rec) continue;
+      gamesByNum[k] = {
+        ...rec,
+        teams: Array.isArray(rec.teams)
+          ? rec.teams.map((row) => {
+              const cfg = teamNameMap[row.colorName] || {};
+              return {
+                ...row,
+                name: cfg.name || row.name,
+                clanTag: cfg.tag || row.clanTag,
+                logo: cfg.logo !== undefined ? cfg.logo : row.logo,
+                players: Array.isArray(cfg.players) && cfg.players.length > 0 ? cfg.players.slice(0, 4) : row.players
+              };
+            })
+          : []
+      };
+    }
     return {
       leaderboard: {
         header: { ...this.data.leaderboard.header },
-        gamesBanked: this.data.leaderboard.gamesBanked,
+        activeView: this.data.leaderboard.activeView || 'final',
+        gamesBanked: Object.keys(gamesByNum).length,
         lastMatch: this.data.leaderboard.lastMatch,
+        games: gamesByNum,
         cumulativeStandings,
         matchHistory: this.data.leaderboard.matchHistory,
         extractedFinals: this.data.leaderboard.extractedFinals
@@ -246,7 +319,9 @@ export class TournamentStore {
     applyWinnerToSchedule = true
   }) {
     this._syncCumulativeMetadata(teamNameMap);
-    const nextGameNum = Number(matchNumber) || (Number(this.data.leaderboard.gamesBanked || 0) + 1);
+    const existingNums = Object.keys(this.data.leaderboard.gamesByNumber || {}).map((n) => Number(n) || 0);
+    const maxNum = existingNums.length > 0 ? Math.max(...existingNums) : 0;
+    const nextGameNum = Math.max(1, Number(matchNumber) || (maxNum + 1));
     const resolvedLabel = String(matchLabel || `GAME ${nextGameNum}`).trim() || `GAME ${nextGameNum}`;
 
     const slotByColor = new Map();
@@ -271,12 +346,6 @@ export class TournamentStore {
       const matchTotal = Math.round(Number(live?.points ?? (killPts + placementPts + bonusPts)) * 100) / 100;
       const isWinner = Number(live?.rank) === 1 || Number(live?.placement) === 1;
 
-      cum.elimsPts = Math.round((cum.elimsPts + elims) * 100) / 100;
-      cum.placementPts = Math.round((cum.placementPts + placementPts) * 100) / 100;
-      cum.totalPts = Math.round((cum.totalPts + matchTotal) * 100) / 100;
-      cum.matchesPlayed += 1;
-      if (isWinner) cum.booyahs += 1;
-
       matchRows.push({
         colorName,
         slotIndex: meta.idx,
@@ -298,7 +367,7 @@ export class TournamentStore {
     const nowIso = new Date().toISOString();
 
     const matchRecord = {
-      id: `match-${Date.now()}`,
+      id: `game-${nextGameNum}-${Date.now()}`,
       matchNumber: nextGameNum,
       matchLabel: resolvedLabel,
       recordedAt: nowIso,
@@ -309,10 +378,14 @@ export class TournamentStore {
       teams: sortedMatch
     };
 
-    this.data.leaderboard.gamesBanked += 1;
-    this.data.leaderboard.lastMatch = matchRecord;
+    if (!this.data.leaderboard.gamesByNumber || typeof this.data.leaderboard.gamesByNumber !== 'object') {
+      this.data.leaderboard.gamesByNumber = {};
+    }
+    // Store ONLY this single game's own standalone leaderboard; never add other games into it
+    this.data.leaderboard.gamesByNumber[String(nextGameNum)] = matchRecord;
     this.data.leaderboard.header.matchLabel = resolvedLabel;
-    this.data.leaderboard.matchHistory = [matchRecord, ...this.data.leaderboard.matchHistory].slice(0, 50);
+    // Recompute Final Standings purely by summing all saved per-game leaderboards
+    this._recomputeCumulativeFromGames(teamNameMap);
 
     let updatedFixture = null;
     if (applyWinnerToSchedule && winner) {
@@ -332,7 +405,7 @@ export class TournamentStore {
     };
   }
 
-  async updateLeaderboardMeta({ header, cumulativeByColor }, teamNameMap = {}) {
+  async updateLeaderboardMeta({ header, activeView, clearGameNumber, cumulativeByColor }, teamNameMap = {}) {
     if (header && typeof header === 'object') {
       this.data.leaderboard.header = {
         ...this.data.leaderboard.header,
@@ -342,6 +415,16 @@ export class TournamentStore {
         ...(header.matchLabel !== undefined ? { matchLabel: String(header.matchLabel) } : {}),
         ...(header.groupLabel !== undefined ? { groupLabel: String(header.groupLabel) } : {})
       };
+    }
+    if (activeView !== undefined) {
+      this.data.leaderboard.activeView = String(activeView || 'final');
+    }
+    if (clearGameNumber !== undefined && clearGameNumber !== null) {
+      const k = String(Number(clearGameNumber));
+      if (this.data.leaderboard.gamesByNumber && this.data.leaderboard.gamesByNumber[k]) {
+        delete this.data.leaderboard.gamesByNumber[k];
+      }
+      this._recomputeCumulativeFromGames(teamNameMap);
     }
     if (cumulativeByColor && typeof cumulativeByColor === 'object') {
       for (const [colorKey, patch] of Object.entries(cumulativeByColor)) {
@@ -361,21 +444,19 @@ export class TournamentStore {
     if (!confirm) {
       throw new Error('Confirmation required to extract final standings');
     }
-    this._syncCumulativeMetadata(teamNameMap);
+    this._recomputeCumulativeFromGames(teamNameMap);
 
-    const hasCumulative = Number(this.data.leaderboard.gamesBanked || 0) > 0;
-    const rowsToExtract = hasCumulative
-      ? sortStandingsRows(Object.values(this.data.leaderboard.cumulativeByColor))
-      : (this.data.leaderboard.lastMatch?.teams || sortStandingsRows(Object.values(this.data.leaderboard.cumulativeByColor)));
+    const rowsToExtract = sortStandingsRows(Object.values(this.data.leaderboard.cumulativeByColor));
+    const countPlayed = Object.keys(this.data.leaderboard.gamesByNumber || {}).length;
 
     const report = {
       id: `final-${Date.now()}`,
       extractedAt: new Date().toISOString(),
-      title: String(titleOverride || this.data.leaderboard.header.title || 'FINAL STANDINGS').trim(),
+      title: String(titleOverride || 'FINAL STANDINGS').trim(),
       brandTitle: this.data.leaderboard.header.brandTitle,
       subtitle: this.data.leaderboard.header.subtitle,
       groupLabel: this.data.leaderboard.header.groupLabel,
-      gamesBanked: this.data.leaderboard.gamesBanked,
+      gamesBanked: countPlayed,
       winnerName: rowsToExtract[0]?.name || '',
       winnerLogo: rowsToExtract[0]?.logo || '',
       leaderboard: rowsToExtract
@@ -384,6 +465,7 @@ export class TournamentStore {
     this.data.leaderboard.extractedFinals = [report, ...this.data.leaderboard.extractedFinals].slice(0, 25);
 
     if (resetAfter) {
+      this.data.leaderboard.gamesByNumber = {};
       this.data.leaderboard.gamesBanked = 0;
       this.data.leaderboard.lastMatch = null;
       this.data.leaderboard.matchHistory = [];

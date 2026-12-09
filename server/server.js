@@ -607,9 +607,15 @@ function readJsonBody(req, maxBytes = 2 * 1024 * 1024) {
   });
 }
 
+// Prevent transient socket/pool drops from crashing live broadcast process
+process.on('unhandledRejection', (err) => {
+  console.warn('[Server UnhandledRejection]', err?.message || err);
+});
+
 // HTTP Server
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost:' + PORT}`);
+  try {
+    const url = new URL(req.url, `http://${req.headers.host || 'localhost:' + PORT}`);
 
   // CORS headers (supports Admin Auth Bearer, Vision X-Vision-Key, and Tailscale Funnel)
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -794,11 +800,26 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (url.pathname === '/api/admin/points' && req.method === 'POST') {
+  if ((url.pathname === '/api/admin/points' || url.pathname === '/api/admin/placement') && req.method === 'POST') {
     const auth = await authenticateAdminRequest(req);
     if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
     try {
-      const { teamKey, delta } = await readJsonBody(req);
+      const body = await readJsonBody(req);
+      const isPlacementReq = url.pathname === '/api/admin/placement' || body.placementRank !== undefined;
+      if (isPlacementReq) {
+        const result = store.setPlacementOverride(body.teamKey, body.placementRank);
+        broadcastState(result.state);
+        writeLiveStateFiles(result.state, true);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'PLACEMENT_OVERRIDE',
+          targetTeam: result.teamKey,
+          payload: { placementRank: body.placementRank ?? null, override: result.override }
+        });
+        return sendJson(res, 200, { ok: true, teamKey: result.teamKey, override: result.override, state: result.state });
+      }
+      const { teamKey, delta } = body;
       const result = store.applyPointsDelta(teamKey, delta);
       broadcastState(result.state);
       writeLiveStateFiles(result.state, true);
@@ -1438,6 +1459,14 @@ const server = http.createServer(async (req, res) => {
 
   res.writeHead(404, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ error: 'Endpoint not found' }));
+  } catch (err) {
+    console.error('[HTTP Request Error]', err?.message || err);
+    if (!res.headersSent) {
+      sendJson(res, 500, { error: 'Internal server error' });
+    } else if (!res.writableEnded) {
+      res.end();
+    }
+  }
 });
 
 // Handle WebSocket Upgrades (enforce OVERLAY_KEY or Admin JWT if OVERLAY_KEY is configured)

@@ -44,7 +44,13 @@ async function verifyJwtUser(rawToken) {
     return { ok: false, status: 401, error: 'Invalid or expired session token' };
   }
 
-  const user = await db.getUserById(decoded.id);
+  let user = null;
+  try {
+    user = await db.getUserById(decoded.id);
+  } catch (err) {
+    console.warn('[Auth DB Lookup Warning]', err?.message || err);
+    return { ok: false, status: 503, error: 'Database temporarily unavailable — please retry' };
+  }
   if (!user || user.is_active !== true) {
     return { ok: false, status: 401, error: 'Account disabled or revoked' };
   }

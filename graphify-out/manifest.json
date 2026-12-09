@@ -24,15 +24,15 @@
     "semantic_hash": ""
   },
   "frontend/public/live_state.json": {
-    "mtime": 1796740901.5853343,
-    "seen": 1796740916.387105,
-    "ast_hash": "039dc99fc23d3075a568bdf4f5715cdf",
+    "mtime": 1796820267.3379612,
+    "seen": 1796820406.9716825,
+    "ast_hash": "faa1dfd8900b08a563cdb6124dd12ac1",
     "semantic_hash": ""
   },
   "frontend/src/App.jsx": {
-    "mtime": 1796740836.938783,
-    "seen": 1796740916.3871088,
-    "ast_hash": "2e98465e2cb5109431fe8e0cdba053b2",
+    "mtime": 1796817747.2369838,
+    "seen": 1796818007.8547397,
+    "ast_hash": "057977d1f91005188e90b921006e5946",
     "semantic_hash": ""
   },
   "frontend/src/components/BroadcastFooter.jsx": {
@@ -54,9 +54,9 @@
     "semantic_hash": "c8444374405f8289ed5f8dc7daa9f6d6"
   },
   "frontend/src/components/LeaderboardCard.jsx": {
-    "mtime": 1796636837.925947,
-    "seen": 1796642090.19752,
-    "ast_hash": "39c631ae1cc7563c37e9278d41961fb4",
+    "mtime": 1796805521.292726,
+    "seen": 1796817016.4002938,
+    "ast_hash": "8848be540b4364ccaa949444cf86c7b1",
     "semantic_hash": ""
   },
   "frontend/src/components/LiveSpectatorHealthCard.jsx": {
@@ -96,9 +96,9 @@
     "semantic_hash": "e13723e2574429d9a6d849727e3ff695"
   },
   "frontend/src/pages/ObsOverlay.jsx": {
-    "mtime": 1796636839.1386712,
-    "seen": 1796642090.1986966,
-    "ast_hash": "9e2d1f2ba6c61b82576b0e0319db7f94",
+    "mtime": 1796805521.2947378,
+    "seen": 1796817016.404398,
+    "ast_hash": "38fd0cc4ae58e16fb0d2e075a865278c",
     "semantic_hash": ""
   },
   "frontend/src/pages/RefereePanel.jsx": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "server/live_state.json": {
-    "mtime": 1796740901.5853343,
-    "seen": 1796740916.4172895,
-    "ast_hash": "039dc99fc23d3075a568bdf4f5715cdf",
+    "mtime": 1796820267.3389604,
+    "seen": 1796820406.9909277,
+    "ast_hash": "faa1dfd8900b08a563cdb6124dd12ac1",
     "semantic_hash": ""
   },
   "server/package.json": {
@@ -210,15 +210,15 @@
     "semantic_hash": "6481b0f073686c79c64e693f57a22af9"
   },
   "server/scoreboard_store.js": {
-    "mtime": 1796636841.7633207,
-    "seen": 1796642090.2065103,
-    "ast_hash": "594035f678728a625096bfe0c0b1472e",
+    "mtime": 1796820107.7226133,
+    "seen": 1796820406.9924421,
+    "ast_hash": "ef16337c8702fd8098d95655ef99e546",
     "semantic_hash": ""
   },
   "server/server.js": {
-    "mtime": 1796740837.0224173,
-    "seen": 1796740916.4203844,
-    "ast_hash": "b9013dcf534ac4d6619c67d745660eae",
+    "mtime": 1796819591.2658038,
+    "seen": 1796820093.1054084,
+    "ast_hash": "b3c51a105147f18bf559e430cbf7051c",
     "semantic_hash": ""
   },
   "server/sockets.js": {
@@ -228,9 +228,9 @@
     "semantic_hash": "275463f4b4a2ce3f07ce96318a80f546"
   },
   "slot_calibration.json": {
-    "mtime": 1796635043.429201,
-    "seen": 1796636744.099972,
-    "ast_hash": "d6b13d79f4c2b6da42b9fafbdc78ab5a",
+    "mtime": 1796805521.2947378,
+    "seen": 1796817016.4208684,
+    "ast_hash": "fc656abd4f3d2f01779adc101f5a7574",
     "semantic_hash": ""
   },
   "vision-engine/capture.py": {
@@ -468,8 +468,8 @@
     "semantic_hash": ""
   },
   "config/team_names.json": {
-    "mtime": 1796740900.2423975,
-    "seen": 1796740916.385634,
+    "mtime": 1796820079.2488348,
+    "seen": 1796820093.035607,
     "ast_hash": "c83bf60e2bc525d32de211d7b006c182",
     "semantic_hash": ""
   },
@@ -498,9 +498,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/AdminDashboard.jsx": {
-    "mtime": 1796740837.1142025,
-    "seen": 1796740916.397183,
-    "ast_hash": "e471352c0d6cbd66e6691cec1a3a5b33",
+    "mtime": 1796820385.2883914,
+    "seen": 1796820406.9789295,
+    "ast_hash": "668a91745cade79ab3d9da79b9c4cb6f",
     "semantic_hash": ""
   },
   "frontend/src/utils/authApi.js": {
@@ -546,15 +546,15 @@
     "semantic_hash": ""
   },
   "server/db/index.js": {
-    "mtime": 1796712753.2131052,
-    "seen": 1796713444.006446,
-    "ast_hash": "4b109a5be001cf4786b4cb8b92cb9715",
+    "mtime": 1796818246.9997127,
+    "seen": 1796819590.674126,
+    "ast_hash": "2c0c210e4c506a38bc75918529564da8",
     "semantic_hash": ""
   },
   "server/middleware/auth.js": {
-    "mtime": 1796636840.7170844,
-    "seen": 1796642090.2059345,
-    "ast_hash": "db2fc8d051a379109c18dad173f7d2c0",
+    "mtime": 1796818247.1790712,
+    "seen": 1796819590.675445,
+    "ast_hash": "a9dca32f72c0c6e65a8321d5e5d99d90",
     "semantic_hash": ""
   },
   "server/points_format.js": {
@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/GameSchedulePoster.jsx": {
-    "mtime": 1796712751.9014244,
-    "seen": 1796713443.9936826,
-    "ast_hash": "0ade92a53fb2ce27d07690313c5b5537",
+    "mtime": 1796819589.9635315,
+    "seen": 1796820093.0426235,
+    "ast_hash": "77aa237c17fdd5280c1010fd3b0c9af3",
     "semantic_hash": ""
   },
   "frontend/src/components/GameStandingsPoster.jsx": {
@@ -726,9 +726,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/LeaderboardStandingsTab.jsx": {
-    "mtime": 1796713523.4397845,
-    "seen": 1796740916.3930697,
-    "ast_hash": "b3f383b57a57d2d2c7c0c989c407c966",
+    "mtime": 1796817747.950099,
+    "seen": 1796818007.858333,
+    "ast_hash": "0e8017114d9cb13e22baba544b567d6b",
     "semantic_hash": ""
   },
   "frontend/src/components/MatchScheduleTab.jsx": {
@@ -744,9 +744,9 @@
     "semantic_hash": ""
   },
   "server/tournament_store.js": {
-    "mtime": 1796712753.7972765,
-    "seen": 1796713444.0096238,
-    "ast_hash": "2390ea868fa2181d5fdcd1c2d74062ab",
+    "mtime": 1796817748.3571959,
+    "seen": 1796818007.876214,
+    "ast_hash": "01e3f57cf17e2cb9ceeaea2b533921af",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {

@@ -4,6 +4,11 @@ import LeaderboardStandingsTab from '../components/LeaderboardStandingsTab';
 import MatchScheduleTab from '../components/MatchScheduleTab';
 import { adminApiFetch, getOverlayKeyFromLocation } from '../utils/authApi';
 
+const CANONICAL_COLOR_ORDER = [
+  'GRAY', 'COBALT BLUE', 'RED', 'PINK', 'PURPLE', 'BLUE',
+  'CYAN', 'MINT GREEN', 'GREEN', 'YELLOW', 'ORANGE', 'BROWN'
+];
+
 function resolveTeamLogoUrl(rawLogo) {
   if (!rawLogo) return '';
   const s = String(rawLogo).trim();
@@ -429,7 +434,13 @@ export default function AdminDashboard({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {teams.map((team, idx) => {
+              {[...teams]
+                .sort((a, b) => {
+                  const idxA = CANONICAL_COLOR_ORDER.indexOf(String(a.colorName || '').toUpperCase());
+                  const idxB = CANONICAL_COLOR_ORDER.indexOf(String(b.colorName || '').toUpperCase());
+                  return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+                })
+                .map((team, idx) => {
                 const ov = team.adminOverrides || {};
                 const killDelta = Number(ov.killDelta || 0);
                 const ptsDelta = Number(ov.pointsDelta || 0);
@@ -473,7 +484,7 @@ export default function AdminDashboard({
                             </span>
                           </div>
                           <div className="text-[11px] text-purple-300/80 font-mono">
-                            Vision: {team.visionKills ?? team.elims} kills • {team.visionAlive ?? team.alive}/4 alive
+                            Rank #{team.rank ?? idx + 1} • Vision: {team.visionKills ?? team.elims} kills • {team.visionAlive ?? team.alive}/4 alive
                             {forcedDead && (
                               <span className="ml-2 text-red-400 font-bold">[FORCE DEAD]</span>
                             )}
@@ -538,9 +549,9 @@ export default function AdminDashboard({
                         </button>
                       </div>
 
-                      {/* Points controls */}
-                      <div className="flex items-center gap-1.5 bg-black/35 px-2.5 py-1.5 rounded border border-purple-900/50">
-                        <span className="text-xs uppercase font-bold text-gray-300 mr-1">
+                      {/* Points & FFWS Placement Rank Selector */}
+                      <div className="flex items-center gap-2 bg-black/35 px-2.5 py-1.5 rounded border border-purple-900/50">
+                        <span className="text-xs uppercase font-bold text-gray-300">
                           Pts: <strong className="text-cyan-300 text-base font-esports">{team.points ?? team.elims}</strong>
                           {ptsDelta !== 0 && (
                             <span className="ml-1 text-[11px] text-amber-300">
@@ -548,49 +559,37 @@ export default function AdminDashboard({
                             </span>
                           )}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() =>
+                        <select
+                          aria-label={`Placement position points for ${team.name}`}
+                          value={ov.placementRank ? String(ov.placementRank) : ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            const rankNum = val ? Number(val) : null;
                             runLiveAction(
-                              `p-sub-${team.colorName}`,
-                              '/api/admin/points',
-                              { teamKey: team.colorName, delta: -1 },
-                              `${team.name}: -1 Pt`
-                            )
-                          }
-                          className="px-2 py-0.5 rounded bg-purple-900/80 hover:bg-purple-700 text-xs font-black"
+                              `pos-${team.colorName}`,
+                              '/api/admin/placement',
+                              { teamKey: team.colorName, placementRank: rankNum },
+                              rankNum
+                                ? `${team.name}: Position #${rankNum} placement points applied`
+                                : `${team.name}: Placement cleared (0 placement pts)`
+                            );
+                          }}
+                          className="px-2 py-1 rounded bg-[#140a28] border border-purple-600/70 text-xs font-bold text-[#F6C33B] focus:outline-none focus:border-cyan-400"
                         >
-                          -1
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            runLiveAction(
-                              `p-add-${team.colorName}`,
-                              '/api/admin/points',
-                              { teamKey: team.colorName, delta: 1 },
-                              `${team.name}: +1 Pt`
-                            )
-                          }
-                          className="px-2 py-0.5 rounded bg-cyan-500 text-black hover:bg-cyan-400 text-xs font-black"
-                        >
-                          +1
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            runLiveAction(
-                              `p-booyah-${team.colorName}`,
-                              '/api/admin/points',
-                              { teamKey: team.colorName, delta: 12 },
-                              `${team.name}: +12 Pts (BOOYAH)`
-                            )
-                          }
-                          className="px-2 py-0.5 rounded bg-emerald-500 text-black hover:bg-emerald-400 text-xs font-black"
-                          title="Award 12 placement points"
-                        >
-                          +12 BOOYAH
-                        </button>
+                          <option value="">No Placement (0 Pts)</option>
+                          <option value="1">1st (+12 Booyah)</option>
+                          <option value="2">2nd (+9 Pts)</option>
+                          <option value="3">3rd (+8 Pts)</option>
+                          <option value="4">4th (+7 Pts)</option>
+                          <option value="5">5th (+6 Pts)</option>
+                          <option value="6">6th (+5 Pts)</option>
+                          <option value="7">7th (+4 Pts)</option>
+                          <option value="8">8th (+3 Pts)</option>
+                          <option value="9">9th (+2 Pts)</option>
+                          <option value="10">10th (+1 Pt)</option>
+                          <option value="11">11th (+0 Pts)</option>
+                          <option value="12">12th (+0 Pts)</option>
+                        </select>
                       </div>
 
                       {/* Dead / Restore status toggle */}

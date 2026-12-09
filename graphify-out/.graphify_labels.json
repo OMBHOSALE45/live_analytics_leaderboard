@@ -1,9 +1,7 @@
 {
-  "2": "Kill-Feed Detection & Consensus Pipeline",
   "4": "Frontend Package & Build Config",
   "8": "React Broadcast UI & Pages",
   "10": "SQLite Kill Event Ledger",
-  "11": "Video Source & Spectator Simulator",
   "12": "Spectator Squad UI Layout",
   "13": "WebSocket & SSE Broadcast Hub",
   "15": "Storm Arena Leaderboard Reference",

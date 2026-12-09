@@ -83,11 +83,16 @@ class SupabaseDataStore {
         connectionString: dbUrl,
         ssl: isLocalPg ? false : { rejectUnauthorized: false },
         max: 5,
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 8000
+        idleTimeoutMillis: 10000,
+        connectionTimeoutMillis: 15000,
+        keepAlive: true,
+        keepAliveInitialDelayMillis: 10000
+      });
+      this.pool.on('error', (err) => {
+        console.warn('[PG Pool Idle Warning]', err.message);
       });
       const schemaSql = fs.readFileSync(SCHEMA_PATH, 'utf8');
-      await this.pool.query(schemaSql);
+      await this._pgQuery(schemaSql);
       this.mode = 'supabase-postgres';
     } else if (supaUrl && supaKey && !supaUrl.includes('[YOUR_PROJECT_REF]')) {
       this.supabaseUrl = supaUrl;
@@ -103,6 +108,18 @@ class SupabaseDataStore {
 
     await this._seedSuperAdminIfEmpty();
     return this.mode;
+  }
+
+  async _pgQuery(sql, params = []) {
+    try {
+      return await this.pool.query(sql, params);
+    } catch (err) {
+      const msg = String(err?.message || '');
+      const isTransient = /terminated|timeout|ECONNRESET|ETIMEDOUT|EPIPE|Connection ended/i.test(msg);
+      if (!isTransient) throw err;
+      await new Promise((r) => setTimeout(r, 150));
+      return await this.pool.query(sql, params);
+    }
   }
 
   async _seedSuperAdminIfEmpty() {
@@ -124,7 +141,7 @@ class SupabaseDataStore {
     const clean = String(username || '').trim();
     if (!clean) return null;
     if (this.mode === 'supabase-postgres') {
-      const res = await this.pool.query(
+      const res = await this._pgQuery(
         'SELECT id, username, password_hash, role, is_active, created_at FROM users WHERE LOWER(username) = LOWER($1) LIMIT 1',
         [clean]
       );
@@ -141,7 +158,7 @@ class SupabaseDataStore {
     const numId = Number(id);
     if (!Number.isFinite(numId)) return null;
     if (this.mode === 'supabase-postgres') {
-      const res = await this.pool.query(
+      const res = await this._pgQuery(
         'SELECT id, username, role, is_active, created_at FROM users WHERE id = $1 LIMIT 1',
         [numId]
       );
@@ -159,7 +176,7 @@ class SupabaseDataStore {
 
   async listUsers() {
     if (this.mode === 'supabase-postgres') {
-      const res = await this.pool.query(
+      const res = await this._pgQuery(
         'SELECT id, username, role, is_active, created_at FROM users ORDER BY id ASC'
       );
       return res.rows;
@@ -179,7 +196,7 @@ class SupabaseDataStore {
 
     if (this.mode === 'supabase-postgres') {
       try {
-        const res = await this.pool.query(
+        const res = await this._pgQuery(
           `INSERT INTO users (username, password_hash, role, is_active)
            VALUES ($1, $2, $3, TRUE)
            RETURNING id, username, role, is_active, created_at`,
@@ -240,7 +257,7 @@ class SupabaseDataStore {
       }
       if (fields.length === 0) return await this.getUserById(numId);
       values.push(numId);
-      const res = await this.pool.query(
+      const res = await this._pgQuery(
         `UPDATE users SET ${fields.join(', ')} WHERE id = $${idx}
          RETURNING id, username, role, is_active, created_at`,
         values
@@ -282,7 +299,7 @@ class SupabaseDataStore {
 
     try {
       if (this.mode === 'supabase-postgres') {
-        await this.pool.query(
+        await this._pgQuery(
           `INSERT INTO admin_audit_logs (user_id, username, action, target_team, payload)
            VALUES ($1, $2, $3, $4, $5::jsonb)`,
           [entry.user_id, entry.username, entry.action, entry.target_team, JSON.stringify(entry.payload)]
@@ -310,7 +327,7 @@ class SupabaseDataStore {
   async getRecentAuditLogs(limit = 50) {
     const safeLimit = Math.max(1, Math.min(200, Number(limit) || 50));
     if (this.mode === 'supabase-postgres') {
-      const res = await this.pool.query(
+      const res = await this._pgQuery(
         `SELECT id, user_id, username, action, target_team, payload, created_at
          FROM admin_audit_logs
          ORDER BY created_at DESC, id DESC
@@ -332,7 +349,7 @@ class SupabaseDataStore {
     if (!cleanKey) return null;
     try {
       if (this.mode === 'supabase-postgres') {
-        const res = await this.pool.query(
+        const res = await this._pgQuery(
           'SELECT data, updated_at FROM tournament_states WHERE state_key = $1 LIMIT 1',
           [cleanKey]
         );
@@ -356,7 +373,7 @@ class SupabaseDataStore {
     const payload = data && typeof data === 'object' ? data : {};
     try {
       if (this.mode === 'supabase-postgres') {
-        await this.pool.query(
+        await this._pgQuery(
           `INSERT INTO tournament_states (state_key, data, updated_at)
            VALUES ($1, $2::jsonb, NOW())
            ON CONFLICT (state_key)

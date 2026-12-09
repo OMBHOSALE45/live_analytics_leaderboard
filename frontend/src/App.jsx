@@ -45,17 +45,35 @@ function StandingsBroadcastRoute() {
   }
   const lb = tournament.leaderboard || {};
   const gamesBanked = Number(lb.gamesBanked || 0);
-  const rows = gamesBanked > 0
-    ? lb.cumulativeStandings
-    : (lb.lastMatch?.teams || lb.cumulativeStandings || []);
+  const urlGame = typeof window !== 'undefined'
+    ? (new URLSearchParams(window.location.search).get('game') || '').toLowerCase()
+    : '';
+  const selectedKey = urlGame === 'final'
+    ? 'final'
+    : /^\d+$/.test(urlGame)
+      ? `game-${urlGame}`
+      : (lb.activeView || 'final');
+
+  let rows = lb.cumulativeStandings || [];
+  let posterHeader = { ...(lb.header || {}) };
+  let gamesForBadge = gamesBanked;
+  if (selectedKey.startsWith('game-')) {
+    const gNum = selectedKey.slice('game-'.length);
+    const rec = lb.games?.[gNum];
+    rows = rec?.teams || [];
+    posterHeader = { ...posterHeader, title: posterHeader.title || 'GAME STANDINGS', matchLabel: `GAME ${gNum}` };
+    gamesForBadge = rec ? 1 : 0;
+  } else {
+    posterHeader = { ...posterHeader, title: 'FINAL STANDINGS', matchLabel: `ALL GAMES (${gamesBanked})` };
+  }
 
   return (
     <div className="min-h-screen bg-[#0c041d] p-4 md:p-6 flex items-center justify-center">
       <div className="w-full max-w-7xl">
         <GameStandingsPoster
-          header={lb.header}
+          header={posterHeader}
           rows={rows}
-          gamesBanked={gamesBanked}
+          gamesBanked={gamesForBadge}
         />
       </div>
     </div>
@@ -181,71 +199,73 @@ function PublicRoute() {
         </header>
 
         {/* Main Tournament Stage Card (420x750 fitting all 12 teams) */}
-        <div className="w-[420px] h-[750px] bg-[#0a0517] border border-purple-900/60 rounded-xl p-2 shadow-2xl flex flex-col items-center">
-          {/* Single-Line Tournament Name Header */}
-          <div className="w-full bg-[#14082e] border border-purple-500/50 rounded-lg px-2.5 py-1.5 flex items-center gap-2 shadow-2xl mb-1.5 flex-shrink-0">
-            {/* FFWS Golden Crest Emblem */}
-            <div className="w-6 h-6 flex-shrink-0 relative flex items-center justify-center bg-gradient-to-br from-amber-400 via-amber-500 to-purple-900 rounded p-[1.5px] shadow-[0_0_12px_rgba(246,195,59,0.5)]">
-              <div className="w-full h-full bg-[#120726] flex items-center justify-center rounded-[2px]">
-                <svg className="w-3 h-3 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2L15 8L21 9L16.5 13.5L18 19.5L12 16L6 19.5L7.5 13.5L3 9L9 8L12 2Z" />
-                </svg>
+        <div className="flex justify-center">
+          <div className="w-[420px] h-[750px] bg-[#0a0517] border border-purple-900/60 rounded-xl p-2 shadow-2xl flex flex-col items-center">
+            {/* Single-Line Tournament Name Header */}
+            <div className="w-full bg-[#14082e] border border-purple-500/50 rounded-lg px-2.5 py-1.5 flex items-center gap-2 shadow-2xl mb-1.5 flex-shrink-0">
+              {/* FFWS Golden Crest Emblem */}
+              <div className="w-6 h-6 flex-shrink-0 relative flex items-center justify-center bg-gradient-to-br from-amber-400 via-amber-500 to-purple-900 rounded p-[1.5px] shadow-[0_0_12px_rgba(246,195,59,0.5)]">
+                <div className="w-full h-full bg-[#120726] flex items-center justify-center rounded-[2px]">
+                  <svg className="w-3 h-3 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2L15 8L21 9L16.5 13.5L18 19.5L12 16L6 19.5L7.5 13.5L3 9L9 8L12 2Z" />
+                  </svg>
+                </div>
               </div>
+              <span className="font-esports font-black text-amber-400 text-[13.5px] tracking-wide uppercase leading-none whitespace-nowrap truncate">
+                FREE FIRE WORLD SERIES • FFWS 2025 GRAND FINALS
+              </span>
             </div>
-            <span className="font-esports font-black text-amber-400 text-[13.5px] tracking-wide uppercase leading-none whitespace-nowrap truncate">
-              FREE FIRE WORLD SERIES • FFWS 2025 GRAND FINALS
-            </span>
-          </div>
 
-          {/* Live Game Standings Leaderboard Card */}
-          <LeaderboardCard
-            teams={sortedTeams}
-            flashTeamId={flashTeamId}
-            onMarkDead={markTeamDead}
-          />
+            {/* Live Game Standings Leaderboard Card */}
+            <LeaderboardCard
+              teams={teams}
+              flashTeamId={flashTeamId}
+            />
+          </div>
         </div>
       </div>
-      );
+    </div>
+  );
 }
 
-      function AdminSessionView({user, token, onLogout}) {
-  const leaderboardState = useLeaderboard({token});
-      const tournamentState = useTournamentState({token});
-      return (
-      <AdminDashboard
-        user={user}
-        leaderboardState={leaderboardState}
-        tournamentState={tournamentState}
-        onLogout={onLogout}
-      />
-      );
+function AdminSessionView({ user, token, onLogout }) {
+  const leaderboardState = useLeaderboard({ token });
+  const tournamentState = useTournamentState({ token });
+  return (
+    <AdminDashboard
+      user={user}
+      leaderboardState={leaderboardState}
+      tournamentState={tournamentState}
+      onLogout={onLogout}
+    />
+  );
 }
 
-      function AdminRoute() {
+function AdminRoute() {
   const [token, setToken] = useState(() => getStoredToken());
-      const [user, setUser] = useState(null);
+  const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(() => Boolean(getStoredToken()));
-      const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState('');
 
   const handleLogout = useCallback((reason = '') => {
-        setStoredToken('');
-      setToken('');
-      setUser(null);
-      setChecking(false);
-      if (reason) setNotice(String(reason));
+    setStoredToken('');
+    setToken('');
+    setUser(null);
+    setChecking(false);
+    if (reason) setNotice(String(reason));
   }, []);
 
   useEffect(() => {
     if (!token) {
-        setChecking(false);
+      setChecking(false);
       return;
     }
-      let mounted = true;
+    let mounted = true;
     (async () => {
       try {
-        const res = await adminApiFetch('/api/auth/me', { }, handleLogout);
-      if (mounted && res?.user) {
-        setUser(res.user);
+        const res = await adminApiFetch('/api/auth/me', {}, handleLogout);
+        if (mounted && res?.user) {
+          setUser(res.user);
         }
       } catch (err) {
         if (mounted) handleLogout(err?.message || 'Session expired');
@@ -253,18 +273,18 @@ function PublicRoute() {
         if (mounted) setChecking(false);
       }
     })();
-    return () => {mounted = false; };
+    return () => { mounted = false; };
   }, [token, handleLogout]);
 
-      if (checking) {
+  if (checking) {
     return (
       <div className="min-h-screen ff-bg-mesh tactical-grid flex items-center justify-center text-cyan-300 font-esports text-2xl uppercase">
         Verifying Admin Session...
       </div>
-      );
+    );
   }
 
-      if (!user || !token) {
+  if (!user || !token) {
     return (
       <AdminLogin
         notice={notice}
@@ -274,17 +294,17 @@ function PublicRoute() {
           setUser(loggedUser);
         }}
       />
-      );
+    );
   }
 
-      return <AdminSessionView user={user} token={token} onLogout={handleLogout} />;
+  return <AdminSessionView user={user} token={token} onLogout={handleLogout} />;
 }
 
-      export default function App() {
+export default function App() {
   const mode = resolveRouteMode();
-      if (mode === 'obs') return <ObsRoute />;
-      if (mode === 'standings') return <StandingsBroadcastRoute />;
-      if (mode === 'schedule') return <ScheduleBroadcastRoute />;
-      if (mode === 'admin') return <AdminRoute />;
-      return <PublicRoute />;
+  if (mode === 'obs') return <ObsRoute />;
+  if (mode === 'standings') return <StandingsBroadcastRoute />;
+  if (mode === 'schedule') return <ScheduleBroadcastRoute />;
+  if (mode === 'admin') return <AdminRoute />;
+  return <PublicRoute />;
 }

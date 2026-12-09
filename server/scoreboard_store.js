@@ -72,6 +72,9 @@ export class ScoreboardStore {
         clean[key] = {
           killDelta: Number(v.killDelta || 0) || 0,
           pointsDelta: Number(v.pointsDelta || 0) || 0,
+          ...(Number.isInteger(Number(v.placementRank)) && Number(v.placementRank) >= 1 && Number(v.placementRank) <= 12
+            ? { placementRank: Number(v.placementRank) }
+            : {}),
           ...(typeof v.forceDead === 'boolean' ? { forceDead: v.forceDead } : {})
         };
       }
@@ -176,6 +179,23 @@ export class ScoreboardStore {
     this.adminOverrides[colKey] = next;
     this._saveAdminOverrides();
     return { teamKey: colKey, override: next, state: this._recomputeStandings(this.teams) };
+  }
+
+  setPlacementOverride(teamKey, placementRank) {
+    const colKey = this._resolveOverrideKey(teamKey);
+    const cur = { ...(this.adminOverrides[colKey] || { killDelta: 0, pointsDelta: 0 }) };
+    if (placementRank === null || placementRank === undefined || placementRank === '') {
+      delete cur.placementRank;
+    } else {
+      const rankNum = parseInt(String(placementRank), 10);
+      if (!Number.isInteger(rankNum) || rankNum < 1 || rankNum > 12) {
+        throw new Error('Placement position must be between 1 and 12');
+      }
+      cur.placementRank = rankNum;
+    }
+    this.adminOverrides[colKey] = cur;
+    this._saveAdminOverrides();
+    return { teamKey: colKey, override: cur, state: this._recomputeStandings(this.teams) };
   }
 
   setTeamStatusOverride(teamKey, forceDead) {
@@ -793,6 +813,12 @@ export class ScoreboardStore {
         alive: nextAlive,
         eliminated: nextEliminated,
         forceDead,
+        adminOverrides: {
+          killDelta,
+          pointsDelta: bonusPoints,
+          ...(ov.placementRank ? { placementRank: Number(ov.placementRank) } : {}),
+          ...(typeof ov.forceDead === 'boolean' ? { forceDead: ov.forceDead } : {})
+        },
         hp: nextEliminated ? 0 : t.hp,
         players: nextPlayers
       };
@@ -824,38 +850,17 @@ export class ScoreboardStore {
 
     const kp = Number(this.pointsConfig?.killPoints ?? 1);
     const plTable = this.pointsConfig?.placement || DEFAULT_PLACEMENT_POINTS;
-    const mode = this.pointsConfig?.livePlacement || 'floor';
-    const aliveCount = aliveList.length;
-    const deadCount = deadList.length;
 
-    if (mode === 'rank') {
-      updatedTeams.sort((a, b) => {
-        if (b.kills !== a.kills) return b.kills - a.kills;
-        if (b.alive !== a.alive) return b.alive - a.alive;
-        const slotA = SLOT_INDEX_BY_COLOR.has(a.colorName) ? SLOT_INDEX_BY_COLOR.get(a.colorName) : 99;
-        const slotB = SLOT_INDEX_BY_COLOR.has(b.colorName) ? SLOT_INDEX_BY_COLOR.get(b.colorName) : 99;
-        return slotA - slotB;
-      });
-    }
-
-    updatedTeams.forEach((t, provisionalIdx) => {
-      const isDead = t.alive <= 0 || Boolean(t.eliminated);
+    updatedTeams.forEach((t) => {
+      const colKey = String(t.colorName || '').trim().toUpperCase();
+      const forcedPlacementRank = Number(this.adminOverrides[colKey]?.placementRank || 0);
       let placement = null;
       let placementPts = 0;
 
-      if (mode === 'rank') {
-        placement = isDead
-          ? (this.eliminationPlacementByColor.get(t.colorName) ?? (provisionalIdx + 1))
-          : (provisionalIdx + 1);
-        placementPts = Number(plTable[placement] ?? 0);
-      } else if (isDead) {
-        placement = this.eliminationPlacementByColor.get(t.colorName) ?? updatedTeams.length;
-        placementPts = Number(plTable[placement] ?? 0);
-      } else if (aliveCount === 1 && deadCount > 0) {
-        placement = 1;
-        placementPts = Number(plTable[1] ?? 0);
-      } else if (mode === 'floor') {
-        placementPts = Number(plTable[aliveCount] ?? 0);
+      // Placement points are strictly manual via Admin dropdown (no automatic rank/floor points)
+      if (forcedPlacementRank >= 1 && forcedPlacementRank <= 12) {
+        placement = forcedPlacementRank;
+        placementPts = Number(plTable[forcedPlacementRank] ?? 0);
       }
 
       const killPts = Math.round(((t.kills || 0) * kp) * 100) / 100;

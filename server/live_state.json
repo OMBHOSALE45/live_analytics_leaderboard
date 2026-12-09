@@ -3,7 +3,7 @@
     "id": "ffws-live-match",
     "map": "BERMUDA",
     "status": "WAITING_FOR_FEED",
-    "resetEpoch": 9,
+    "resetEpoch": 2,
     "lastSync": null,
     "visionEngineActive": false,
     "pointsConfig": {
@@ -101,6 +101,10 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
@@ -172,6 +176,10 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
@@ -243,6 +251,10 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
@@ -314,6 +326,10 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
@@ -385,6 +401,10 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
@@ -456,6 +476,10 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
@@ -527,6 +551,10 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
@@ -598,6 +626,10 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
@@ -669,6 +701,10 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
@@ -740,6 +776,10 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
@@ -811,6 +851,10 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
@@ -882,18 +926,17 @@
           "hex": "#00E676"
         }
       ],
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
       "points": 0
     }
   ],
-  "adminOverrides": {
-    "GRAY": {
-      "killDelta": 0,
-      "pointsDelta": 0
-    }
-  },
+  "adminOverrides": {},
   "spectatorHp": null,
   "spectatorTeam": null,
   "killFeed": [],
