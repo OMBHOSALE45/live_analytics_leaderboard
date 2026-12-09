@@ -3,7 +3,7 @@
     "id": "ffws-live-match",
     "map": "BERMUDA",
     "status": "WAITING_FOR_FEED",
-    "resetEpoch": 0,
+    "resetEpoch": 9,
     "lastSync": null,
     "visionEngineActive": false,
     "pointsConfig": {
@@ -40,6 +40,7 @@
       "streamId": "default",
       "name": "TAG",
       "clanTag": "TAG",
+      "logo": "./logos/TAG.png",
       "rank": 1,
       "default_rank": 1,
       "color": "#A49696",
@@ -103,14 +104,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/TAG.png"
+      "points": 0
     },
     {
       "id": "team-cobalt-blue",
       "streamId": "default",
       "name": "RES",
       "clanTag": "RES",
+      "logo": "./logos/RES.png",
       "rank": 2,
       "default_rank": 2,
       "color": "#214997",
@@ -174,14 +175,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/RES.png"
+      "points": 0
     },
     {
       "id": "team-red",
       "streamId": "default",
       "name": "TSG",
       "clanTag": "TSG",
+      "logo": "./logos/TSG.png",
       "rank": 3,
       "default_rank": 3,
       "color": "#B90101",
@@ -245,14 +246,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/TSG.png"
+      "points": 0
     },
     {
       "id": "team-pink",
       "streamId": "default",
       "name": "TG",
       "clanTag": "TG",
+      "logo": "./logos/TG.png",
       "rank": 4,
       "default_rank": 4,
       "color": "#FD01AD",
@@ -316,14 +317,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/TG.png"
+      "points": 0
     },
     {
       "id": "team-purple",
       "streamId": "default",
       "name": "RNTX",
       "clanTag": "RNTX",
+      "logo": "./logos/RNTX.png",
       "rank": 5,
       "default_rank": 5,
       "color": "#7A2AC3",
@@ -387,14 +388,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/RNTX.png"
+      "points": 0
     },
     {
       "id": "team-blue",
       "streamId": "default",
       "name": "NG PROS",
       "clanTag": "NG",
+      "logo": "./logos/NG_PROS.png",
       "rank": 6,
       "default_rank": 6,
       "color": "#0056FE",
@@ -458,14 +459,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/NG_PROS.png"
+      "points": 0
     },
     {
       "id": "team-cyan",
       "streamId": "default",
       "name": "NEB",
       "clanTag": "NEB",
+      "logo": "./logos/NEB.png",
       "rank": 7,
       "default_rank": 7,
       "color": "#109BB6",
@@ -529,14 +530,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/NEB.png"
+      "points": 0
     },
     {
       "id": "team-mint-green",
       "streamId": "default",
       "name": "NS",
       "clanTag": "NS",
+      "logo": "./logos/NS.png",
       "rank": 8,
       "default_rank": 8,
       "color": "#01D9A0",
@@ -600,14 +601,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/NS.png"
+      "points": 0
     },
     {
       "id": "team-green",
       "streamId": "default",
       "name": "RRQ",
       "clanTag": "RRQ",
+      "logo": "./logos/RRQ.png",
       "rank": 9,
       "default_rank": 9,
       "color": "#009D00",
@@ -671,14 +672,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/RRQ.png"
+      "points": 0
     },
     {
       "id": "team-yellow",
       "streamId": "default",
       "name": "FX",
       "clanTag": "FX",
+      "logo": "./logos/FX.png",
       "rank": 10,
       "default_rank": 10,
       "color": "#D6D602",
@@ -742,14 +743,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/FX.png"
+      "points": 0
     },
     {
       "id": "team-orange",
       "streamId": "default",
       "name": "FL",
       "clanTag": "FL",
+      "logo": "./logos/FL.png",
       "rank": 11,
       "default_rank": 11,
       "color": "#FD6000",
@@ -813,14 +814,14 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/FL.png"
+      "points": 0
     },
     {
       "id": "team-brown",
       "streamId": "default",
       "name": "BRU",
       "clanTag": "BRU",
+      "logo": "./logos/BRU.png",
       "rank": 12,
       "default_rank": 12,
       "color": "#946401",
@@ -884,8 +885,7 @@
       "placement": null,
       "placementPoints": 0,
       "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/BRU.png"
+      "points": 0
     }
   ],
   "adminOverrides": {
