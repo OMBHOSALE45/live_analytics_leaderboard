@@ -41,6 +41,7 @@ export class ScoreboardStore {
     this.lastSyncTime = null;
     this.spectatorHp = null;
     this.spectatorTeam = null;
+    this.activePlayer = null;
     this.teamNameMap = {};
     this.pointsConfig = {
       ...DEFAULT_POINTS_CONFIG,
@@ -149,6 +150,7 @@ export class ScoreboardStore {
     this.lastSyncTime = null;
     this.spectatorHp = null;
     this.spectatorTeam = null;
+    this.activePlayer = null;
     this.teams = this._buildDefaultTeams();
     return this._recomputeStandings(this.teams);
   }
@@ -587,6 +589,63 @@ export class ScoreboardStore {
     };
   }
 
+  _resolveActivePlayer(rawActive) {
+    if (!rawActive || typeof rawActive !== 'object') return null;
+    const rawColor = rawActive.teamColor || rawActive.colorName || this.spectatorTeam?.colorName;
+    const teamColor = this._resolveColorSlotKey(rawColor)
+      || (rawColor ? String(rawColor).trim().toUpperCase() : null);
+    const slot = Number(rawActive.slot);
+    if (!teamColor || !Number.isInteger(slot) || slot < 1 || slot > 4) return null;
+
+    const matchedTeam = this.teams.find(t => t.colorName === teamColor)
+      || (this.spectatorTeam?.colorName === teamColor ? this.spectatorTeam : null);
+    const resolvedIdentity = this._resolveTeamIdentity(teamColor, 'default', matchedTeam?.name, matchedTeam?.clanTag);
+    const playersList = Array.isArray(matchedTeam?.players) ? matchedTeam.players : [];
+    const matchedPl = playersList.find(p => Number(p.slot) === slot) || playersList[slot - 1] || null;
+
+    const hpList = Array.isArray(this.spectatorHp?.players) ? this.spectatorHp.players : [];
+    const hpEntry = hpList.find(h => Number(h.slot) === slot) || hpList[slot - 1] || null;
+    const hpVal = hpEntry && typeof hpEntry.hp === 'number'
+      ? Math.max(0, Math.min(200, Math.round(hpEntry.hp * 2)))
+      : (typeof rawActive.hp === 'number' ? Math.max(0, Math.min(200, Math.round(rawActive.hp))) : (matchedPl?.alive === false ? 0 : 200));
+    const state = String(hpEntry?.state || rawActive.state || (hpVal <= 0 ? 'DEAD' : 'ALIVE'));
+
+    const samePrev = this.activePlayer && this.activePlayer.teamColor === teamColor && Number(this.activePlayer.slot) === slot;
+    const defaultArmor = state === 'DEAD' ? 0 : 1;
+    const clampArmor = (v, prev) => (
+      v !== undefined && v !== null
+        ? Math.max(0, Math.min(5, Math.round(Number(v) || 0)))
+        : (samePrev && typeof prev === 'number' ? prev : defaultArmor)
+    );
+    const resolvedHelmet = clampArmor(rawActive.helmetLevel ?? rawActive.helmet, this.activePlayer?.helmetLevel);
+    const resolvedVest = clampArmor(rawActive.vestLevel ?? rawActive.vest, this.activePlayer?.vestLevel);
+    const gunsVal = Array.isArray(rawActive.guns)
+      ? rawActive.guns
+      : ((rawActive.primaryGun || rawActive.secondaryGun) ? [rawActive.primaryGun || null, rawActive.secondaryGun || null] : null);
+    const weaponsVal = rawActive.weapons && typeof rawActive.weapons === 'object'
+      ? {
+          primary: rawActive.weapons.primary ? String(rawActive.weapons.primary).trim() : null,
+          secondary: rawActive.weapons.secondary ? String(rawActive.weapons.secondary).trim() : null,
+          activeSlot: rawActive.weapons.activeSlot ? String(rawActive.weapons.activeSlot).trim() : null
+        }
+      : null;
+    const charVal = rawActive.character ?? rawActive.characterUrl ?? null;
+
+    return {
+      teamColor,
+      slot,
+      name: matchedPl?.name || resolvedIdentity.players[slot - 1] || rawActive.name || `Player_${slot}`,
+      kills: Number(matchedPl?.kills ?? rawActive.kills ?? 0),
+      hp: state === 'DEAD' ? 0 : hpVal,
+      state,
+      helmetLevel: resolvedHelmet,
+      vestLevel: resolvedVest,
+      ...(weaponsVal ? { weapons: weaponsVal } : (samePrev && this.activePlayer.weapons ? { weapons: this.activePlayer.weapons } : {})),
+      ...(gunsVal ? { guns: gunsVal } : (samePrev && this.activePlayer.guns ? { guns: this.activePlayer.guns } : {})),
+      ...(charVal ? { character: charVal } : (samePrev && this.activePlayer.character ? { character: this.activePlayer.character } : {}))
+    };
+  }
+
   syncScoreboard(payload) {
     if (!payload) {
       return this.getState();
@@ -656,6 +715,14 @@ export class ScoreboardStore {
           };
         } else {
           this.spectatorTeam = mappedSpecTeam;
+        }
+      }
+      if (payload.activePlayer !== undefined) {
+        this.activePlayer = payload.activePlayer ? this._resolveActivePlayer(payload.activePlayer) : null;
+      } else if (this.activePlayer && payload.spectatorTeamColor) {
+        const nextColor = this._resolveColorSlotKey(payload.spectatorTeamColor) || String(payload.spectatorTeamColor).trim().toUpperCase();
+        if (nextColor && nextColor !== this.activePlayer.teamColor) {
+          this.activePlayer = null;
         }
       }
       const existingBucket = this.streams.get(streamId);
@@ -930,6 +997,9 @@ export class ScoreboardStore {
     this.totalKills = this.teams.reduce((sum, t) => sum + t.kills, 0);
     this.squadsAlive = this.teams.filter(t => t.alive > 0 && !t.eliminated).length;
     this.totalPlayersAlive = this.teams.reduce((sum, t) => sum + t.alive, 0);
+    if (this.activePlayer) {
+      this.activePlayer = this._resolveActivePlayer(this.activePlayer);
+    }
 
     return this.getState();
   }
@@ -1025,6 +1095,7 @@ export class ScoreboardStore {
       adminOverrides: this.adminOverrides,
       spectatorHp: this.spectatorHp,
       spectatorTeam: this.spectatorTeam,
+      activePlayer: this.activePlayer,
       killFeed: [],
       pendingReviews: []
     };

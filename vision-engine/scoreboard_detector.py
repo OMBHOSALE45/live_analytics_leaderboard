@@ -471,6 +471,75 @@ class BadgeColorEngine:
     "DIMMED":      "#555555",
   }
 
+  # OpenCV HSV bounds [H 0-180, S 0-255, V 0-255] per active team color for above-head badge masking
+  PALETTE_HSV_RANGES = {
+    "RED":         [((170, 90, 60), (180, 255, 255)), ((0, 90, 60), (8, 255, 255))],
+    "ORANGE":      [((7, 110, 120), (19, 255, 255))],
+    "BROWN":       [((8, 70, 45), (22, 230, 185))],
+    "YELLOW":      [((21, 95, 110), (44, 255, 255))],
+    "GREEN":       [((43, 85, 55), (71, 255, 255))],
+    "MINT GREEN":  [((70, 75, 70), (89, 255, 255))],
+    "CYAN":        [((88, 80, 70), (102, 255, 255))],
+    "COBALT BLUE": [((101, 80, 55), (124, 255, 220))],
+    "BLUE":        [((101, 110, 110), (124, 255, 255))],
+    "PURPLE":      [((123, 70, 60), (149, 255, 255))],
+    "PINK":        [((148, 80, 75), (171, 255, 255))],
+    "GRAY":        [((0, 0, 105), (180, 65, 235))],
+  }
+
+  @classmethod
+  def mask_for_team_color(cls, bgr_img: np.ndarray, team_color: str) -> np.ndarray:
+    """Returns a binary mask of pixels inside bgr_img matching the single active team_color."""
+    if bgr_img is None or bgr_img.size == 0:
+      return np.zeros((1, 1), dtype=np.uint8)
+    ranges = cls.PALETTE_HSV_RANGES.get(str(team_color or "").strip().upper())
+    if not ranges:
+      return np.zeros(bgr_img.shape[:2], dtype=np.uint8)
+    hsv = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2HSV)
+    mask = np.zeros(bgr_img.shape[:2], dtype=np.uint8)
+    for lower, upper in ranges:
+      m = cv2.inRange(hsv, np.array(lower, dtype=np.uint8), np.array(upper, dtype=np.uint8))
+      mask = cv2.bitwise_or(mask, m)
+    return mask
+
+  @classmethod
+  def mask_with_live_reference(
+    cls,
+    bgr_img: np.ndarray,
+    team_color: str,
+    ref_hsv: Optional[Tuple[float, float, float]] = None
+  ) -> np.ndarray:
+    """Masks pixels matching team_color using both palette bounds and live bottom-left HUD HSV sample."""
+    base_mask = cls.mask_for_team_color(bgr_img, team_color)
+    if ref_hsv is None or bgr_img is None or bgr_img.size == 0:
+      return base_mask
+    hsv = cv2.cvtColor(bgr_img, cv2.COLOR_BGR2HSV)
+    rh, rs, rv = ref_hsv
+    if rs < 55.0:
+      live_mask = cv2.inRange(
+        hsv,
+        np.array([0, 0, max(55, int(rv - 75))], dtype=np.uint8),
+        np.array([180, 75, min(255, int(rv + 75))], dtype=np.uint8)
+      )
+      return cv2.bitwise_or(base_mask, live_mask)
+
+    s_min = max(62, int(rs * 0.56))
+    s_max = min(255, int(rs + 100))
+    v_min = max(68, int(rv * 0.55))
+    h_lo = int(round(rh)) - 10
+    h_hi = int(round(rh)) + 10
+    if h_lo < 0:
+      m1 = cv2.inRange(hsv, np.array([180 + h_lo, s_min, v_min], dtype=np.uint8), np.array([180, s_max, 255], dtype=np.uint8))
+      m2 = cv2.inRange(hsv, np.array([0, s_min, v_min], dtype=np.uint8), np.array([h_hi, s_max, 255], dtype=np.uint8))
+      live_mask = cv2.bitwise_or(m1, m2)
+    elif h_hi > 180:
+      m1 = cv2.inRange(hsv, np.array([h_lo, s_min, v_min], dtype=np.uint8), np.array([180, s_max, 255], dtype=np.uint8))
+      m2 = cv2.inRange(hsv, np.array([0, s_min, v_min], dtype=np.uint8), np.array([h_hi - 180, s_max, 255], dtype=np.uint8))
+      live_mask = cv2.bitwise_or(m1, m2)
+    else:
+      live_mask = cv2.inRange(hsv, np.array([h_lo, s_min, v_min], dtype=np.uint8), np.array([h_hi, s_max, 255], dtype=np.uint8))
+    return cv2.bitwise_or(base_mask, live_mask)
+
   def __init__(self, vote_window: int = 7, lock_threshold: int = 3):
     self.hex_map = self.PALETTE_HEX
     self.vote_window = vote_window
@@ -1671,15 +1740,37 @@ class ThreadedScoreboardDetector:
     self.latest_spectated_team = None
     self.spectated_row: Optional[int] = None
     self.spectated_color: Optional[str] = None
+    self.spectated_ref_hsv: Optional[Tuple[float, float, float]] = None
+    self.spectated_ref_bgr: Optional[Tuple[float, float, float]] = None
     self.spectated_badge_slots: List[Dict[str, Any]] = []
     self.spectated_color_votes: deque = deque(maxlen=3)
     self.last_synced_spectated_color: Optional[str] = None
+    self.active_player_slot: Optional[int] = None
+    self.active_player_cand: Optional[int] = None
+    self.active_player_cand_count: int = 0
+    self.active_player_box: Optional[Tuple[int, int, int, int]] = None
+    self.active_player_helmet: Optional[int] = None
+    self.active_player_vest: Optional[int] = None
+    self.armor_confirmed: Dict[str, Optional[int]] = {'helmet': None, 'vest': None}
+    self.armor_cand: Dict[str, Optional[int]] = {'helmet': None, 'vest': None}
+    self.armor_cand_count: Dict[str, int] = {'helmet': 0, 'vest': 0}
+    self.weapon_templates_dir = os.path.join(os.path.dirname(__file__), 'templates', 'weapons')
+    self.weapon_templates_lock = threading.Lock()
+    self.weapon_templates: Dict[str, np.ndarray] = {}
+    self.weapon_confirmed: Dict[str, Optional[str]] = {'primary': None, 'secondary': None}
+    self.weapon_cand: Dict[str, Optional[str]] = {'primary': None, 'secondary': None}
+    self.weapon_cand_count: Dict[str, int] = {'primary': 0, 'secondary': 0}
+    self.active_weapon_slot: Optional[str] = None
+    self.active_weapon_cand: Optional[str] = None
+    self.active_weapon_cand_count: int = 0
+    self.reload_weapon_templates()
     self.prev_spectator_sq_small: Optional[np.ndarray] = None
     self.cached_spectator_sq_names: List[str] = []
     self.last_spectated_sq_key: Optional[Tuple[int, str]] = None
     self.fps_display = 30.0
     self.total_synced_events = 0
     self.last_sync_time = 0.0
+    self.last_hp_sync_time = 0.0
     self.last_synced_total_kills = -1
     self.last_synced_hp_sig = None
     self.last_synced_spectator_sig = None
@@ -2139,11 +2230,16 @@ class ThreadedScoreboardDetector:
       slot_sp_p65 = float(np.percentile(spread, 65))
       slot_color = "DIMMED"
       score = 0.0
+      slot_ref_hsv: Optional[Tuple[float, float, float]] = None
+      slot_ref_bgr: Optional[Tuple[float, float, float]] = None
       if fg_count >= 6 and fg_ratio >= 0.14:
         med_hue = int(np.median(hue[vibrant]))
         med_sat = float(np.median(sat[vibrant]))
         med_val = float(np.median(val[vibrant]))
         med_spread = float(np.median(spread[vibrant]))
+        med_bgr = np.median(crop[vibrant], axis=0)
+        slot_ref_hsv = (float(np.median(hsv[:, :, 0][vibrant])), med_sat, med_val)
+        slot_ref_bgr = (float(med_bgr[0]), float(med_bgr[1]), float(med_bgr[2]))
         slot_color = self.color_engine._classify_hue_to_palette(
           med_hue, med_sat, med_val, med_spread, is_alive=True
         )
@@ -2160,6 +2256,9 @@ class ThreadedScoreboardDetector:
         if p75_v >= 105.0:
           slot_color = "GRAY"
           score = 200.0 + p75_v
+          med_bgr = np.median(crop.reshape(-1, 3), axis=0)
+          slot_ref_hsv = (0.0, float(np.median(sat)), float(p75_v))
+          slot_ref_bgr = (float(med_bgr[0]), float(med_bgr[1]), float(med_bgr[2]))
 
       slot_results.append({
         'slot': idx + 1,
@@ -2169,6 +2268,8 @@ class ThreadedScoreboardDetector:
         'body_v': slot_body_v,
         'peak_v': slot_peak_v,
         'sp_p65': slot_sp_p65,
+        'hsv': slot_ref_hsv,
+        'bgr': slot_ref_bgr,
         'dimmed': (slot_color == "DIMMED"),
       })
       if score > best_score:
@@ -2198,12 +2299,473 @@ class ThreadedScoreboardDetector:
 
     self.spectated_color_votes.append(best_color)
     winner, vote_cnt = Counter(self.spectated_color_votes).most_common(1)[0]
-    if self.spectated_color is None or vote_cnt >= 2:
-      return winner, self.color_engine.hex_map.get(winner, "#00E5FF"), slot_results
-    return self.spectated_color, self.color_engine.hex_map.get(self.spectated_color, "#00E5FF"), slot_results
+    active_col = winner if (self.spectated_color is None or vote_cnt >= 2) else self.spectated_color
+    ref_slots = [s for s in slot_results if not s.get('dimmed', False) and s.get('hsv') is not None and s.get('color') == active_col]
+    if not ref_slots:
+      ref_slots = [s for s in slot_results if not s.get('dimmed', False) and s.get('hsv') is not None]
+    if ref_slots:
+      self.spectated_ref_hsv = tuple(float(np.median([s['hsv'][i] for s in ref_slots])) for i in range(3))
+      self.spectated_ref_bgr = tuple(float(np.median([s['bgr'][i] for s in ref_slots])) for i in range(3))
+    return active_col, self.color_engine.hex_map.get(active_col, "#00E5FF"), slot_results
+
+  def _reset_gear_state(self):
+    """Flushes weapon & armor debouncers on player or team change."""
+    self.weapon_confirmed = {'primary': None, 'secondary': None}
+    self.weapon_cand = {'primary': None, 'secondary': None}
+    self.weapon_cand_count = {'primary': 0, 'secondary': 0}
+    self.active_weapon_slot = None
+    self.active_weapon_cand = None
+    self.active_weapon_cand_count = 0
+    self.armor_confirmed = {'helmet': None, 'vest': None}
+    self.armor_cand = {'helmet': None, 'vest': None}
+    self.armor_cand_count = {'helmet': 0, 'vest': 0}
+
+  def _reset_weapon_state(self):
+    self._reset_gear_state()
+
+  def _reset_active_player_state(self):
+    """Flushes above-head player slot, weapon, and armor tracking immediately on team switch."""
+    self.active_player_slot = None
+    self.active_player_cand = None
+    self.active_player_cand_count = 0
+    self.active_player_box = None
+    self.active_player_helmet = None
+    self.active_player_vest = None
+    self._reset_gear_state()
+
+  def detect_above_head_player_slot(
+    self,
+    frame: np.ndarray,
+    team_color: Optional[str]
+  ) -> Tuple[Optional[int], Optional[Tuple[int, int, int, int]]]:
+    """
+    Detects the active spectated player's slot (1-4) from the floating square badge inside
+    the vertical search corridor above the character's head, masked against team_color + HUD sample.
+    """
+    if not team_color or self.hp_pipeline is None or frame is None or frame.size == 0:
+      return self.active_player_slot, None
+
+    fh, _ = frame.shape[:2]
+    cx1, cy1, cx2, cy2 = self.hp_pipeline.get_head_corridor_pixel_box(frame)
+    corr_bgr = frame[cy1:cy2, cx1:cx2]
+    if corr_bgr.size == 0:
+      return self.active_player_slot, None
+
+    cw = corr_bgr.shape[1]
+    corr_mid_x = cw * 0.5
+    color_mask = BadgeColorEngine.mask_with_live_reference(corr_bgr, team_color, ref_hsv=self.spectated_ref_hsv)
+    closed = cv2.morphologyEx(color_mask, cv2.MORPH_CLOSE, np.ones((3, 3), dtype=np.uint8))
+
+    contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    min_side = max(8, int(round(fh * 0.011)))
+    max_side = max(54, int(round(fh * 0.085)))
+
+    candidates: List[Tuple[float, np.ndarray, Tuple[int, int, int, int], float, float, float, float]] = []
+
+    for cnt in contours:
+      bx, by, bw, bh = cv2.boundingRect(cnt)
+      if bw < min_side or bh < min_side or bw > max_side or bh > max_side:
+        continue
+      aspect = bw / float(max(1, bh))
+      if not (0.48 <= aspect <= 1.25):
+        continue
+      area = float(cv2.contourArea(cnt))
+      if (area / float(bw * bh)) < 0.40:
+        continue
+
+      crop = corr_bgr[by:by + bh, bx:bx + bw]
+      crop_mask = color_mask[by:by + bh, bx:bx + bw]
+      fg_px = crop_mask > 0
+      if int(np.count_nonzero(fg_px)) < max(6, int(bw * bh * 0.12)):
+        continue
+
+      sim_weight = 1.0
+      if self.spectated_ref_hsv is not None:
+        chsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+        rh, rs, rv = self.spectated_ref_hsv
+        c_h = float(np.median(chsv[:, :, 0][fg_px]))
+        c_s = float(np.median(chsv[:, :, 1][fg_px]))
+        c_v = float(np.median(chsv[:, :, 2][fg_px]))
+        dh = min(abs(c_h - rh), 180.0 - abs(c_h - rh))
+        bgr_dist = 0.0
+        if self.spectated_ref_bgr is not None:
+          c_bgr = np.median(crop[fg_px], axis=0)
+          bgr_dist = float(np.linalg.norm(c_bgr - np.array(self.spectated_ref_bgr, dtype=np.float32))) / 441.67
+        if rs >= 55.0:
+          if dh > 18.0:
+            continue
+          sim_weight = max(0.25, 1.0 - (dh / 20.0) * 0.40 - (abs(c_v - rv) / 255.0) * 0.35 - bgr_dist * 0.45)
+        else:
+          if c_s > 85.0:
+            continue
+          sim_weight = max(0.30, 1.0 - (abs(c_v - rv) / 255.0) * 0.40 - bgr_dist * 0.40)
+
+      head_h = bh if bh <= int(round(bw * 1.15)) else min(bh, max(bw, int(round(bw * 1.08))))
+      digit_crop = crop[:head_h, :]
+      mx = max(1, int(bw * 0.14))
+      my = max(1, int(head_h * 0.14))
+      interior = digit_crop[my:max(my + 2, head_h - my), mx:max(mx + 2, bw - mx)]
+      if interior.size == 0:
+        continue
+
+      ihsv = cv2.cvtColor(interior, cv2.COLOR_BGR2HSV)
+      white_px = (ihsv[:, :, 1] <= 85) & (ihsv[:, :, 2] >= 170)
+      white_ratio = float(np.count_nonzero(white_px)) / float(max(1, interior.shape[0] * interior.shape[1]))
+      gray_int = cv2.cvtColor(interior, cv2.COLOR_BGR2GRAY)
+      contrast_delta = float(np.percentile(gray_int, 95) - np.percentile(gray_int, 15))
+      if white_ratio < 0.025 and contrast_delta < 32.0:
+        continue
+
+      cx_center = bx + bw * 0.5
+      center_offset = abs(cx_center - corr_mid_x) / max(1.0, corr_mid_x)
+      area_norm = min(1.0, area / float(max(120, (min_side * 2) ** 2)))
+      shape_prior = 1.0 if aspect <= 1.12 else 0.78
+      prior_score = sim_weight * shape_prior * (1.0 + 0.25 * area_norm) * (1.0 - 0.25 * min(1.0, center_offset))
+      abs_box = (cx1 + bx, cy1 + by, cx1 + bx + bw, cy1 + by + bh)
+      candidates.append((prior_score, digit_crop, abs_box, sim_weight, shape_prior, area_norm, center_offset))
+
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    detected_digit: Optional[int] = None
+    best_abs_box: Optional[Tuple[int, int, int, int]] = None
+    best_final_score = -1.0
+
+    for _, dcrop, abs_box, sim_weight, shape_prior, area_norm, center_offset in candidates[:5]:
+      scores = self.kill_engine.classify_badge_number_scores(dcrop)
+      top_digit = max(scores, key=scores.get)
+      top_conf = float(scores[top_digit])
+      if top_conf < 0.28:
+        continue
+      final_score = (
+        top_conf
+        * sim_weight
+        * shape_prior
+        * (1.0 + 0.25 * area_norm)
+        * (1.0 - 0.25 * min(1.0, center_offset))
+      )
+      if final_score > best_final_score:
+        best_final_score = final_score
+        detected_digit = int(top_digit)
+        best_abs_box = abs_box
+
+    if detected_digit is not None:
+      if detected_digit == self.active_player_cand:
+        self.active_player_cand_count += 1
+      else:
+        self.active_player_cand = detected_digit
+        self.active_player_cand_count = 1
+      if self.active_player_cand_count >= 3:
+        self.active_player_slot = detected_digit
+    else:
+      self.active_player_cand = None
+      self.active_player_cand_count = 0
+
+    return self.active_player_slot, best_abs_box
+
+  @staticmethod
+  def _classify_armor_crop_level(crop_bgr: np.ndarray, max_level: int = 5) -> int:
+    """
+    Classifies helmet/vest level (0-5) from a single icon crop:
+    1) Stacked horizontal white level bars beside a yellow icon (spectator HUD cards), OR
+    2) Vivid tier foreground pixels ignoring sandy/terrain ground (S>=90 & V>=130), OR
+    3) Bright pure-white icon silhouette for Lv. 1 armor (S<65 & V>=185).
+    """
+    if crop_bgr is None or crop_bgr.size == 0:
+      return 0
+    ch, cw = crop_bgr.shape[:2]
+    hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
+
+    # 1. Tick-bar counter when crop includes right-side level bars beside an armor icon
+    if ch >= 20 and cw >= 20:
+      bar_region = hsv[:, int(cw * 0.56):]
+      row_white = np.mean((bar_region[:, :, 1] < 65) & (bar_region[:, :, 2] >= 195), axis=1) >= 0.25
+      ticks = 0
+      in_run = False
+      for has_w in row_white:
+        if has_w and not in_run:
+          ticks += 1
+          in_run = True
+        elif not has_w:
+          in_run = False
+      if 1 <= ticks <= max_level:
+        icon_viv = hsv[:, :int(cw * 0.56)]
+        if np.mean((icon_viv[:, :, 1] >= 110) & (icon_viv[:, :, 2] >= 140)) >= 0.08:
+          return int(ticks)
+
+    # 2. Vivid icon tier classification (ignores low-saturation terrain bleed)
+    total_px = float(max(1, ch * cw))
+    vivid = (hsv[:, :, 1] >= 90) & (hsv[:, :, 2] >= 130)
+    viv_ratio = float(np.count_nonzero(vivid)) / total_px
+    if viv_ratio >= 0.045:
+      med_h = int(np.median(hsv[:, :, 0][vivid]))
+      if max_level >= 5 and (120 <= med_h <= 165):
+        return 5
+      if med_h <= 11 or med_h >= 166:
+        return 4
+      if 12 <= med_h <= 38:
+        return 3
+      return 2
+
+    # 3. Pure-white icon silhouette (Lv. 1 default armor)
+    white_px = (hsv[:, :, 1] < 65) & (hsv[:, :, 2] >= 185)
+    if (float(np.count_nonzero(white_px)) / total_px) >= 0.055:
+      return 1
+    return 0
+
+  @classmethod
+  def _detect_armor_roi_level(
+    cls,
+    frame: np.ndarray,
+    pixel_box: Optional[Tuple[int, int, int, int]],
+    max_level: int = 5
+  ) -> Optional[int]:
+    if frame is None or frame.size == 0 or pixel_box is None:
+      return None
+    x1, y1, x2, y2 = pixel_box
+    return cls._classify_armor_crop_level(frame[y1:y2, x1:x2], max_level=max_level)
+
+  def detect_armor_slots(self, frame: np.ndarray) -> Tuple[Optional[int], Optional[int]]:
+    """Detects & 3-frame debounces Helmet (0-5) and Vest (0-5) levels when ROIs are configured."""
+    if self.hp_pipeline is None or frame is None or frame.size == 0:
+      return self.armor_confirmed['helmet'], self.armor_confirmed['vest']
+
+    boxes = {
+      'helmet': self.hp_pipeline.get_helmet_pixel_box(frame),
+      'vest': self.hp_pipeline.get_vest_pixel_box(frame),
+    }
+    for key, pbox in boxes.items():
+      if pbox is None:
+        self.armor_confirmed[key] = None
+        continue
+      raw_lvl = self._detect_armor_roi_level(frame, pbox, max_level=5)
+      if raw_lvl == self.armor_cand[key]:
+        self.armor_cand_count[key] += 1
+      else:
+        self.armor_cand[key] = raw_lvl
+        self.armor_cand_count[key] = 1
+      if self.armor_cand_count[key] >= 3:
+        self.armor_confirmed[key] = raw_lvl
+
+    return self.armor_confirmed['helmet'], self.armor_confirmed['vest']
+
+  def detect_helmet_level(self, frame: np.ndarray) -> Optional[int]:
+    h_lvl, _ = self.detect_armor_slots(frame)
+    return h_lvl
+
+  def detect_vest_level(self, frame: np.ndarray) -> Optional[int]:
+    _, v_lvl = self.detect_armor_slots(frame)
+    return v_lvl
+
+  def reload_weapon_templates(self) -> int:
+    """Loads 64x64 binary white-silhouette PNG templates from vision-engine/templates/weapons/."""
+    loaded: Dict[str, np.ndarray] = {}
+    try:
+      os.makedirs(self.weapon_templates_dir, exist_ok=True)
+      for fname in sorted(os.listdir(self.weapon_templates_dir)):
+        if not fname.lower().endswith('.png'):
+          continue
+        weapon_id = os.path.splitext(fname)[0].strip()
+        if not weapon_id:
+          continue
+        img = cv2.imread(os.path.join(self.weapon_templates_dir, fname), cv2.IMREAD_GRAYSCALE)
+        if img is None or img.size == 0:
+          continue
+        if img.shape != (64, 64):
+          img = cv2.resize(img, (64, 64), interpolation=cv2.INTER_AREA)
+        _, tpl = cv2.threshold(img, 127, 255, cv2.THRESH_BINARY)
+        if int(np.min(tpl)) < int(np.max(tpl)):
+          loaded[weapon_id] = tpl
+    except Exception as e:
+      print(f"[WeaponTpl Warning] Failed loading templates: {e}", flush=True)
+    with self.weapon_templates_lock:
+      self.weapon_templates = loaded
+    return len(loaded)
+
+  @staticmethod
+  def extract_weapon_silhouette_mask(crop_bgr: np.ndarray) -> Optional[np.ndarray]:
+    """
+    Isolates pure white gun silhouette (S < 50, V > 190), tight-crops it,
+    and returns a centered 64x64 aspect-preserving binary mask (or None if empty).
+    """
+    if crop_bgr is None or crop_bgr.size == 0:
+      return None
+    ch, cw = crop_bgr.shape[:2]
+    hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
+    white = ((hsv[:, :, 1] < 50) & (hsv[:, :, 2] > 190)).astype(np.uint8) * 255
+    min_white = max(14, int(round(ch * cw * 0.015)))
+    if int(cv2.countNonZero(white)) < min_white:
+      return None
+
+    # Drop isolated 1-3px HUD corner speckles before computing silhouette bounds
+    n_lbl, labels, stats, _ = cv2.connectedComponentsWithStats(white, connectivity=8)
+    clean = np.zeros_like(white)
+    for lbl in range(1, n_lbl):
+      if int(stats[lbl, cv2.CC_STAT_AREA]) >= 4:
+        clean[labels == lbl] = 255
+    if int(cv2.countNonZero(clean)) < min_white:
+      clean = white
+
+    pts = cv2.findNonZero(clean)
+    if pts is None:
+      return None
+    bx, by, bw, bh = cv2.boundingRect(pts)
+    if bw < 4 or bh < 3:
+      return None
+
+    sil = clean[by:by + bh, bx:bx + bw]
+    scale = min(64.0 / float(bw), 64.0 / float(bh))
+    nw = max(1, min(64, int(round(bw * scale))))
+    nh = max(1, min(64, int(round(bh * scale))))
+    interp = cv2.INTER_AREA if scale < 1.0 else cv2.INTER_NEAREST
+    resized = cv2.resize(sil, (nw, nh), interpolation=interp)
+    _, resized = cv2.threshold(resized, 127, 255, cv2.THRESH_BINARY)
+
+    canvas = np.zeros((64, 64), dtype=np.uint8)
+    ox = (64 - nw) // 2
+    oy = (64 - nh) // 2
+    canvas[oy:oy + nh, ox:ox + nw] = resized
+    if int(np.min(canvas)) == int(np.max(canvas)):
+      return None
+    return canvas
+
+  def _match_weapon_template(self, sil_64: Optional[np.ndarray]) -> Tuple[Optional[str], float]:
+    """Matches a normalized 64x64 mask against saved weapon templates (threshold >= 0.72)."""
+    if sil_64 is None:
+      return None, 0.0
+    with self.weapon_templates_lock:
+      templates = list(self.weapon_templates.items())
+    if not templates:
+      return None, 0.0
+    best_id: Optional[str] = None
+    best_score = -1.0
+    for weapon_id, tpl in templates:
+      score = float(cv2.matchTemplate(sil_64, tpl, cv2.TM_CCOEFF_NORMED)[0, 0])
+      if score > best_score:
+        best_score = score
+        best_id = weapon_id
+    if best_id is not None and best_score >= 0.72:
+      return best_id, best_score
+    return None, best_score
+
+  @staticmethod
+  def _detect_gold_highlight_ratio(crop_bgr: np.ndarray) -> float:
+    """Returns fraction of yellow/gold active-weapon highlight pixels (H 15-35, S > 100, V > 150)."""
+    if crop_bgr is None or crop_bgr.size == 0:
+      return 0.0
+    hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
+    gold = (hsv[:, :, 0] >= 15) & (hsv[:, :, 0] <= 35) & (hsv[:, :, 1] > 100) & (hsv[:, :, 2] > 150)
+    cnt = int(np.count_nonzero(gold))
+    if cnt < 12:
+      return 0.0
+    return float(cnt) / float(max(1, crop_bgr.shape[0] * crop_bgr.shape[1]))
+
+  def detect_weapon_slots(self, frame: np.ndarray) -> Dict[str, Optional[str]]:
+    """
+    Detects Primary & Secondary weapon IDs and active held slot from top-right HUD ROIs
+    using 64x64 white-silhouette matching (<1ms) + 3-frame consecutive debounce.
+    """
+    if self.hp_pipeline is None or frame is None or frame.size == 0:
+      return {
+        'primary': self.weapon_confirmed['primary'],
+        'secondary': self.weapon_confirmed['secondary'],
+        'activeSlot': self.active_weapon_slot,
+      }
+
+    gold_scores: Dict[str, float] = {}
+    for slot_key in ('primary', 'secondary'):
+      x1, y1, x2, y2 = self.hp_pipeline.get_weapon_pixel_box(frame, slot_key)
+      crop = frame[y1:y2, x1:x2]
+      gold_scores[slot_key] = self._detect_gold_highlight_ratio(crop)
+      sil = self.extract_weapon_silhouette_mask(crop)
+      if sil is None:
+        raw_val = None
+        should_update = True
+      else:
+        matched_id, _ = self._match_weapon_template(sil)
+        raw_val = matched_id
+        # Hold last confirmed weapon across animation blur if white silhouette is visible but score < 0.72
+        should_update = matched_id is not None
+
+      if should_update:
+        if raw_val == self.weapon_cand[slot_key]:
+          self.weapon_cand_count[slot_key] += 1
+        else:
+          self.weapon_cand[slot_key] = raw_val
+          self.weapon_cand_count[slot_key] = 1
+        if self.weapon_cand_count[slot_key] >= 3:
+          self.weapon_confirmed[slot_key] = raw_val
+      else:
+        self.weapon_cand_count[slot_key] = 0
+
+    p_gold = gold_scores.get('primary', 0.0)
+    s_gold = gold_scores.get('secondary', 0.0)
+    if p_gold >= 0.03 and p_gold >= s_gold:
+      raw_active: Optional[str] = 'primary'
+    elif s_gold >= 0.03 and s_gold > p_gold:
+      raw_active = 'secondary'
+    else:
+      raw_active = None
+
+    if raw_active == self.active_weapon_cand:
+      self.active_weapon_cand_count += 1
+    else:
+      self.active_weapon_cand = raw_active
+      self.active_weapon_cand_count = 1
+    if self.active_weapon_cand_count >= 3:
+      self.active_weapon_slot = raw_active
+
+    return {
+      'primary': self.weapon_confirmed['primary'],
+      'secondary': self.weapon_confirmed['secondary'],
+      'activeSlot': self.active_weapon_slot,
+    }
+
+  def capture_weapon_template(self, frame: np.ndarray) -> bool:
+    """1-Key ('w') terminal helper to save clean 64x64 weapon masks to templates/weapons/*.png."""
+    if self.hp_pipeline is None or frame is None or frame.size == 0:
+      print("[WeaponCapture] HP Pipeline not active.", flush=True)
+      return False
+
+    slots = {}
+    for num_key, slot_key in (('1', 'primary'), ('2', 'secondary')):
+      x1, y1, x2, y2 = self.hp_pipeline.get_weapon_pixel_box(frame, slot_key)
+      sil = self.extract_weapon_silhouette_mask(frame[y1:y2, x1:x2])
+      slots[num_key] = (slot_key, sil)
+
+    print("\n" + "-" * 60, flush=True)
+    print(" WEAPON TEMPLATE CAPTURE ('w')", flush=True)
+    print(f"  [1] Primary   : {'READY (silhouette found)' if slots['1'][1] is not None else 'EMPTY / NOT WHITE'}", flush=True)
+    print(f"  [2] Secondary : {'READY (silhouette found)' if slots['2'][1] is not None else 'EMPTY / NOT WHITE'}", flush=True)
+    try:
+      choice = input(" Select slot [1 = Primary, 2 = Secondary, ENTER cancel]: ").strip()
+    except EOFError:
+      return False
+    if choice not in ('1', '2'):
+      print("[WeaponCapture] Canceled.", flush=True)
+      return False
+
+    slot_key, sil = slots[choice]
+    if sil is None:
+      print(f"[WeaponCapture] {slot_key} slot is empty or recalibrate box with [B] LEFT HUD first.", flush=True)
+      return False
+
+    try:
+      raw_id = input(" Enter weapon ID (e.g. m4a1, ump, m1887, mp40): ").strip()
+    except EOFError:
+      return False
+    clean_id = ''.join(ch if (ch.isalnum() or ch in ('_', '-')) else '_' for ch in raw_id.lower()).strip('_')
+    if not clean_id:
+      print("[WeaponCapture] Empty weapon ID, canceled.", flush=True)
+      return False
+
+    os.makedirs(self.weapon_templates_dir, exist_ok=True)
+    out_path = os.path.join(self.weapon_templates_dir, f"{clean_id}.png")
+    cv2.imwrite(out_path, sil)
+    total_cnt = self.reload_weapon_templates()
+    print(f"[WeaponCapture] Saved {out_path} (64x64 mask). Loaded templates: {total_cnt}\n", flush=True)
+    return True
 
   def _hp_worker_loop(self):
-    """Main Stream HP & Bottom-Left Badge Color tracker (no yellow-eye or scoreboard OCR)."""
+    """Main Stream HP, Bottom-Left Badge Color, Above-Head Active Player, and 2-Slot Weapon tracker."""
     while self.running:
       self.hp_event.wait(timeout=0.05)
       self.hp_event.clear()
@@ -2222,14 +2784,16 @@ class ThreadedScoreboardDetector:
         slot_dimmed_flags = None
         if self.role == "spectator":
           self._refresh_roster_if_changed(force=False, push_server=False)
-          detected_color, detected_hex, badge_slots = self.detect_bottom_left_team_color(frame)
-          if len(badge_slots) == 4 and any(not bs.get('dimmed', True) for bs in badge_slots):
-            slot_dimmed_flags = [bool(bs.get('dimmed', False)) for bs in badge_slots]
-          with self.lock:
-            self.spectated_badge_slots = badge_slots
-            if detected_color is not None:
-              self.spectated_color = detected_color
-              spectated_color = detected_color
+        detected_color, detected_hex, badge_slots = self.detect_bottom_left_team_color(frame)
+        if len(badge_slots) == 4 and any(not bs.get('dimmed', True) for bs in badge_slots):
+          slot_dimmed_flags = [bool(bs.get('dimmed', False)) for bs in badge_slots]
+        with self.lock:
+          self.spectated_badge_slots = badge_slots
+          if detected_color is not None:
+            if detected_color != self.spectated_color:
+              self._reset_active_player_state()
+            self.spectated_color = detected_color
+            spectated_color = detected_color
 
         with self.hp_lock:
           hp_result = self.hp_pipeline.process_frame(
@@ -2237,6 +2801,17 @@ class ThreadedScoreboardDetector:
             team_id=spectated_color,
             slot_dimmed_flags=slot_dimmed_flags
           )
+        prev_slot = self.active_player_slot
+        active_slot, active_box = self.detect_above_head_player_slot(frame, spectated_color)
+        if prev_slot is not None and active_slot is not None and active_slot != prev_slot:
+          self._reset_gear_state()
+        weapons_info = self.detect_weapon_slots(frame)
+        helmet_level, vest_level = self.detect_armor_slots(frame)
+        with self.lock:
+          self.active_player_box = active_box
+          self.active_player_helmet = helmet_level
+          self.active_player_vest = vest_level
+
         spectator_hp = self._build_spectator_hp(hp_result)
         with self.lock:
           self.latest_hp_result = hp_result
@@ -2244,23 +2819,40 @@ class ThreadedScoreboardDetector:
 
         now = time.time()
         if spectator_hp is not None:
-          hp_sig = tuple((p['slot'], round(p['hp'] * 2.0), p['state'], p['isRed']) for p in spectator_hp['players'])
-          color_changed = (self.role == "spectator" and spectated_color is not None and spectated_color != self.last_synced_spectated_color)
-          periodic_due = (self.role == "spectator" and (now - self.last_sync_time) >= self.sync_interval)
+          hp_sig = (
+            spectated_color,
+            active_slot,
+            helmet_level,
+            vest_level,
+            weapons_info.get('primary'),
+            weapons_info.get('secondary'),
+            weapons_info.get('activeSlot'),
+            tuple((p['slot'], round(p['hp'] * 2.0), p['state'], p['isRed']) for p in spectator_hp['players'])
+          )
+          color_changed = (spectated_color is not None and spectated_color != self.last_synced_spectated_color)
+          periodic_due = (spectated_color is not None and (now - self.last_hp_sync_time) >= self.sync_interval)
           if hp_sig != self.last_synced_hp_sig or color_changed or periodic_due:
             self.last_synced_hp_sig = hp_sig
             if spectated_color is not None:
               self.last_synced_spectated_color = spectated_color
-            self.last_sync_time = now
+            self.last_hp_sync_time = now
             sync_body: Dict[str, Any] = {
               'matchId': 'ffws-live-match',
               'streamId': self.stream_id,
               'spectatorHp': spectator_hp,
               'hpOnly': True
             }
-            if self.role == "spectator" and spectated_color is not None:
+            if spectated_color is not None:
               team_display, team_tag = resolve_team_identity(self.team_name_map, spectated_color, self.stream_id)
               team_logo = resolve_team_logo(self.team_name_map, spectated_color, self.stream_id)
+              cfg_players = resolve_team_players(self.team_name_map, spectated_color, self.stream_id)
+              spec_players_payload = [
+                {
+                  'slot': idx + 1,
+                  'name': cfg_players[idx] if idx < len(cfg_players) else f"Player_{idx + 1}",
+                }
+                for idx in range(4)
+              ]
               sync_body['spectatorTeamColor'] = spectated_color
               sync_body['spectatorTeam'] = {
                 'colorName': spectated_color,
@@ -2269,7 +2861,27 @@ class ThreadedScoreboardDetector:
                 'logo': team_logo or '',
                 'color': self.color_engine.hex_map.get(spectated_color, '#00E5FF'),
                 'isSpectated': True,
+                'players': spec_players_payload,
               }
+              if active_slot is not None:
+                slot_idx = int(active_slot) - 1
+                slot_p = next((p for p in spectator_hp['players'] if int(p['slot']) == int(active_slot)), None)
+                slot_hp_pct = float(slot_p['hp']) if slot_p is not None else 0.0
+                slot_state = str(slot_p['state']) if slot_p is not None else 'ALIVE'
+                resolved_p_name = cfg_players[slot_idx] if 0 <= slot_idx < len(cfg_players) else f"Player_{int(active_slot)}"
+                sync_body['activePlayer'] = {
+                  'teamColor': spectated_color,
+                  'slot': int(active_slot),
+                  'name': resolved_p_name,
+                  'hp': int(round(slot_hp_pct * 2.0)),
+                  'hpPct': round(slot_hp_pct, 1),
+                  'state': slot_state,
+                  'weapons': weapons_info,
+                  **({'helmetLevel': int(helmet_level)} if helmet_level is not None else {}),
+                  **({'vestLevel': int(vest_level)} if vest_level is not None else {}),
+                }
+              else:
+                sync_body['activePlayer'] = None
             resp_data = self._post_sync_fast(sync_body)
             if color_changed and spectated_color:
               t_lbl = (resp_data.get('spectatedTeamName') if resp_data else None) or spectated_color
@@ -2536,22 +3148,30 @@ class ThreadedScoreboardDetector:
       return False
 
     badges_roi = self._select_roi_fitted(
-      f"Left HUD 1/2: Color Badges [{self.stream_id}]",
+      f"HUD 1/5: Color Badges [{self.stream_id}]",
       frame,
-      banner_text="LEFT HUD 1/2: Drag box around 1-4 COLOR BADGES -> CONFIRM (ESC keep auto)"
+      banner_text="HUD 1/5: Drag box around 1-4 COLOR BADGES -> CONFIRM (ESC keep auto)"
     )
 
-    win_title = f"Left HUD 2/2: 4 White HP Bars [{self.stream_id}]"
+    win_title = f"HUD 2/5: 4 White HP Bars [{self.stream_id}]"
     roi = self._select_roi_fitted(
       win_title,
       frame,
-      banner_text=f"LEFT HUD 2/2: Drag box around 4 WHITE HP BARS -> CONFIRM (ESC cancel)"
+      banner_text="HUD 2/5: Drag box around 4 WHITE HP BARS -> CONFIRM (ESC cancel)"
     )
 
     bx, by, bw, bh = roi
     if bw < 20 or bh < 20:
-      print(f"[HPTracker:{self.stream_id}] Left HUD recalibration canceled.", flush=True)
+      print(f"[HPTracker:{self.stream_id}] HUD recalibration canceled.", flush=True)
       return False
+
+    corridor_roi = self._select_roi_fitted(
+      f"HUD 3/5: Above-Head Corridor [{self.stream_id}]",
+      frame,
+      banner_text="HUD 3/5: Drag narrow vertical corridor above head -> CONFIRM (ESC keep)"
+    )
+
+    weapons_box, armor_box = self._select_gear_rois(frame, prefix="HUD", step_offset=3, total_steps=5)
 
     save_path = self._resolve_hp_config_path(for_save=True)
     with self.hp_lock:
@@ -2560,17 +3180,70 @@ class ThreadedScoreboardDetector:
         frame,
         hp_box=(bx, by, bw, bh),
         badges_box=badges_roi if (badges_roi[2] >= 6 and badges_roi[3] >= 20) else None,
+        head_corridor_box=corridor_roi if (corridor_roi[2] >= 16 and corridor_roi[3] >= 24) else None,
+        weapons_box=weapons_box,
+        armor_box=armor_box,
         save=True
       )
     with self.lock:
       self.spectated_color_votes.clear()
       self.spectated_color = None
+      self._reset_active_player_state()
       self.last_synced_hp_sig = None
       self.last_synced_spectated_color = None
-    print(f"[HPTracker:{self.stream_id}] Left HUD recalibrated & locked -> {os.path.basename(save_path)}", flush=True)
+    print(f"[HPTracker:{self.stream_id}] HUD recalibrated & locked -> {os.path.basename(save_path)}", flush=True)
     print(f"  badges_roi={badges_norm}", flush=True)
     print(f"  canvas_roi={canvas_roi}", flush=True)
     print(f"  bars_roi={bars_roi}", flush=True)
+    print(f"  head_corridor_roi={self.hp_pipeline.get_head_corridor_norm()}", flush=True)
+    print(f"  weapon_primary_roi={self.hp_pipeline.get_weapon_norm('primary')}", flush=True)
+    print(f"  weapon_secondary_roi={self.hp_pipeline.get_weapon_norm('secondary')}", flush=True)
+    print(f"  armor_roi={self.hp_pipeline.config.get('armor_roi')} | helmet={self.hp_pipeline.config.get('helmet_roi')} | vest={self.hp_pipeline.config.get('vest_roi')}", flush=True)
+    return True
+
+  def _select_gear_rois(
+    self,
+    frame: np.ndarray,
+    prefix: str = "GEAR",
+    step_offset: int = 0,
+    total_steps: int = 2
+  ) -> Tuple[Optional[Tuple[int, int, int, int]], Optional[Tuple[int, int, int, int]]]:
+    """Prompts for 1 whole box covering Both Weapons and 1 whole box covering Helmet & Vest."""
+    w_step = step_offset + 1
+    a_step = step_offset + 2
+    weapons_roi = self._select_roi_fitted(
+      f"{prefix} {w_step}/{total_steps}: Both Weapons [{self.stream_id}]",
+      frame,
+      banner_text=f"{prefix} {w_step}/{total_steps}: Drag 1 WHOLE box over BOTH Weapons -> CONFIRM (ESC keep)"
+    )
+    armor_roi = self._select_roi_fitted(
+      f"{prefix} {a_step}/{total_steps}: Helmet & Vest [{self.stream_id}]",
+      frame,
+      banner_text=f"{prefix} {a_step}/{total_steps}: Drag 1 WHOLE box over Helmet + Vest -> CONFIRM (ESC keep)"
+    )
+    valid_w = weapons_roi if (weapons_roi[2] >= 16 and weapons_roi[3] >= 8) else None
+    valid_a = armor_roi if (armor_roi[2] >= 16 and armor_roi[3] >= 8) else None
+    return valid_w, valid_a
+
+  def interactive_calibrate_gear_border(self, frame: np.ndarray) -> bool:
+    """1-shot Gear HUD calibration ('g'): 1 box for Both Weapons + 1 box for Helmet & Vest."""
+    if self.hp_pipeline is None:
+      print("[HPTracker Warning] HP Pipeline is not active; cannot calibrate Gear HUD.", flush=True)
+      return False
+    weapons_box, armor_box = self._select_gear_rois(frame, prefix="GEAR", step_offset=0, total_steps=2)
+    if weapons_box is None and armor_box is None:
+      print(f"[GearHUD:{self.stream_id}] Gear calibration canceled / unchanged.", flush=True)
+      return False
+    save_path = self._resolve_hp_config_path(for_save=True)
+    with self.hp_lock:
+      self.hp_pipeline.config_path = save_path
+      self.hp_pipeline.recalibrate_gear_hud(frame, weapons_box=weapons_box, armor_box=armor_box, save=True)
+    with self.lock:
+      self._reset_gear_state()
+      self.last_synced_hp_sig = None
+    print(f"[GearHUD:{self.stream_id}] Saved whole Weapon & Armor ROIs -> {os.path.basename(save_path)}", flush=True)
+    print(f"  weapons_roi={self.hp_pipeline.config.get('weapons_roi')} (P={self.hp_pipeline.get_weapon_norm('primary')}, S={self.hp_pipeline.get_weapon_norm('secondary')})", flush=True)
+    print(f"  armor_roi={self.hp_pipeline.config.get('armor_roi')} (H={self.hp_pipeline.config.get('helmet_roi')}, V={self.hp_pipeline.config.get('vest_roi')})", flush=True)
     return True
 
   def _detect_scoreboard_scroll(self, slot1_bgr: np.ndarray, slot2_bgr: Optional[np.ndarray] = None) -> bool:
@@ -3679,32 +4352,26 @@ class ThreadedScoreboardDetector:
 
     res = None
     hp_res = None
+    spec_col = None
+    badge_slots: List[Dict[str, Any]] = []
+    act_slot = None
+    act_box = None
     with self.lock:
-      if self.role == "spectator":
-        hp_res = self.latest_hp_result
-        spec_col = self.spectated_color
-        badge_slots = list(self.spectated_badge_slots)
-      else:
+      hp_res = self.latest_hp_result
+      spec_col = self.spectated_color
+      badge_slots = list(self.spectated_badge_slots)
+      act_slot = self.active_player_slot
+      act_box = self.active_player_box
+      if self.role != "spectator":
         if self.latest_result is not None:
           res = self.latest_result
-        hp_res = self.latest_hp_result or (res.get('hp_result') if res else None)
+        if hp_res is None and res is not None:
+          hp_res = res.get('hp_result')
 
     if self.role == "spectator":
       if hp_res is not None and self.hp_pipeline is not None:
-        b_x1, b_y1, b_x2, b_y2 = self.hp_pipeline.get_badges_pixel_box(preview)
-        cv2.rectangle(preview, (b_x1, b_y1), (b_x2, b_y2), (255, 220, 0), 2)
-        for bs in badge_slots:
-          sx0, sy0, sx1, sy1 = bs['box']
-          c_bgr = self.color_engine.hex_to_bgr(self.color_engine.hex_map.get(bs['color'], '#555555'))
-          cv2.rectangle(preview, (sx0, sy0), (sx1, sy1), c_bgr, 1)
-        if spec_col:
-          t_disp, _ = resolve_team_identity(self.team_name_map, spec_col, self.stream_id)
-          s_bgr = self.color_engine.hex_to_bgr(self.color_engine.hex_map.get(spec_col, '#00E5FF'))
-          cv2.rectangle(preview, (15, 10), (390, 42), (18, 12, 30), -1)
-          cv2.rectangle(preview, (15, 10), (390, 42), s_bgr, 2)
-          cv2.putText(preview, f"SPECTATING: {t_disp} ({spec_col})", (26, 31),
-                      cv2.FONT_HERSHEY_SIMPLEX, 0.52, (255, 255, 255), 1, cv2.LINE_AA)
         preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=True)
+        self._draw_left_hud_borders(preview, spec_col, badge_slots, act_slot, act_box, spectator_banner=True)
       else:
         cv2.putText(preview, "MAIN STREAM: WAITING FOR LEFT HUD...", (30, 50),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 230, 255), 2)
@@ -3713,6 +4380,10 @@ class ThreadedScoreboardDetector:
     if res is None:
       cv2.putText(preview, "INITIALIZING AI VISION ENGINE...", (40, 60),
                   cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 230, 255), 2)
+      if self.hp_pipeline is not None:
+        if hp_res is not None:
+          preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=True)
+        self._draw_left_hud_borders(preview, spec_col, badge_slots, act_slot, act_box, spectator_banner=False)
       return preview
 
     s1 = res.get('s1_coords', (0, 0, 0, 0))
@@ -3810,10 +4481,97 @@ class ThreadedScoreboardDetector:
       cv2.putText(preview, row_str, (38, y_pos),
                   cv2.FONT_HERSHEY_SIMPLEX, 0.40, txt_col, 1, cv2.LINE_AA)
 
-    if hp_res and self.hp_pipeline is not None:
-      preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=True)
+    if self.hp_pipeline is not None:
+      if hp_res:
+        preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=True)
+      self._draw_left_hud_borders(
+        preview, spec_col, badge_slots, act_slot, act_box,
+        spectator_banner=False,
+        max_banner_x=max(220, s1[0] - 8) if s1[0] > 220 else None
+      )
 
     return preview
+
+  def _draw_left_hud_borders(
+    self,
+    preview: np.ndarray,
+    spec_col: Optional[str],
+    badge_slots: List[Dict[str, Any]],
+    act_slot: Optional[int],
+    act_box: Optional[Tuple[int, int, int, int]],
+    spectator_banner: bool = False,
+    max_banner_x: Optional[int] = None
+  ):
+    """Draws calibration borders for Left HUD 1-4 color badges and above-head player corridor."""
+    if self.hp_pipeline is None:
+      return
+    h, w = preview.shape[:2]
+    b_x1, b_y1, b_x2, b_y2 = self.hp_pipeline.get_badges_pixel_box(preview)
+    cv2.rectangle(preview, (b_x1, b_y1), (b_x2, b_y2), (255, 220, 0), 2)
+    for bs in badge_slots:
+      sx0, sy0, sx1, sy1 = bs['box']
+      c_bgr = self.color_engine.hex_to_bgr(self.color_engine.hex_map.get(bs['color'], '#555555'))
+      cv2.rectangle(preview, (sx0, sy0), (sx1, sy1), c_bgr, 1)
+
+    hx1, hy1, hx2, hy2 = self.hp_pipeline.get_head_corridor_pixel_box(preview)
+    cv2.rectangle(preview, (hx1, hy1), (hx2, hy2), (0, 165, 255), 1)
+    cv2.putText(preview, "CORRIDOR", (hx1 + 4, max(16, hy1 + 13)),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.36, (0, 165, 255), 1, cv2.LINE_AA)
+
+    wx_o1, wy_o1, wx_o2, wy_o2 = self.hp_pipeline.get_weapons_pixel_box(preview)
+    cv2.rectangle(preview, (wx_o1, wy_o1), (wx_o2, wy_o2), (200, 140, 40), 1)
+    for w_slot, w_tag in (('primary', 'W1'), ('secondary', 'W2')):
+      wx1, wy1, wx2, wy2 = self.hp_pipeline.get_weapon_pixel_box(preview, w_slot)
+      is_held = self.active_weapon_slot == w_slot
+      w_col = (0, 215, 255) if is_held else (230, 180, 70)
+      cv2.rectangle(preview, (wx1, wy1), (wx2, wy2), w_col, 2 if is_held else 1)
+      w_name = self.weapon_confirmed.get(w_slot) or ''
+      w_lbl = f"{w_tag}:{w_name}" if w_name else w_tag
+      cv2.putText(preview, w_lbl, (wx1, min(h - 4, wy2 + 12)),
+                  cv2.FONT_HERSHEY_SIMPLEX, 0.36, w_col, 1, cv2.LINE_AA)
+
+    armor_outer = self.hp_pipeline.get_armor_pixel_box(preview)
+    if armor_outer is not None:
+      ax_o1, ay_o1, ax_o2, ay_o2 = armor_outer
+      cv2.rectangle(preview, (ax_o1, ay_o1), (ax_o2, ay_o2), (0, 210, 255), 1)
+      for a_key, a_tag, pbox in (
+        ('helmet', 'H', self.hp_pipeline.get_helmet_pixel_box(preview)),
+        ('vest', 'V', self.hp_pipeline.get_vest_pixel_box(preview)),
+      ):
+        if pbox is None:
+          continue
+        px0, py0, px1, py1 = pbox
+        cv2.rectangle(preview, (px0, py0), (px1, py1), (0, 240, 255), 1)
+        lvl = self.armor_confirmed.get(a_key)
+        a_lbl = f"{a_tag}:{lvl}" if lvl is not None else a_tag
+        cv2.putText(preview, a_lbl, (px0 + 2, max(12, py0 - 3)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.35, (0, 240, 255), 1, cv2.LINE_AA)
+
+    if act_box is not None:
+      ax1, ay1, ax2, ay2 = act_box
+      cv2.rectangle(preview, (ax1, ay1), (ax2, ay2), (0, 255, 120), 2)
+      if act_slot is not None:
+        cv2.putText(preview, f"P#{act_slot}", (ax1, max(16, ay1 - 5)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.42, (0, 255, 120), 1, cv2.LINE_AA)
+
+    if spec_col:
+      t_disp, _ = resolve_team_identity(self.team_name_map, spec_col, self.stream_id)
+      s_bgr = self.color_engine.hex_to_bgr(self.color_engine.hex_map.get(spec_col, '#00E5FF'))
+      slot_lbl = f" | P#{act_slot}" if act_slot is not None else ""
+      label_txt = f"SPECTATING: {t_disp} ({spec_col}){slot_lbl}"
+      (tw, _), _ = cv2.getTextSize(label_txt, cv2.FONT_HERSHEY_SIMPLEX, 0.43, 1)
+      box_w = tw + 18
+      if spectator_banner:
+        bx0, by0, bx1_box, by1_box = 15, 10, max(320, 15 + box_w), 42
+      else:
+        limit_x = min(w - 10, max_banner_x) if max_banner_x is not None else (w - 10)
+        bx0 = max(15, min(limit_x - box_w, hx2 - box_w))
+        by0 = min(h - 32, max(44, hy2 + 6))
+        bx1_box, by1_box = min(w - 10, bx0 + box_w), min(h - 6, by0 + 26)
+      cv2.rectangle(preview, (bx0, by0), (bx1_box, by1_box), (18, 12, 30), -1)
+      cv2.rectangle(preview, (bx0, by0), (bx1_box, by1_box), s_bgr, 2)
+      cv2.putText(preview, label_txt, (bx0 + 8, by1_box - 7),
+                  cv2.FONT_HERSHEY_SIMPLEX, 0.43, (255, 255, 255), 1, cv2.LINE_AA)
 
 
 def wait_for_stream_barrier(
@@ -4225,7 +4983,7 @@ def run_live_scoreboard(
     elif stream_id == "spectator":
       cv2.moveWindow(window_name, 260, 140)
 
-  print("\n[Tracker Active] Controls: 'l' = Lock Roster | 't' = Start Timer (resets on close) | 's' = Scoreboard Slots | 'b'/'h' = HP Border | 'c' = Clear | 'q' = Quit\n")
+  print("\n[Tracker Active] Controls: 'l' = Lock Roster | 't' = Start Timer | 'w' = Capture Gun | 'g' = Gear Box | 's' = Slots | 'b'/'h' = HUD Calibrate | 'c' = Clear | 'q' = Quit\n")
 
   frame_interval = 1.0 / target_fps
   last_frame_time = time.perf_counter()
@@ -4307,10 +5065,17 @@ def run_live_scoreboard(
             bx1, bx2 = max(4, bx_right - 96), bx_right
             cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (18, 80, 110), -1)
             cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (0, 230, 255), 1)
-            btn_lbl = "[B] LEFT HUD" if detector.role == "spectator" else "[B] HP BAR"
+            btn_lbl = "[B] LEFT HUD"
             cv2.putText(overlay, btn_lbl, (bx1 + 6, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
             btns.append((bx1, 6, bx2, 28, 'b'))
             bx_right = bx1 - 6
+
+            gx1, gx2 = max(4, bx_right - 76), bx_right
+            cv2.rectangle(overlay, (gx1, 6), (gx2, 28), (85, 45, 18), -1)
+            cv2.rectangle(overlay, (gx1, 6), (gx2, 28), (0, 200, 255), 1)
+            cv2.putText(overlay, "[G] GEAR", (gx1 + 6, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
+            btns.append((gx1, 6, gx2, 28, 'g'))
+            bx_right = gx1 - 6
           if detector.role != "spectator":
             sx1, sx2 = max(4, bx_right - 88), bx_right
             cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (20, 90, 45), -1)
@@ -4330,10 +5095,14 @@ def run_live_scoreboard(
           detector.interactive_calibrate_slots(frame)
         elif act in ('b', 'h'):
           detector.interactive_calibrate_hp_border(frame)
+        elif act == 'g':
+          detector.interactive_calibrate_gear_border(frame)
         elif act == 'l':
           detector.toggle_roster_lock()
         elif act == 't':
           detector.start_match_timer()
+        elif act == 'w':
+          detector.capture_weapon_template(frame)
         elif act == 'c':
           detector.clear_persistent_teams()
 
