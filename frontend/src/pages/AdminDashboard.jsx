@@ -317,6 +317,7 @@ export default function AdminDashboard({
               { label: 'Top-4 Roster', path: '/top4/' },
               { label: 'Spectator HP', path: '/healthbar/' },
               { label: 'Spectator Top-Bar', path: '/overlays/topbar.html' },
+              { label: 'Active Player HUD', path: '/overlays/active_player.html' },
               { label: 'Public Viewer', path: '/' }
             ].map((item) => (
               <button

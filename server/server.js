@@ -1519,6 +1519,7 @@ async function startServer() {
     console.log(` Health Bar HUD:  http://localhost:${PORT}/healthbar/${keyQuery}`);
     console.log(` Top-4 HUD:       http://localhost:${PORT}/top4/${keyQuery}`);
     console.log(` Top-Bar HUD:     http://localhost:${PORT}/overlays/topbar.html`);
+    console.log(` Active Player:   http://localhost:${PORT}/overlays/active_player.html${keyQuery}`);
     console.log(` Scoreboard Sync: POST http://localhost:${PORT}/api/scoreboard/sync (X-Vision-Key)`);
     console.log(` WebSocket:       ws://localhost:${PORT}${keyQuery}`);
     for (const [ifName, ifaces] of Object.entries(os.networkInterfaces())) {
