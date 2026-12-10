@@ -196,7 +196,7 @@ class HPTrackerPipeline:
         w: int,
         h: int
     ) -> Tuple[List[float], List[float], List[float]]:
-        """Normalizes a single outer box and splits it 50/50 horizontally (if wide) or vertically (if tall)."""
+        """Normalizes a single outer armor box and splits it 50/50 horizontally (if wide) or vertically (if tall)."""
         rx, ry, rw, rh = box
         x1 = round(max(0.0, rx / float(w)), 4)
         y1 = round(max(0.0, ry / float(h)), 4)
@@ -228,26 +228,31 @@ class HPTrackerPipeline:
         weapon_primary_box: Optional[Tuple[int, int, int, int]] = None,
         weapon_secondary_box: Optional[Tuple[int, int, int, int]] = None,
     ):
+        """Calibrates horizontal primary weapon box 1:1 (no secondary split) + paired armor box."""
         if weapons_box is not None and weapons_box[2] >= 16 and weapons_box[3] >= 8:
-            whole_w, p_norm, s_norm = self._split_box_to_pair_norm(weapons_box, w, h)
-            self.config["weapons_roi"] = whole_w
-            self.config["weapon_primary_roi"] = p_norm
-            self.config["weapon_secondary_roi"] = s_norm
+            rx, ry, rw, rh = weapons_box
+            norm_box = [
+                round(max(0.0, rx / float(w)), 4),
+                round(max(0.0, ry / float(h)), 4),
+                round(min(1.0, (rx + rw) / float(w)), 4),
+                round(min(1.0, (ry + rh) / float(h)), 4),
+            ]
+            self.config["weapons_roi"] = list(norm_box)
+            self.config["weapon_primary_roi"] = list(norm_box)
+            self.config.pop("weapon_secondary_roi", None)
         else:
-            for key, box, default_norm in (
-                ("weapon_primary_roi", weapon_primary_box, self.DEFAULT_WEAPON_PRIMARY_ROI),
-                ("weapon_secondary_roi", weapon_secondary_box, self.DEFAULT_WEAPON_SECONDARY_ROI),
-            ):
-                if box is not None and box[2] >= 12 and box[3] >= 8:
-                    rx, ry, rw, rh = box
-                    self.config[key] = [
-                        round(max(0.0, rx / float(w)), 4),
-                        round(max(0.0, ry / float(h)), 4),
-                        round(min(1.0, (rx + rw) / float(w)), 4),
-                        round(min(1.0, (ry + rh) / float(h)), 4),
-                    ]
-                elif key not in self.config:
-                    self.config[key] = list(default_norm)
+            if weapon_primary_box is not None and weapon_primary_box[2] >= 12 and weapon_primary_box[3] >= 8:
+                rx, ry, rw, rh = weapon_primary_box
+                norm_p = [
+                    round(max(0.0, rx / float(w)), 4),
+                    round(max(0.0, ry / float(h)), 4),
+                    round(min(1.0, (rx + rw) / float(w)), 4),
+                    round(min(1.0, (ry + rh) / float(h)), 4),
+                ]
+                self.config["weapon_primary_roi"] = norm_p
+                self.config["weapons_roi"] = list(norm_p)
+            elif "weapon_primary_roi" not in self.config:
+                self.config["weapon_primary_roi"] = list(self.DEFAULT_WEAPON_PRIMARY_ROI)
 
         if armor_box is not None and armor_box[2] >= 16 and armor_box[3] >= 8:
             whole_a, h_norm, v_norm = self._split_box_to_pair_norm(armor_box, w, h)
@@ -262,7 +267,7 @@ class HPTrackerPipeline:
         armor_box: Optional[Tuple[int, int, int, int]] = None,
         save: bool = True
     ):
-        """Calibrates 1 outer box for Both Weapons and/or 1 outer box for Helmet + Vest."""
+        """Calibrates 1 horizontal box for Primary Weapon and/or 1 whole box for Helmet + Vest."""
         h, w = frame.shape[:2]
         self._apply_gear_boxes_to_config(w, h, weapons_box=weapons_box, armor_box=armor_box)
         if save:

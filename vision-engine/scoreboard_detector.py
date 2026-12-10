@@ -1,7 +1,9 @@
 import os
+import re
 import sys
 import time
 import json
+import difflib
 import itertools
 import argparse
 import threading
@@ -1684,7 +1686,7 @@ class ThreadedScoreboardDetector:
     self.http_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     self._ensure_server_running()
 
-    self.ocr = RapidOCR() if (RapidOCR is not None and self.role != "spectator") else None
+    self.ocr = RapidOCR() if RapidOCR is not None else None
 
     self.slot1_norm = [0.693, 0.075, 0.889, 0.968]
     self.slot2_norm = [0.879, 0.075, 0.945, 0.968]
@@ -1755,14 +1757,25 @@ class ThreadedScoreboardDetector:
     self.armor_cand: Dict[str, Optional[int]] = {'helmet': None, 'vest': None}
     self.armor_cand_count: Dict[str, int] = {'helmet': 0, 'vest': 0}
     self.weapon_templates_dir = os.path.join(os.path.dirname(__file__), 'templates', 'weapons')
+    self.weapon_logos_dir = os.path.join(os.path.dirname(__file__), 'roster_input', 'LOGOS', 'Wepones')
     self.weapon_templates_lock = threading.Lock()
     self.weapon_templates: Dict[str, np.ndarray] = {}
+    self.weapon_logo_templates: Dict[str, List[np.ndarray]] = {}
+    self.weapon_catalog: Dict[str, str] = {}
+    self._weapon_tpl_matrix: Optional[np.ndarray] = None
+    self._weapon_tpl_names: List[str] = []
+    self._weapon_tpl_is_custom: Optional[np.ndarray] = None
     self.weapon_confirmed: Dict[str, Optional[str]] = {'primary': None, 'secondary': None}
     self.weapon_cand: Dict[str, Optional[str]] = {'primary': None, 'secondary': None}
     self.weapon_cand_count: Dict[str, int] = {'primary': 0, 'secondary': 0}
     self.active_weapon_slot: Optional[str] = None
     self.active_weapon_cand: Optional[str] = None
     self.active_weapon_cand_count: int = 0
+    self._weapon_ocr_thumb: Dict[str, Optional[np.ndarray]] = {'primary': None, 'secondary': None}
+    self._weapon_ocr_ts: Dict[str, float] = {'primary': 0.0, 'secondary': 0.0}
+    self._weapon_ocr_id: Dict[str, Optional[str]] = {'primary': None, 'secondary': None}
+    self._weapon_ocr_seq: int = 0
+    self._weapon_ocr_inflight: bool = False
     self.reload_weapon_templates()
     self.prev_spectator_sq_small: Optional[np.ndarray] = None
     self.cached_spectator_sq_names: List[str] = []
@@ -2316,6 +2329,10 @@ class ThreadedScoreboardDetector:
     self.active_weapon_slot = None
     self.active_weapon_cand = None
     self.active_weapon_cand_count = 0
+    self._weapon_ocr_thumb = {'primary': None, 'secondary': None}
+    self._weapon_ocr_ts = {'primary': 0.0, 'secondary': 0.0}
+    self._weapon_ocr_id = {'primary': None, 'secondary': None}
+    self._weapon_ocr_seq = int(getattr(self, '_weapon_ocr_seq', 0)) + 1
     self.armor_confirmed = {'helmet': None, 'vest': None}
     self.armor_cand = {'helmet': None, 'vest': None}
     self.armor_cand_count = {'helmet': 0, 'vest': 0}
@@ -2462,19 +2479,115 @@ class ThreadedScoreboardDetector:
     return self.active_player_slot, best_abs_box
 
   @staticmethod
-  def _classify_armor_crop_level(crop_bgr: np.ndarray, max_level: int = 5) -> int:
+  def _count_corner_white_lines(crop_bgr: np.ndarray, max_level: int = 5) -> Optional[int]:
+    """Counts 1-5 bright white level lines inside the bottom-right corner badge of an armor icon."""
+    ch, cw = crop_bgr.shape[:2]
+    if ch < 14 or cw < 14:
+      return None
+    corner = crop_bgr[int(ch * 0.44):, int(cw * 0.44):]
+    if corner.size == 0:
+      return None
+    up = cv2.resize(corner, (64, 64), interpolation=cv2.INTER_CUBIC)
+    gray = cv2.cvtColor(up, cv2.COLOR_BGR2GRAY)
+    # Require a dark/shaded corner backdrop and crisp bright white strokes (avoids flat terrain false hits)
+    if float(np.percentile(gray, 25)) > 155.0:
+      return None
+    tophat = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_RECT, (15, 15)))
+    th_max = int(np.max(tophat))
+    if th_max < 28:
+      return None
+    hsv_up = cv2.cvtColor(up, cv2.COLOR_BGR2HSV)
+    stroke_mask = (
+      (tophat >= max(24, int(round(th_max * 0.36))))
+      & (gray >= max(135, int(np.percentile(gray, 45)) + 32))
+      & (hsv_up[:, :, 1] < 110)
+    ).astype(np.uint8) * 255
+    stroke_mask = cv2.morphologyEx(stroke_mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+
+    # Discard completely empty or flooded corner crops
+    px_ratio = float(np.count_nonzero(stroke_mask)) / float(64 * 64)
+    if px_ratio < 0.012 or px_ratio > 0.42:
+      return None
+
+    # 1. Measure multi-angle 1D projection peak separation across parallel strokes
+    best_peaks = 0
+    best_sep_score = -1.0
+    for angle in (-40.0, -25.0, -12.0, 0.0, 12.0, 25.0, 40.0, 90.0):
+      M = cv2.getRotationMatrix2D((32.0, 32.0), angle, 1.0)
+      rot = cv2.warpAffine(stroke_mask, M, (64, 64), flags=cv2.INTER_NEAREST)
+      prof = np.sum(rot > 0, axis=1).astype(np.float32)
+      p_max = float(np.max(prof))
+      if p_max < 5.0:
+        continue
+      active_thr = max(3.5, p_max * 0.36)
+      valley_thr = p_max * 0.42
+      peaks: List[Tuple[int, float]] = []
+      i = 0
+      n = len(prof)
+      while i < n:
+        if prof[i] >= active_thr:
+          j = i
+          pk_idx, pk_val = i, float(prof[i])
+          while j < n and prof[j] >= active_thr * 0.72:
+            if prof[j] > pk_val:
+              pk_val = float(prof[j])
+              pk_idx = j
+            j += 1
+          peaks.append((pk_idx, pk_val))
+          i = j
+        else:
+          i += 1
+      # Merge peaks without a clear dark valley between them
+      merged: List[Tuple[int, float]] = []
+      for idx_p, val_p in peaks:
+        if not merged:
+          merged.append((idx_p, val_p))
+        else:
+          prev_idx, prev_val = merged[-1]
+          valley = float(np.min(prof[prev_idx:idx_p + 1])) if idx_p > prev_idx else prev_val
+          if valley <= min(valley_thr, min(prev_val, val_p) * 0.55) and (idx_p - prev_idx) >= 3:
+            merged.append((idx_p, val_p))
+          elif val_p > prev_val:
+            merged[-1] = (idx_p, val_p)
+      if 1 <= len(merged) <= max_level:
+        contrast = float(np.std(prof)) + float(sum(v for _, v in merged)) * 0.25
+        if contrast > best_sep_score:
+          best_sep_score = contrast
+          best_peaks = len(merged)
+
+    # 2. Connected components backup when strokes don't touch cleanly
+    num_c, _, stats, _ = cv2.connectedComponentsWithStats(stroke_mask, connectivity=8)
+    valid_comps = 0
+    for cid in range(1, num_c):
+      area = int(stats[cid, cv2.CC_STAT_AREA])
+      bw = int(stats[cid, cv2.CC_STAT_WIDTH])
+      bh = int(stats[cid, cv2.CC_STAT_HEIGHT])
+      if 14 <= area <= 650 and max(bw, bh) >= 6:
+        valid_comps += 1
+
+    if 1 <= best_peaks <= max_level and 1 <= valid_comps <= max_level:
+      return int(max(best_peaks, valid_comps)) if abs(best_peaks - valid_comps) <= 1 else int(best_peaks)
+    if 1 <= best_peaks <= max_level:
+      return int(best_peaks)
+    if 1 <= valid_comps <= max_level:
+      return int(valid_comps)
+    return None
+
+  @classmethod
+  def _classify_armor_crop_level(cls, crop_bgr: np.ndarray, max_level: int = 5) -> int:
     """
     Classifies helmet/vest level (0-5) from a single icon crop:
     1) Stacked horizontal white level bars beside a yellow icon (spectator HUD cards), OR
-    2) Vivid tier foreground pixels ignoring sandy/terrain ground (S>=90 & V>=130), OR
-    3) Bright pure-white icon silhouette for Lv. 1 armor (S<65 & V>=185).
+    2) White diagonal/horizontal level lines in bottom-right corner badge (handles dark tactical vests), OR
+    3) Vivid tier foreground pixels ignoring sandy/terrain ground (S>=90 & V>=130), OR
+    4) Bright pure-white icon silhouette for Lv. 1 armor (S<65 & V>=185).
     """
     if crop_bgr is None or crop_bgr.size == 0:
       return 0
     ch, cw = crop_bgr.shape[:2]
     hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
 
-    # 1. Tick-bar counter when crop includes right-side level bars beside an armor icon
+    # 1. Tick-bar counter when crop includes vertically stacked white bars beside a vivid armor icon
     if ch >= 20 and cw >= 20:
       bar_region = hsv[:, int(cw * 0.56):]
       row_white = np.mean((bar_region[:, :, 1] < 65) & (bar_region[:, :, 2] >= 195), axis=1) >= 0.25
@@ -2486,12 +2599,25 @@ class ThreadedScoreboardDetector:
           in_run = True
         elif not has_w:
           in_run = False
-      if 1 <= ticks <= max_level:
+      # Only trust single-run tick when it sits in top half OR is a flat thin horizontal bar (not tall /// stripes)
+      max_run_h = 0
+      cur_run_h = 0
+      for has_w in row_white:
+        cur_run_h = (cur_run_h + 1) if has_w else 0
+        if cur_run_h > max_run_h:
+          max_run_h = cur_run_h
+      is_flat_single = (ticks == 1) and (bool(np.any(row_white[:int(ch * 0.45)])) or max_run_h <= max(4, int(ch * 0.14)))
+      if (2 <= ticks <= max_level) or is_flat_single:
         icon_viv = hsv[:, :int(cw * 0.56)]
         if np.mean((icon_viv[:, :, 1] >= 110) & (icon_viv[:, :, 2] >= 140)) >= 0.08:
           return int(ticks)
 
-    # 2. Vivid icon tier classification (ignores low-saturation terrain bleed)
+    # 2. Corner white-line badge counter (diagonal/horizontal 1..5 strokes on dark vests & helmets)
+    corner_lvl = cls._count_corner_white_lines(crop_bgr, max_level=max_level)
+    if corner_lvl is not None and corner_lvl >= 2:
+      return int(corner_lvl)
+
+    # 3. Vivid icon tier classification (ignores low-saturation terrain bleed; beats single-blob blur)
     total_px = float(max(1, ch * cw))
     vivid = (hsv[:, :, 1] >= 90) & (hsv[:, :, 2] >= 130)
     viv_ratio = float(np.count_nonzero(vivid)) / total_px
@@ -2505,7 +2631,10 @@ class ThreadedScoreboardDetector:
         return 3
       return 2
 
-    # 3. Pure-white icon silhouette (Lv. 1 default armor)
+    if corner_lvl == 1:
+      return 1
+
+    # 4. Pure-white icon silhouette (Lv. 1 default armor)
     white_px = (hsv[:, :, 1] < 65) & (hsv[:, :, 2] >= 185)
     if (float(np.count_nonzero(white_px)) / total_px) >= 0.055:
       return 1
@@ -2555,9 +2684,61 @@ class ThreadedScoreboardDetector:
     _, v_lvl = self.detect_armor_slots(frame)
     return v_lvl
 
+  @staticmethod
+  def _normalize_weapon_key(raw: str) -> str:
+    return re.sub(r'[^a-z0-9]+', '', str(raw or '').lower())
+
+  @staticmethod
+  def _normalize_mask_to_64(mask: np.ndarray) -> Optional[np.ndarray]:
+    """Tight-crops a binary foreground mask and centers it onto a 64x64 canvas."""
+    pts = cv2.findNonZero(mask)
+    if pts is None:
+      return None
+    bx, by, bw, bh = cv2.boundingRect(pts)
+    if bw < 4 or bh < 3:
+      return None
+    sil = mask[by:by + bh, bx:bx + bw]
+    scale = min(64.0 / float(bw), 64.0 / float(bh))
+    nw = max(1, min(64, int(round(bw * scale))))
+    nh = max(1, min(64, int(round(bh * scale))))
+    interp = cv2.INTER_AREA if scale < 1.0 else cv2.INTER_NEAREST
+    resized = cv2.resize(sil, (nw, nh), interpolation=interp)
+    _, resized = cv2.threshold(resized, 127, 255, cv2.THRESH_BINARY)
+    canvas = np.zeros((64, 64), dtype=np.uint8)
+    ox = (64 - nw) // 2
+    oy = (64 - nh) // 2
+    canvas[oy:oy + nh, ox:ox + nw] = resized
+    if int(np.min(canvas)) == int(np.max(canvas)):
+      return None
+    return canvas
+
   def reload_weapon_templates(self) -> int:
-    """Loads 64x64 binary white-silhouette PNG templates from vision-engine/templates/weapons/."""
+    """Loads custom 64x64 binary templates plus weapon PNG catalog & alpha silhouettes from Wepones/."""
     loaded: Dict[str, np.ndarray] = {}
+    catalog: Dict[str, str] = {}
+    logo_templates: Dict[str, List[np.ndarray]] = {}
+    logos_dir = getattr(self, 'weapon_logos_dir', os.path.join(os.path.dirname(__file__), 'roster_input', 'LOGOS', 'Wepones'))
+
+    try:
+      if os.path.isdir(logos_dir):
+        for fname in sorted(os.listdir(logos_dir)):
+          if not fname.lower().endswith('.png'):
+            continue
+          stem = os.path.splitext(fname)[0].strip()
+          nkey = self._normalize_weapon_key(stem)
+          if not stem or not nkey:
+            continue
+          catalog[nkey] = stem
+          rgba = cv2.imread(os.path.join(logos_dir, fname), cv2.IMREAD_UNCHANGED)
+          if rgba is None or rgba.size == 0 or len(rgba.shape) < 3 or rgba.shape[2] < 4:
+            continue
+          alpha_mask = (rgba[:, :, 3] > 80).astype(np.uint8) * 255
+          tpl_64 = self._normalize_mask_to_64(alpha_mask)
+          if tpl_64 is not None:
+            logo_templates[stem] = [tpl_64, cv2.flip(tpl_64, 1)]
+    except Exception as e:
+      print(f"[WeaponCatalog Warning] Failed scanning Wepones PNGs: {e}", flush=True)
+
     try:
       os.makedirs(self.weapon_templates_dir, exist_ok=True)
       for fname in sorted(os.listdir(self.weapon_templates_dir)):
@@ -2566,6 +2747,9 @@ class ThreadedScoreboardDetector:
         weapon_id = os.path.splitext(fname)[0].strip()
         if not weapon_id:
           continue
+        nkey = self._normalize_weapon_key(weapon_id)
+        if nkey and nkey not in catalog:
+          catalog[nkey] = weapon_id
         img = cv2.imread(os.path.join(self.weapon_templates_dir, fname), cv2.IMREAD_GRAYSCALE)
         if img is None or img.size == 0:
           continue
@@ -2576,75 +2760,240 @@ class ThreadedScoreboardDetector:
           loaded[weapon_id] = tpl
     except Exception as e:
       print(f"[WeaponTpl Warning] Failed loading templates: {e}", flush=True)
+
+    vecs: List[np.ndarray] = []
+    names: List[str] = []
+    is_custom: List[bool] = []
+    for weapon_id, tpl in loaded.items():
+      v = tpl.astype(np.float32).ravel()
+      v -= float(np.mean(v))
+      n = float(np.linalg.norm(v))
+      if n > 1e-6:
+        vecs.append(v / n)
+        names.append(catalog.get(self._normalize_weapon_key(weapon_id), weapon_id))
+        is_custom.append(True)
+    for stem, variants in logo_templates.items():
+      for tpl in variants:
+        v = tpl.astype(np.float32).ravel()
+        v -= float(np.mean(v))
+        n = float(np.linalg.norm(v))
+        if n > 1e-6:
+          vecs.append(v / n)
+          names.append(stem)
+          is_custom.append(False)
+
     with self.weapon_templates_lock:
       self.weapon_templates = loaded
-    return len(loaded)
+      self.weapon_catalog = catalog
+      self.weapon_logo_templates = logo_templates
+      self._weapon_tpl_matrix = np.vstack(vecs).astype(np.float32) if vecs else None
+      self._weapon_tpl_names = names
+      self._weapon_tpl_is_custom = np.asarray(is_custom, dtype=bool) if is_custom else None
+      if self._weapon_tpl_matrix is not None and len(self._weapon_tpl_matrix) > 0:
+        _ = self._weapon_tpl_matrix @ self._weapon_tpl_matrix[0]
+        _ = cv2.connectedComponentsWithStats(np.zeros((32, 64), dtype=np.uint8), connectivity=8)
+    return len(loaded) + len(logo_templates)
 
-  @staticmethod
-  def extract_weapon_silhouette_mask(crop_bgr: np.ndarray) -> Optional[np.ndarray]:
+  @classmethod
+  def extract_weapon_silhouette_mask(cls, crop_bgr: np.ndarray) -> Optional[np.ndarray]:
     """
-    Isolates pure white gun silhouette (S < 50, V > 190), tight-crops it,
-    and returns a centered 64x64 aspect-preserving binary mask (or None if empty).
+    Isolates clean white/neutral gun silhouette inside horizontal weapon ROI, drops perimeter box borders
+    and small bottom-left weapon label letters, then returns a centered 64x64 binary mask.
     """
     if crop_bgr is None or crop_bgr.size == 0:
       return None
     ch, cw = crop_bgr.shape[:2]
     hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
-    white = ((hsv[:, :, 1] < 50) & (hsv[:, :, 2] > 190)).astype(np.uint8) * 255
+    pure_white = ((hsv[:, :, 1] < 50) & (hsv[:, :, 2] > 190)).astype(np.uint8) * 255
+    pure_cnt = int(cv2.countNonZero(pure_white))
     min_white = max(14, int(round(ch * cw * 0.015)))
-    if int(cv2.countNonZero(white)) < min_white:
+
+    gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
+    local_bg = float(np.percentile(gray, 35))
+    neutral_hud = (
+      (hsv[:, :, 1] < 65)
+      & (hsv[:, :, 2] >= 130)
+      & (gray >= min(215.0, local_bg + 28.0))
+    ).astype(np.uint8) * 255
+    neutral_cnt = int(cv2.countNonZero(neutral_hud))
+
+    # Avoid clipped bright highlights (~V>190 only) on gray transparent weapon HUDs while rejecting flooded sky
+    if pure_cnt < int(round(ch * cw * 0.06)) and min_white <= neutral_cnt <= int(round(ch * cw * 0.45)):
+      white = neutral_hud
+    elif pure_cnt >= min_white:
+      white = pure_white
+    else:
       return None
 
-    # Drop isolated 1-3px HUD corner speckles before computing silhouette bounds
+    # Keep genuine gun components while filtering frame-border strokes & small bottom-left label glyphs
     n_lbl, labels, stats, _ = cv2.connectedComponentsWithStats(white, connectivity=8)
-    clean = np.zeros_like(white)
+    non_border: List[Tuple[int, int]] = []
     for lbl in range(1, n_lbl):
-      if int(stats[lbl, cv2.CC_STAT_AREA]) >= 4:
+      bx, by, bw, bh, area = [int(v) for v in stats[lbl]]
+      if area < 4:
+        continue
+      touches_edge = (bx <= 1 or by <= 1 or (bx + bw) >= (cw - 1) or (by + bh) >= (ch - 1))
+      is_border_line = touches_edge and min(bw, bh) <= 9 and (bw >= int(cw * 0.35) or bh >= int(ch * 0.35))
+      if not is_border_line:
+        non_border.append((lbl, area))
+
+    clean = np.zeros_like(white)
+    if non_border:
+      max_area = max(a for _, a in non_border)
+      area_floor = max(4, int(round(max_area * 0.14))) if max_area >= 120 else 4
+      for lbl, area in non_border:
+        if area < area_floor:
+          continue
+        bx, by, bw, bh, _ = [int(v) for v in stats[lbl]]
+        if cw >= int(ch * 1.45) and max_area >= 120 and (bx + bw) <= int(cw * 0.36) and by >= int(ch * 0.45) and area < int(max_area * 0.45):
+          continue
         clean[labels == lbl] = 255
+      if int(cv2.countNonZero(clean)) < min_white:
+        top_lbl = max(non_border, key=lambda x: x[1])[0]
+        clean[labels == top_lbl] = 255
     if int(cv2.countNonZero(clean)) < min_white:
       clean = white
 
-    pts = cv2.findNonZero(clean)
-    if pts is None:
-      return None
-    bx, by, bw, bh = cv2.boundingRect(pts)
-    if bw < 4 or bh < 3:
-      return None
-
-    sil = clean[by:by + bh, bx:bx + bw]
-    scale = min(64.0 / float(bw), 64.0 / float(bh))
-    nw = max(1, min(64, int(round(bw * scale))))
-    nh = max(1, min(64, int(round(bh * scale))))
-    interp = cv2.INTER_AREA if scale < 1.0 else cv2.INTER_NEAREST
-    resized = cv2.resize(sil, (nw, nh), interpolation=interp)
-    _, resized = cv2.threshold(resized, 127, 255, cv2.THRESH_BINARY)
-
-    canvas = np.zeros((64, 64), dtype=np.uint8)
-    ox = (64 - nw) // 2
-    oy = (64 - nh) // 2
-    canvas[oy:oy + nh, ox:ox + nw] = resized
-    if int(np.min(canvas)) == int(np.max(canvas)):
-      return None
-    return canvas
+    return cls._normalize_mask_to_64(clean)
 
   def _match_weapon_template(self, sil_64: Optional[np.ndarray]) -> Tuple[Optional[str], float]:
-    """Matches a normalized 64x64 mask against saved weapon templates (threshold >= 0.72)."""
+    """Vectorized 0.1ms L2 dot-product match against all custom templates (>=0.72) & Wepones alpha masks (>=0.62)."""
     if sil_64 is None:
       return None, 0.0
+    catalog = getattr(self, 'weapon_catalog', {})
     with self.weapon_templates_lock:
-      templates = list(self.weapon_templates.items())
-    if not templates:
-      return None, 0.0
+      mat = getattr(self, '_weapon_tpl_matrix', None)
+      names = list(getattr(self, '_weapon_tpl_names', ()))
+      is_custom = getattr(self, '_weapon_tpl_is_custom', None)
+      templates = list(self.weapon_templates.items()) if mat is None else None
+      logo_templates = list(getattr(self, 'weapon_logo_templates', {}).items()) if mat is None else None
+
+    if mat is not None and len(names) > 0:
+      v = sil_64.astype(np.float32).ravel()
+      v -= float(np.mean(v))
+      n = float(np.linalg.norm(v))
+      if n < 1e-6:
+        return None, 0.0
+      scores = mat @ (v / n)
+      if is_custom is not None and bool(np.any(is_custom)):
+        c_scores = np.where(is_custom, scores, -1.0)
+        c_idx = int(np.argmax(c_scores))
+        if float(c_scores[c_idx]) >= 0.72:
+          return names[c_idx], float(c_scores[c_idx])
+      l_idx = int(np.argmax(scores))
+      l_score = float(scores[l_idx])
+      if l_score >= 0.62:
+        return names[l_idx], l_score
+      return None, l_score
+
     best_id: Optional[str] = None
     best_score = -1.0
-    for weapon_id, tpl in templates:
+    for weapon_id, tpl in (templates or ()):
       score = float(cv2.matchTemplate(sil_64, tpl, cv2.TM_CCOEFF_NORMED)[0, 0])
       if score > best_score:
         best_score = score
         best_id = weapon_id
     if best_id is not None and best_score >= 0.72:
-      return best_id, best_score
-    return None, best_score
+      return catalog.get(self._normalize_weapon_key(best_id), best_id), best_score
+
+    best_logo_id: Optional[str] = None
+    best_logo_score = -1.0
+    for stem, variants in (logo_templates or ()):
+      for tpl in variants:
+        score = float(cv2.matchTemplate(sil_64, tpl, cv2.TM_CCOEFF_NORMED)[0, 0])
+        if score > best_logo_score:
+          best_logo_score = score
+          best_logo_id = stem
+    if best_logo_id is not None and best_logo_score >= 0.62:
+      return best_logo_id, best_logo_score
+    return None, max(best_score, best_logo_score)
+
+  def _run_weapon_ocr_crop(self, crop_bgr: np.ndarray) -> Optional[str]:
+    ocr = getattr(self, 'ocr', None)
+    catalog = getattr(self, 'weapon_catalog', None)
+    if ocr is None or crop_bgr is None or crop_bgr.size == 0 or not catalog:
+      return None
+    ch, cw = crop_bgr.shape[:2]
+    roi = crop_bgr[int(ch * 0.45):, :max(24, int(round(cw * 0.65)))] if cw >= int(ch * 1.45) else crop_bgr
+    best_stem: Optional[str] = None
+    best_rank = 0.0
+    for sub in (roi, crop_bgr):
+      if sub.size == 0:
+        continue
+      gray = cv2.cvtColor(sub, cv2.COLOR_BGR2GRAY)
+      norm = cv2.normalize(gray, None, 0, 255, cv2.NORM_MINMAX)
+      up = cv2.resize(norm, None, fx=3.0, fy=3.0, interpolation=cv2.INTER_CUBIC)
+      try:
+        res, _ = ocr(up)
+      except Exception:
+        res = None
+      if not res:
+        continue
+      for item in res:
+        if not item or len(item) < 3:
+          continue
+        txt, conf = str(item[1] or ''), float(item[2] or 0.0)
+        if conf < 0.45:
+          continue
+        nkey = self._normalize_weapon_key(txt)
+        if len(nkey) < 3:
+          continue
+        if nkey in catalog:
+          return catalog[nkey]
+        for ckey, stem in catalog.items():
+          if len(nkey) >= 4 and (nkey in ckey or ckey in nkey):
+            score = (float(min(len(nkey), len(ckey))) / float(max(len(nkey), len(ckey)))) * 0.96
+          else:
+            score = difflib.SequenceMatcher(None, nkey, ckey).ratio()
+          if score >= 0.68 and score > best_rank:
+            best_rank = score
+            best_stem = stem
+      if best_stem is not None:
+        return best_stem
+    return best_stem
+
+  def _schedule_weapon_ocr_async(self, crop_bgr: np.ndarray):
+    """Non-blocking background OCR fallback so detect_weapon_slots never stalls the 60FPS loop."""
+    if getattr(self, 'ocr', None) is None or not getattr(self, 'weapon_catalog', None):
+      return
+    if getattr(self, '_weapon_ocr_inflight', False):
+      return
+    self._weapon_ocr_inflight = True
+    seq = int(getattr(self, '_weapon_ocr_seq', 0))
+    crop_copy = crop_bgr.copy()
+
+    def _worker():
+      try:
+        matched = self._run_weapon_ocr_crop(crop_copy)
+        if int(getattr(self, '_weapon_ocr_seq', 0)) == seq:
+          self._weapon_ocr_id['primary'] = matched
+      finally:
+        self._weapon_ocr_inflight = False
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+  def _match_weapon_by_ocr(self, slot_key: str, crop_bgr: np.ndarray) -> Optional[str]:
+    """Reads cached/async OCR weapon name without blocking live frame timing."""
+    if slot_key != 'primary' or crop_bgr is None or crop_bgr.size == 0:
+      return None
+    if getattr(self, 'ocr', None) is None or not getattr(self, 'weapon_catalog', None):
+      return None
+    thumb = cv2.resize(cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY), (32, 12), interpolation=cv2.INTER_AREA)
+    if not hasattr(self, '_weapon_ocr_thumb'):
+      self._weapon_ocr_thumb = {'primary': None}
+      self._weapon_ocr_ts = {'primary': 0.0}
+      self._weapon_ocr_id = {'primary': None}
+    now = time.time()
+    prev_thumb = self._weapon_ocr_thumb.get('primary')
+    diff_val = float(np.mean(cv2.absdiff(thumb, prev_thumb))) if prev_thumb is not None else 999.0
+    if diff_val >= 4.5 or (diff_val >= 2.0 and (now - self._weapon_ocr_ts.get('primary', 0.0)) >= 0.35):
+      self._weapon_ocr_thumb['primary'] = thumb
+      self._weapon_ocr_ts['primary'] = now
+      if diff_val >= 6.0:
+        self._weapon_ocr_id['primary'] = None
+        self._weapon_ocr_seq = int(getattr(self, '_weapon_ocr_seq', 0)) + 1
+      self._schedule_weapon_ocr_async(crop_bgr)
+    return self._weapon_ocr_id.get('primary')
 
   @staticmethod
   def _detect_gold_highlight_ratio(crop_bgr: np.ndarray) -> float:
@@ -2660,62 +3009,59 @@ class ThreadedScoreboardDetector:
 
   def detect_weapon_slots(self, frame: np.ndarray) -> Dict[str, Optional[str]]:
     """
-    Detects Primary & Secondary weapon IDs and active held slot from top-right HUD ROIs
-    using 64x64 white-silhouette matching (<1ms) + 3-frame consecutive debounce.
+    Sub-millisecond Primary Weapon detector using ONLY weapon_primary_roi (horizontal rectangle).
+    Locks immediately in 1 frame on confident match (>=0.66) so weapon PNG swaps within 1-2ms.
     """
     if self.hp_pipeline is None or frame is None or frame.size == 0:
       return {
         'primary': self.weapon_confirmed['primary'],
-        'secondary': self.weapon_confirmed['secondary'],
-        'activeSlot': self.active_weapon_slot,
+        'secondary': None,
+        'activeSlot': 'primary' if self.weapon_confirmed['primary'] else None,
       }
 
-    gold_scores: Dict[str, float] = {}
-    for slot_key in ('primary', 'secondary'):
-      x1, y1, x2, y2 = self.hp_pipeline.get_weapon_pixel_box(frame, slot_key)
-      crop = frame[y1:y2, x1:x2]
-      gold_scores[slot_key] = self._detect_gold_highlight_ratio(crop)
-      sil = self.extract_weapon_silhouette_mask(crop)
-      if sil is None:
-        raw_val = None
-        should_update = True
-      else:
-        matched_id, _ = self._match_weapon_template(sil)
-        raw_val = matched_id
-        # Hold last confirmed weapon across animation blur if white silhouette is visible but score < 0.72
-        should_update = matched_id is not None
+    x1, y1, x2, y2 = self.hp_pipeline.get_weapon_pixel_box(frame, 'primary')
+    crop = frame[y1:y2, x1:x2]
+    sil = self.extract_weapon_silhouette_mask(crop)
+    matched_id, match_score = self._match_weapon_template(sil) if sil is not None else (None, 0.0)
+    ocr_id = self._match_weapon_by_ocr('primary', crop)
 
-      if should_update:
-        if raw_val == self.weapon_cand[slot_key]:
-          self.weapon_cand_count[slot_key] += 1
-        else:
-          self.weapon_cand[slot_key] = raw_val
-          self.weapon_cand_count[slot_key] = 1
-        if self.weapon_cand_count[slot_key] >= 3:
-          self.weapon_confirmed[slot_key] = raw_val
-      else:
-        self.weapon_cand_count[slot_key] = 0
-
-    p_gold = gold_scores.get('primary', 0.0)
-    s_gold = gold_scores.get('secondary', 0.0)
-    if p_gold >= 0.03 and p_gold >= s_gold:
-      raw_active: Optional[str] = 'primary'
-    elif s_gold >= 0.03 and s_gold > p_gold:
-      raw_active = 'secondary'
+    if matched_id is not None and match_score >= 0.66:
+      raw_val: Optional[str] = matched_id
+      req_frames = 1
+      should_update = True
+    elif ocr_id is not None:
+      raw_val = ocr_id
+      req_frames = 1
+      should_update = True
+    elif matched_id is not None:
+      raw_val = matched_id
+      req_frames = 2
+      should_update = True
+    elif sil is None:
+      raw_val = None
+      req_frames = 2
+      should_update = True
     else:
-      raw_active = None
+      raw_val = None
+      req_frames = 2
+      should_update = False
 
-    if raw_active == self.active_weapon_cand:
-      self.active_weapon_cand_count += 1
+    if should_update:
+      if raw_val == self.weapon_cand['primary']:
+        self.weapon_cand_count['primary'] += 1
+      else:
+        self.weapon_cand['primary'] = raw_val
+        self.weapon_cand_count['primary'] = 1
+      if self.weapon_cand_count['primary'] >= req_frames:
+        self.weapon_confirmed['primary'] = raw_val
     else:
-      self.active_weapon_cand = raw_active
-      self.active_weapon_cand_count = 1
-    if self.active_weapon_cand_count >= 3:
-      self.active_weapon_slot = raw_active
+      self.weapon_cand_count['primary'] = 0
 
+    self.weapon_confirmed['secondary'] = None
+    self.active_weapon_slot = 'primary' if self.weapon_confirmed['primary'] else None
     return {
       'primary': self.weapon_confirmed['primary'],
-      'secondary': self.weapon_confirmed['secondary'],
+      'secondary': None,
       'activeSlot': self.active_weapon_slot,
     }
 
@@ -3208,13 +3554,13 @@ class ThreadedScoreboardDetector:
     step_offset: int = 0,
     total_steps: int = 2
   ) -> Tuple[Optional[Tuple[int, int, int, int]], Optional[Tuple[int, int, int, int]]]:
-    """Prompts for 1 whole box covering Both Weapons and 1 whole box covering Helmet & Vest."""
+    """Prompts for 1 horizontal box for Primary Weapon and 1 whole box covering Helmet & Vest."""
     w_step = step_offset + 1
     a_step = step_offset + 2
     weapons_roi = self._select_roi_fitted(
-      f"{prefix} {w_step}/{total_steps}: Both Weapons [{self.stream_id}]",
+      f"{prefix} {w_step}/{total_steps}: Primary Weapon [{self.stream_id}]",
       frame,
-      banner_text=f"{prefix} {w_step}/{total_steps}: Drag 1 WHOLE box over BOTH Weapons -> CONFIRM (ESC keep)"
+      banner_text=f"{prefix} {w_step}/{total_steps}: Drag 1 box over PRIMARY WEAPON rectangle -> CONFIRM (ESC keep)"
     )
     armor_roi = self._select_roi_fitted(
       f"{prefix} {a_step}/{total_steps}: Helmet & Vest [{self.stream_id}]",
@@ -4518,17 +4864,14 @@ class ThreadedScoreboardDetector:
     cv2.putText(preview, "CORRIDOR", (hx1 + 4, max(16, hy1 + 13)),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.36, (0, 165, 255), 1, cv2.LINE_AA)
 
-    wx_o1, wy_o1, wx_o2, wy_o2 = self.hp_pipeline.get_weapons_pixel_box(preview)
-    cv2.rectangle(preview, (wx_o1, wy_o1), (wx_o2, wy_o2), (200, 140, 40), 1)
-    for w_slot, w_tag in (('primary', 'W1'), ('secondary', 'W2')):
-      wx1, wy1, wx2, wy2 = self.hp_pipeline.get_weapon_pixel_box(preview, w_slot)
-      is_held = self.active_weapon_slot == w_slot
-      w_col = (0, 215, 255) if is_held else (230, 180, 70)
-      cv2.rectangle(preview, (wx1, wy1), (wx2, wy2), w_col, 2 if is_held else 1)
-      w_name = self.weapon_confirmed.get(w_slot) or ''
-      w_lbl = f"{w_tag}:{w_name}" if w_name else w_tag
-      cv2.putText(preview, w_lbl, (wx1, min(h - 4, wy2 + 12)),
-                  cv2.FONT_HERSHEY_SIMPLEX, 0.36, w_col, 1, cv2.LINE_AA)
+    wx1, wy1, wx2, wy2 = self.hp_pipeline.get_weapon_pixel_box(preview, 'primary')
+    wx_o1, wy_o1, wx_o2, wy_o2 = wx1, wy1, wx2, wy2
+    w_name = self.weapon_confirmed.get('primary') or ''
+    w_col = (0, 215, 255) if w_name else (230, 180, 70)
+    cv2.rectangle(preview, (wx1, wy1), (wx2, wy2), w_col, 2 if w_name else 1)
+    w_lbl = f"W1:{w_name}" if w_name else "W1"
+    cv2.putText(preview, w_lbl, (wx1, min(h - 4, wy2 + 12)),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.36, w_col, 1, cv2.LINE_AA)
 
     armor_outer = self.hp_pipeline.get_armor_pixel_box(preview)
     if armor_outer is not None:
@@ -4565,8 +4908,22 @@ class ThreadedScoreboardDetector:
         bx0, by0, bx1_box, by1_box = 15, 10, max(320, 15 + box_w), 42
       else:
         limit_x = min(w - 10, max_banner_x) if max_banner_x is not None else (w - 10)
-        bx0 = max(15, min(limit_x - box_w, hx2 - box_w))
-        by0 = min(h - 32, max(44, hy2 + 6))
+        gear_rects = [(wx_o1 - 6, wy_o1 - 14, wx_o2 + 6, wy_o2 + 18)]
+        if armor_outer is not None:
+          ax_o1, ay_o1, ax_o2, ay_o2 = armor_outer
+          gear_rects.append((ax_o1 - 6, ay_o1 - 16, ax_o2 + 6, ay_o2 + 14))
+        min_gear_x = min(r[0] for r in gear_rects)
+        candidates = [
+          (max(15, min(limit_x - box_w, hx2 - box_w)), min(h - 32, max(44, hy2 + 6))),
+          (max(15, min_gear_x - box_w - 8), min(h - 32, max(44, wy_o1))),
+          (max(15, min(limit_x - box_w, hx1)), max(12, hy1 - 32)),
+        ]
+        bx0, by0 = candidates[0]
+        for cx0, cy0 in candidates:
+          cx1, cy1 = min(w - 10, cx0 + box_w), min(h - 6, cy0 + 26)
+          if not any(cx0 < gx1 and cx1 > gx0 and cy0 < gy1 and cy1 > gy0 for (gx0, gy0, gx1, gy1) in gear_rects):
+            bx0, by0 = cx0, cy0
+            break
         bx1_box, by1_box = min(w - 10, bx0 + box_w), min(h - 6, by0 + 26)
       cv2.rectangle(preview, (bx0, by0), (bx1_box, by1_box), (18, 12, 30), -1)
       cv2.rectangle(preview, (bx0, by0), (bx1_box, by1_box), s_bgr, 2)

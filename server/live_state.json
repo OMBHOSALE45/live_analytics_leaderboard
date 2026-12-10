@@ -2,10 +2,10 @@
   "match": {
     "id": "ffws-live-match",
     "map": "BERMUDA",
-    "status": "WAITING_FOR_FEED",
+    "status": "LIVE",
     "resetEpoch": 0,
-    "lastSync": null,
-    "visionEngineActive": false,
+    "lastSync": "2026-12-10T09:10:23.360Z",
+    "visionEngineActive": true,
     "pointsConfig": {
       "killPoints": 1,
       "livePlacement": "floor",
@@ -24,11 +24,126 @@
         "12": 0
       }
     },
-    "streams": {},
-    "spectatorHp": null,
-    "spectatorTeam": null,
+    "streams": {
+      "default": {
+        "lastSync": "2026-12-10T09:10:23.360Z",
+        "active": true,
+        "teamsCount": 5
+      }
+    },
+    "spectatorHp": {
+      "streamId": "default",
+      "isLocked": true,
+      "latencyMs": 21.434,
+      "players": [
+        {
+          "slot": 1,
+          "hp": 100,
+          "state": "KNOCKED",
+          "isRed": true,
+          "alive": true
+        },
+        {
+          "slot": 2,
+          "hp": 90.8,
+          "state": "ALIVE",
+          "isRed": false,
+          "alive": true
+        },
+        {
+          "slot": 3,
+          "hp": 73.1,
+          "state": "ALIVE",
+          "isRed": false,
+          "alive": true
+        },
+        {
+          "slot": 4,
+          "hp": 71.5,
+          "state": "ALIVE",
+          "isRed": false,
+          "alive": true
+        }
+      ]
+    },
+    "spectatorTeam": {
+      "id": "team-gray",
+      "streamId": "default",
+      "name": "TAG",
+      "clanTag": "TAG",
+      "logo": "./logos/TAG.png",
+      "color": "#A49696",
+      "colorName": "GRAY",
+      "visionKills": 13,
+      "killDelta": 0,
+      "kills": 13,
+      "elims": 13,
+      "bonusPoints": 0,
+      "visionAlive": 4,
+      "alive": 4,
+      "eliminated": false,
+      "forceDead": false,
+      "locked": true,
+      "isVisible": true,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": true,
+      "players": [
+        {
+          "slot": 1,
+          "name": "Ꮇʜㅤϴᴍ",
+          "kills": 3,
+          "alive": true,
+          "hp": 100,
+          "hpState": "KNOCKED",
+          "color": "GRAY",
+          "hex": "#A49696"
+        },
+        {
+          "slot": 2,
+          "name": "ᎷʜㅤᏚᴏʜᴀᴍ",
+          "kills": 0,
+          "alive": true,
+          "hp": 90.8,
+          "hpState": "ALIVE",
+          "color": "GRAY",
+          "hex": "#A49696"
+        },
+        {
+          "slot": 3,
+          "name": "ᎷʜㅤAmbresh",
+          "kills": 8,
+          "alive": true,
+          "hp": 73.1,
+          "hpState": "ALIVE",
+          "color": "GRAY",
+          "hex": "#A49696"
+        },
+        {
+          "slot": 4,
+          "name": "ᎷʜㅤKsb",
+          "kills": 2,
+          "alive": true,
+          "hp": 71.5,
+          "hpState": "ALIVE",
+          "color": "GRAY",
+          "hex": "#A49696"
+        }
+      ],
+      "_lastVisibleMs": 1796893822901,
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 13,
+      "points": 13,
+      "rank": 1,
+      "default_rank": 1
+    },
     "stats": {
-      "totalKills": 0,
+      "totalKills": 40,
       "squadsAlive": 12,
       "totalSquads": 12,
       "totalPlayersAlive": 48
@@ -40,34 +155,33 @@
       "streamId": "default",
       "name": "TAG",
       "clanTag": "TAG",
-      "rank": 1,
-      "default_rank": 1,
+      "logo": "./logos/TAG.png",
       "color": "#A49696",
       "colorName": "GRAY",
-      "visionKills": 0,
+      "visionKills": 13,
       "killDelta": 0,
-      "kills": 0,
-      "elims": 0,
+      "kills": 13,
+      "elims": 13,
       "bonusPoints": 0,
       "visionAlive": 4,
       "alive": 4,
       "eliminated": false,
       "forceDead": false,
-      "locked": false,
-      "isVisible": false,
+      "locked": true,
+      "isVisible": true,
       "totalPlayers": 4,
       "hp": 100,
-      "isSpectated": false,
+      "isSpectated": true,
       "players": [
         {
           "slot": 1,
           "name": "Ꮇʜㅤϴᴍ",
-          "kills": 0,
+          "kills": 3,
           "alive": true,
           "hp": 100,
           "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
+          "color": "GRAY",
+          "hex": "#A49696"
         },
         {
           "slot": 2,
@@ -76,47 +190,429 @@
           "alive": true,
           "hp": 100,
           "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
+          "color": "GRAY",
+          "hex": "#A49696"
         },
         {
           "slot": 3,
           "name": "ᎷʜㅤAmbresh",
-          "kills": 0,
+          "kills": 8,
           "alive": true,
           "hp": 100,
           "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
+          "color": "GRAY",
+          "hex": "#A49696"
         },
         {
           "slot": 4,
           "name": "ᎷʜㅤKsb",
-          "kills": 0,
+          "kills": 2,
           "alive": true,
           "hp": 100,
           "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
+          "color": "GRAY",
+          "hex": "#A49696"
         }
       ],
+      "_lastVisibleMs": 1796893822901,
       "adminOverrides": {
         "killDelta": 0,
         "pointsDelta": 0
       },
       "placement": null,
       "placementPoints": 0,
-      "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/TAG.png"
+      "killPoints": 13,
+      "points": 13,
+      "rank": 1,
+      "default_rank": 1
+    },
+    {
+      "id": "team-orange",
+      "streamId": "default",
+      "name": "FL",
+      "clanTag": "FL",
+      "logo": "./logos/FL.png",
+      "color": "#FD6000",
+      "colorName": "ORANGE",
+      "visionKills": 9,
+      "killDelta": 0,
+      "kills": 9,
+      "elims": 9,
+      "bonusPoints": 0,
+      "visionAlive": 4,
+      "alive": 4,
+      "eliminated": false,
+      "forceDead": false,
+      "locked": true,
+      "isVisible": false,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "么_₦Ɇ₩₮Ø₦_Ӿ_99_么",
+          "kills": 3,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "ORANGE",
+          "hex": "#FD6000"
+        },
+        {
+          "slot": 2,
+          "name": "❖_₭ⱤɎ₱₮Ø₦ł₮Ɇ_❖",
+          "kills": 4,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "ORANGE",
+          "hex": "#FD6000"
+        },
+        {
+          "slot": 3,
+          "name": "〆_₴Ɏ₦₮₳Ӿ_ɆⱤⱤØⱤ_〆",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "ORANGE",
+          "hex": "#FD6000"
+        },
+        {
+          "slot": 4,
+          "name": "父_ⱧɎ₱ɆⱤ_₦ØV₳_父",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "ORANGE",
+          "hex": "#FD6000"
+        }
+      ],
+      "_lastVisibleMs": 1796893815877,
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 9,
+      "points": 9,
+      "rank": 2,
+      "default_rank": 2
+    },
+    {
+      "id": "team-mint-green",
+      "streamId": "default",
+      "name": "NS",
+      "clanTag": "NS",
+      "logo": "./logos/NS.png",
+      "color": "#01D9A0",
+      "colorName": "MINT GREEN",
+      "visionKills": 6,
+      "killDelta": 0,
+      "kills": 6,
+      "elims": 6,
+      "bonusPoints": 0,
+      "visionAlive": 4,
+      "alive": 4,
+      "eliminated": false,
+      "forceDead": false,
+      "locked": true,
+      "isVisible": true,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "★_₮ØӾł₵_₲₳₥ɆⱤ_★",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "MINT GREEN",
+          "hex": "#01D9A0"
+        },
+        {
+          "slot": 2,
+          "name": "꧁༺₵ⱠɄ₮₵Ⱨ_₲ØĐ༻꧂",
+          "kills": 3,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "MINT GREEN",
+          "hex": "#01D9A0"
+        },
+        {
+          "slot": 3,
+          "name": "❖_Ø₦Ɇ_₮₳₱_₭ł₦₲_❖",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "MINT GREEN",
+          "hex": "#01D9A0"
+        },
+        {
+          "slot": 4,
+          "name": "〆_ⱤɄ₴ⱧɆⱤ_777_〆",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "MINT GREEN",
+          "hex": "#01D9A0"
+        }
+      ],
+      "_lastVisibleMs": 1796893721260,
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 6,
+      "points": 6,
+      "rank": 3,
+      "default_rank": 3
+    },
+    {
+      "id": "team-purple",
+      "streamId": "default",
+      "name": "RNTX",
+      "clanTag": "RNTX",
+      "logo": "./logos/RNTX.png",
+      "color": "#7A2AC3",
+      "colorName": "PURPLE",
+      "visionKills": 5,
+      "killDelta": 0,
+      "kills": 5,
+      "elims": 5,
+      "bonusPoints": 0,
+      "visionAlive": 4,
+      "alive": 4,
+      "eliminated": false,
+      "forceDead": false,
+      "locked": true,
+      "isVisible": true,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "『Cʜᴀᴏs』•Vᴏɪᴅツ",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PURPLE",
+          "hex": "#7A2AC3"
+        },
+        {
+          "slot": 2,
+          "name": "꧁༒☬A̷P̷O̷C̷A̷L̷Y̷P̷S̷E̷☬༒꧂",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PURPLE",
+          "hex": "#7A2AC3"
+        },
+        {
+          "slot": 3,
+          "name": "父_Ø฿ⱠłVłØ₦_₣łⱤɆ_父",
+          "kills": 2,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PURPLE",
+          "hex": "#7A2AC3"
+        },
+        {
+          "slot": 4,
+          "name": "×͜×ㅤɆ₵Ⱡł₱₴Ɇㅤ×͜×",
+          "kills": 2,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "PURPLE",
+          "hex": "#7A2AC3"
+        }
+      ],
+      "_lastVisibleMs": 1796893822901,
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 5,
+      "points": 5,
+      "rank": 4,
+      "default_rank": 4
+    },
+    {
+      "id": "team-brown",
+      "streamId": "default",
+      "name": "BRU",
+      "clanTag": "BRU",
+      "logo": "./logos/BRU.png",
+      "color": "#946401",
+      "colorName": "BROWN",
+      "visionKills": 5,
+      "killDelta": 0,
+      "kills": 5,
+      "elims": 5,
+      "bonusPoints": 0,
+      "visionAlive": 4,
+      "alive": 4,
+      "eliminated": false,
+      "forceDead": false,
+      "locked": true,
+      "isVisible": false,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "ツ_ⱤɆVɆ₦₳₦₮_007_ツ",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "BROWN",
+          "hex": "#946401"
+        },
+        {
+          "slot": 2,
+          "name": "⚡_Ø₥Ɇ₲₳_₩₳VɆ_⚡",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "BROWN",
+          "hex": "#946401"
+        },
+        {
+          "slot": 3,
+          "name": "☠_₱₴Ɏ₵ⱧØ_Ӿ_01_☠",
+          "kills": 2,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "BROWN",
+          "hex": "#946401"
+        },
+        {
+          "slot": 4,
+          "name": "꧁༺Ʉ₦₭₦Ø₩₦_₴ØɄⱠ༻꧂",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "BROWN",
+          "hex": "#946401"
+        }
+      ],
+      "_lastVisibleMs": 1796893815877,
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 5,
+      "points": 5,
+      "rank": 5,
+      "default_rank": 5
+    },
+    {
+      "id": "team-yellow",
+      "streamId": "default",
+      "name": "FX",
+      "clanTag": "FX",
+      "logo": "./logos/FX.png",
+      "color": "#D6D602",
+      "colorName": "YELLOW",
+      "visionKills": 2,
+      "killDelta": 0,
+      "kills": 2,
+      "elims": 2,
+      "bonusPoints": 0,
+      "visionAlive": 4,
+      "alive": 4,
+      "eliminated": false,
+      "forceDead": false,
+      "locked": true,
+      "isVisible": true,
+      "totalPlayers": 4,
+      "hp": 100,
+      "isSpectated": false,
+      "players": [
+        {
+          "slot": 1,
+          "name": "꧁༒☬Z̷E̷R̷O̷_̷M̷E̷R̷C̷Y̷☬༒꧂",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "YELLOW",
+          "hex": "#D6D602"
+        },
+        {
+          "slot": 2,
+          "name": "†_Ӿ_₱₳Ɽ₳ĐØӾ_Ӿ_†",
+          "kills": 1,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "YELLOW",
+          "hex": "#D6D602"
+        },
+        {
+          "slot": 3,
+          "name": "『X』•V̷E̷R̷T̷E̷X̷×",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "YELLOW",
+          "hex": "#D6D602"
+        },
+        {
+          "slot": 4,
+          "name": "★彡[ᴄʏʙᴇʀ_ɢʟɪᴛᴄʜ]彡★",
+          "kills": 0,
+          "alive": true,
+          "hp": 100,
+          "hpState": "ALIVE",
+          "color": "YELLOW",
+          "hex": "#D6D602"
+        }
+      ],
+      "_lastVisibleMs": 1796893822901,
+      "adminOverrides": {
+        "killDelta": 0,
+        "pointsDelta": 0
+      },
+      "placement": null,
+      "placementPoints": 0,
+      "killPoints": 2,
+      "points": 2,
+      "rank": 6,
+      "default_rank": 6
     },
     {
       "id": "team-cobalt-blue",
       "streamId": "default",
       "name": "RES",
       "clanTag": "RES",
-      "rank": 2,
-      "default_rank": 2,
+      "rank": 7,
+      "default_rank": 7,
       "color": "#214997",
       "colorName": "COBALT BLUE",
       "visionKills": 0,
@@ -190,8 +686,8 @@
       "streamId": "default",
       "name": "TSG",
       "clanTag": "TSG",
-      "rank": 3,
-      "default_rank": 3,
+      "rank": 8,
+      "default_rank": 8,
       "color": "#B90101",
       "colorName": "RED",
       "visionKills": 0,
@@ -265,8 +761,8 @@
       "streamId": "default",
       "name": "TG",
       "clanTag": "TG",
-      "rank": 4,
-      "default_rank": 4,
+      "rank": 9,
+      "default_rank": 9,
       "color": "#FD01AD",
       "colorName": "PINK",
       "visionKills": 0,
@@ -336,87 +832,12 @@
       "logo": "./logos/TG.png"
     },
     {
-      "id": "team-purple",
-      "streamId": "default",
-      "name": "RNTX",
-      "clanTag": "RNTX",
-      "rank": 5,
-      "default_rank": 5,
-      "color": "#7A2AC3",
-      "colorName": "PURPLE",
-      "visionKills": 0,
-      "killDelta": 0,
-      "kills": 0,
-      "elims": 0,
-      "bonusPoints": 0,
-      "visionAlive": 4,
-      "alive": 4,
-      "eliminated": false,
-      "forceDead": false,
-      "locked": false,
-      "isVisible": false,
-      "totalPlayers": 4,
-      "hp": 100,
-      "isSpectated": false,
-      "players": [
-        {
-          "slot": 1,
-          "name": "『Cʜᴀᴏs』•Vᴏɪᴅツ",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 2,
-          "name": "꧁༒☬A̷P̷O̷C̷A̷L̷Y̷P̷S̷E̷☬༒꧂",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 3,
-          "name": "父_Ø฿ⱠłVłØ₦_₣łⱤɆ_父",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 4,
-          "name": "×͜×ㅤɆ₵Ⱡł₱₴Ɇㅤ×͜×",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        }
-      ],
-      "adminOverrides": {
-        "killDelta": 0,
-        "pointsDelta": 0
-      },
-      "placement": null,
-      "placementPoints": 0,
-      "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/RNTX.png"
-    },
-    {
       "id": "team-blue",
       "streamId": "default",
       "name": "NG PROS",
       "clanTag": "NG",
-      "rank": 6,
-      "default_rank": 6,
+      "rank": 10,
+      "default_rank": 10,
       "color": "#0056FE",
       "colorName": "BLUE",
       "visionKills": 0,
@@ -490,8 +911,8 @@
       "streamId": "default",
       "name": "NEB",
       "clanTag": "NEB",
-      "rank": 7,
-      "default_rank": 7,
+      "rank": 11,
+      "default_rank": 11,
       "color": "#109BB6",
       "colorName": "CYAN",
       "visionKills": 0,
@@ -561,87 +982,12 @@
       "logo": "./logos/NEB.png"
     },
     {
-      "id": "team-mint-green",
-      "streamId": "default",
-      "name": "NS",
-      "clanTag": "NS",
-      "rank": 8,
-      "default_rank": 8,
-      "color": "#01D9A0",
-      "colorName": "MINT GREEN",
-      "visionKills": 0,
-      "killDelta": 0,
-      "kills": 0,
-      "elims": 0,
-      "bonusPoints": 0,
-      "visionAlive": 4,
-      "alive": 4,
-      "eliminated": false,
-      "forceDead": false,
-      "locked": false,
-      "isVisible": false,
-      "totalPlayers": 4,
-      "hp": 100,
-      "isSpectated": false,
-      "players": [
-        {
-          "slot": 1,
-          "name": "★_₮ØӾł₵_₲₳₥ɆⱤ_★",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 2,
-          "name": "꧁༺₵ⱠɄ₮₵Ⱨ_₲ØĐ༻꧂",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 3,
-          "name": "❖_Ø₦Ɇ_₮₳₱_₭ł₦₲_❖",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 4,
-          "name": "〆_ⱤɄ₴ⱧɆⱤ_777_〆",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        }
-      ],
-      "adminOverrides": {
-        "killDelta": 0,
-        "pointsDelta": 0
-      },
-      "placement": null,
-      "placementPoints": 0,
-      "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/NS.png"
-    },
-    {
       "id": "team-green",
       "streamId": "default",
       "name": "RRQ",
       "clanTag": "RRQ",
-      "rank": 9,
-      "default_rank": 9,
+      "rank": 12,
+      "default_rank": 12,
       "color": "#009D00",
       "colorName": "GREEN",
       "visionKills": 0,
@@ -709,237 +1055,135 @@
       "killPoints": 0,
       "points": 0,
       "logo": "./logos/RRQ.png"
-    },
-    {
-      "id": "team-yellow",
-      "streamId": "default",
-      "name": "FX",
-      "clanTag": "FX",
-      "rank": 10,
-      "default_rank": 10,
-      "color": "#D6D602",
-      "colorName": "YELLOW",
-      "visionKills": 0,
-      "killDelta": 0,
-      "kills": 0,
-      "elims": 0,
-      "bonusPoints": 0,
-      "visionAlive": 4,
-      "alive": 4,
-      "eliminated": false,
-      "forceDead": false,
-      "locked": false,
-      "isVisible": false,
-      "totalPlayers": 4,
-      "hp": 100,
-      "isSpectated": false,
-      "players": [
-        {
-          "slot": 1,
-          "name": "꧁༒☬Z̷E̷R̷O̷_̷M̷E̷R̷C̷Y̷☬༒꧂",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 2,
-          "name": "†_Ӿ_₱₳Ɽ₳ĐØӾ_Ӿ_†",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 3,
-          "name": "『X』•V̷E̷R̷T̷E̷X̷×",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 4,
-          "name": "★彡[ᴄʏʙᴇʀ_ɢʟɪᴛᴄʜ]彡★",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        }
-      ],
-      "adminOverrides": {
-        "killDelta": 0,
-        "pointsDelta": 0
-      },
-      "placement": null,
-      "placementPoints": 0,
-      "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/FX.png"
-    },
-    {
-      "id": "team-orange",
-      "streamId": "default",
-      "name": "FL",
-      "clanTag": "FL",
-      "rank": 11,
-      "default_rank": 11,
-      "color": "#FD6000",
-      "colorName": "ORANGE",
-      "visionKills": 0,
-      "killDelta": 0,
-      "kills": 0,
-      "elims": 0,
-      "bonusPoints": 0,
-      "visionAlive": 4,
-      "alive": 4,
-      "eliminated": false,
-      "forceDead": false,
-      "locked": false,
-      "isVisible": false,
-      "totalPlayers": 4,
-      "hp": 100,
-      "isSpectated": false,
-      "players": [
-        {
-          "slot": 1,
-          "name": "么_₦Ɇ₩₮Ø₦_Ӿ_99_么",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 2,
-          "name": "❖_₭ⱤɎ₱₮Ø₦ł₮Ɇ_❖",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 3,
-          "name": "〆_₴Ɏ₦₮₳Ӿ_ɆⱤⱤØⱤ_〆",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 4,
-          "name": "父_ⱧɎ₱ɆⱤ_₦ØV₳_父",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        }
-      ],
-      "adminOverrides": {
-        "killDelta": 0,
-        "pointsDelta": 0
-      },
-      "placement": null,
-      "placementPoints": 0,
-      "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/FL.png"
-    },
-    {
-      "id": "team-brown",
-      "streamId": "default",
-      "name": "BRU",
-      "clanTag": "BRU",
-      "rank": 12,
-      "default_rank": 12,
-      "color": "#946401",
-      "colorName": "BROWN",
-      "visionKills": 0,
-      "killDelta": 0,
-      "kills": 0,
-      "elims": 0,
-      "bonusPoints": 0,
-      "visionAlive": 4,
-      "alive": 4,
-      "eliminated": false,
-      "forceDead": false,
-      "locked": false,
-      "isVisible": false,
-      "totalPlayers": 4,
-      "hp": 100,
-      "isSpectated": false,
-      "players": [
-        {
-          "slot": 1,
-          "name": "ツ_ⱤɆVɆ₦₳₦₮_007_ツ",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 2,
-          "name": "⚡_Ø₥Ɇ₲₳_₩₳VɆ_⚡",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 3,
-          "name": "☠_₱₴Ɏ₵ⱧØ_Ӿ_01_☠",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        },
-        {
-          "slot": 4,
-          "name": "꧁༺Ʉ₦₭₦Ø₩₦_₴ØɄⱠ༻꧂",
-          "kills": 0,
-          "alive": true,
-          "hp": 100,
-          "hpState": "ALIVE",
-          "color": "GREEN",
-          "hex": "#00E676"
-        }
-      ],
-      "adminOverrides": {
-        "killDelta": 0,
-        "pointsDelta": 0
-      },
-      "placement": null,
-      "placementPoints": 0,
-      "killPoints": 0,
-      "points": 0,
-      "logo": "./logos/BRU.png"
     }
   ],
   "adminOverrides": {},
-  "spectatorHp": null,
-  "spectatorTeam": null,
-  "activePlayer": null,
+  "spectatorHp": {
+    "streamId": "default",
+    "isLocked": true,
+    "latencyMs": 21.434,
+    "players": [
+      {
+        "slot": 1,
+        "hp": 100,
+        "state": "KNOCKED",
+        "isRed": true,
+        "alive": true
+      },
+      {
+        "slot": 2,
+        "hp": 90.8,
+        "state": "ALIVE",
+        "isRed": false,
+        "alive": true
+      },
+      {
+        "slot": 3,
+        "hp": 73.1,
+        "state": "ALIVE",
+        "isRed": false,
+        "alive": true
+      },
+      {
+        "slot": 4,
+        "hp": 71.5,
+        "state": "ALIVE",
+        "isRed": false,
+        "alive": true
+      }
+    ]
+  },
+  "spectatorTeam": {
+    "id": "team-gray",
+    "streamId": "default",
+    "name": "TAG",
+    "clanTag": "TAG",
+    "logo": "./logos/TAG.png",
+    "color": "#A49696",
+    "colorName": "GRAY",
+    "visionKills": 13,
+    "killDelta": 0,
+    "kills": 13,
+    "elims": 13,
+    "bonusPoints": 0,
+    "visionAlive": 4,
+    "alive": 4,
+    "eliminated": false,
+    "forceDead": false,
+    "locked": true,
+    "isVisible": true,
+    "totalPlayers": 4,
+    "hp": 100,
+    "isSpectated": true,
+    "players": [
+      {
+        "slot": 1,
+        "name": "Ꮇʜㅤϴᴍ",
+        "kills": 3,
+        "alive": true,
+        "hp": 100,
+        "hpState": "KNOCKED",
+        "color": "GRAY",
+        "hex": "#A49696"
+      },
+      {
+        "slot": 2,
+        "name": "ᎷʜㅤᏚᴏʜᴀᴍ",
+        "kills": 0,
+        "alive": true,
+        "hp": 90.8,
+        "hpState": "ALIVE",
+        "color": "GRAY",
+        "hex": "#A49696"
+      },
+      {
+        "slot": 3,
+        "name": "ᎷʜㅤAmbresh",
+        "kills": 8,
+        "alive": true,
+        "hp": 73.1,
+        "hpState": "ALIVE",
+        "color": "GRAY",
+        "hex": "#A49696"
+      },
+      {
+        "slot": 4,
+        "name": "ᎷʜㅤKsb",
+        "kills": 2,
+        "alive": true,
+        "hp": 71.5,
+        "hpState": "ALIVE",
+        "color": "GRAY",
+        "hex": "#A49696"
+      }
+    ],
+    "_lastVisibleMs": 1796893822901,
+    "adminOverrides": {
+      "killDelta": 0,
+      "pointsDelta": 0
+    },
+    "placement": null,
+    "placementPoints": 0,
+    "killPoints": 13,
+    "points": 13,
+    "rank": 1,
+    "default_rank": 1
+  },
+  "activePlayer": {
+    "teamColor": "GRAY",
+    "slot": 4,
+    "name": "ᎷʜㅤKsb",
+    "kills": 2,
+    "hp": 143,
+    "state": "ALIVE",
+    "helmetLevel": 1,
+    "vestLevel": 1,
+    "weapons": {
+      "primary": null,
+      "secondary": null,
+      "activeSlot": null
+    }
+  },
   "killFeed": [],
   "pendingReviews": []
 }
