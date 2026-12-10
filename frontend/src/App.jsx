@@ -16,6 +16,8 @@ function resolveRouteMode() {
   const params = new URLSearchParams(window.location.search);
   const viewParam = (params.get('view') || '').toLowerCase();
   const obsParam = (params.get('obs') || '').toLowerCase();
+  if (viewParam === 'final' || obsParam === 'final') return 'final';
+  if (viewParam === 'game' || obsParam === 'game') return 'game';
   if (viewParam === 'standings' || obsParam === 'standings') return 'standings';
   if (viewParam === 'schedule' || obsParam === 'schedule') return 'schedule';
   if (obsParam === '1' || obsParam === 'true') return 'obs';
@@ -27,7 +29,7 @@ function resolveRouteMode() {
   return 'public';
 }
 
-function StandingsBroadcastRoute() {
+function StandingsBroadcastRoute({ forcedKind = '' }) {
   const { tournament, loading, authRequired } = useTournamentState();
   if (authRequired) {
     return (
@@ -48,11 +50,25 @@ function StandingsBroadcastRoute() {
   const urlGame = typeof window !== 'undefined'
     ? (new URLSearchParams(window.location.search).get('game') || '').toLowerCase()
     : '';
-  const selectedKey = urlGame === 'final'
-    ? 'final'
-    : /^\d+$/.test(urlGame)
-      ? `game-${urlGame}`
-      : (lb.activeView || 'final');
+
+  let selectedKey = 'final';
+  if (forcedKind === 'final' || urlGame === 'final') {
+    selectedKey = 'final';
+  } else if (forcedKind === 'game') {
+    if (/^\d+$/.test(urlGame)) {
+      selectedKey = `game-${urlGame}`;
+    } else if (String(lb.activeView || '').startsWith('game-')) {
+      selectedKey = lb.activeView;
+    } else if (lb.lastMatch?.matchNumber) {
+      selectedKey = `game-${lb.lastMatch.matchNumber}`;
+    } else {
+      selectedKey = 'game-1';
+    }
+  } else if (/^\d+$/.test(urlGame)) {
+    selectedKey = `game-${urlGame}`;
+  } else {
+    selectedKey = lb.activeView || 'final';
+  }
 
   let rows = lb.cumulativeStandings || [];
   let posterHeader = { ...(lb.header || {}) };
@@ -61,7 +77,7 @@ function StandingsBroadcastRoute() {
     const gNum = selectedKey.slice('game-'.length);
     const rec = lb.games?.[gNum];
     rows = rec?.teams || [];
-    posterHeader = { ...posterHeader, title: posterHeader.title || 'GAME STANDINGS', matchLabel: `GAME ${gNum}` };
+    posterHeader = { ...posterHeader, title: 'GAME STANDINGS', matchLabel: `GAME ${gNum}` };
     gamesForBadge = rec ? 1 : 0;
   } else {
     posterHeader = { ...posterHeader, title: 'FINAL STANDINGS', matchLabel: `ALL GAMES (${gamesBanked})` };
@@ -303,6 +319,8 @@ function AdminRoute() {
 export default function App() {
   const mode = resolveRouteMode();
   if (mode === 'obs') return <ObsRoute />;
+  if (mode === 'final') return <StandingsBroadcastRoute forcedKind="final" />;
+  if (mode === 'game') return <StandingsBroadcastRoute forcedKind="game" />;
   if (mode === 'standings') return <StandingsBroadcastRoute />;
   if (mode === 'schedule') return <ScheduleBroadcastRoute />;
   if (mode === 'admin') return <AdminRoute />;

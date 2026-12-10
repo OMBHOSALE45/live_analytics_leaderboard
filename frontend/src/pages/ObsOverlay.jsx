@@ -1,10 +1,18 @@
 import React from 'react';
 import SvgDefs from '../components/SvgDefs';
 import LeaderboardCard from '../components/LeaderboardCard';
-import { sortTeamsDeterministically } from '../hooks/useLeaderboard';
 
 export default function ObsOverlay({ teams, flashTeamId }) {
-  const sortedTeams = sortTeamsDeterministically(teams);
+  // In-Game Kill Leaderboard sorts strictly by live match kills -> alive count -> slot order
+  const sortedTeams = [...(teams || [])].sort((a, b) => {
+    const aElims = a.elims ?? a.kills ?? 0;
+    const bElims = b.elims ?? b.kills ?? 0;
+    if (bElims !== aElims) return bElims - aElims;
+    const aAlive = a.alive ?? 0;
+    const bAlive = b.alive ?? 0;
+    if (bAlive !== aAlive) return bAlive - aAlive;
+    return (a.defaultRank ?? 99) - (b.defaultRank ?? 99);
+  });
 
   return (
     <div

@@ -76,7 +76,7 @@ export default function LeaderboardCard({
         className="w-full h-[24px] flex items-end justify-between pl-0.5 pr-2.5 mb-1.5 relative z-10"
         data-purpose="table-header-tabs"
       >
-        {/* GAME STANDINGS Slanted Blue Polygon */}
+        {/* IN-GAME KILL LEADERBOARD Slanted Blue Polygon */}
         <div className="relative bg-gradient-to-r from-[#59c9ed] to-[#7ee7ff] text-[#0d2238] font-black italic tracking-tighter px-3 py-0.5 header-poly transform -skew-x-[12deg] shadow-lg">
           <span className="inline-block transform skew-x-[12deg] text-sm font-esports uppercase font-black tracking-normal">
             GAME STANDINGS
@@ -191,11 +191,6 @@ export default function LeaderboardCard({
                   {/* Elims */}
                   <span className="elims-count font-esports text-amber-300 font-black text-[24px] w-[56px] text-center tracking-normal leading-none drop-shadow tabular-nums">
                     {team.elims ?? team.kills ?? 0}
-                  </span>
-
-                  {/* Points */}
-                  <span className="points-count font-esports text-amber-300 font-black text-[26px] w-[74px] text-center tracking-normal leading-none drop-shadow tabular-nums">
-                    {team.points ?? team.elims ?? team.kills ?? 0}
                   </span>
 
                   {/* Rightmost: Survival Tally Bars (4 per squad) */}
