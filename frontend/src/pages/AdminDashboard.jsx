@@ -9,6 +9,21 @@ const CANONICAL_COLOR_ORDER = [
   'CYAN', 'MINT GREEN', 'GREEN', 'YELLOW', 'ORANGE', 'BROWN'
 ];
 
+const FFWS_PLACEMENT_OPTIONS = [
+  { rank: 1, label: '1st (+12 Booyah)' },
+  { rank: 2, label: '2nd (+9 Pts)' },
+  { rank: 3, label: '3rd (+8 Pts)' },
+  { rank: 4, label: '4th (+7 Pts)' },
+  { rank: 5, label: '5th (+6 Pts)' },
+  { rank: 6, label: '6th (+5 Pts)' },
+  { rank: 7, label: '7th (+4 Pts)' },
+  { rank: 8, label: '8th (+3 Pts)' },
+  { rank: 9, label: '9th (+2 Pts)' },
+  { rank: 10, label: '10th (+1 Pt)' },
+  { rank: 11, label: '11th (+0 Pts)' },
+  { rank: 12, label: '12th (+0 Pts)' }
+];
+
 function resolveTeamLogoUrl(rawLogo) {
   if (!rawLogo) return '';
   const s = String(rawLogo).trim();
@@ -311,8 +326,9 @@ export default function AdminDashboard({
               Quick Overlay Links:
             </span>
             {[
-              { label: 'OBS Standings', path: '/?obs=1' },
-              { label: 'Poster Standings', path: '/?view=standings' },
+              { label: 'In-Game Kill Leaderboard', path: '/?obs=1' },
+              { label: 'Final Standing', path: '/?view=final' },
+              { label: 'Game Standing', path: '/?view=game' },
               { label: 'Match Schedule', path: '/?view=schedule' },
               { label: 'Top-4 Roster', path: '/top4/' },
               { label: 'Spectator HP', path: '/healthbar/' },
@@ -435,186 +451,191 @@ export default function AdminDashboard({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {[...teams]
-                .sort((a, b) => {
-                  const idxA = CANONICAL_COLOR_ORDER.indexOf(String(a.colorName || '').toUpperCase());
-                  const idxB = CANONICAL_COLOR_ORDER.indexOf(String(b.colorName || '').toUpperCase());
-                  return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
-                })
-                .map((team, idx) => {
-                const ov = team.adminOverrides || {};
-                const killDelta = Number(ov.killDelta || 0);
-                const ptsDelta = Number(ov.pointsDelta || 0);
-                const forcedDead = ov.forceDead === true;
-                const forcedAlive = ov.forceDead === false;
-                const isAlive = (team.alive ?? 0) > 0;
-                const logoUrl = resolveTeamLogoUrl(team.logo || team.logoFile);
+              {(() => {
+                const assignedRanks = new Map();
+                teams.forEach((item) => {
+                  const r = Number(item?.adminOverrides?.placementRank || 0);
+                  if (r >= 1 && r <= 12 && item?.colorName) {
+                    assignedRanks.set(r, item.colorName);
+                  }
+                });
+                return [...teams]
+                  .sort((a, b) => {
+                    const idxA = CANONICAL_COLOR_ORDER.indexOf(String(a.colorName || '').toUpperCase());
+                    const idxB = CANONICAL_COLOR_ORDER.indexOf(String(b.colorName || '').toUpperCase());
+                    return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+                  })
+                  .map((team, idx) => {
+                    const ov = team.adminOverrides || {};
+                    const killDelta = Number(ov.killDelta || 0);
+                    const ptsDelta = Number(ov.pointsDelta || 0);
+                    const forcedDead = ov.forceDead === true;
+                    const forcedAlive = ov.forceDead === false;
+                    const isAlive = (team.alive ?? 0) > 0;
+                    const logoUrl = resolveTeamLogoUrl(team.logo || team.logoFile);
+                    const availableOptions = FFWS_PLACEMENT_OPTIONS.filter(
+                      (opt) => !assignedRanks.has(opt.rank) || assignedRanks.get(opt.rank) === team.colorName
+                    );
 
-                return (
-                  <div
-                    key={team.colorName || team.id}
-                    className={`rounded-md border p-3.5 flex flex-col gap-3 transition ${isAlive
-                        ? 'bg-[#140a28]/95 border-purple-700/60'
-                        : 'bg-[#0e071a]/80 border-purple-950/70 opacity-80'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="font-esports font-black text-lg w-8 h-8 rounded bg-purple-900/80 border border-purple-600/50 flex items-center justify-center text-[#F6C33B]">
-                          #{idx + 1}
-                        </span>
-                        <span
-                          className="w-3.5 h-3.5 rounded-full flex-shrink-0 border border-white/30"
-                          style={{ backgroundColor: team.color || '#A49696' }}
-                        />
-                        {logoUrl && (
-                          <img
-                            src={logoUrl}
-                            alt={team.name}
-                            className="w-7 h-7 rounded object-contain flex-shrink-0 bg-black/40"
-                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-esports font-black text-xl uppercase truncate text-white">
-                              {team.name}
-                            </span>
-                            <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/40 text-purple-300">
-                              {team.colorName}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-purple-300/80 font-mono">
-                            Rank #{team.rank ?? idx + 1} • Vision: {team.visionKills ?? team.elims} kills • {team.visionAlive ?? team.alive}/4 alive
-                            {forcedDead && (
-                              <span className="ml-2 text-red-400 font-bold">[FORCE DEAD]</span>
-                            )}
-                            {forcedAlive && (
-                              <span className="ml-2 text-emerald-400 font-bold">[FORCE ALIVE]</span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        {[0, 1, 2, 3].map((barIdx) => (
-                          <span
-                            key={barIdx}
-                            className={`w-2 h-5 rounded-xs ${barIdx < (team.alive ?? 0)
-                                ? 'bg-[#FFCC00] shadow-[0_0_6px_rgba(255,204,0,0.8)]'
-                                : 'bg-black/60 border border-purple-800/50'
-                              }`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-purple-900/50">
-                      {/* Kills controls */}
-                      <div className="flex items-center gap-1.5 bg-black/35 px-2.5 py-1.5 rounded border border-purple-900/50">
-                        <span className="text-xs uppercase font-bold text-gray-300 mr-1">
-                          Elims: <strong className="text-amber-300 text-base font-esports">{team.elims}</strong>
-                          {killDelta !== 0 && (
-                            <span className="ml-1 text-[11px] text-cyan-300">
-                              ({killDelta > 0 ? `+${killDelta}` : killDelta})
-                            </span>
-                          )}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            runLiveAction(
-                              `k-sub-${team.colorName}`,
-                              '/api/admin/kill',
-                              { teamKey: team.colorName, delta: -1 },
-                              `${team.name}: -1 Kill`
-                            )
-                          }
-                          className="px-2 py-0.5 rounded bg-purple-900/80 hover:bg-purple-700 text-xs font-black"
-                        >
-                          -1
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            runLiveAction(
-                              `k-add-${team.colorName}`,
-                              '/api/admin/kill',
-                              { teamKey: team.colorName, delta: 1 },
-                              `${team.name}: +1 Kill`
-                            )
-                          }
-                          className="px-2 py-0.5 rounded bg-amber-500 text-black hover:bg-amber-400 text-xs font-black"
-                        >
-                          +1
-                        </button>
-                      </div>
-
-                      {/* Points & FFWS Placement Rank Selector */}
-                      <div className="flex items-center gap-2 bg-black/35 px-2.5 py-1.5 rounded border border-purple-900/50">
-                        <span className="text-xs uppercase font-bold text-gray-300">
-                          Pts: <strong className="text-cyan-300 text-base font-esports">{team.points ?? team.elims}</strong>
-                          {ptsDelta !== 0 && (
-                            <span className="ml-1 text-[11px] text-amber-300">
-                              ({ptsDelta > 0 ? `+${ptsDelta}` : ptsDelta})
-                            </span>
-                          )}
-                        </span>
-                        <select
-                          aria-label={`Placement position points for ${team.name}`}
-                          value={ov.placementRank ? String(ov.placementRank) : ''}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            const rankNum = val ? Number(val) : null;
-                            runLiveAction(
-                              `pos-${team.colorName}`,
-                              '/api/admin/placement',
-                              { teamKey: team.colorName, placementRank: rankNum },
-                              rankNum
-                                ? `${team.name}: Position #${rankNum} placement points applied`
-                                : `${team.name}: Placement cleared (0 placement pts)`
-                            );
-                          }}
-                          className="px-2 py-1 rounded bg-[#140a28] border border-purple-600/70 text-xs font-bold text-[#F6C33B] focus:outline-none focus:border-cyan-400"
-                        >
-                          <option value="">No Placement (0 Pts)</option>
-                          <option value="1">1st (+12 Booyah)</option>
-                          <option value="2">2nd (+9 Pts)</option>
-                          <option value="3">3rd (+8 Pts)</option>
-                          <option value="4">4th (+7 Pts)</option>
-                          <option value="5">5th (+6 Pts)</option>
-                          <option value="6">6th (+5 Pts)</option>
-                          <option value="7">7th (+4 Pts)</option>
-                          <option value="8">8th (+3 Pts)</option>
-                          <option value="9">9th (+2 Pts)</option>
-                          <option value="10">10th (+1 Pt)</option>
-                          <option value="11">11th (+0 Pts)</option>
-                          <option value="12">12th (+0 Pts)</option>
-                        </select>
-                      </div>
-
-                      {/* Dead / Restore status toggle */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          runLiveAction(
-                            `status-${team.colorName}`,
-                            '/api/admin/status',
-                            { teamKey: team.colorName, forceDead: isAlive },
-                            `${team.name}: ${isAlive ? 'Marked DEAD' : 'Restored ALIVE'}`
-                          )
-                        }
-                        className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition ${isAlive
-                            ? 'bg-red-950/80 border-red-500/60 text-red-200 hover:bg-red-900'
-                            : 'bg-emerald-950/80 border-emerald-500/60 text-emerald-200 hover:bg-emerald-900'
+                    return (
+                      <div
+                        key={team.colorName || team.id}
+                        className={`rounded-md border p-3.5 flex flex-col gap-3 transition ${isAlive
+                            ? 'bg-[#140a28]/95 border-purple-700/60'
+                            : 'bg-[#0e071a]/80 border-purple-950/70 opacity-80'
                           }`}
                       >
-                        {isAlive ? 'Mark Dead' : 'Restore Alive'}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="font-esports font-black text-lg w-8 h-8 rounded bg-purple-900/80 border border-purple-600/50 flex items-center justify-center text-[#F6C33B]">
+                              #{idx + 1}
+                            </span>
+                            <span
+                              className="w-3.5 h-3.5 rounded-full flex-shrink-0 border border-white/30"
+                              style={{ backgroundColor: team.color || '#A49696' }}
+                            />
+                            {logoUrl && (
+                              <img
+                                src={logoUrl}
+                                alt={team.name}
+                                className="w-7 h-7 rounded object-contain flex-shrink-0 bg-black/40"
+                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="font-esports font-black text-xl uppercase truncate text-white">
+                                  {team.name}
+                                </span>
+                                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/40 text-purple-300">
+                                  {team.colorName}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-purple-300/80 font-mono">
+                                Rank #{team.rank ?? idx + 1} • Vision: {team.visionKills ?? team.elims} kills • {team.visionAlive ?? team.alive}/4 alive
+                                {forcedDead && (
+                                  <span className="ml-2 text-red-400 font-bold">[FORCE DEAD]</span>
+                                )}
+                                {forcedAlive && (
+                                  <span className="ml-2 text-emerald-400 font-bold">[FORCE ALIVE]</span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {[0, 1, 2, 3].map((barIdx) => (
+                              <span
+                                key={barIdx}
+                                className={`w-2 h-5 rounded-xs ${barIdx < (team.alive ?? 0)
+                                    ? 'bg-[#FFCC00] shadow-[0_0_6px_rgba(255,204,0,0.8)]'
+                                    : 'bg-black/60 border border-purple-800/50'
+                                  }`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-purple-900/50">
+                          {/* Kills controls */}
+                          <div className="flex items-center gap-1.5 bg-black/35 px-2.5 py-1.5 rounded border border-purple-900/50">
+                            <span className="text-xs uppercase font-bold text-gray-300 mr-1">
+                              Elims: <strong className="text-amber-300 text-base font-esports">{team.elims}</strong>
+                              {killDelta !== 0 && (
+                                <span className="ml-1 text-[11px] text-cyan-300">
+                                  ({killDelta > 0 ? `+${killDelta}` : killDelta})
+                                </span>
+                              )}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                runLiveAction(
+                                  `k-sub-${team.colorName}`,
+                                  '/api/admin/kill',
+                                  { teamKey: team.colorName, delta: -1 },
+                                  `${team.name}: -1 Kill`
+                                )
+                              }
+                              className="px-2 py-0.5 rounded bg-purple-900/80 hover:bg-purple-700 text-xs font-black"
+                            >
+                              -1
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                runLiveAction(
+                                  `k-add-${team.colorName}`,
+                                  '/api/admin/kill',
+                                  { teamKey: team.colorName, delta: 1 },
+                                  `${team.name}: +1 Kill`
+                                )
+                              }
+                              className="px-2 py-0.5 rounded bg-amber-500 text-black hover:bg-amber-400 text-xs font-black"
+                            >
+                              +1
+                            </button>
+                          </div>
+
+                          {/* Points & Exclusive FFWS Placement Rank Selector */}
+                          <div className="flex items-center gap-2 bg-black/35 px-2.5 py-1.5 rounded border border-purple-900/50">
+                            <span className="text-xs uppercase font-bold text-gray-300">
+                              Pts: <strong className="text-cyan-300 text-base font-esports">{team.points ?? team.elims}</strong>
+                              {ptsDelta !== 0 && (
+                                <span className="ml-1 text-[11px] text-amber-300">
+                                  ({ptsDelta > 0 ? `+${ptsDelta}` : ptsDelta})
+                                </span>
+                              )}
+                            </span>
+                            <select
+                              aria-label={`Placement position points for ${team.name}`}
+                              value={ov.placementRank ? String(ov.placementRank) : ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const rankNum = val ? Number(val) : null;
+                                runLiveAction(
+                                  `pos-${team.colorName}`,
+                                  '/api/admin/placement',
+                                  { teamKey: team.colorName, placementRank: rankNum },
+                                  rankNum
+                                    ? `${team.name}: Position #${rankNum} placement points applied`
+                                    : `${team.name}: Placement cleared (0 placement pts)`
+                                );
+                              }}
+                              className="px-2 py-1 rounded bg-[#140a28] border border-purple-600/70 text-xs font-bold text-[#F6C33B] focus:outline-none focus:border-cyan-400"
+                            >
+                              <option value="">No Placement (0 Pts)</option>
+                              {availableOptions.map((opt) => (
+                                <option key={opt.rank} value={String(opt.rank)}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          {/* Dead / Restore status toggle */}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              runLiveAction(
+                                `status-${team.colorName}`,
+                                '/api/admin/status',
+                                { teamKey: team.colorName, forceDead: isAlive },
+                                `${team.name}: ${isAlive ? 'Marked DEAD' : 'Restored ALIVE'}`
+                              )
+                            }
+                            className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition ${isAlive
+                                ? 'bg-red-950/80 border-red-500/60 text-red-200 hover:bg-red-900'
+                                : 'bg-emerald-950/80 border-emerald-500/60 text-emerald-200 hover:bg-emerald-900'
+                              }`}
+                          >
+                            {isAlive ? 'Mark Dead' : 'Restore Alive'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  });
+              })()}
             </div>
           </div>
         )}

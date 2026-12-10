@@ -261,20 +261,17 @@ export default function LeaderboardStandingsTab({
     }
   };
 
-  const handleCopyObsUrl = async () => {
+  const handleCopyStandingUrl = async (kind, gameNumber = null) => {
     const key = getOverlayKeyFromLocation();
-    const gameParam = viewMode.startsWith('game-')
-      ? `&game=${encodeURIComponent(viewMode.slice('game-'.length))}`
-      : viewMode === 'final'
-        ? '&game=final'
-        : '';
-    const url = `${window.location.origin}/?view=standings${gameParam}${key ? `&key=${encodeURIComponent(key)}` : ''}`;
+    const viewQuery = kind === 'final' ? 'view=final' : 'view=game';
+    const gameParam = kind === 'game' && gameNumber ? `&game=${encodeURIComponent(String(gameNumber))}` : '';
+    const url = `${window.location.origin}/?${viewQuery}${gameParam}${key ? `&key=${encodeURIComponent(key)}` : ''}`;
     try {
       await navigator.clipboard.writeText(url);
-      setCopiedObs(true);
+      setCopiedObs(kind);
       setTimeout(() => setCopiedObs(false), 2000);
     } catch {
-      notify('ok', `OBS Standings URL: ${url}`);
+      notify('ok', `${kind === 'final' ? 'Final' : `Game ${gameNumber || ''}`} Standing URL: ${url}`);
     }
   };
 
@@ -343,10 +340,19 @@ export default function LeaderboardStandingsTab({
             </button>
             <button
               type="button"
-              onClick={handleCopyObsUrl}
-              className="px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-purple-950 border border-purple-600/60 text-cyan-300 hover:border-cyan-400 transition"
+              onClick={() => handleCopyStandingUrl('final')}
+              className="px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-purple-950 border border-purple-600/60 text-amber-300 hover:border-amber-400 transition"
+              title="Copy OBS link for Final Standing (sum of all games)"
             >
-              {copiedObs ? 'Copied OBS URL!' : 'Copy OBS Link'}
+              {copiedObs === 'final' ? 'Copied Final Link!' : 'Copy Final Standing'}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCopyStandingUrl('game', activeGameNumber || matchNum || 1)}
+              className="px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-purple-950 border border-purple-600/60 text-cyan-300 hover:border-cyan-400 transition"
+              title={`Copy OBS link for Game ${activeGameNumber || matchNum || 1} Standing`}
+            >
+              {copiedObs === 'game' ? `Copied Game ${activeGameNumber || matchNum || 1}!` : `Copy Game ${activeGameNumber || matchNum || 1} Standing`}
             </button>
             <button
               type="button"

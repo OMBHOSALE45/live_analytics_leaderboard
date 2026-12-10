@@ -193,6 +193,11 @@ export class ScoreboardStore {
       if (!Number.isInteger(rankNum) || rankNum < 1 || rankNum > 12) {
         throw new Error('Placement position must be between 1 and 12');
       }
+      for (const [otherKey, otherOv] of Object.entries(this.adminOverrides)) {
+        if (otherKey !== colKey && Number(otherOv?.placementRank) === rankNum) {
+          throw new Error(`Position #${rankNum} is already assigned to ${otherKey}`);
+        }
+      }
       cur.placementRank = rankNum;
     }
     this.adminOverrides[colKey] = cur;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { adminApiFetch } from '../utils/authApi';
 
 const SLOT_ORDER = [
@@ -26,8 +26,25 @@ export default function ColorTeamTable({ onUnauthorized, onSaved }) {
   const [rows, setRows] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const rosterFileRef = useRef(null);
+
+  const hydrateRowsFromMap = (map = {}) => {
+    const initialized = {};
+    SLOT_ORDER.forEach((slot, idx) => {
+      const existing = map[slot.colorName] || {};
+      const players = Array.isArray(existing.players) ? existing.players : [];
+      initialized[slot.colorName] = {
+        name: existing.name || `TEAM ${idx + 1}`,
+        tag: existing.tag || `${idx + 1}`,
+        logo: existing.logo || '',
+        players: [0, 1, 2, 3].map((pIdx) => players[pIdx] || `Player_${pIdx + 1}`)
+      };
+    });
+    setRows(initialized);
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -35,19 +52,7 @@ export default function ColorTeamTable({ onUnauthorized, onSaved }) {
       try {
         const res = await adminApiFetch('/api/color-teams', {}, onUnauthorized);
         if (!mounted) return;
-        const map = res?.teamNames || {};
-        const initialized = {};
-        SLOT_ORDER.forEach((slot, idx) => {
-          const existing = map[slot.colorName] || {};
-          const players = Array.isArray(existing.players) ? existing.players : [];
-          initialized[slot.colorName] = {
-            name: existing.name || `TEAM ${idx + 1}`,
-            tag: existing.tag || `${idx + 1}`,
-            logo: existing.logo || '',
-            players: [0, 1, 2, 3].map((pIdx) => players[pIdx] || `Player_${pIdx + 1}`)
-          };
-        });
-        setRows(initialized);
+        hydrateRowsFromMap(res?.teamNames || {});
       } catch (err) {
         if (mounted) setErrorMsg(err?.message || 'Failed to load color rosters');
       } finally {
@@ -96,6 +101,35 @@ export default function ColorTeamTable({ onUnauthorized, onSaved }) {
     });
   };
 
+  const handleImportRosterFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImporting(true);
+    setStatusMsg('');
+    setErrorMsg('');
+    try {
+      const content = await file.text();
+      const res = await adminApiFetch(
+        '/api/admin/roster/import',
+        {
+          method: 'POST',
+          body: JSON.stringify({ filename: file.name, content })
+        },
+        onUnauthorized
+      );
+      if (res?.teamNames) {
+        hydrateRowsFromMap(res.teamNames);
+      }
+      setStatusMsg(`Imported '${file.name}' (${res?.count || 12} teams) → auto-detected teams & players pushed live!`);
+      if (typeof onSaved === 'function') onSaved();
+    } catch (err) {
+      setErrorMsg(err?.message || 'Failed to import roster file');
+    } finally {
+      setImporting(false);
+      if (rosterFileRef.current) rosterFileRef.current.value = '';
+    }
+  };
+
   const handleSaveAll = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -138,7 +172,17 @@ export default function ColorTeamTable({ onUnauthorized, onSaved }) {
             Changes save directly to <code className="text-amber-300">config/team_names.json</code> and update every connected OBS/web overlay immediately.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="cursor-pointer px-3.5 py-2 rounded text-xs font-black uppercase tracking-wider bg-gradient-to-r from-[#F6C33B] to-[#f59e0b] text-[#1f1200] hover:brightness-110 transition shadow">
+            {importing ? 'IMPORTING...' : 'Import Roster File (.txt/.csv/.json/.md)'}
+            <input
+              ref={rosterFileRef}
+              type="file"
+              accept=".txt,.csv,.tsv,.json,.md"
+              onChange={handleImportRosterFile}
+              className="hidden"
+            />
+          </label>
           <button
             type="button"
             onClick={handleAutoTags}

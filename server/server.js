@@ -1093,6 +1093,74 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (url.pathname === '/api/admin/roster/import' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const rawName = String(body.filename || 'roster.txt').trim();
+      const ext = path.extname(rawName).toLowerCase();
+      if (!ROSTER_WATCH_EXTS.has(ext)) {
+        return sendJson(res, 400, { error: 'Supported roster file types: .txt, .csv, .tsv, .json, .md' });
+      }
+      const content = String(body.content || '');
+      if (!content.trim()) {
+        return sendJson(res, 400, { error: 'Roster file is empty' });
+      }
+      if (!fs.existsSync(IMPORT_ROSTER_SCRIPT)) {
+        return sendJson(res, 500, { error: 'Roster importer script not found' });
+      }
+      fs.mkdirSync(ROSTER_INPUT_DIR, { recursive: true });
+      const baseSafe = path.basename(rawName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'roster';
+      const savedRosterPath = path.join(ROSTER_INPUT_DIR, `${Date.now()}_${baseSafe}${ext}`);
+      fs.writeFileSync(savedRosterPath, content, 'utf8');
+
+      const pyBin = process.env.PYTHON || 'python';
+      await new Promise((resolve, reject) => {
+        execFile(
+          pyBin,
+          [IMPORT_ROSTER_SCRIPT, savedRosterPath, '--out', TEAM_NAMES_PATH, '--server', ''],
+          { windowsHide: true },
+          (err, _stdout, stderr) => {
+            if (err) {
+              reject(new Error(stderr?.trim() || err.message || 'Roster parser failed'));
+              return;
+            }
+            resolve();
+          }
+        );
+      });
+
+      const rawNames = JSON.parse(fs.readFileSync(TEAM_NAMES_PATH, 'utf8'));
+      lastTeamNamesMtimeMs = fs.statSync(TEAM_NAMES_PATH).mtimeMs;
+      try {
+        const st = fs.statSync(savedRosterPath);
+        lastRosterInputSig = `${savedRosterPath}|${st.mtimeMs}|${st.size}`;
+      } catch {}
+      const newState = store.setTeamNameMap(rawNames);
+      broadcastState(newState);
+      broadcastTournament(tournamentStore.getState(store.teamNameMap));
+      writeLiveStateFiles(newState, true);
+
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'IMPORT_ROSTER_FILE',
+        targetTeam: null,
+        payload: { filename: path.basename(savedRosterPath), count: Object.keys(store.teamNameMap).length }
+      });
+
+      return sendJson(res, 200, {
+        status: 'IMPORTED',
+        filename: path.basename(savedRosterPath),
+        count: Object.keys(store.teamNameMap).length,
+        teamNames: store.teamNameMap
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
   // API: Points Format configuration
   if (url.pathname === '/api/points/format' && req.method === 'GET') {
     return sendJson(res, 200, { pointsConfig: store.pointsConfig });
@@ -1512,8 +1580,9 @@ async function startServer() {
     console.log(` Free Fire Live Leaderboard Server (${db.mode})`);
     console.log(` Port:            ${PORT}`);
     console.log(` Dashboard:       http://localhost:${PORT}/${keyQuery}`);
-    console.log(` OBS Overlay:     http://localhost:${PORT}/?obs=1${keySuffix}`);
-    console.log(` OBS Standings:   http://localhost:${PORT}/?view=standings${keySuffix}`);
+    console.log(` Kill Leaderboard: http://localhost:${PORT}/?obs=1${keySuffix}`);
+    console.log(` Final Standing:  http://localhost:${PORT}/?view=final${keySuffix}`);
+    console.log(` Game Standing:   http://localhost:${PORT}/?view=game${keySuffix}`);
     console.log(` OBS Schedule:    http://localhost:${PORT}/?view=schedule${keySuffix}`);
     console.log(` Admin Console:   http://localhost:${PORT}/admin`);
     console.log(` Health Bar HUD:  http://localhost:${PORT}/healthbar/${keyQuery}`);
