@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=360, height=140, initial-scale=1.0" />
+  <title>Game &amp; Map Corner Badge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 360px;
+      height: 140px;
+      background: transparent !important;
+      overflow: hidden;
+      user-select: none;
+      font-family: 'Barlow Condensed', 'Segoe UI', Arial, sans-serif;
+    }
+
+    .badge-stage {
+      position: relative;
+      width: 360px;
+      height: 140px;
+      pointer-events: none;
+    }
+
+    /* Decorative dark-purple + gold angled wings matching broadcast corner crest */
+    .wing-bg {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
+    }
+
+    .game-text {
+      position: absolute;
+      right: 26px;
+      bottom: 37px;
+      width: 240px;
+      text-align: center;
+      font-size: 42px;
+      font-weight: 900;
+      font-style: italic;
+      line-height: 0.95;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #4b2b10;
+      text-shadow:
+        0 1px 0 rgba(255, 245, 196, 0.55),
+        0 2px 6px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .game-text.compact {
+      font-size: 34px;
+      bottom: 40px;
+    }
+
+    .map-text {
+      position: absolute;
+      right: 28px;
+      bottom: 9px;
+      width: 230px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 800;
+      font-style: italic;
+      line-height: 1;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+  <div class="badge-stage" role="status" aria-label="Current Game and Map">
+    <svg class="wing-bg" viewBox="0 0 360 140" width="360" height="140" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="goldMain" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fde067" />
+          <stop offset="55%" stop-color="#f2be35" />
+          <stop offset="100%" stop-color="#d49317" />
+        </linearGradient>
+        <linearGradient id="purpleRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#4e1696" />
+          <stop offset="55%" stop-color="#2e095e" />
+          <stop offset="100%" stop-color="#180333" />
+        </linearGradient>
+        <filter id="badgeShadow" x="-10%" y="-10%" width="125%" height="125%">
+          <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#05010c" flood-opacity="0.72" />
+        </filter>
+      </defs>
+
+      <!-- Back Deep Purple Wing -->
+      <g filter="url(#badgeShadow)">
+        <polygon points="78,108 158,86 244,44 352,24 346,112 52,118" fill="url(#purpleRibbon)" />
+        <!-- Lower Map Ribbon -->
+        <polygon points="94,108 346,104 340,134 62,134" fill="url(#purpleRibbon)" stroke="#7c3aed" stroke-opacity="0.45" stroke-width="1.2" />
+        <!-- Main Gold Game Banner -->
+        <polygon points="10,94 64,88 124,96 246,40 318,46 346,106 86,108 42,102" fill="url(#goldMain)" />
+        <!-- Gold Left Spark Tail -->
+        <polygon points="6,93 48,86 38,99" fill="#facc15" />
+      </g>
+
+      <!-- Electric Cyan/White Lightning Streak -->
+      <polyline
+        points="42,102 88,74 114,84 154,66 196,68 258,42"
+        stroke="#e0f7ff"
+        stroke-width="3.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <polyline
+        points="42,102 88,74 114,84 154,66 196,68 258,42"
+        stroke="#38bdf8"
+        stroke-width="6"
+        stroke-opacity="0.32"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+
+      <!-- Top-Right Winged FFWS-Style Emblem -->
+      <g transform="translate(262, 4)">
+        <polygon points="34,2 42,14 66,10 50,32 34,42 18,32 2,10 26,14" fill="#180530" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" />
+        <polygon points="34,9 40,19 54,16 44,29 34,36 24,29 14,16 28,19" fill="url(#goldMain)" />
+        <polygon points="34,15 39,23 34,31 29,23" fill="#180530" />
+      </g>
+    </svg>
+
+    <div id="game-text" class="game-text">GAME 1</div>
+    <div id="map-text" class="map-text">BERMUDA</div>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const streamOrigin = (
+        params.get('server')
+        || (window.location.protocol.startsWith('http') ? window.location.origin : 'http://127.0.0.1:3001')
+      ).replace(/\/+$/, '');
+      const overlayKey = (params.get('key') || '').trim();
+      const keyQs = overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '';
+
+      const gameOverride = (params.get('game') || '').trim();
+      const mapOverride = (params.get('map') || '').trim();
+
+      const gameEl = document.getElementById('game-text');
+      const mapEl = document.getElementById('map-text');
+
+      let eventSource = null;
+      let reconnectTimer = null;
+
+      function applyBadge(gameLabel, mapName) {
+        const g = String(gameOverride || gameLabel || 'GAME 1').trim().toUpperCase();
+        const m = String(mapOverride || mapName || 'BERMUDA').trim().toUpperCase();
+        gameEl.textContent = g;
+        gameEl.classList.toggle('compact', g.length > 8);
+        mapEl.textContent = m;
+      }
+
+      function resolveFromTournament(t) {
+        if (!t || typeof t !== 'object') return;
+        const sched = t.schedule || {};
+        const cfg = sched.gameBadge || {};
+        if (String(cfg.mode || '').toLowerCase() === 'manual') {
+          applyBadge(cfg.gameLabel, cfg.mapName);
+          return;
+        }
+        const fixtures = Array.isArray(sched.fixtures) ? sched.fixtures : [];
+        const active = fixtures.find((f) => String(f?.status || '') === 'Live')
+          || fixtures.find((f) => String(f?.status || '') === 'Next Up')
+          || fixtures[0]
+          || null;
+        if (active) {
+          applyBadge(active.label || ('GAME ' + (active.matchNumber || 1)), active.mapName || 'BERMUDA');
+        } else {
+          applyBadge(cfg.gameLabel || t.leaderboard?.header?.matchLabel || 'GAME 1', cfg.mapName || 'BERMUDA');
+        }
+      }
+
+      function scheduleReconnect() {
+        if (reconnectTimer !== null) return;
+        reconnectTimer = setTimeout(function () {
+          reconnectTimer = null;
+          connectStream();
+        }, 1500);
+      }
+
+      function connectStream() {
+        if (eventSource) {
+          try { eventSource.close(); } catch (_) {}
+          eventSource = null;
+        }
+        try {
+          eventSource = new EventSource(streamOrigin + '/api/stream' + keyQs);
+        } catch (_) {
+          scheduleReconnect();
+          return;
+        }
+        eventSource.addEventListener('init', function (evt) {
+          try {
+            const p = JSON.parse(evt.data);
+            if (p?.data?.tournament) resolveFromTournament(p.data.tournament);
+          } catch (_) {}
+        });
+        eventSource.addEventListener('tournament', function (evt) {
+          try {
+            const p = JSON.parse(evt.data);
+            if (p?.tournament) resolveFromTournament(p.tournament);
+          } catch (_) {}
+        });
+        eventSource.onmessage = function (evt) {
+          try {
+            const p = JSON.parse(evt.data);
+            if (p && p.type === 'tournament:update' && p.data) {
+              resolveFromTournament(p.data);
+              return;
+            }
+            const t = p?.data?.tournament || p?.tournament;
+            if (t) resolveFromTournament(t);
+          } catch (_) {}
+        };
+        eventSource.onerror = function () {
+          try { eventSource.close(); } catch (_) {}
+          eventSource = null;
+          scheduleReconnect();
+        };
+      }
+
+      fetch(streamOrigin + '/api/tournament/state' + keyQs, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((t) => { if (t) resolveFromTournament(t); })
+        .catch(() => {});
+
+      applyBadge('GAME 1', 'BERMUDA');
+      connectStream();
+    })();
+  </script>
+</body>
+</html>

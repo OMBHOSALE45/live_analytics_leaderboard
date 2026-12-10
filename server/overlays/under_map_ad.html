@@ -8,6 +8,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --ad-w: 320px;
+      --ad-h: 68px;
+      --ad-bg: #8b1811;
+      --ad-accent: #ffc680;
+      --ad-text: #ffffff;
+    }
+
     *, *::before, *::after {
       box-sizing: border-box;
     }
@@ -15,8 +23,8 @@
     html, body {
       margin: 0;
       padding: 0;
-      width: 320px;
-      height: 68px;
+      width: var(--ad-w);
+      height: var(--ad-h);
       background: transparent !important;
       overflow: hidden;
       user-select: none;
@@ -24,8 +32,8 @@
     }
 
     .ad-stage {
-      width: 320px;
-      height: 68px;
+      width: var(--ad-w);
+      height: var(--ad-h);
       padding: 4px 5px;
       display: flex;
       align-items: center;
@@ -33,25 +41,24 @@
       pointer-events: none;
     }
 
-    /* Outer Crimson Metallic Ribbon inspired by broadcast under-minimap ad */
+    /* Outer Metallic Ribbon (customizable BG & Accent) */
     .ad-banner {
       position: relative;
       width: 100%;
-      height: 58px;
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       border-radius: 3px;
-      background: linear-gradient(180deg, #68120c 0%, #a51e16 32%, #7d150f 68%, #3f0806 100%);
-      border: 1.5px solid rgba(255, 198, 128, 0.42);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--ad-bg) 82%, black) 0%, var(--ad-bg) 42%, color-mix(in srgb, var(--ad-bg) 52%, black) 100%);
+      border: 1.5px solid color-mix(in srgb, var(--ad-accent) 55%, transparent);
       box-shadow:
         0 6px 18px rgba(0, 0, 0, 0.78),
-        inset 0 1px 0 rgba(255, 224, 178, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25),
         inset 0 -1px 0 rgba(0, 0, 0, 0.65);
     }
 
-    /* Slanted crimson wing highlights on left & right */
     .wing-left,
     .wing-right {
       position: absolute;
@@ -59,36 +66,56 @@
       bottom: 0;
       width: 36px;
       pointer-events: none;
-      background: linear-gradient(180deg, rgba(190, 38, 24, 0.55) 0%, rgba(92, 14, 10, 0.9) 100%);
-      border-color: rgba(255, 200, 130, 0.25);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--ad-bg) 75%, white 12%) 0%, color-mix(in srgb, var(--ad-bg) 45%, black) 100%);
+      border-color: color-mix(in srgb, var(--ad-accent) 28%, transparent);
     }
 
     .wing-left {
       left: -10px;
       transform: skewX(-18deg);
-      border-right: 1px solid rgba(255, 200, 130, 0.24);
+      border-right: 1px solid color-mix(in srgb, var(--ad-accent) 28%, transparent);
     }
 
     .wing-right {
       right: -10px;
       transform: skewX(18deg);
-      border-left: 1px solid rgba(255, 200, 130, 0.24);
+      border-left: 1px solid color-mix(in srgb, var(--ad-accent) 28%, transparent);
     }
 
     /* Inset center beveled plaque */
     .center-plaque {
       position: relative;
-      width: 248px;
-      height: 44px;
+      width: calc(100% - 58px);
+      height: calc(100% - 12px);
       border-radius: 2px;
       background:
-        radial-gradient(ellipse at 50% 45%, rgba(194, 34, 24, 0.42) 0%, rgba(36, 7, 6, 0.94) 76%),
-        linear-gradient(180deg, #2a0706 0%, #150303 100%);
-      border: 1px solid rgba(255, 190, 120, 0.3);
+        radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--ad-bg) 48%, transparent) 0%, rgba(16, 4, 4, 0.94) 78%),
+        linear-gradient(180deg, rgba(22, 6, 6, 0.95) 0%, rgba(10, 3, 3, 0.98) 100%);
+      border: 1px solid color-mix(in srgb, var(--ad-accent) 36%, transparent);
       box-shadow:
         inset 0 2px 6px rgba(0, 0, 0, 0.75),
-        0 1px 0 rgba(255, 210, 160, 0.16);
+        0 1px 0 rgba(255, 255, 255, 0.14);
       overflow: hidden;
+    }
+
+    .custom-banner-img {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .ad-banner.mode-banner .wing-left,
+    .ad-banner.mode-banner .wing-right,
+    .ad-banner.mode-banner .center-plaque,
+    .ad-banner.mode-banner .loop-bar {
+      display: none;
+    }
+
+    .ad-banner.mode-banner .custom-banner-img {
+      display: block;
     }
 
     .sweep-glint {
@@ -162,7 +189,7 @@
     }
 
     .ad-name {
-      color: #ffffff;
+      color: var(--ad-text);
       font-size: 21px;
       font-weight: 800;
       font-style: italic;
@@ -172,7 +199,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 176px;
+      max-width: 100%;
       text-shadow:
         0 2px 5px rgba(0, 0, 0, 0.92),
         0 0 12px rgba(255, 196, 120, 0.28);
@@ -188,7 +215,7 @@
       font-weight: 700;
       letter-spacing: 0.22em;
       text-transform: uppercase;
-      color: rgba(253, 210, 148, 0.88);
+      color: var(--ad-accent);
       line-height: 1.1;
       margin-top: 1px;
     }
@@ -220,7 +247,8 @@
 </head>
 <body>
   <div class="ad-stage" aria-label="Under-Map Brand & Tournament Loop">
-    <div class="ad-banner">
+    <div id="ad-banner" class="ad-banner">
+      <img id="custom-banner-img" class="custom-banner-img" alt="Sponsor Banner" />
       <div class="wing-left" aria-hidden="true"></div>
       <div class="wing-right" aria-hidden="true"></div>
 
@@ -267,7 +295,11 @@
       const companyOverride = (params.get('company') || '').trim();
       const tournamentOverride = (params.get('tournament') || '').trim();
       const intervalOverride = Number(params.get('interval') || 0);
+      const widthOverride = Number(params.get('w') || 0);
+      const heightOverride = Number(params.get('h') || 0);
 
+      const adBannerEl = document.getElementById('ad-banner');
+      const customBannerImgEl = document.getElementById('custom-banner-img');
       const slide0 = document.getElementById('slide-0');
       const slide1 = document.getElementById('slide-1');
       const dot0 = document.getElementById('dot-0');
@@ -299,7 +331,14 @@
         companyLogo: '',
         tournamentName: tournamentOverride || 'FFWS GF2026',
         tournamentLogo: '',
-        switchIntervalMs: intervalOverride >= 500 ? intervalOverride : 1500
+        switchIntervalMs: intervalOverride >= 500 ? intervalOverride : 1500,
+        widthPx: widthOverride >= 180 ? widthOverride : 320,
+        heightPx: heightOverride >= 40 ? heightOverride : 68,
+        bgColor: '#8b1811',
+        accentColor: '#ffc680',
+        textColor: '#ffffff',
+        displayMode: 'rotate',
+        customBannerUrl: ''
       };
 
       let activeSlide = 0;
@@ -343,6 +382,7 @@
       function applyAdConfig(nextCfg) {
         if (!nextCfg || typeof nextCfg !== 'object') return;
         const prevMs = adConfig.switchIntervalMs;
+        const prevMode = adConfig.displayMode;
         adConfig = {
           companyName: companyOverride || nextCfg.companyName || 'F COMMUNITY',
           companyLogo: nextCfg.companyLogo || '',
@@ -350,15 +390,40 @@
           tournamentLogo: nextCfg.tournamentLogo || '',
           switchIntervalMs: intervalOverride >= 500
             ? intervalOverride
-            : Math.max(500, Math.min(15000, Number(nextCfg.switchIntervalMs) || 1500))
+            : Math.max(500, Math.min(15000, Number(nextCfg.switchIntervalMs) || 1500)),
+          widthPx: widthOverride >= 180 ? widthOverride : Math.max(180, Math.min(900, Number(nextCfg.widthPx) || 320)),
+          heightPx: heightOverride >= 40 ? heightOverride : Math.max(40, Math.min(300, Number(nextCfg.heightPx) || 68)),
+          bgColor: nextCfg.bgColor || '#8b1811',
+          accentColor: nextCfg.accentColor || '#ffc680',
+          textColor: nextCfg.textColor || '#ffffff',
+          displayMode: nextCfg.displayMode || 'rotate',
+          customBannerUrl: nextCfg.customBannerUrl || ''
         };
+
+        document.documentElement.style.setProperty('--ad-w', adConfig.widthPx + 'px');
+        document.documentElement.style.setProperty('--ad-h', adConfig.heightPx + 'px');
+        document.documentElement.style.setProperty('--ad-bg', adConfig.bgColor);
+        document.documentElement.style.setProperty('--ad-accent', adConfig.accentColor);
+        document.documentElement.style.setProperty('--ad-text', adConfig.textColor);
+
+        const isBanner = adConfig.displayMode === 'banner' && adConfig.customBannerUrl;
+        adBannerEl.classList.toggle('mode-banner', Boolean(isBanner));
+        if (isBanner) {
+          customBannerImgEl.src = resolveLogoUrl(adConfig.customBannerUrl);
+        }
 
         applyTextFit(companyNameEl, adConfig.companyName);
         applyTextFit(tournamentNameEl, adConfig.tournamentName);
         renderLogoSlot(companyLogoSlot, adConfig.companyLogo, COMPANY_FALLBACK_SVG, adConfig.companyName);
         renderLogoSlot(tournamentLogoSlot, adConfig.tournamentLogo, TOURNAMENT_FALLBACK_SVG, adConfig.tournamentName);
 
-        if (adConfig.switchIntervalMs !== prevMs || !switchTimer) {
+        if (adConfig.displayMode === 'company') {
+          showSlide(0);
+        } else if (adConfig.displayMode === 'tournament') {
+          showSlide(1);
+        }
+
+        if (adConfig.switchIntervalMs !== prevMs || adConfig.displayMode !== prevMode || !switchTimer) {
           restartLoop();
         }
       }
@@ -390,6 +455,9 @@
         if (switchTimer !== null) {
           clearInterval(switchTimer);
           switchTimer = null;
+        }
+        if (adConfig.displayMode && adConfig.displayMode !== 'rotate') {
+          return;
         }
         switchTimer = setInterval(function () {
           showSlide(activeSlide === 0 ? 1 : 0);

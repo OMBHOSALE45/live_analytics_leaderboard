@@ -15,10 +15,8 @@
     html, body {
       margin: 0;
       padding: 0;
-      width: 100vw;
-      height: 100vh;
-      min-width: 620px;
-      min-height: 220px;
+      width: 100%;
+      height: 100%;
       background: transparent !important;
       overflow: hidden;
       user-select: none;
@@ -38,6 +36,20 @@
       transition: opacity 220ms ease-out;
     }
 
+    @media (max-width: 700px), (max-height: 260px) {
+      .hud-stage {
+        top: 0;
+        left: 0;
+        bottom: auto;
+        transform: scale(var(--hud-scale));
+        transform-origin: top left;
+      }
+
+      .player-card {
+        filter: none !important;
+      }
+    }
+
     body.pos-bottom-left .hud-stage {
       left: 36px;
       transform: scale(var(--hud-scale));
@@ -50,25 +62,25 @@
 
     .player-card {
       width: 600px;
-      height: 180px;
+      height: 200px;
       display: grid;
-      grid-template-columns: 454px 140px;
+      grid-template-columns: 444px 150px;
       column-gap: 6px;
       align-items: end;
       filter: drop-shadow(0 8px 20px rgba(8, 2, 20, 0.72));
     }
 
-    /* Left Main Block (Rows 1, 2, 3 = 180px total height) */
+    /* Left Main Block (Rows 1, 2, 3 = 200px total height) */
     .main-block {
-      width: 454px;
-      height: 180px;
+      width: 444px;
+      height: 200px;
       display: flex;
       flex-direction: column;
     }
 
     /* Row 1: Header Bar (Angled Split) */
     .header-row {
-      height: 40px;
+      height: 44px;
       display: flex;
       align-items: stretch;
       position: relative;
@@ -134,7 +146,7 @@
     /* Row 2: Player Health Bar */
     .hp-row {
       position: relative;
-      height: 28px;
+      height: 32px;
       width: 100%;
       background: #2b2238;
       border: 1px solid rgba(165, 110, 255, 0.35);
@@ -192,7 +204,7 @@
 
     /* Row 3: Equipment & Weapons (2-Column Panel) */
     .equip-row {
-      height: 112px;
+      height: 124px;
       display: grid;
       grid-template-columns: 108px 1fr;
       border: 1px solid rgba(165, 110, 255, 0.35);
@@ -293,7 +305,7 @@
 
     .gun-img {
       max-width: 92%;
-      max-height: 88px;
+      max-height: 100px;
       object-fit: contain;
       filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.65));
     }
@@ -311,8 +323,8 @@
 
     /* Right Side: Square Character Portrait Box */
     .char-box {
-      width: 140px;
-      height: 140px;
+      width: 150px;
+      height: 150px;
       position: relative;
       border: 1.5px solid rgba(255, 255, 255, 0.25);
       background: linear-gradient(180deg, #2a0e4a 0%, #1c0933 100%);

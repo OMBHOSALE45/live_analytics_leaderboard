@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=360, height=64, initial-scale=1.0" />
+  <meta name="viewport" content="width=360, height=60, initial-scale=1.0" />
   <title>Safe Zone Counter &amp; Shrinking Alert HUD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,7 +16,7 @@
       margin: 0;
       padding: 0;
       width: 360px;
-      height: 64px;
+      height: 60px;
       background: transparent !important;
       overflow: hidden;
       user-select: none;
@@ -25,8 +25,8 @@
 
     .zone-hud-stage {
       width: 360px;
-      height: 64px;
-      padding: 4px;
+      height: 60px;
+      padding: 3px 4px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -37,7 +37,7 @@
     /* FFWS Deep Purple Split Cards matching broadcast Zone HUD */
     .zone-card {
       position: relative;
-      height: 54px;
+      height: 52px;
       display: flex;
       align-items: center;
       border-radius: 3px;
@@ -80,8 +80,8 @@
     }
 
     .zone-icon {
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -100,7 +100,7 @@
 
     .zone-count-value {
       color: #ffffff;
-      font-size: 29px;
+      font-size: 27px;
       font-weight: 800;
       line-height: 1;
       letter-spacing: 0.04em;
@@ -114,12 +114,12 @@
       align-items: flex-start;
       justify-content: center;
       min-width: 0;
-      line-height: 1.06;
+      line-height: 1.05;
     }
 
     .status-top {
       color: #f4eeff;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       letter-spacing: 0.02em;
       white-space: nowrap;
@@ -128,7 +128,7 @@
 
     .status-bottom {
       color: #ffffff;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: 0.02em;
       white-space: nowrap;
