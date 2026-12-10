@@ -1788,6 +1788,7 @@ class ThreadedScoreboardDetector:
     self.last_synced_hp_sig = None
     self.last_synced_spectator_sig = None
     self.server_reset_epoch: Optional[int] = None
+    self._zone_started_by_me: bool = False
 
     parsed_srv = urllib.parse.urlparse(self.server_url)
     self._server_host = parsed_srv.hostname or '127.0.0.1'
@@ -1832,10 +1833,10 @@ class ThreadedScoreboardDetector:
       state = "MATCH LOCKED" if self.roster_locked else "LOBBY REGISTRATION"
       print(f"[Leaderboard] Mode -> {state} ({len(self.persistent_teams)} teams registered)", flush=True)
 
-  def _send_timer_action(self, action: str, sync: bool = False):
-    """Sends a display-only timer action ('start' or 'reset') to the server."""
+  def _send_control_action(self, route_prefix: str, tag: str, action: str, sync: bool = False):
+    """Sends a display/HUD trigger ('start', 'reset', etc.) to the backend server."""
     base_url = (self.server_url or 'http://127.0.0.1:3001').rstrip('/')
-    target_url = f"{base_url}/api/timer/{action}"
+    target_url = f"{base_url}{route_prefix}/{action}"
 
     def _send():
       try:
@@ -1850,9 +1851,9 @@ class ThreadedScoreboardDetector:
         )
         with self.http_opener.open(req, timeout=0.6) as resp:
           resp.read()
-        print(f"[Timer:{self.stream_id}] {action.upper()} display stopwatch via POST {target_url}", flush=True)
+        print(f"[{tag}:{self.stream_id}] {action.upper()} via POST {target_url}", flush=True)
       except Exception as e:
-        print(f"[Timer:{self.stream_id}] {action.upper()} failed ({target_url}): {e}", flush=True)
+        print(f"[{tag}:{self.stream_id}] {action.upper()} failed ({target_url}): {e}", flush=True)
 
     if sync:
       _send()
@@ -1861,11 +1862,21 @@ class ThreadedScoreboardDetector:
 
   def start_match_timer(self):
     """Starts the display-only match stopwatch from 00:00 (press 't')."""
-    self._send_timer_action('start', sync=False)
+    self._send_control_action('/api/timer', 'Timer', 'start', sync=False)
 
   def reset_match_timer(self, sync: bool = True):
     """Resets the display-only match stopwatch back to 00:00 on OpenCV close."""
-    self._send_timer_action('reset', sync=sync)
+    self._send_control_action('/api/timer', 'Timer', 'reset', sync=sync)
+
+  def start_zone_timer(self):
+    """Starts the Safe Zone phase/shrinking countdown timer from Zone 1 (press 'z')."""
+    self._zone_started_by_me = True
+    self._send_control_action('/api/zone', 'Zone', 'start', sync=False)
+
+  def reset_zone_timer(self, sync: bool = True):
+    """Resets the Safe Zone phase/shrinking countdown timer back to standby."""
+    self._zone_started_by_me = False
+    self._send_control_action('/api/zone', 'Zone', 'reset', sync=sync)
 
   def _resolve_hp_config_path(self, for_save: bool = False) -> str:
     if self.hp_config_file:
@@ -5304,7 +5315,7 @@ def run_live_scoreboard(
   )
 
   stream_tag = f" [{stream_id}]" if stream_id != "default" else ""
-  window_name = f"Free Fire Live Scoreboard Tracker{stream_tag} ['q' Quit | 's' Slots | 'b'/'h' HP | 'l' Lock | 't' Start Timer | 'c' Clear]"
+  window_name = f"Free Fire Live Scoreboard Tracker{stream_tag} ['q' Quit | 's' Slots | 'b'/'h' HP | 'l' Lock | 't' Timer | 'z' Zone | 'c' Clear]"
   ui_click = {'action': None, 'btns': []}
   if display:
     disp_w, disp_h = 1180, 660
@@ -5340,7 +5351,7 @@ def run_live_scoreboard(
     elif stream_id == "spectator":
       cv2.moveWindow(window_name, 260, 140)
 
-  print("\n[Tracker Active] Controls: 'l' = Lock Roster | 't' = Start Timer | 'w' = Capture Gun | 'g' = Gear Box | 's' = Slots | 'b'/'h' = HUD Calibrate | 'c' = Clear | 'q' = Quit\n")
+  print("\n[Tracker Active] Controls: 'l' = Lock Roster | 't' = Topbar Timer | 'z' = Zone Timer | 'w' = Capture Gun | 'g' = Gear Box | 's' = Slots | 'b'/'h' = HUD Calibrate | 'c' = Clear | 'q' = Quit\n")
 
   frame_interval = 1.0 / target_fps
   last_frame_time = time.perf_counter()
@@ -5372,6 +5383,8 @@ def run_live_scoreboard(
                 break
               elif wait_key in (ord('t'), ord('T')):
                 detector.start_match_timer()
+              elif wait_key in (ord('z'), ord('Z')):
+                detector.start_zone_timer()
               try:
                 if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                   break
@@ -5439,6 +5452,13 @@ def run_live_scoreboard(
             cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (0, 255, 130), 1)
             cv2.putText(overlay, "[S] SLOTS", (sx1 + 8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
             btns.append((sx1, 6, sx2, 28, 's'))
+            bx_right = sx1 - 6
+
+          zx1, zx2 = max(4, bx_right - 82), bx_right
+          cv2.rectangle(overlay, (zx1, 6), (zx2, 28), (75, 20, 110), -1)
+          cv2.rectangle(overlay, (zx1, 6), (zx2, 28), (190, 120, 255), 1)
+          cv2.putText(overlay, "[Z] ZONE", (zx1 + 8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
+          btns.append((zx1, 6, zx2, 28, 'z'))
           ui_click['btns'] = btns
           cv2.imshow(window_name, overlay)
 
@@ -5458,6 +5478,8 @@ def run_live_scoreboard(
           detector.toggle_roster_lock()
         elif act == 't':
           detector.start_match_timer()
+        elif act == 'z':
+          detector.start_zone_timer()
         elif act == 'w':
           detector.capture_weapon_template(frame)
         elif act == 'c':
@@ -5480,6 +5502,8 @@ def run_live_scoreboard(
   finally:
     detector.running = False
     detector.reset_match_timer(sync=True)
+    if detector._zone_started_by_me:
+      detector.reset_zone_timer(sync=True)
     if cap is not None:
       cap.release()
     if display:

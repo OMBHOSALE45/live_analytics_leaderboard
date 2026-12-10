@@ -178,12 +178,13 @@
       ],
       "adminOverrides": {
         "killDelta": 0,
-        "pointsDelta": 0
+        "pointsDelta": 0,
+        "placementRank": 2
       },
-      "placement": null,
-      "placementPoints": 0,
+      "placement": 2,
+      "placementPoints": 9,
       "killPoints": 0,
-      "points": 0,
+      "points": 9,
       "logo": "./logos/RES.png"
     },
     {
@@ -942,6 +943,11 @@
       "killDelta": 0,
       "pointsDelta": 0,
       "placementRank": 1
+    },
+    "COBALT BLUE": {
+      "killDelta": 0,
+      "pointsDelta": 0,
+      "placementRank": 2
     }
   },
   "spectatorHp": null,

@@ -3,6 +3,7 @@ import { appendAuthParams, getApiBaseUrls, getOverlayKeyFromLocation } from '../
 
 export function useTournamentState({ token = '' } = {}) {
   const [tournament, setTournament] = useState(null);
+  const [zoneSession, setZoneSession] = useState(null);
   const [availableLogos, setAvailableLogos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
@@ -11,18 +12,31 @@ export function useTournamentState({ token = '' } = {}) {
 
   const overlayKey = getOverlayKeyFromLocation();
 
+  const applyZonePayload = useCallback((zData) => {
+    if (!zData || typeof zData !== 'object') return;
+    const offset = Number.isFinite(Number(zData.serverNowMs))
+      ? Number(zData.serverNowMs) - Date.now()
+      : 0;
+    setZoneSession({ ...zData, _clockOffsetMs: offset });
+  }, []);
+
   const applyPayload = useCallback((data) => {
     if (!data || typeof data !== 'object') return;
     if (data.leaderboard && data.schedule) {
       const nextObj = {
         leaderboard: data.leaderboard,
-        schedule: data.schedule
+        schedule: data.schedule,
+        underMapAd: data.underMapAd || null,
+        zoneConfig: data.zoneConfig || null
       };
       const nextSig = JSON.stringify(nextObj);
       if (nextSig !== lastTournamentSigRef.current) {
         lastTournamentSigRef.current = nextSig;
         setTournament(nextObj);
       }
+    }
+    if (data.zone && typeof data.zone === 'object') {
+      applyZonePayload(data.zone);
     }
     if (Array.isArray(data.availableLogos)) {
       const logosSig = JSON.stringify(data.availableLogos);
@@ -33,7 +47,24 @@ export function useTournamentState({ token = '' } = {}) {
     }
     setAuthRequired(false);
     setLoading(false);
-  }, []);
+  }, [applyZonePayload]);
+
+  const fetchZoneState = useCallback(async () => {
+    const reqPath = appendAuthParams('/api/zone/state', { overlayKey });
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    for (const url of getApiBaseUrls(reqPath)) {
+      try {
+        const res = await fetch(url, { headers });
+        if (res.ok) {
+          applyZonePayload(await res.json());
+          return true;
+        }
+      } catch {
+        // try next URL
+      }
+    }
+    return false;
+  }, [applyZonePayload, overlayKey, token]);
 
   const fetchTournamentState = useCallback(async () => {
     const reqPath = appendAuthParams('/api/tournament/state', { overlayKey });
@@ -66,6 +97,7 @@ export function useTournamentState({ token = '' } = {}) {
     let pollTimer = null;
 
     fetchTournamentState();
+    fetchZoneState();
 
     const authSuffixParams = { overlayKey, token };
     const handleEvent = (raw) => {
@@ -74,6 +106,8 @@ export function useTournamentState({ token = '' } = {}) {
         const msg = JSON.parse(raw);
         if (msg?.type === 'tournament:update' && msg.data) {
           applyPayload(msg.data);
+        } else if (msg?.type === 'zone:update' && msg.data) {
+          applyZonePayload(msg.data);
         }
       } catch {
         // ignore bad frame
@@ -83,6 +117,14 @@ export function useTournamentState({ token = '' } = {}) {
     try {
       sse = new EventSource(appendAuthParams('/api/stream', authSuffixParams));
       sse.onmessage = (ev) => handleEvent(ev.data);
+      sse.addEventListener('zone', (ev) => {
+        if (cancelled) return;
+        try {
+          applyZonePayload(JSON.parse(ev.data));
+        } catch {
+          // ignore bad frame
+        }
+      });
     } catch {
       // ignore SSE fallback failure
     }
@@ -106,14 +148,17 @@ export function useTournamentState({ token = '' } = {}) {
       try { sse?.close(); } catch { /* noop */ }
       try { ws?.close(); } catch { /* noop */ }
     };
-  }, [applyPayload, fetchTournamentState, overlayKey, token]);
+  }, [applyPayload, applyZonePayload, fetchTournamentState, fetchZoneState, overlayKey, token]);
 
   return {
     tournament,
+    zoneSession,
     availableLogos,
     loading,
     authRequired,
     applyTournamentPayload: applyPayload,
-    refreshTournament: fetchTournamentState
+    applyZonePayload,
+    refreshTournament: fetchTournamentState,
+    refreshZoneState: fetchZoneState
   };
 }

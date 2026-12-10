@@ -23,6 +23,28 @@ const CANONICAL_SLOTS = [
 
 const DEFAULT_MAPS = ['NEXTERRA', 'KALAHARI', 'PURGATORY', 'SOLARA', 'BERMUDA', 'ALPINE'];
 
+export function buildDefaultZonePhases(totalZones = 7) {
+  const count = Math.max(1, Math.min(12, Number(totalZones) || 7));
+  const phases = [];
+  for (let z = 1; z <= count; z += 1) {
+    if (z === 1) phases.push({ zone: z, delaySec: 180, shrinkSec: 60 });
+    else if (z === 2) phases.push({ zone: z, delaySec: 150, shrinkSec: 45 });
+    else if (z === 3) phases.push({ zone: z, delaySec: 120, shrinkSec: 40 });
+    else phases.push({ zone: z, delaySec: 90, shrinkSec: 30 });
+  }
+  return phases;
+}
+
+function buildDefaultUnderMapAd(tournamentTitle = 'FFWS GF2026') {
+  return {
+    companyName: 'F COMMUNITY',
+    companyLogo: '',
+    tournamentName: tournamentTitle || 'FFWS GF2026',
+    tournamentLogo: '',
+    switchIntervalMs: 1500
+  };
+}
+
 function buildDefaultCumulativeMap(teamNameMap = {}) {
   const map = {};
   CANONICAL_SLOTS.forEach((slot, idx) => {
@@ -107,6 +129,11 @@ function buildDefaultState(teamNameMap = {}) {
       },
       totalMatches,
       fixtures
+    },
+    underMapAd: buildDefaultUnderMapAd('FFWS GF2026'),
+    zoneConfig: {
+      totalZones: 7,
+      phases: buildDefaultZonePhases(7)
     }
   };
 }
@@ -189,6 +216,31 @@ export class TournamentStore {
           highlightConfig: { ...base.schedule.highlightConfig, ...(loaded.schedule.highlightConfig || {}) },
           totalMatches: count,
           fixtures: syncedFixtures
+        };
+      }
+      if (loaded.underMapAd && typeof loaded.underMapAd === 'object') {
+        this.data.underMapAd = {
+          ...base.underMapAd,
+          ...loaded.underMapAd,
+          switchIntervalMs: Math.max(500, Math.min(15000, Number(loaded.underMapAd.switchIntervalMs) || 1500))
+        };
+      }
+      if (loaded.zoneConfig && typeof loaded.zoneConfig === 'object') {
+        const zTotal = Math.max(1, Math.min(12, Number(loaded.zoneConfig.totalZones) || 7));
+        const fallbackPhases = buildDefaultZonePhases(zTotal);
+        const rawPhases = Array.isArray(loaded.zoneConfig.phases) ? loaded.zoneConfig.phases : fallbackPhases;
+        const normalizedPhases = [];
+        for (let z = 1; z <= zTotal; z += 1) {
+          const src = rawPhases[z - 1] || fallbackPhases[z - 1];
+          normalizedPhases.push({
+            zone: z,
+            delaySec: Math.max(5, Math.min(600, Number(src?.delaySec) || fallbackPhases[z - 1].delaySec)),
+            shrinkSec: Math.max(5, Math.min(600, Number(src?.shrinkSec) || fallbackPhases[z - 1].shrinkSec))
+          });
+        }
+        this.data.zoneConfig = {
+          totalZones: zTotal,
+          phases: normalizedPhases
         };
       }
     } else {
@@ -307,6 +359,15 @@ export class TournamentStore {
         highlightConfig: { ...this.data.schedule.highlightConfig },
         totalMatches: this.data.schedule.totalMatches,
         fixtures: this.data.schedule.fixtures.map((f) => ({ ...f }))
+      },
+      underMapAd: {
+        ...(this.data.underMapAd || buildDefaultUnderMapAd(this.data.leaderboard?.header?.brandTitle))
+      },
+      zoneConfig: {
+        totalZones: Number(this.data.zoneConfig?.totalZones || 7),
+        phases: Array.isArray(this.data.zoneConfig?.phases)
+          ? this.data.zoneConfig.phases.map((p) => ({ ...p }))
+          : buildDefaultZonePhases(7)
       }
     };
   }
@@ -546,6 +607,52 @@ export class TournamentStore {
     this.data.schedule.totalMatches = nextCount;
     this.data.schedule.fixtures = rebuilt;
 
+    await this._persist();
+    return this.getState(teamNameMap);
+  }
+
+  async updateUnderMapAd({
+    companyName,
+    companyLogo,
+    tournamentName,
+    tournamentLogo,
+    switchIntervalMs
+  } = {}, teamNameMap = {}) {
+    const prev = this.data.underMapAd || buildDefaultUnderMapAd(this.data.leaderboard?.header?.brandTitle);
+    const intervalNum = Number(switchIntervalMs);
+    this.data.underMapAd = {
+      companyName: companyName !== undefined ? String(companyName).trim() : prev.companyName,
+      companyLogo: companyLogo !== undefined ? String(companyLogo).trim() : prev.companyLogo,
+      tournamentName: tournamentName !== undefined ? String(tournamentName).trim() : prev.tournamentName,
+      tournamentLogo: tournamentLogo !== undefined ? String(tournamentLogo).trim() : prev.tournamentLogo,
+      switchIntervalMs: Number.isFinite(intervalNum) && intervalNum >= 500
+        ? Math.min(15000, Math.round(intervalNum))
+        : (prev.switchIntervalMs || 1500)
+    };
+    await this._persist();
+    return this.getState(teamNameMap);
+  }
+
+  async updateZoneConfig({ totalZones, phases } = {}, teamNameMap = {}) {
+    const prevTotal = Number(this.data.zoneConfig?.totalZones || 7);
+    const nextTotal = totalZones !== undefined
+      ? Math.max(1, Math.min(12, Number(totalZones) || 7))
+      : prevTotal;
+    const defaults = buildDefaultZonePhases(nextTotal);
+    const incoming = Array.isArray(phases) ? phases : (this.data.zoneConfig?.phases || []);
+    const rebuilt = [];
+    for (let z = 1; z <= nextTotal; z += 1) {
+      const src = incoming[z - 1] || defaults[z - 1];
+      rebuilt.push({
+        zone: z,
+        delaySec: Math.max(5, Math.min(600, Number(src?.delaySec) || defaults[z - 1].delaySec)),
+        shrinkSec: Math.max(5, Math.min(600, Number(src?.shrinkSec) || defaults[z - 1].shrinkSec))
+      });
+    }
+    this.data.zoneConfig = {
+      totalZones: nextTotal,
+      phases: rebuilt
+    };
     await this._persist();
     return this.getState(teamNameMap);
   }
