@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { ScoreboardStore } from './scoreboard_store.js';
-import tournamentStore from './tournament_store.js';
+import tournamentStore, { buildDefaultZonePhases } from './tournament_store.js';
 import {
   findLatestPointsFormatFile,
   isPointsFormatFilename,
@@ -431,6 +431,118 @@ function broadcastTournament(tournamentState) {
   }
 }
 
+const zoneSession = {
+  active: false,
+  startedAtMs: 0,
+  offsetSec: 0
+};
+
+function getActiveZonePhases() {
+  const cfg = tournamentStore.data?.zoneConfig;
+  if (cfg && Array.isArray(cfg.phases) && cfg.phases.length > 0) {
+    return cfg.phases;
+  }
+  return buildDefaultZonePhases(7);
+}
+
+function computeZoneState(nowMs = Date.now()) {
+  const phases = getActiveZonePhases();
+  const totalZones = phases.length;
+  if (!zoneSession.active || !zoneSession.startedAtMs) {
+    return {
+      active: false,
+      startedAtMs: 0,
+      offsetSec: 0,
+      phase: 'idle',
+      currentZone: 0,
+      remainingZones: totalZones,
+      totalZones,
+      phaseRemainingSec: 0,
+      phaseDurationSec: 0,
+      progress: 0,
+      phases,
+      serverNowMs: nowMs
+    };
+  }
+  let elapsed = Math.max(0, (nowMs - zoneSession.startedAtMs) / 1000 + (zoneSession.offsetSec || 0));
+  for (let i = 0; i < phases.length; i += 1) {
+    const p = phases[i];
+    const zNum = Number(p.zone) || (i + 1);
+    const delaySec = Math.max(1, Number(p.delaySec) || 90);
+    const shrinkSec = Math.max(1, Number(p.shrinkSec) || 30);
+    if (elapsed < delaySec) {
+      return {
+        active: true,
+        startedAtMs: zoneSession.startedAtMs,
+        offsetSec: zoneSession.offsetSec,
+        phase: 'delay',
+        currentZone: zNum,
+        remainingZones: Math.max(0, totalZones - zNum),
+        totalZones,
+        phaseRemainingSec: Math.max(0, delaySec - elapsed),
+        phaseDurationSec: delaySec,
+        progress: Math.max(0, Math.min(1, elapsed / delaySec)),
+        phases,
+        serverNowMs: nowMs
+      };
+    }
+    elapsed -= delaySec;
+    if (elapsed < shrinkSec) {
+      return {
+        active: true,
+        startedAtMs: zoneSession.startedAtMs,
+        offsetSec: zoneSession.offsetSec,
+        phase: 'shrinking',
+        currentZone: zNum,
+        remainingZones: Math.max(0, totalZones - zNum),
+        totalZones,
+        phaseRemainingSec: Math.max(0, shrinkSec - elapsed),
+        phaseDurationSec: shrinkSec,
+        progress: Math.max(0, Math.min(1, elapsed / shrinkSec)),
+        phases,
+        serverNowMs: nowMs
+      };
+    }
+    elapsed -= shrinkSec;
+  }
+  return {
+    active: true,
+    startedAtMs: zoneSession.startedAtMs,
+    offsetSec: zoneSession.offsetSec,
+    phase: 'complete',
+    currentZone: totalZones,
+    remainingZones: 0,
+    totalZones,
+    phaseRemainingSec: 0,
+    phaseDurationSec: 0,
+    progress: 1,
+    phases,
+    serverNowMs: nowMs
+  };
+}
+
+function broadcastZoneState(extra = {}) {
+  const snap = { ...computeZoneState(), ...extra };
+  const wsPayload = JSON.stringify({
+    type: 'zone:update',
+    timestamp: new Date().toISOString(),
+    data: snap
+  });
+  for (const client of Array.from(wsClients)) {
+    if (!client.destroyed && client.writable) sendWsFrame(client, wsPayload);
+    else wsClients.delete(client);
+  }
+  broadcastSseEvent('zone', snap);
+  return snap;
+}
+
+function resetZoneSessionAndBroadcast() {
+  zoneSession.active = false;
+  zoneSession.startedAtMs = 0;
+  zoneSession.offsetSec = 0;
+  return broadcastZoneState({ action: 'reset' });
+}
+
 function listAvailableLogos() {
   const results = [];
   const seen = new Set();
@@ -735,6 +847,7 @@ const server = http.createServer(async (req, res) => {
       'X-Accel-Buffering': 'no'
     });
     res.write(`data: ${JSON.stringify({ type: 'init', data: store.getState() })}\n\n`);
+    res.write(`event: zone\ndata: ${JSON.stringify(computeZoneState())}\n\n`);
     sseClients.add(res);
     req.on('close', () => sseClients.delete(res));
     return;
@@ -926,6 +1039,7 @@ const server = http.createServer(async (req, res) => {
     if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
     const newState = store.reset();
     streamBarriers.clear();
+    resetZoneSessionAndBroadcast();
     broadcastState(newState);
     writeLiveStateFiles(newState, true);
     await db.logAdminAudit({
@@ -1254,6 +1368,7 @@ const server = http.createServer(async (req, res) => {
     }
     const newState = store.reset();
     streamBarriers.clear();
+    resetZoneSessionAndBroadcast();
     broadcastState(newState);
     writeLiveStateFiles(newState, true);
     if (adminUser) {
@@ -1278,6 +1393,114 @@ const server = http.createServer(async (req, res) => {
     const action = url.pathname.split('/').pop();
     broadcastSseEvent('timer', { action });
     return sendJson(res, 200, { ok: true, action, clients: sseClients.size });
+  }
+
+  // API: Safe Zone Phase & Shrinking Alert (GET state + POST start/restart/next/reset)
+  if (url.pathname === '/api/zone/state' && req.method === 'GET') {
+    if (!(await checkReadAccess(req, url))) {
+      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+    }
+    return sendJson(res, 200, computeZoneState());
+  }
+
+  if ((url.pathname === '/api/zone/start' || url.pathname === '/api/zone/restart' || url.pathname === '/api/zone/next' || url.pathname === '/api/zone/reset') && req.method === 'POST') {
+    const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
+    let adminUser = null;
+    if (!hasVision) {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      adminUser = auth.user;
+    }
+    const action = url.pathname.split('/').pop();
+    const curSnap = computeZoneState();
+    if (action === 'start') {
+      if (!zoneSession.active || curSnap.phase === 'complete') {
+        zoneSession.active = true;
+        zoneSession.startedAtMs = Date.now();
+        zoneSession.offsetSec = 0;
+      }
+    } else if (action === 'restart') {
+      zoneSession.active = true;
+      zoneSession.startedAtMs = Date.now();
+      zoneSession.offsetSec = 0;
+    } else if (action === 'next') {
+      if (!zoneSession.active) {
+        zoneSession.active = true;
+        zoneSession.startedAtMs = Date.now();
+        zoneSession.offsetSec = 0;
+      } else if (curSnap.phase !== 'complete') {
+        zoneSession.offsetSec = (zoneSession.offsetSec || 0) + curSnap.phaseRemainingSec + 0.05;
+      }
+    } else if (action === 'reset') {
+      zoneSession.active = false;
+      zoneSession.startedAtMs = 0;
+      zoneSession.offsetSec = 0;
+    }
+    const snap = broadcastZoneState({ action });
+    if (adminUser) {
+      await db.logAdminAudit({
+        userId: adminUser.id,
+        username: adminUser.username,
+        action: `ZONE_${action.toUpperCase()}`,
+        targetTeam: null,
+        payload: { phase: snap.phase, currentZone: snap.currentZone, totalZones: snap.totalZones }
+      });
+    }
+    return sendJson(res, 200, { ok: true, action, zone: snap, clients: sseClients.size });
+  }
+
+  if (url.pathname === '/api/admin/zone/config' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const nextTournament = await tournamentStore.updateZoneConfig(body, store.teamNameMap);
+      broadcastTournament(nextTournament);
+      const zoneSnap = broadcastZoneState({ action: 'config' });
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'UPDATE_ZONE_CONFIG',
+        targetTeam: null,
+        payload: { totalZones: nextTournament.zoneConfig?.totalZones }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        ...nextTournament,
+        zone: zoneSnap,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  if (url.pathname === '/api/admin/overlays/under-map-ad' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const nextTournament = await tournamentStore.updateUnderMapAd(body, store.teamNameMap);
+      broadcastTournament(nextTournament);
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'UPDATE_UNDER_MAP_AD',
+        targetTeam: null,
+        payload: {
+          companyName: nextTournament.underMapAd?.companyName,
+          tournamentName: nextTournament.underMapAd?.tournamentName,
+          switchIntervalMs: nextTournament.underMapAd?.switchIntervalMs
+        }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        ...nextTournament,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
   }
 
   // -------------------- TOURNAMENT CUMULATIVE LEADERBOARD, SCHEDULE & MEDIA --------------------
@@ -1651,6 +1874,8 @@ async function startServer() {
     console.log(` Top-4 HUD:       http://localhost:${PORT}/top4/${keyQuery}`);
     console.log(` Top-Bar HUD:     http://localhost:${PORT}/overlays/topbar.html`);
     console.log(` Active Player:   http://localhost:${PORT}/overlays/active_player.html${keyQuery}`);
+    console.log(` Under-Map Ad:    http://localhost:${PORT}/overlays/under_map_ad.html${keyQuery}`);
+    console.log(` Safe Zone HUD:   http://localhost:${PORT}/overlays/zone_status.html${keyQuery}`);
     console.log(` Scoreboard Sync: POST http://localhost:${PORT}/api/scoreboard/sync (X-Vision-Key)`);
     console.log(` WebSocket:       ws://localhost:${PORT}${keyQuery}`);
     for (const [ifName, ifaces] of Object.entries(os.networkInterfaces())) {

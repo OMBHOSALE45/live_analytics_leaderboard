@@ -1,0 +1,524 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { adminApiFetch, adminMediaUpload, getOverlayKeyFromLocation } from '../utils/authApi';
+import { buildDefaultZonePhases, computeZoneSnapshot, formatMMSS } from '../utils/zoneTimer';
+
+export default function OverlayBrandingTab({
+  tournament,
+  zoneSession,
+  onUnauthorized,
+  onTournamentUpdated,
+  onZoneAction,
+  notify
+}) {
+  const adData = tournament?.underMapAd || {};
+  const zCfg = tournament?.zoneConfig || {};
+
+  const [adForm, setAdForm] = useState({
+    companyName: adData.companyName || 'F COMMUNITY',
+    companyLogo: adData.companyLogo || '',
+    tournamentName: adData.tournamentName || tournament?.leaderboard?.header?.brandTitle || 'FFWS GF2026',
+    tournamentLogo: adData.tournamentLogo || '',
+    switchIntervalSec: String((Number(adData.switchIntervalMs) || 1500) / 1000)
+  });
+
+  const [zoneTotal, setZoneTotal] = useState(Number(zCfg.totalZones || 7));
+  const [zonePhases, setZonePhases] = useState(
+    Array.isArray(zCfg.phases) && zCfg.phases.length > 0 ? zCfg.phases : buildDefaultZonePhases(7)
+  );
+  const [savingAd, setSavingAd] = useState(false);
+  const [savingZone, setSavingZone] = useState(false);
+  const [uploadingSlot, setUploadingSlot] = useState('');
+  const [previewSlide, setPreviewSlide] = useState(0);
+  const [tickNow, setTickNow] = useState(() => Date.now());
+  const companyFileRef = useRef(null);
+  const tournamentFileRef = useRef(null);
+  const adDirtyRef = useRef(false);
+  const zoneDirtyRef = useRef(false);
+
+  useEffect(() => {
+    if (!tournament?.underMapAd || adDirtyRef.current) return;
+    setAdForm({
+      companyName: tournament.underMapAd.companyName || 'F COMMUNITY',
+      companyLogo: tournament.underMapAd.companyLogo || '',
+      tournamentName: tournament.underMapAd.tournamentName || tournament?.leaderboard?.header?.brandTitle || 'FFWS GF2026',
+      tournamentLogo: tournament.underMapAd.tournamentLogo || '',
+      switchIntervalSec: String((Number(tournament.underMapAd.switchIntervalMs) || 1500) / 1000)
+    });
+  }, [tournament?.underMapAd, tournament?.leaderboard?.header?.brandTitle]);
+
+  useEffect(() => {
+    if (!tournament?.zoneConfig || zoneDirtyRef.current) return;
+    setZoneTotal(Number(tournament.zoneConfig.totalZones || 7));
+    setZonePhases(
+      Array.isArray(tournament.zoneConfig.phases) && tournament.zoneConfig.phases.length > 0
+        ? tournament.zoneConfig.phases
+        : buildDefaultZonePhases(Number(tournament.zoneConfig.totalZones || 7))
+    );
+  }, [tournament?.zoneConfig]);
+
+  useEffect(() => {
+    const ms = Math.max(500, Math.min(15000, Math.round((Number(adForm.switchIntervalSec) || 1.5) * 1000)));
+    const id = setInterval(() => setPreviewSlide((s) => (s === 0 ? 1 : 0)), ms);
+    return () => clearInterval(id);
+  }, [adForm.switchIntervalSec]);
+
+  useEffect(() => {
+    const id = setInterval(() => setTickNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, []);
+
+  const buildOverlayUrl = (path) => {
+    if (typeof window === 'undefined') return path;
+    const key = getOverlayKeyFromLocation();
+    return `${window.location.origin}${path}${key ? `?key=${encodeURIComponent(key)}` : ''}`;
+  };
+
+  const handleCopyLink = async (label, path) => {
+    const url = buildOverlayUrl(path);
+    try {
+      await navigator.clipboard.writeText(url);
+      notify('ok', `${label} link copied to clipboard`);
+    } catch {
+      notify('ok', `${label}: ${url}`);
+    }
+  };
+
+  const handleLogoUpload = async (field, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingSlot(field);
+    try {
+      const res = await adminMediaUpload(file, onUnauthorized);
+      adDirtyRef.current = true;
+      setAdForm((prev) => ({ ...prev, [field]: res.url }));
+      notify('ok', `Uploaded ${field === 'companyLogo' ? 'Company' : 'Tournament'} logo`);
+    } catch (err) {
+      notify('err', err?.message || 'Logo upload failed');
+    } finally {
+      setUploadingSlot('');
+    }
+  };
+
+  const handleSaveAd = async (e) => {
+    e.preventDefault();
+    setSavingAd(true);
+    try {
+      const intervalMs = Math.max(500, Math.min(15000, Math.round((Number(adForm.switchIntervalSec) || 1.5) * 1000)));
+      const res = await adminApiFetch(
+        '/api/admin/overlays/under-map-ad',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            companyName: adForm.companyName,
+            companyLogo: adForm.companyLogo,
+            tournamentName: adForm.tournamentName,
+            tournamentLogo: adForm.tournamentLogo,
+            switchIntervalMs: intervalMs
+          })
+        },
+        onUnauthorized
+      );
+      adDirtyRef.current = false;
+      if (typeof onTournamentUpdated === 'function') onTournamentUpdated(res);
+      notify('ok', 'Under-Map Ad banner updated & pushed live to OBS');
+    } catch (err) {
+      notify('err', err?.message || 'Failed to save Under-Map Ad settings');
+    } finally {
+      setSavingAd(false);
+    }
+  };
+
+  const handleZoneTotalChange = (nextCountRaw) => {
+    const nextCount = Math.max(1, Math.min(12, Number(nextCountRaw) || 7));
+    zoneDirtyRef.current = true;
+    const defaults = buildDefaultZonePhases(nextCount);
+    setZoneTotal(nextCount);
+    setZonePhases((prev) =>
+      Array.from({ length: nextCount }, (_, i) => ({
+        zone: i + 1,
+        delaySec: prev[i]?.delaySec ?? defaults[i].delaySec,
+        shrinkSec: prev[i]?.shrinkSec ?? defaults[i].shrinkSec
+      }))
+    );
+  };
+
+  const handlePhaseFieldChange = (idx, field, value) => {
+    zoneDirtyRef.current = true;
+    setZonePhases((prev) =>
+      prev.map((row, i) => (i === idx ? { ...row, [field]: Math.max(5, Math.min(600, Number(value) || 0)) } : row))
+    );
+  };
+
+  const handleSaveZoneConfig = async () => {
+    setSavingZone(true);
+    try {
+      const res = await adminApiFetch(
+        '/api/admin/zone/config',
+        {
+          method: 'POST',
+          body: JSON.stringify({ totalZones: zoneTotal, phases: zonePhases })
+        },
+        onUnauthorized
+      );
+      zoneDirtyRef.current = false;
+      if (typeof onTournamentUpdated === 'function') onTournamentUpdated(res);
+      notify('ok', `Safe Zone schedule saved (${zoneTotal} zones)`);
+    } catch (err) {
+      notify('err', err?.message || 'Failed to save zone configuration');
+    } finally {
+      setSavingZone(false);
+    }
+  };
+
+  const snap = computeZoneSnapshot(zoneSession, tournament?.zoneConfig, tickNow);
+
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      {/* LEFT CARD: UNDER-MAP COMPANY <-> TOURNAMENT ADVERTISEMENT BANNER */}
+      <form
+        onSubmit={handleSaveAd}
+        className="bg-[#140a28]/95 border border-purple-700/60 rounded-md p-4 space-y-4 shadow-xl"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-purple-900/60 pb-3">
+          <div>
+            <h2 className="font-esports font-black text-xl uppercase tracking-wide text-[#F6C33B]">
+              Under-Map Advertisement Loop
+            </h2>
+            <p className="text-xs text-purple-300/80">
+              Displays below the minimap at <code className="text-cyan-300">/overlays/under_map_ad.html</code> (320x68). Loops between Company &amp; Tournament every {adForm.switchIntervalSec || '1.5'}s.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleCopyLink('Under-Map Ad', '/overlays/under_map_ad.html')}
+            className="px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-purple-950 border border-purple-600/60 text-cyan-300 hover:border-cyan-400 transition"
+          >
+            Copy OBS Link
+          </button>
+        </div>
+
+        {/* Live Animated Mini-Preview */}
+        <div className="flex flex-col items-center gap-1.5 bg-black/45 border border-purple-900/60 rounded p-3">
+          <span className="text-[10px] font-mono uppercase tracking-widest text-purple-300/75">
+            Live Preview ({previewSlide === 0 ? 'Slide 1: Company' : 'Slide 2: Tournament'})
+          </span>
+          <div
+            className="w-[310px] h-[56px] rounded-[3px] flex items-center justify-center border border-amber-300/40 shadow-lg px-4 overflow-hidden relative"
+            style={{
+              background: 'linear-gradient(180deg, #68120c 0%, #a51e16 32%, #7d150f 68%, #3f0806 100%)'
+            }}
+          >
+            <div
+              className="w-[244px] h-[42px] rounded-[2px] flex items-center justify-center gap-2.5 px-3 border border-amber-200/30"
+              style={{
+                background: 'radial-gradient(ellipse at 50% 45%, rgba(194,34,24,0.4) 0%, rgba(28,6,5,0.95) 80%)'
+              }}
+            >
+              {previewSlide === 0 ? (
+                <>
+                  {adForm.companyLogo ? (
+                    <img src={adForm.companyLogo} alt={adForm.companyName} className="w-8 h-8 object-contain" />
+                  ) : (
+                    <span className="w-7 h-7 rounded bg-amber-500/20 border border-amber-400/70 flex items-center justify-center text-xs font-black text-amber-300">
+                      CO
+                    </span>
+                  )}
+                  <span className="font-esports font-black italic text-lg uppercase text-white tracking-wider truncate">
+                    {adForm.companyName || 'F COMMUNITY'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  {adForm.tournamentLogo ? (
+                    <img src={adForm.tournamentLogo} alt={adForm.tournamentName} className="w-8 h-8 object-contain" />
+                  ) : (
+                    <span className="w-7 h-7 rounded bg-purple-950/90 border border-amber-400/80 flex items-center justify-center text-[10px] font-black text-[#F6C33B]">
+                      FFWS
+                    </span>
+                  )}
+                  <span className="font-esports font-black italic text-lg uppercase text-white tracking-wider truncate">
+                    {adForm.tournamentName || 'FFWS GF2026'}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          {/* Slide 1: Company Brand */}
+          <div className="space-y-2 bg-black/35 border border-purple-900/60 rounded p-3">
+            <div className="font-bold uppercase text-amber-300 tracking-wider">Slide 1: Company / Org</div>
+            <div>
+              <label className="block text-[11px] text-purple-200 mb-1">Company Name</label>
+              <input
+                type="text"
+                value={adForm.companyName}
+                onChange={(e) => {
+                  adDirtyRef.current = true;
+                  setAdForm((p) => ({ ...p, companyName: e.target.value }));
+                }}
+                placeholder="e.g. F COMMUNITY"
+                className="w-full px-2.5 py-1.5 rounded bg-[#0c051a] border border-purple-700/60 text-white focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-purple-200 mb-1">Company Logo URL / Upload</label>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={adForm.companyLogo}
+                  onChange={(e) => {
+                    adDirtyRef.current = true;
+                    setAdForm((p) => ({ ...p, companyLogo: e.target.value }));
+                  }}
+                  placeholder="/uploads/... or https://..."
+                  className="flex-1 min-w-0 px-2 py-1.5 rounded bg-[#0c051a] border border-purple-700/60 text-gray-200 focus:outline-none focus:border-cyan-400"
+                />
+                <input
+                  ref={companyFileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleLogoUpload('companyLogo', e)}
+                />
+                <button
+                  type="button"
+                  disabled={uploadingSlot === 'companyLogo'}
+                  onClick={() => companyFileRef.current?.click()}
+                  className="px-2.5 py-1.5 rounded bg-purple-900 border border-purple-600/70 text-purple-100 hover:border-cyan-400 font-bold"
+                >
+                  {uploadingSlot === 'companyLogo' ? '...' : 'Upload'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Slide 2: Tournament Brand */}
+          <div className="space-y-2 bg-black/35 border border-purple-900/60 rounded p-3">
+            <div className="font-bold uppercase text-cyan-300 tracking-wider">Slide 2: Tournament</div>
+            <div>
+              <label className="block text-[11px] text-purple-200 mb-1">Tournament Name</label>
+              <input
+                type="text"
+                value={adForm.tournamentName}
+                onChange={(e) => {
+                  adDirtyRef.current = true;
+                  setAdForm((p) => ({ ...p, tournamentName: e.target.value }));
+                }}
+                placeholder="e.g. FFWS GF2026"
+                className="w-full px-2.5 py-1.5 rounded bg-[#0c051a] border border-purple-700/60 text-white focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-purple-200 mb-1">Tournament Logo URL / Upload</label>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={adForm.tournamentLogo}
+                  onChange={(e) => {
+                    adDirtyRef.current = true;
+                    setAdForm((p) => ({ ...p, tournamentLogo: e.target.value }));
+                  }}
+                  placeholder="/uploads/... or https://..."
+                  className="flex-1 min-w-0 px-2 py-1.5 rounded bg-[#0c051a] border border-purple-700/60 text-gray-200 focus:outline-none focus:border-cyan-400"
+                />
+                <input
+                  ref={tournamentFileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleLogoUpload('tournamentLogo', e)}
+                />
+                <button
+                  type="button"
+                  disabled={uploadingSlot === 'tournamentLogo'}
+                  onClick={() => tournamentFileRef.current?.click()}
+                  className="px-2.5 py-1.5 rounded bg-purple-900 border border-purple-600/70 text-purple-100 hover:border-cyan-400 font-bold"
+                >
+                  {uploadingSlot === 'tournamentLogo' ? '...' : 'Upload'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <label className="flex items-center gap-2 text-xs text-purple-200">
+            <span className="font-bold">Switch Interval (sec):</span>
+            <input
+              type="number"
+              step="0.1"
+              min="0.5"
+              max="15"
+              value={adForm.switchIntervalSec}
+              onChange={(e) => {
+                adDirtyRef.current = true;
+                setAdForm((p) => ({ ...p, switchIntervalSec: e.target.value }));
+              }}
+              className="w-20 px-2 py-1 rounded bg-[#0c051a] border border-purple-700/70 text-amber-300 font-mono font-bold"
+            />
+          </label>
+
+          <button
+            type="submit"
+            disabled={savingAd}
+            className="px-4 py-2 rounded font-esports font-black text-sm uppercase tracking-wider bg-gradient-to-r from-[#F6C33B] to-[#f59e0b] text-[#1a1000] hover:brightness-110 transition disabled:opacity-60"
+          >
+            {savingAd ? 'Saving...' : 'Save Under-Map Ad'}
+          </button>
+        </div>
+      </form>
+
+      {/* RIGHT CARD: SAFE ZONE COUNTER & SHRINKING ALERT */}
+      <div className="bg-[#140a28]/95 border border-purple-700/60 rounded-md p-4 space-y-4 shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-purple-900/60 pb-3">
+          <div>
+            <h2 className="font-esports font-black text-xl uppercase tracking-wide text-cyan-300">
+              Safe Zone HUD &amp; Phase Timings
+            </h2>
+            <p className="text-xs text-purple-300/80">
+              OBS overlay at <code className="text-cyan-300">/overlays/zone_status.html</code> (360x64). Press <strong className="text-amber-300">[Z]</strong> in Leaderboard OpenCV or trigger below.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleCopyLink('Safe Zone HUD', '/overlays/zone_status.html')}
+            className="px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-purple-950 border border-purple-600/60 text-cyan-300 hover:border-cyan-400 transition"
+          >
+            Copy OBS Link
+          </button>
+        </div>
+
+        {/* Live Status Banner + Trigger Buttons */}
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-black/45 border border-purple-800/70 rounded p-3">
+          <div className="flex items-center gap-3">
+            <div className="px-3 py-1.5 rounded bg-[#1e0a3c] border border-purple-500/70 font-esports font-black text-xl text-white">
+              {snap.currentZone} / {snap.totalZones}
+            </div>
+            <div className="text-xs leading-tight">
+              <div className="font-bold uppercase tracking-wider text-purple-200">
+                {snap.phase === 'shrinking'
+                  ? 'Safe Zone is now shrinking'
+                  : snap.phase === 'delay'
+                    ? `Safe Zone will shrink in ${formatMMSS(snap.phaseRemainingSec)}`
+                    : snap.phase === 'complete'
+                      ? 'Final Safe Zone Closed'
+                      : 'Standby (Ready for Zone 1)'}
+              </div>
+              <div className="text-purple-300/80 font-mono">
+                Remaining Zones: <strong className="text-amber-300">{snap.remainingZones}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <button
+              type="button"
+              onClick={() => onZoneAction('start')}
+              className="px-2.5 py-1.5 rounded font-black uppercase bg-emerald-600 hover:bg-emerald-500 text-black"
+            >
+              Start [Z]
+            </button>
+            <button
+              type="button"
+              onClick={() => onZoneAction('next')}
+              className="px-2.5 py-1.5 rounded font-bold uppercase bg-indigo-900 hover:bg-indigo-800 border border-indigo-500/60 text-indigo-100"
+            >
+              Next Phase
+            </button>
+            <button
+              type="button"
+              onClick={() => onZoneAction('reset')}
+              className="px-2.5 py-1.5 rounded font-bold uppercase bg-red-950 hover:bg-red-900 border border-red-600/60 text-red-200"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+
+        {/* Zone Count & Phase Durations Table */}
+        <div className="space-y-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex items-center gap-2 text-purple-200 font-bold">
+              <span>Total Zones in Match:</span>
+              <input
+                type="number"
+                min="1"
+                max="12"
+                value={zoneTotal}
+                onChange={(e) => handleZoneTotalChange(e.target.value)}
+                className="w-16 px-2 py-1 rounded bg-[#0c051a] border border-purple-700/70 text-amber-300 font-mono font-bold"
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() => {
+                zoneDirtyRef.current = true;
+                setZonePhases(buildDefaultZonePhases(zoneTotal));
+              }}
+              className="px-2.5 py-1 rounded bg-purple-900/70 border border-purple-700/60 text-purple-200 hover:border-cyan-400 font-bold"
+            >
+              Restore FFWS Default Timings
+            </button>
+          </div>
+
+          <div className="max-h-56 overflow-y-auto border border-purple-900/60 rounded bg-black/30">
+            <table className="w-full text-left font-mono">
+              <thead className="bg-[#1b0c36] text-purple-200 uppercase text-[11px] sticky top-0">
+                <tr>
+                  <th className="px-3 py-2">Zone Phase</th>
+                  <th className="px-3 py-2">Delay Time (sec)</th>
+                  <th className="px-3 py-2">Shrink Duration (sec)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-purple-950/70">
+                {zonePhases.map((row, idx) => (
+                  <tr key={row.zone} className="hover:bg-purple-950/35">
+                    <td className="px-3 py-1.5 font-bold text-cyan-300">Zone {row.zone}</td>
+                    <td className="px-3 py-1.5">
+                      <input
+                        type="number"
+                        min="5"
+                        max="600"
+                        value={row.delaySec}
+                        onChange={(e) => handlePhaseFieldChange(idx, 'delaySec', e.target.value)}
+                        className="w-20 px-2 py-0.5 rounded bg-[#0c051a] border border-purple-800/70 text-amber-300"
+                      />
+                      <span className="ml-2 text-purple-300/75">({formatMMSS(row.delaySec)})</span>
+                    </td>
+                    <td className="px-3 py-1.5">
+                      <input
+                        type="number"
+                        min="5"
+                        max="600"
+                        value={row.shrinkSec}
+                        onChange={(e) => handlePhaseFieldChange(idx, 'shrinkSec', e.target.value)}
+                        className="w-20 px-2 py-0.5 rounded bg-[#0c051a] border border-purple-800/70 text-rose-300"
+                      />
+                      <span className="ml-2 text-purple-300/75">({formatMMSS(row.shrinkSec)})</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex justify-end pt-1">
+            <button
+              type="button"
+              disabled={savingZone}
+              onClick={handleSaveZoneConfig}
+              className="px-4 py-2 rounded font-esports font-black text-sm uppercase tracking-wider bg-gradient-to-r from-[#5BE2FF] to-[#34bce0] text-[#091c2e] hover:brightness-110 transition disabled:opacity-60"
+            >
+              {savingZone ? 'Saving...' : 'Save Zone Timings'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
