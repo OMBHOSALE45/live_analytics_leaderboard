@@ -38,7 +38,55 @@ const DIST_PATH = path.join(__dirname, '..', 'frontend', 'dist');
 const HEALTHBAR_DIST_PATH = path.join(__dirname, '..', 'frontend_team_table', 'dist');
 const TOP4_DIST_PATH = path.join(__dirname, '..', 'frontend_4player_roster', 'dist');
 const OVERLAYS_DIR = path.join(__dirname, 'overlays');
+const WEAPONS_LOGOS_DIR = path.join(__dirname, '..', 'vision-engine', 'roster_input', 'LOGOS', 'Wepones');
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
+
+const weaponPngBufferCache = new Map();
+
+function listWeaponPngStems() {
+  const stems = new Map();
+  const cleanKey = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  for (const dir of [WEAPONS_LOGOS_DIR, path.join(OVERLAYS_DIR, 'weapons')]) {
+    try {
+      if (!fs.existsSync(dir)) continue;
+      for (const fname of fs.readdirSync(dir)) {
+        if (!fname.toLowerCase().endsWith('.png')) continue;
+        const stem = path.basename(fname, path.extname(fname)).trim();
+        const k = cleanKey(stem);
+        if (k && !stems.has(k)) stems.set(k, stem);
+      }
+    } catch {}
+  }
+  return Array.from(stems.values()).sort((a, b) => a.localeCompare(b));
+}
+
+function resolveWeaponPngAsset(reqFileName) {
+  if (!reqFileName) return null;
+  const stem = decodeURIComponent(path.basename(reqFileName, path.extname(reqFileName)));
+  const cleanKey = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const targetKey = cleanKey(stem);
+  if (!targetKey) return null;
+  for (const dir of [WEAPONS_LOGOS_DIR, path.join(OVERLAYS_DIR, 'weapons')]) {
+    try {
+      if (!fs.existsSync(dir)) continue;
+      for (const fname of fs.readdirSync(dir)) {
+        if (!fname.toLowerCase().endsWith('.png')) continue;
+        if (cleanKey(path.basename(fname, '.png')) === targetKey) {
+          return path.join(dir, fname);
+        }
+      }
+    } catch {}
+  }
+  return null;
+}
+
+function readWeaponPngBufferCached(filePath) {
+  let buf = weaponPngBufferCache.get(filePath);
+  if (buf) return buf;
+  buf = fs.readFileSync(filePath);
+  weaponPngBufferCache.set(filePath, buf);
+  return buf;
+}
 
 function tryServeSpaDir(res, appDir, subPath) {
   if (!fs.existsSync(appDir)) return false;
@@ -1482,6 +1530,11 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: 'Uploaded media not found' });
   }
 
+  // Weapon PNG stem list for instant overlay preloading
+  if (url.pathname === '/api/weapons/list' && req.method === 'GET') {
+    return sendJson(res, 200, { weapons: listWeaponPngStems() });
+  }
+
   // Health endpoint
   if (url.pathname === '/health') {
     return sendJson(res, 200, { status: 'ONLINE', port: PORT, dbMode: db.mode });
@@ -1495,6 +1548,15 @@ const server = http.createServer(async (req, res) => {
     if (!relCheck || relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
       res.writeHead(403, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ error: 'Forbidden' }));
+    }
+    if (rel.startsWith('weapons/')) {
+      const weaponFile = (fs.existsSync(resolved) && fs.statSync(resolved).isFile())
+        ? resolved
+        : resolveWeaponPngAsset(rel.slice('weapons/'.length));
+      if (weaponFile && fs.existsSync(weaponFile)) {
+        res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+        return res.end(readWeaponPngBufferCached(weaponFile));
+      }
     }
     if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
       const ext = path.extname(resolved).toLowerCase();

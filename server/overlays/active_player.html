@@ -17,8 +17,8 @@
       padding: 0;
       width: 100vw;
       height: 100vh;
-      min-width: 580px;
-      min-height: 200px;
+      min-width: 620px;
+      min-height: 220px;
       background: transparent !important;
       overflow: hidden;
       user-select: none;
@@ -49,24 +49,26 @@
     }
 
     .player-card {
-      width: 544px;
+      width: 600px;
+      height: 180px;
       display: grid;
-      grid-template-columns: 420px 118px;
+      grid-template-columns: 454px 140px;
       column-gap: 6px;
       align-items: end;
       filter: drop-shadow(0 8px 20px rgba(8, 2, 20, 0.72));
     }
 
-    /* Left Main Block (Rows 1, 2, 3) */
+    /* Left Main Block (Rows 1, 2, 3 = 180px total height) */
     .main-block {
-      width: 420px;
+      width: 454px;
+      height: 180px;
       display: flex;
       flex-direction: column;
     }
 
     /* Row 1: Header Bar (Angled Split) */
     .header-row {
-      height: 38px;
+      height: 40px;
       display: flex;
       align-items: stretch;
       position: relative;
@@ -100,9 +102,9 @@
     }
 
     .elim-cell {
-      flex: 0 0 144px;
+      flex: 0 0 156px;
       margin-left: -20px;
-      padding: 0 14px 0 26px;
+      padding: 0 16px 0 28px;
       display: flex;
       align-items: center;
       justify-content: flex-end;
@@ -114,7 +116,7 @@
 
     .elim-label {
       color: rgba(255, 255, 255, 0.9);
-      font-size: 19px;
+      font-size: 20px;
       font-weight: 700;
       line-height: 1;
       letter-spacing: 0.02em;
@@ -122,7 +124,7 @@
 
     .elim-count {
       color: #ffffff;
-      font-size: 28px;
+      font-size: 30px;
       font-weight: 800;
       line-height: 1;
       font-variant-numeric: tabular-nums;
@@ -132,7 +134,7 @@
     /* Row 2: Player Health Bar */
     .hp-row {
       position: relative;
-      height: 24px;
+      height: 28px;
       width: 100%;
       background: #2b2238;
       border: 1px solid rgba(165, 110, 255, 0.35);
@@ -190,9 +192,9 @@
 
     /* Row 3: Equipment & Weapons (2-Column Panel) */
     .equip-row {
-      height: 94px;
+      height: 112px;
       display: grid;
-      grid-template-columns: 98px 1fr;
+      grid-template-columns: 108px 1fr;
       border: 1px solid rgba(165, 110, 255, 0.35);
       border-top: none;
     }
@@ -251,7 +253,7 @@
 
     .weapons-col {
       display: grid;
-      grid-template-rows: 1fr 1fr;
+      grid-template-rows: 1fr;
       background: transparent;
     }
 
@@ -260,13 +262,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 4px 12px;
+      padding: 6px 14px;
       background: linear-gradient(180deg, rgba(28, 9, 51, 0.95) 0%, rgba(42, 14, 74, 0.95) 100%);
       overflow: hidden;
-    }
-
-    .gun-slot:first-child {
-      border-bottom: 1px solid rgba(165, 110, 255, 0.28);
     }
 
     .gun-slot.is-held {
@@ -283,8 +281,8 @@
     }
 
     .gun-svg {
-      width: 82%;
-      height: 30px;
+      width: 68%;
+      height: 54px;
       color: rgba(240, 238, 233, 0.86);
       filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
     }
@@ -295,9 +293,9 @@
 
     .gun-img {
       max-width: 92%;
-      max-height: 38px;
+      max-height: 88px;
       object-fit: contain;
-      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.65));
     }
 
     .gun-name-fallback {
@@ -313,8 +311,8 @@
 
     /* Right Side: Square Character Portrait Box */
     .char-box {
-      width: 118px;
-      height: 118px;
+      width: 140px;
+      height: 140px;
       position: relative;
       border: 1.5px solid rgba(255, 255, 255, 0.25);
       background: linear-gradient(180deg, #2a0e4a 0%, #1c0933 100%);
@@ -407,21 +405,14 @@
           </div>
 
           <div class="weapons-col">
-            <!-- Primary Weapon -->
+            <!-- Single Primary Weapon Slot -->
             <div id="slot-gun-1" class="gun-slot is-empty" title="Primary Weapon">
               <div id="gun-1-content" class="slot-content">
-                <svg class="gun-svg" viewBox="0 0 120 34" fill="currentColor" aria-hidden="true">
+                <svg id="gun-primary-svg" class="gun-svg" viewBox="0 0 120 34" fill="currentColor" aria-hidden="true">
                   <path d="M6 12h42l4-4h26v4h24l4 2v3H88l-3 5H68v7h-7v-7H47l-6 9H28l4-10H12l-6 5V12Zm69-2v2h7v-2h-7Z" />
                 </svg>
-              </div>
-            </div>
-
-            <!-- Secondary Weapon -->
-            <div id="slot-gun-2" class="gun-slot is-empty" title="Secondary Weapon">
-              <div id="gun-2-content" class="slot-content">
-                <svg class="gun-svg" viewBox="0 0 120 34" fill="currentColor" aria-hidden="true">
-                  <path d="M16 13h36l3-3h24v3h18v4H77l-3 4H59l-2 9h-8l1-9H35l-4 7H22l3-8H16v-7Z" />
-                </svg>
+                <img id="gun-primary-img" class="gun-img" alt="Primary Weapon" style="display:none" decoding="sync" />
+                <span id="gun-primary-fallback" class="gun-name-fallback" style="display:none"></span>
               </div>
             </div>
           </div>
@@ -475,22 +466,62 @@
       const vestCellEl = document.getElementById('armor-vest');
       const vestBarsEl = document.getElementById('vest-bars');
       const gun1SlotEl = document.getElementById('slot-gun-1');
-      const gun2SlotEl = document.getElementById('slot-gun-2');
-      const gun1ContentEl = document.getElementById('gun-1-content');
-      const gun2ContentEl = document.getElementById('gun-2-content');
+      const gun1SvgEl = document.getElementById('gun-primary-svg');
+      const gun1ImgEl = document.getElementById('gun-primary-img');
+      const gun1FallbackEl = document.getElementById('gun-primary-fallback');
       const charSlotEl = document.getElementById('slot-character');
       const charContentEl = document.getElementById('char-content');
 
-      const DEFAULT_GUN1_HTML = gun1ContentEl.innerHTML;
-      const DEFAULT_GUN2_HTML = gun2ContentEl.innerHTML;
       const DEFAULT_CHAR_HTML = charContentEl.innerHTML;
+      const ORIGIN_PREFIX = window.location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:3001';
+      const weaponUrlByKey = new Map();
+      const preloadedWeaponImgs = new Map();
+      let pendingPrimaryLabel = '';
+
+      function normalizeWeaponKey(s) {
+        return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+      }
+
+      // Preload & decode all weapon PNGs into memory on boot for <1ms zero-flicker swaps
+      (function preloadWeaponAssets() {
+        fetch(ORIGIN_PREFIX + '/api/weapons/list')
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (body) {
+            const list = Array.isArray(body && body.weapons) ? body.weapons : [];
+            for (const stem of list) {
+              const k = normalizeWeaponKey(stem);
+              if (!k) continue;
+              const url = ORIGIN_PREFIX + '/overlays/weapons/' + encodeURIComponent(stem) + '.png';
+              weaponUrlByKey.set(k, url);
+              const preloadImg = new Image();
+              preloadImg.decoding = 'sync';
+              preloadImg.src = url;
+              if (typeof preloadImg.decode === 'function') {
+                preloadImg.decode().catch(function () {});
+              }
+              preloadedWeaponImgs.set(k, preloadImg);
+            }
+          })
+          .catch(function () {});
+      })();
+
+      gun1ImgEl.onerror = function () {
+        gun1ImgEl.style.display = 'none';
+        if (pendingPrimaryLabel) {
+          gun1FallbackEl.textContent = pendingPrimaryLabel.toUpperCase();
+          gun1FallbackEl.style.display = 'block';
+          gun1SvgEl.style.display = 'none';
+        } else {
+          gun1FallbackEl.style.display = 'none';
+          gun1SvgEl.style.display = 'block';
+        }
+      };
 
       function applyTransparentMode(mode) {
         const val = String(mode || '').trim().toLowerCase();
         const gunsOn = val === '1' || val === 'true' || val === 'all' || val.includes('gun');
         const charOn = val === '1' || val === 'true' || val === 'all' || val.includes('char');
         gun1SlotEl.classList.toggle('transparent-slot', gunsOn);
-        gun2SlotEl.classList.toggle('transparent-slot', gunsOn);
         charSlotEl.classList.toggle('transparent-slot', charOn);
       }
 
@@ -503,7 +534,6 @@
         if (e.key === 't' || e.key === 'T') {
           const next = !charSlotEl.classList.contains('transparent-slot');
           gun1SlotEl.classList.toggle('transparent-slot', next);
-          gun2SlotEl.classList.toggle('transparent-slot', next);
           charSlotEl.classList.toggle('transparent-slot', next);
         }
       });
@@ -518,55 +548,49 @@
         }
       }
 
-      function setGunSlot(slotEl, contentEl, defaultHtml, gunData, cacheKey) {
+      function setPrimaryGunSlot(gunData) {
         if (gunData === undefined || gunData === null || gunData === '') {
-          if (slotEl.dataset.renderedKey !== 'default') {
-            contentEl.innerHTML = defaultHtml;
-            slotEl.dataset.renderedKey = 'default';
+          pendingPrimaryLabel = '';
+          if (gun1SlotEl.dataset.renderedKey !== 'default') {
+            gun1SlotEl.dataset.renderedKey = 'default';
+            gun1ImgEl.style.display = 'none';
+            gun1FallbackEl.style.display = 'none';
+            gun1SvgEl.style.display = 'block';
           }
-          slotEl.classList.add('is-empty');
+          gun1SlotEl.classList.add('is-empty');
           return;
         }
-        slotEl.classList.remove('is-empty');
+        gun1SlotEl.classList.remove('is-empty');
         const rawUrl = typeof gunData === 'string'
           ? (/^(https?:|\/|\.\/|data:)/i.test(gunData) ? gunData : '')
           : (gunData.icon || gunData.url || gunData.image || '');
         const label = typeof gunData === 'string'
           ? (rawUrl ? '' : gunData)
           : (gunData.name || gunData.id || '');
-        const originPrefix = window.location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:3001';
-        const url = rawUrl || (label ? (originPrefix + '/overlays/weapons/' + encodeURIComponent(label.toLowerCase()) + '.png') : '');
+        pendingPrimaryLabel = label;
 
+        const key = normalizeWeaponKey(label);
+        const url = rawUrl || weaponUrlByKey.get(key) || (label ? (ORIGIN_PREFIX + '/overlays/weapons/' + encodeURIComponent(label) + '.png') : '');
         const sig = url ? ('img:' + url) : ('txt:' + label);
-        if (slotEl.dataset.renderedKey === sig) return;
-        slotEl.dataset.renderedKey = sig;
+        if (gun1SlotEl.dataset.renderedKey === sig) return;
+        gun1SlotEl.dataset.renderedKey = sig;
 
         if (url) {
-          const img = document.createElement('img');
-          img.className = 'gun-img';
-          img.alt = label || 'Weapon';
-          img.src = url;
-          img.onerror = function () {
-            if (label) {
-              const span = document.createElement('span');
-              span.className = 'gun-name-fallback';
-              span.textContent = label.toUpperCase();
-              contentEl.innerHTML = '';
-              contentEl.appendChild(span);
-            } else {
-              contentEl.innerHTML = defaultHtml;
-            }
-          };
-          contentEl.innerHTML = '';
-          contentEl.appendChild(img);
+          gun1SvgEl.style.display = 'none';
+          gun1FallbackEl.style.display = 'none';
+          if (gun1ImgEl.src !== url) {
+            gun1ImgEl.src = url;
+          }
+          gun1ImgEl.style.display = 'block';
         } else if (label) {
-          const span = document.createElement('span');
-          span.className = 'gun-name-fallback';
-          span.textContent = label.toUpperCase();
-          contentEl.innerHTML = '';
-          contentEl.appendChild(span);
+          gun1SvgEl.style.display = 'none';
+          gun1ImgEl.style.display = 'none';
+          gun1FallbackEl.textContent = label.toUpperCase();
+          gun1FallbackEl.style.display = 'block';
         } else {
-          contentEl.innerHTML = defaultHtml;
+          gun1ImgEl.style.display = 'none';
+          gun1FallbackEl.style.display = 'none';
+          gun1SvgEl.style.display = 'block';
         }
       }
 
@@ -621,14 +645,10 @@
         setArmorLevel(vestCellEl, vestBarsEl, view.vestLevel ?? view.vest ?? defaultArmor);
 
         const weaponsObj = view.weapons && typeof view.weapons === 'object' ? view.weapons : null;
-        const guns = Array.isArray(view.guns) ? view.guns : [view.primaryGun, view.secondaryGun];
+        const guns = Array.isArray(view.guns) ? view.guns : [view.primaryGun];
         const primaryGun = weaponsObj ? weaponsObj.primary : guns[0];
-        const secondaryGun = weaponsObj ? weaponsObj.secondary : guns[1];
-        const activeSlot = String(weaponsObj?.activeSlot || '').toLowerCase();
-        setGunSlot(gun1SlotEl, gun1ContentEl, DEFAULT_GUN1_HTML, primaryGun, '1');
-        setGunSlot(gun2SlotEl, gun2ContentEl, DEFAULT_GUN2_HTML, secondaryGun, '2');
-        gun1SlotEl.classList.toggle('is-held', activeSlot === 'primary');
-        gun2SlotEl.classList.toggle('is-held', activeSlot === 'secondary');
+        setPrimaryGunSlot(primaryGun);
+        gun1SlotEl.classList.toggle('is-held', Boolean(primaryGun));
         setCharacterPortrait(view.character || view.characterUrl);
 
         if (initialTransparent === null && typeof view.transparentSlots === 'boolean') {

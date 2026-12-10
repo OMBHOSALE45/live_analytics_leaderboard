@@ -630,8 +630,8 @@ export class ScoreboardStore {
     const weaponsVal = rawActive.weapons && typeof rawActive.weapons === 'object'
       ? {
           primary: rawActive.weapons.primary ? String(rawActive.weapons.primary).trim() : null,
-          secondary: rawActive.weapons.secondary ? String(rawActive.weapons.secondary).trim() : null,
-          activeSlot: rawActive.weapons.activeSlot ? String(rawActive.weapons.activeSlot).trim() : null
+          secondary: null,
+          activeSlot: rawActive.weapons.primary ? 'primary' : null
         }
       : null;
     const charVal = rawActive.character ?? rawActive.characterUrl ?? null;
