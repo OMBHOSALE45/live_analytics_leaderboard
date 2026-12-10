@@ -1,17 +1,17 @@
 # Graph Report - live_analytics_leaderboard  (2026-12-10)
 
 ## Corpus Check
-- 85 files · ~94,224 words
+- 87 files · ~103,064 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: .css 6, (none) 4, .bat 3)
 
 ## Summary
-- 993 nodes · 2067 edges · 47 communities (24 shown, 23 thin omitted)
-- Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 137 edges (avg confidence: 0.86)
+- 1030 nodes · 2166 edges · 52 communities (28 shown, 24 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 139 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2b76d9ff`
+- Built from commit: `4d39c83d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,22 +21,22 @@
 - server
 - ndarray
 - Frontend Package & Build Config
-- ._hp_worker_loop
+- scoreboard_detector.py
 - Stage 4: OCR & Roster-Constrained Fuzzy Matching
 - server.js
 - React Broadcast UI & Pages
 - DarkMasker
 - SQLite Kill Event Ledger
-- tournament_store.js
+- HPTrackerPipeline
 - Spectator Squad UI Layout
 - WebSocket & SSE Broadcast Hub
-- SupabaseDataStore
+- tournament_store.js
 - Storm Arena Leaderboard Reference
 - HP HUD Overlap Bug Screenshot
 - Vision Engine HUD Bug Screenshot
 - React SVG Brand Asset
 - Vite SVG Brand Asset
-- scoreboard_detector.py
+- import_roster.py
 - Free Fire World Series Live Standings HTML Entrypoint
 - HP Tracker Python Dependencies (opencv-python, numpy)
 - React + Vite
@@ -44,30 +44,36 @@
 - .process_frame
 - frontend_4player_roster/src/App.jsx
 - SupabaseDataStore
-- scoreboard_store.js
+- points_format.js
+- .detect_weapon_slots
 - DirectWindowCapture
 - BadgeColorEngine
 - Implementation Plan: Multi-Admin Auth (MySQL), Live Admin Panel & Tailscale Funnel Architecture
 - cv2
-- HPTrackerPipeline
 - 48 Difficult Free Fire (FF) Player Names — 12 Teams
+- pipeline.py
+- __init__.py
+- ._ai_worker_loop
 - Free Fire World Series (FFWS) Official Points System
 - .interactive_calibrate_hp_border
+- launch_triple.py
+- SimulatedSpectatorFeed
 - ThreadedScoreboardDetector
+- BarAnalyzer
 - React + Vite
-- PlayerKillState
+- team_names.py
 
 ## God Nodes (most connected - your core abstractions)
-1. `ThreadedScoreboardDetector` - 59 edges
-2. `HPTrackerPipeline` - 35 edges
-3. `server` - 31 edges
+1. `ThreadedScoreboardDetector` - 67 edges
+2. `server` - 37 edges
+3. `HPTrackerPipeline` - 35 edges
 4. `ScoreboardStore` - 29 edges
-5. `run_live_scoreboard()` - 26 edges
+5. `run_live_scoreboard()` - 28 edges
 6. `DarkMasker` - 21 edges
-7. `KillLedger` - 17 edges
-8. `SupabaseDataStore` - 17 edges
-9. `main()` - 17 edges
-10. `adminApiFetch()` - 17 edges
+7. `adminApiFetch()` - 19 edges
+8. `KillLedger` - 17 edges
+9. `SupabaseDataStore` - 17 edges
+10. `main()` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Phase 2: Two-Layer State Merge & Instant SSE Broadcast` --references--> `broadcastState()`  [INFERRED]
@@ -76,10 +82,10 @@
   vision-engine/scoreboard_detector.py → hp_tracker/core/hp_pipeline.py
 - `HP Tracker Python Dependencies (opencv-python, numpy)` --conceptually_related_to--> `Vision Engine Python Dependencies`  [INFERRED]
   hp_tracker/requirements.txt → vision-engine/requirements.txt
-- `run_full_harness()` --calls--> `HPTrackerPipeline`  [EXTRACTED]
-  hp_tracker/tests/test_video_harness.py → hp_tracker/core/hp_pipeline.py
-- `run_visualizer()` --calls--> `HPTrackerPipeline`  [EXTRACTED]
-  hp_tracker/tools/debug_visualizer.py → hp_tracker/core/hp_pipeline.py
+- `LiveKillDetectionPipeline` --uses--> `ChangeGatedDetector`  [INFERRED]
+  vision-engine/pipeline.py → vision-engine/detector.py
+- `_flush_block()` --calls--> `_normalize_players()`  [EXTRACTED]
+  vision-engine/import_roster.py → vision-engine/team_names.py
 
 ## Import Cycles
 - None detected.
@@ -91,43 +97,43 @@
 - **Six-Stage Live Esports Kill-Tracking Architecture** — plan_stage1_roster_manifest_normalization, plan_stage2_video_ingestion_roi_blueprint, plan_stage3_change_gated_row_parsing_icon_classification, plan_stage4_ocr_roster_fuzzy_matching, plan_stage5_temporal_consensus_revival_dedup, plan_stage6_event_sourced_ranking_overlay_referee [EXTRACTED 1.00]
 - **Live Scoreboard AI Tracker Composite HUD Overlay** — vision_engine_assets_health_bug_live_scoreboard_ai_tracker_header, vision_engine_assets_health_bug_hp_tracker_spectator_hud, vision_engine_assets_health_bug_live_leaderboard_panel [EXTRACTED 1.00]
 
-## Communities (47 total, 23 thin omitted)
+## Communities (52 total, 24 thin omitted)
 
 ### Community 1 - "frontend_team_table/package.json"
 Cohesion: 0.08
 Nodes (34): dependencies, react@^19.1.1, react-dom@^19.1.1, devDependencies, eslint@^9.36.0, @eslint/js@^9.36.0, eslint-plugin-react-hooks@^5.2.0, eslint-plugin-react-refresh@^0.4.20 (+26 more)
 
 ### Community 2 - "server"
-Cohesion: 0.16
-Nodes (21): authenticateAdminRequest(), checkLoginRateLimit(), checkReadAccess(), checkVisionKeyRequest(), clearLoginRateLimit(), getClientIp(), getJwtSecret(), getOverlayKey() (+13 more)
+Cohesion: 0.28
+Nodes (12): authenticateAdminRequest(), checkReadAccess(), checkVisionKeyRequest(), getClientIp(), getJwtSecret(), getOverlayKey(), getVisionApiKey(), loginAttempts (+4 more)
 
 ### Community 4 - "Frontend Package & Build Config"
 Cohesion: 0.07
 Nodes (36): dependencies, cloudflared@^0.7.3, react@^19.1.1, react-dom@^19.1.1, devDependencies, eslint@^9.36.0, @eslint/js@^9.36.0, eslint-plugin-react-hooks@^5.2.0 (+28 more)
+
+### Community 5 - "scoreboard_detector.py"
+Cohesion: 0.09
+Nodes (11): _find_obs_camera_index(), _get_windows_camera_names(), _is_virtual_cam_alias(), list_available_cameras(), _open_camera_capture(), _parse_camera_index(), _probe_camera_index(), _resolve_video_source_path() (+3 more)
 
 ### Community 6 - "Stage 4: OCR & Roster-Constrained Fuzzy Matching"
 Cohesion: 0.32
 Nodes (7): PandaScore Esports CV Pipeline, End-to-End 6-Stage System Architecture, Stage 1: Pre-Match Roster Manifest & Normalization, Stage 2: High-Signal Video Ingestion & ROI Blueprint, Stage 3: Change-Gated Row Parsing & Icon Classification, Stage 4: OCR & Roster-Constrained Fuzzy Matching, Stage 6: Event-Sourced Ranking Engine, OBS Overlay & Referee Fail-Safe
 
 ### Community 7 - "server.js"
-Cohesion: 0.07
-Nodes (36): RFC-6455, parsePointsFormatText(), ALLOWED_LOGO_EXTS, ALLOWED_MEDIA_EXTS, broadcastState(), broadcastTournament(), __dirname, DIST_PATH (+28 more)
+Cohesion: 0.06
+Nodes (44): RFC-6455, checkLoginRateLimit(), clearLoginRateLimit(), ALLOWED_LOGO_EXTS, ALLOWED_MEDIA_EXTS, broadcastSseEvent(), broadcastTournament(), broadcastZoneState() (+36 more)
 
 ### Community 8 - "React Broadcast UI & Pages"
-Cohesion: 0.07
-Nodes (52): AdminRoute(), AdminSessionView(), App(), ObsRoute(), PublicRoute(), resolveRouteMode(), ScheduleBroadcastRoute(), StandingsBroadcastRoute() (+44 more)
-
-### Community 11 - "tournament_store.js"
-Cohesion: 0.20
-Nodes (11): buildDefaultCumulativeMap(), buildDefaultState(), CANONICAL_SLOTS, createFixtureSlot(), DEFAULT_MAPS, __dirname, __filename, LOCAL_TOURNAMENT_FILE (+3 more)
+Cohesion: 0.06
+Nodes (56): AdminRoute(), AdminSessionView(), App(), ObsRoute(), PublicRoute(), resolveRouteMode(), ScheduleBroadcastRoute(), StandingsBroadcastRoute() (+48 more)
 
 ### Community 12 - "Spectator Squad UI Layout"
 Cohesion: 0.27
 Nodes (9): 3D Gameplay Viewport and Spectated Player (Turn6e4U5W9 Driving ATV, Pink Slot 4), Left Squad Status HUD (Slots 1-4: nBsndb, karanrajj124, SOHILbhai, Turn6e4U5W9), Right Spectator Roster Panel (ALL and NEARBY Tabs with Multi-Squad Kill Leaderboard), Safe Zone Shrinking Banner and Revival Point Heart Indicators (7 m), Squad 8 Spectator Mode UI Screenshot, Squad 3 Roster Group (Red: ?MAxx 2 kills, THE GOD07 1 kill, TP TOTAL 0 kills, YASH LIVE 0 kills), Squad 4 Active Spectated Roster Group (Pink: NBSNDB 2 kills, KARANRAJJ124 0 kills, SOHILBHAI 0 kills, TURN6E4U5W9 0 kills), Squad 5 Roster Group (Purple: MOOD6H7C9L 1 kill, ZIX!EGO_¥¥ 0 kills, Slot 3 ornate name 0 kills, CORN3V6_1N 0 kills) (+1 more)
 
-### Community 14 - "SupabaseDataStore"
-Cohesion: 0.08
-Nodes (28): bcryptjs, dotenv, jsonwebtoken, pg, ws, db, __dirname, __filename (+20 more)
+### Community 14 - "tournament_store.js"
+Cohesion: 0.05
+Nodes (46): bcryptjs, dotenv, jsonwebtoken, pg, ws, db, __dirname, __filename (+38 more)
 
 ### Community 15 - "Storm Arena Leaderboard Reference"
 Cohesion: 0.39
@@ -141,9 +147,9 @@ Nodes (6): Health Bug UI Screenshot (health_bug.png), HP TRACKER: SPECTATOR HUD 
 Cohesion: 0.60
 Nodes (6): HP Tracker Spectator HUD ROI (Player 1 Green Health Bar), HUD Text Overlap Bug (P1 Status Label Collides With #2 Team Blue), Live Leaderboard (Kills) Panel (Red, Blue, Pink Teams), Live Scoreboard AI Tracker Status Bar (FPS, Teams, Alive, Kills), P1 Health Status Label (P1: 100.0% [ALIVE]), Health Bug HUD Screenshot (Spectator HP vs Leaderboard Overlap)
 
-### Community 21 - "scoreboard_detector.py"
-Cohesion: 0.05
-Nodes (38): _clean_player_token(), default_roster_input_dir(), _extract_logo_and_clean(), find_latest_roster_file(), import_roster_file(), main(), _match_header_color(), _match_rgb_or_hex_color() (+30 more)
+### Community 21 - "import_roster.py"
+Cohesion: 0.12
+Nodes (14): _clean_player_token(), default_roster_input_dir(), _extract_logo_and_clean(), find_latest_roster_file(), import_roster_file(), main(), _match_header_color(), _match_rgb_or_hex_color() (+6 more)
 
 ### Community 22 - "Free Fire World Series Live Standings HTML Entrypoint"
 Cohesion: 0.67
@@ -154,16 +160,16 @@ Cohesion: 0.08
 Nodes (33): dependencies, react@^19.1.1, react-dom@^19.1.1, devDependencies, eslint@^9.36.0, @eslint/js@^9.36.0, eslint-plugin-react-hooks@^5.2.0, eslint-plugin-react-refresh@^0.4.20 (+25 more)
 
 ### Community 28 - ".process_frame"
-Cohesion: 0.05
-Nodes (8): ROICaptureManager, TemporalConsensusEngine, ChangeGatedDetector, emit_kill_to_server(), load_sample_roster(), run_simulation_pipeline(), RosterMatcher, LiveKillDetectionPipeline
+Cohesion: 0.06
+Nodes (4): ROICaptureManager, TemporalConsensusEngine, RosterMatcher, LiveKillDetectionPipeline
 
 ### Community 29 - "frontend_4player_roster/src/App.jsx"
 Cohesion: 0.13
 Nodes (19): App(), buildLogoCandidates(), DEMO_LAST_4_TEAMS, deriveShortTag(), getTriangleClass(), getTriangleLabel(), resolveLogoUrl(), TeamCrestFallback() (+11 more)
 
-### Community 31 - "scoreboard_store.js"
-Cohesion: 0.21
-Nodes (9): DEFAULT_PLACEMENT_POINTS, DEFAULT_POINTS_CONFIG, findLatestPointsFormatFile(), isPointsFormatFilename(), ADMIN_OVERRIDES_PATH, CANONICAL_12_SLOTS, __dirname, __filename (+1 more)
+### Community 31 - "points_format.js"
+Cohesion: 0.19
+Nodes (15): DEFAULT_PLACEMENT_POINTS, findLatestPointsFormatFile(), isPointsFormatFilename(), parsePointsFormatText(), broadcastState(), flushLiveStateFiles(), handleClientFrame(), handleWsUpgrade() (+7 more)
 
 ### Community 34 - "DirectWindowCapture"
 Cohesion: 0.14
@@ -174,31 +180,47 @@ Cohesion: 0.12
 Nodes (15): 1. Objective, 2. System & Network Architecture (Tailscale Funnel), 3. Database Schema (MySql), 4. Backend Implementation (`server/`), 5. Vision Engine Updates (`vision-engine/scoreboard_detector.py`), 6. Frontend UI & Admin Architecture (`frontend/`), 7. Tailscale Funnel Setup & Deployment Steps, 8. Verification Checklist (+7 more)
 
 ### Community 37 - "cv2"
-Cohesion: 0.06
-Nodes (17): BarAnalyzer, SlotFilter, TemporalFilter, run_full_harness(), interactive_calibrate(), run_visualizer(), interactive_plot_border(), select_roi_fitted() (+9 more)
+Cohesion: 0.25
+Nodes (7): interactive_calibrate(), interactive_plot_border(), select_roi_fitted(), _box(), _on_mouse(), nothing(), run_hsv_tuner()
 
 ### Community 39 - "48 Difficult Free Fire (FF) Player Names — 12 Teams"
 Cohesion: 0.14
 Nodes (13): 48 Difficult Free Fire (FF) Player Names — 12 Teams, Team 10: <img src="./logos/FX.png" alt="FX Logo" width="24" height="24" align="absmiddle" /> FX, Team 11: <img src="./logos/FL.png" alt="FL Logo" width="24" height="24" align="absmiddle" /> FL, Team 12: <img src="./logos/BRU.png" alt="BRU Logo" width="24" height="24" align="absmiddle" /> BRU, Team 1: <img src="./logos/TAG.png" alt="TAG Logo" width="24" height="24" align="absmiddle" /> TAG, Team 2: <img src="./logos/RES.png" alt="RES Logo" width="24" height="24" align="absmiddle" /> RES, Team 3: <img src="./logos/TSG.png" alt="TSG Logo" width="24" height="24" align="absmiddle" /> TSG, Team 4: <img src="./logos/TG.png" alt="TG Logo" width="24" height="24" align="absmiddle" /> TG (+5 more)
+
+### Community 40 - "pipeline.py"
+Cohesion: 0.16
+Nodes (6): ChangeGatedDetector, run_live_detector(), emit_kill_to_server(), load_sample_roster(), run_simulation_pipeline(), VideoSourceManager
+
+### Community 42 - "._ai_worker_loop"
+Cohesion: 0.09
+Nodes (3): resolve_team_identity(), resolve_team_logo(), resolve_team_players()
 
 ### Community 43 - "Free Fire World Series (FFWS) Official Points System"
 Cohesion: 0.25
 Nodes (7): 1. Match Scoring Overview, 2. Placement Points Distribution, 3. Elimination Points, 4. Scoring Example, 5. Tiebreaker Rules, 6. Grand Finals: Champion Rush Format, Free Fire World Series (FFWS) Official Points System
 
 ### Community 44 - ".interactive_calibrate_hp_border"
-Cohesion: 0.31
+Cohesion: 0.19
 Nodes (3): _clamp_pt(), _current_box(), _on_mouse()
+
+### Community 45 - "launch_triple.py"
+Cohesion: 0.25
+Nodes (7): _build_worker_cmd(), _is_server_healthy(), main(), shutdown(), _no_proxy_opener(), _reset_barrier(), _reset_timer()
+
+### Community 50 - "team_names.py"
+Cohesion: 0.32
+Nodes (7): _derive_tag(), load_team_names(), load_vision_api_key(), _normalize_players(), prompt_lobby_team_names(), push_team_names_to_server(), save_team_names()
 
 ## Knowledge Gaps
 - **13 isolated node(s):** `RFC-6455`, `RFC-6455`, `Squad 3 Roster Group (Red: ?MAxx 2 kills, THE GOD07 1 kill, TP TOTAL 0 kills, YASH LIVE 0 kills)`, `Squad 5 Roster Group (Purple: MOOD6H7C9L 1 kill, ZIX!EGO_¥¥ 0 kills, Slot 3 ornate name 0 kills, CORN3V6_1N 0 kills)`, `Iconify Logos Icon Set` (+8 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 329 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **23 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 339 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **24 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `5. Vision Engine Updates (`vision-engine/scoreboard_detector.py`)` connect `Implementation Plan: Multi-Admin Auth (MySQL), Live Admin Panel & Tailscale Funnel Architecture` to `._ai_worker_loop`?**
-  _High betweenness centrality (0.210) - this node is a cross-community bridge._
+  _High betweenness centrality (0.220) - this node is a cross-community bridge._
 - **Are the 11 inferred relationships involving `server` (e.g. with `.applyKillDelta()` and `.applyPointsDelta()`) actually correct?**
   _`server` has 11 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `RFC-6455`, `RFC-6455`, `Squad 3 Roster Group (Red: ?MAxx 2 kills, THE GOD07 1 kill, TP TOTAL 0 kills, YASH LIVE 0 kills)` to the rest of the system?**
@@ -207,7 +229,7 @@ _Questions this graph is uniquely positioned to answer:_
   _Cohesion score 0.07563025210084033 - nodes in this community are weakly interconnected._
 - **Should `Frontend Package & Build Config` be split into smaller, more focused modules?**
   _Cohesion score 0.07207207207207207 - nodes in this community are weakly interconnected._
+- **Should `scoreboard_detector.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.0896551724137931 - nodes in this community are weakly interconnected._
 - **Should `server.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07435897435897436 - nodes in this community are weakly interconnected._
-- **Should `React Broadcast UI & Pages` be split into smaller, more focused modules?**
-  _Cohesion score 0.06666666666666667 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06205673758865248 - nodes in this community are weakly interconnected._

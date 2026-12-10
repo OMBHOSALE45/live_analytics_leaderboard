@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import ColorTeamTable from '../components/ColorTeamTable';
 import LeaderboardStandingsTab from '../components/LeaderboardStandingsTab';
 import MatchScheduleTab from '../components/MatchScheduleTab';
+import OverlayBrandingTab from '../components/OverlayBrandingTab';
 import { adminApiFetch, getOverlayKeyFromLocation } from '../utils/authApi';
+import { computeZoneSnapshot, formatMMSS } from '../utils/zoneTimer';
 
 const CANONICAL_COLOR_ORDER = [
   'GRAY', 'COBALT BLUE', 'RED', 'PINK', 'PURPLE', 'BLUE',
@@ -41,10 +43,13 @@ export default function AdminDashboard({
   const { teams, connected, matchInfo, lastSyncMs, refreshState } = leaderboardState;
   const {
     tournament,
+    zoneSession,
     availableLogos,
     applyTournamentPayload,
+    applyZonePayload,
     refreshTournament
   } = tournamentState || {};
+  const [zoneNowMs, setZoneNowMs] = useState(() => Date.now());
   const [activeTab, setActiveTab] = useState('live');
   const [actionBusy, setActionBusy] = useState('');
   const [feedback, setFeedback] = useState({ type: '', text: '' });
@@ -163,6 +168,37 @@ export default function AdminDashboard({
     }
   };
 
+  useEffect(() => {
+    if (!zoneSession?.active) return;
+    const id = setInterval(() => setZoneNowMs(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [zoneSession?.active]);
+
+  const handleZoneAction = async (action) => {
+    setActionBusy(`zone-${action}`);
+    try {
+      const res = await adminApiFetch(
+        `/api/zone/${action}`,
+        { method: 'POST', body: '{}' },
+        onLogout
+      );
+      if (res?.zone && typeof applyZonePayload === 'function') {
+        applyZonePayload(res.zone);
+      }
+      const msgMap = {
+        start: 'Safe Zone Timer started (Zone 1)',
+        restart: 'Safe Zone Timer restarted cleanly from Zone 1',
+        next: 'Advanced to next Safe Zone phase',
+        reset: 'Safe Zone HUD reset to Standby'
+      };
+      notify('ok', msgMap[action] || `Zone ${action} executed`);
+    } catch (err) {
+      notify('err', err?.message || `Zone ${action} failed`);
+    } finally {
+      setActionBusy('');
+    }
+  };
+
   const handleResetMatch = async () => {
     if (!confirmReset) {
       setConfirmReset(true);
@@ -268,6 +304,7 @@ export default function AdminDashboard({
     { id: 'teams', label: 'Team & Player Names' },
     { id: 'standings', label: 'Leaderboard' },
     { id: 'schedule', label: 'Match Schedule & Highlights' },
+    { id: 'overlays', label: 'Overlays & Zones' },
     ...(isSuperAdmin ? [{ id: 'users', label: 'Admin Users' }] : []),
     { id: 'audit', label: 'Audit Log' }
   ];
@@ -334,6 +371,8 @@ export default function AdminDashboard({
               { label: 'Spectator HP', path: '/healthbar/' },
               { label: 'Spectator Top-Bar', path: '/overlays/topbar.html' },
               { label: 'Active Player HUD', path: '/overlays/active_player.html' },
+              { label: 'Under-Map Ad', path: '/overlays/under_map_ad.html' },
+              { label: 'Safe Zone HUD', path: '/overlays/zone_status.html' },
               { label: 'Public Viewer', path: '/' }
             ].map((item) => (
               <button
@@ -449,6 +488,60 @@ export default function AdminDashboard({
                 </button>
               </div>
             </div>
+
+            {/* Live Safe Zone Countdown & Shrinking Controls */}
+            {(() => {
+              const zSnap = computeZoneSnapshot(zoneSession, tournament?.zoneConfig, zoneNowMs);
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-[#170933]/95 border border-purple-600/50 rounded-md px-3.5 py-2.5">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="px-2.5 py-1 rounded bg-[#230e48] border border-purple-400/50 font-esports font-black text-base text-white">
+                      ZONE {zSnap.currentZone} / {zSnap.totalZones}
+                    </span>
+                    <div className="text-xs leading-tight">
+                      <div className={`font-bold uppercase tracking-wider ${zSnap.phase === 'shrinking' ? 'text-rose-400' : zSnap.phase === 'delay' ? 'text-amber-300' : 'text-purple-200'}`}>
+                        {zSnap.phase === 'shrinking'
+                          ? `Safe Zone is now shrinking (${formatMMSS(zSnap.phaseRemainingSec)})`
+                          : zSnap.phase === 'delay'
+                            ? `Safe Zone will shrink in ${formatMMSS(zSnap.phaseRemainingSec)}`
+                            : zSnap.phase === 'complete'
+                              ? 'Final Safe Zone Closed'
+                              : 'Safe Zone Standby (Press Z in OpenCV or Start)'}
+                      </div>
+                      <div className="text-[11px] text-purple-300/80 font-mono">
+                        Zones Remaining: <strong className="text-cyan-300">{zSnap.remainingZones}</strong> • Hotkey: <strong className="text-amber-300">[Z]</strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      disabled={Boolean(actionBusy)}
+                      onClick={() => handleZoneAction('start')}
+                      className="px-3 py-1 rounded font-black uppercase tracking-wider bg-emerald-500 text-black hover:bg-emerald-400 transition disabled:opacity-50"
+                    >
+                      Start Zone [Z]
+                    </button>
+                    <button
+                      type="button"
+                      disabled={Boolean(actionBusy)}
+                      onClick={() => handleZoneAction('next')}
+                      className="px-3 py-1 rounded font-bold uppercase tracking-wider bg-indigo-900/90 border border-indigo-500/60 text-indigo-100 hover:bg-indigo-800 transition disabled:opacity-50"
+                    >
+                      Next Phase
+                    </button>
+                    <button
+                      type="button"
+                      disabled={Boolean(actionBusy)}
+                      onClick={() => handleZoneAction('reset')}
+                      className="px-3 py-1 rounded font-bold uppercase tracking-wider bg-red-950/80 border border-red-600/60 text-red-200 hover:bg-red-900 transition disabled:opacity-50"
+                    >
+                      Reset Zones
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {(() => {
@@ -671,6 +764,18 @@ export default function AdminDashboard({
             availableLogos={availableLogos}
             onUnauthorized={onLogout}
             onTournamentUpdated={applyTournamentPayload}
+            notify={notify}
+          />
+        )}
+
+        {/* TAB 5: OVERLAYS (UNDER-MAP AD LOOP & SAFE ZONE HUD) */}
+        {activeTab === 'overlays' && (
+          <OverlayBrandingTab
+            tournament={tournament}
+            zoneSession={zoneSession}
+            onUnauthorized={onLogout}
+            onTournamentUpdated={applyTournamentPayload}
+            onZoneAction={handleZoneAction}
             notify={notify}
           />
         )}
