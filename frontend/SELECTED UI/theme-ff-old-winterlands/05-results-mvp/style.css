@@ -1,0 +1,272 @@
+/* CLASSIC WINTERLANDS 2018-2019 — Flat Frosted Broadcast Architecture */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: transparent;
+  font-family: var(--font-body);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+.stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  transform-origin: top left;
+}
+.snow-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 45;
+}
+.snowflake {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFFFFF 0%, rgba(224, 247, 255, 0.85) 60%, transparent 100%);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Frosted Winter Card (Fresh Flat-Tactical Design with Snow Cap) */
+.winter-card {
+  position: relative;
+  background: linear-gradient(180deg, var(--winter-slate) 0%, var(--winter-navy) 100%);
+  border: var(--border-frost);
+  border-radius: 8px;
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  overflow: hidden;
+}
+/* Soft Snow-Frost Glint Sweep */
+.winter-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 40%, rgba(245, 251, 255, 0.16) 50%, rgba(108, 229, 255, 0.12) 54%, transparent 62%);
+  animation: winterFrostGlide var(--dur-loop) ease-in-out infinite;
+  pointer-events: none;
+  z-index: 4;
+}
+/* Draped Snowdrift Cap across Top Edge */
+.snow-cap {
+  position: absolute;
+  top: -1px;
+  left: -2px;
+  width: calc(100% + 4px);
+  height: 14px;
+  background: url('assets/snow-cap.svg') no-repeat center top / 100% 100%;
+  pointer-events: none;
+  z-index: 8;
+}
+
+/* Twinkling Fairy String Lights Strip */
+.fairy-lights {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  height: 14px;
+  padding: 0 18px;
+  position: relative;
+  z-index: 6;
+}
+.fairy-lights::before {
+  content: "";
+  position: absolute;
+  left: 8px; right: 8px; top: 4px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.bulb {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  position: relative;
+  z-index: 2;
+  animation: bulbTwinkle 3.2s ease-in-out infinite;
+}
+.bulb.gold { background: #FFE082; box-shadow: 0 0 8px #FFB703; }
+.bulb.red  { background: #FF6B7A; box-shadow: 0 0 8px #D92638; animation-delay: 0.9s; }
+.bulb.ice  { background: #B8F2FF; box-shadow: 0 0 8px #6CE5FF; animation-delay: 1.8s; }
+
+/* Festive Candy-Ribbon Trim Bar */
+.festive-trim {
+  height: 5px;
+  background: repeating-linear-gradient(
+    -55deg,
+    #D92638 0px,
+    #D92638 10px,
+    #F5FBFF 10px,
+    #F5FBFF 18px,
+    #FFB703 18px,
+    #FFB703 24px
+  );
+}
+
+/* Classic OG Free Fire Slanted Badges */
+.winter-ribbon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(90deg, #D92638, #B51D2C);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.winter-ice-chip {
+  display: inline-flex;
+  align-items: center;
+  background: linear-gradient(90deg, #6CE5FF, #38BDF8);
+  color: #0A1929;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.winter-rank {
+  background: linear-gradient(180deg, #1E446E, #122B4A);
+  color: #E0F7FF;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.winter-rank.rank-1 {
+  background: linear-gradient(135deg, #FFE082 0%, #FFB703 65%, #E09100 100%);
+  color: #0A1929;
+  box-shadow: var(--glow-gold);
+}
+.winter-elim-badge {
+  background: linear-gradient(135deg, #D92638, #991624);
+  color: #FFFFFF;
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%);
+  font-family: var(--font-display);
+}
+.idle-glow {
+  animation: winterSoftPulse var(--dur-loop) ease-in-out infinite;
+}
+
+@keyframes winterFrostGlide {
+  0%   { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
+  20%  { opacity: 0.9; }
+  52%  { transform: translateX(140%) skewX(-18deg); opacity: 0.9; }
+  100% { transform: translateX(140%) skewX(-18deg); opacity: 0; }
+}
+@keyframes bulbTwinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.45; transform: scale(0.84); }
+}
+@keyframes winterSoftPulse {
+  0%, 100% { transform: scale(1); opacity: 0.95; }
+  50%      { transform: scale(1.03); opacity: 1; }
+}
+
+/* Hidden Demo Control Panel (Press "D") */
+.demo-panel {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: rgba(10, 25, 44, 0.95);
+  border: 1px solid #6CE5FF;
+  border-radius: 10px;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+.demo-panel.hidden { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(16px); }
+.demo-panel button {
+  background: #16365A;
+  color: #F5FBFF;
+  border: 1px solid rgba(108, 229, 255, 0.5);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.demo-panel button:hover { background: #D92638; border-color: #FFD166; }
+.demo-panel .demo-label { color: #FFD166; font-size: 11px; font-weight: 800; margin-right: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .snow-layer { display: none !important; }
+}
+
+html, body { background: #09182B; }
+.results-bg { background: var(--winter-results-bg); }
+.aurora-ribbon {
+  position: absolute;
+  top: -120px; left: -10%; right: -10%; height: 420px;
+  background: linear-gradient(95deg, transparent 10%, rgba(108, 229, 255, 0.14) 35%, rgba(52, 211, 153, 0.12) 55%, rgba(255, 183, 3, 0.10) 75%, transparent 92%);
+  filter: blur(42px);
+  animation: auroraDrift 6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes auroraDrift {
+  0%   { transform: translateX(-40px) scaleY(1); opacity: 0.7; }
+  100% { transform: translateX(40px) scaleY(1.12); opacity: 1; }
+}
+.res-header { position: absolute; top: 36px; left: 64px; right: 64px; display: flex; align-items: center; justify-content: space-between; }
+.res-title-block .winter-ribbon-chip { padding: 6px 24px; font-size: 15px; }
+.res-heading { font-family: var(--font-display); font-size: 56px; font-weight: 700; margin-top: 6px; line-height: 1; color: var(--warm-gold); letter-spacing: 2px; }
+.res-map-pill { padding: 16px 36px 12px; text-align: center; }
+.rm-game { font-family: var(--font-display); font-size: 30px; font-weight: 700; color: var(--warm-gold); line-height: 1; }
+.rm-map { font-family: var(--font-display); font-size: 16px; letter-spacing: 3px; color: var(--ice-cyan); margin-top: 4px; }
+
+.res-grid { position: absolute; top: 174px; left: 64px; right: 64px; bottom: 108px; display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 32px; }
+.res-table-panel { padding: 12px 20px 16px; display: flex; flex-direction: column; }
+.res-table-head { display: grid; grid-template-columns: 78px 1fr 110px 110px 120px; padding: 6px 16px 10px; font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: 1.5px; color: var(--ice-cyan); border-bottom: var(--border-inner); }
+.res-table-head span:nth-child(n+3) { text-align: center; }
+.res-table-body { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; flex: 1; }
+.rt-row { display: grid; grid-template-columns: 78px 1fr 110px 110px 120px; align-items: center; height: 52px; background: var(--winter-row); border: var(--border-inner); border-radius: 4px; padding-right: 16px; }
+.rt-row.top-1 { background: var(--winter-row-top); border-color: rgba(255, 183, 3, 0.6); }
+.rt-rank { height: 100%; display: grid; place-items: center; font-size: 20px; }
+.rt-team { display: flex; align-items: center; gap: 14px; padding-left: 16px; font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+.rt-team img { width: 32px; height: 32px; }
+.rt-num { text-align: center; font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--text-muted); }
+.rt-total { text-align: center; font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--warm-gold); }
+
+.mvp-panel { padding: 14px 28px 0; display: flex; flex-direction: column; justify-content: space-between; }
+.mvp-top-row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.mvp-top-badge { padding: 6px 20px; font-size: 14px; }
+.mvp-snowman { width: 44px; height: 44px; }
+.mvp-hero { display: grid; grid-template-columns: 190px 1fr; gap: 22px; align-items: center; margin-top: 12px; }
+.mvp-avatar-frame { width: 190px; height: 214px; border: 2px solid #6CE5FF; border-radius: 6px; overflow: hidden; background: rgba(6, 18, 32, 0.5); }
+.mvp-avatar-frame img { width: 100%; height: 100%; object-fit: cover; }
+.mvp-team-row { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 800; color: var(--ice-cyan); }
+.mvp-team-row img { width: 30px; height: 30px; }
+.mvp-name { font-family: var(--font-display); font-size: 54px; font-weight: 700; line-height: 1.02; margin-top: 6px; }
+.mvp-role { font-size: 13px; letter-spacing: 1.8px; color: var(--warm-gold); margin-top: 8px; font-weight: 800; }
+
+.mvp-stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 18px; }
+.mvp-stat-box { background: var(--winter-row); border: var(--border-inner); border-radius: 5px; padding: 16px 20px; }
+.ms-label { font-size: 12px; letter-spacing: 1.8px; color: var(--text-muted); font-weight: 700; }
+.ms-val { font-family: var(--font-display); font-size: 40px; font-weight: 700; color: var(--warm-gold); margin-top: 4px; line-height: 1; }
+
+.mvp-weapon-strip { margin-top: 16px; margin-bottom: 16px; padding: 12px 20px; background: var(--winter-row); border: var(--border-inner); border-radius: 5px; display: flex; align-items: center; justify-content: space-between; }
+.mvp-weapon-strip img { width: 150px; height: 42px; object-fit: contain; }
+.mw-label { font-size: 11px; letter-spacing: 2px; color: var(--text-muted); font-weight: 700; }
+.mw-name { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--ice-cyan); }
+
+.res-footer { position: absolute; bottom: 24px; left: 64px; right: 64px; display: flex; justify-content: center; }
+.rf-partner { height: 56px; padding: 0 28px; display: flex; align-items: center; gap: 14px; font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: 2px; }
+.rf-partner img { width: 32px; height: 32px; }

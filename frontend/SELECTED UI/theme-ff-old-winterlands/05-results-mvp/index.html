@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080" />
+  <title>05 Results & MVP — Old Free Fire Winterlands</title>
+  <link rel="stylesheet" href="../tokens.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="stage results-bg" id="stage">
+    <div class="aurora-ribbon"></div>
+    <div class="snow-layer" id="snow-layer"></div>
+
+    <header class="res-header anim-item">
+      <div class="res-title-block">
+        <span class="winter-ribbon-chip" id="res-tourney">FREE FIRE WINTERLANDS • CLASSIC BERMUDA CUP</span>
+        <h1 class="res-heading" id="res-heading">BOOYAH! • WINTERLANDS STANDINGS</h1>
+      </div>
+      <div class="res-map-pill winter-card">
+        <div class="snow-cap"></div>
+        <div class="rm-game" id="res-game">GAME 3</div>
+        <div class="rm-map" id="res-map">SNOWY BERMUDA</div>
+      </div>
+    </header>
+
+    <main class="res-grid">
+      <section class="res-table-panel winter-card anim-item">
+        <div class="snow-cap"></div>
+        <div class="fairy-lights" id="lights-table"></div>
+        <div class="res-table-head"><span>RANK</span><span>TEAM</span><span>PLACE</span><span>ELIMS</span><span>TOTAL</span></div>
+        <div class="res-table-body" id="res-table-body"></div>
+      </section>
+
+      <aside class="mvp-panel winter-card anim-item">
+        <div class="snow-cap"></div>
+        <div class="fairy-lights" id="lights-mvp"></div>
+        <div class="mvp-top-row">
+          <span class="winter-ribbon-chip mvp-top-badge">WINTERLANDS MVP • PLAYER OF THE MATCH</span>
+          <img src="assets/ff-snowman.svg" class="mvp-snowman" alt="Snowman" />
+        </div>
+        <div class="mvp-hero">
+          <div class="mvp-avatar-frame"><img id="mvp-avatar" src="assets/avatar-placeholder.svg" alt="MVP" /></div>
+          <div class="mvp-id">
+            <div class="mvp-team-row"><img id="mvp-logo" src="assets/tag.svg" alt="Team" /><span id="mvp-team">TEAM APEX GAMING (TAG)</span></div>
+            <div class="mvp-name" id="mvp-name">MH SOHAM</div>
+            <div class="mvp-role" id="mvp-role">PRIMARY SNIPER • BOOYAH WINNER</div>
+          </div>
+        </div>
+        <div class="mvp-stats-grid" id="mvp-stats-grid"></div>
+        <div class="mvp-weapon-strip">
+          <span class="mw-label">SIGNATURE WEAPON</span>
+          <img id="mvp-weapon-img" src="assets/weapon-sniper.svg" alt="Weapon" />
+          <span class="mw-name" id="mvp-weapon-name">AWM-Y</span>
+        </div>
+        <div class="festive-trim"></div>
+      </aside>
+    </main>
+
+    <footer class="res-footer anim-item">
+      <div class="rf-partner winter-card">
+        <img src="assets/partner-logo.svg" alt="Partner" />
+        <span>F COMMUNITY • OFFICIAL PARTNER • CLASSIC WINTERLANDS</span>
+      </div>
+    </footer>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

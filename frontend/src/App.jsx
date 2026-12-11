@@ -13,7 +13,8 @@ import { adminApiFetch, getStoredToken, setStoredToken } from './utils/authApi';
 
 function resolveRouteMode() {
   if (typeof window === 'undefined') return 'public';
-  const params = new URLSearchParams(window.location.search);
+  const cleanSearch = (window.location.search || '').replace(/&amp;/gi, '&');
+  const params = new URLSearchParams(cleanSearch);
   const viewParam = (params.get('view') || '').toLowerCase();
   const obsParam = (params.get('obs') || '').toLowerCase();
   if (viewParam === 'final' || obsParam === 'final') return 'final';
@@ -21,8 +22,13 @@ function resolveRouteMode() {
   if (viewParam === 'standings' || obsParam === 'standings') return 'standings';
   if (viewParam === 'schedule' || obsParam === 'schedule') return 'schedule';
   if (obsParam === '1' || obsParam === 'true') return 'obs';
-  const p = window.location.pathname.toLowerCase();
+  const p = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   const h = window.location.hash.toLowerCase();
+  if (p === '/final' || h.startsWith('#/final')) return 'final';
+  if (p === '/game' || h.startsWith('#/game')) return 'game';
+  if (p === '/standings' || h.startsWith('#/standings')) return 'standings';
+  if (p === '/schedule' || h.startsWith('#/schedule')) return 'schedule';
+  if (p === '/obs' || h.startsWith('#/obs')) return 'obs';
   if (p.startsWith('/admin') || h.startsWith('#/admin') || h.startsWith('#/referee')) {
     return 'admin';
   }
@@ -216,9 +222,9 @@ function PublicRoute() {
 
         {/* Main Tournament Stage Card (420x750 fitting all 12 teams) */}
         <div className="flex justify-center">
-          <div className="w-[420px] h-[750px] bg-[#0a0517] border border-purple-900/60 rounded-xl p-2 shadow-2xl flex flex-col items-center">
+          <div className="obs-stage-frame w-[420px] h-[750px] bg-[#0a0517] border border-purple-900/60 rounded-xl p-2 shadow-2xl flex flex-col items-center">
             {/* Single-Line Tournament Name Header */}
-            <div className="w-full bg-[#14082e] border border-purple-500/50 rounded-lg px-2.5 py-1.5 flex items-center gap-2 shadow-2xl mb-1.5 flex-shrink-0">
+            <div className="obs-banner-header w-full bg-[#14082e] border border-purple-500/50 rounded-lg px-2.5 py-1.5 flex items-center gap-2 shadow-2xl mb-1.5 flex-shrink-0">
               {/* FFWS Golden Crest Emblem */}
               <div className="w-6 h-6 flex-shrink-0 relative flex items-center justify-center bg-gradient-to-br from-amber-400 via-amber-500 to-purple-900 rounded p-[1.5px] shadow-[0_0_12px_rgba(246,195,59,0.5)]">
                 <div className="w-full h-full bg-[#120726] flex items-center justify-center rounded-[2px]">
@@ -227,7 +233,7 @@ function PublicRoute() {
                   </svg>
                 </div>
               </div>
-              <span className="font-esports font-black text-amber-400 text-[13.5px] tracking-wide uppercase leading-none whitespace-nowrap truncate">
+              <span className="obs-banner-title font-esports font-black text-amber-400 text-[13.5px] tracking-wide uppercase leading-none whitespace-nowrap truncate">
                 FREE FIRE WORLD SERIES • FFWS 2025 GRAND FINALS
               </span>
             </div>

@@ -13,6 +13,22 @@ export default defineConfig({
         target: 'http://127.0.0.1:3001',
         changeOrigin: true
       },
+      '/overlays': {
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: true
+      },
+      '/healthbar': {
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: true
+      },
+      '/top4': {
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: true
+      },
+      '/uploads': {
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: true
+      },
       '/ws': {
         target: 'http://127.0.0.1:3001',
         changeOrigin: true,

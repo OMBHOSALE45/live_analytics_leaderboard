@@ -27,13 +27,17 @@ export function useTournamentState({ token = '' } = {}) {
         leaderboard: data.leaderboard,
         schedule: data.schedule,
         underMapAd: data.underMapAd || null,
-        zoneConfig: data.zoneConfig || null
+        zoneConfig: data.zoneConfig || null,
+        designTheme: data.designTheme || null
       };
       const nextSig = JSON.stringify(nextObj);
       if (nextSig !== lastTournamentSigRef.current) {
         lastTournamentSigRef.current = nextSig;
         setTournament(nextObj);
       }
+    }
+    if (data.designTheme?.presetId && typeof window !== 'undefined' && typeof window.__applyOverlayDesign === 'function') {
+      window.__applyOverlayDesign(data.designTheme.presetId);
     }
     if (data.zone && typeof data.zone === 'object') {
       applyZonePayload(data.zone);
@@ -106,6 +110,11 @@ export function useTournamentState({ token = '' } = {}) {
         const msg = JSON.parse(raw);
         if (msg?.type === 'tournament:update' && msg.data) {
           applyPayload(msg.data);
+        } else if (msg?.type === 'design:update' && msg.data?.presetId) {
+          setTournament((prev) => (prev ? { ...prev, designTheme: msg.data } : prev));
+          if (typeof window !== 'undefined' && typeof window.__applyOverlayDesign === 'function') {
+            window.__applyOverlayDesign(msg.data.presetId);
+          }
         } else if (msg?.type === 'zone:update' && msg.data) {
           applyZonePayload(msg.data);
         }

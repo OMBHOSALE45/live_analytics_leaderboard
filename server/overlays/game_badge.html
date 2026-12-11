@@ -7,7 +7,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/api/design/themes.css" />
+  <script src="/api/design/sync.js" defer></script>
   <style>
+    :root {
+      --gb-gold-1: #fde067;
+      --gb-gold-2: #f2be35;
+      --gb-gold-3: #d49317;
+      --gb-purple-1: #4e1696;
+      --gb-purple-2: #2e095e;
+      --gb-purple-3: #180333;
+      --gb-streak: #e0f7ff;
+      --gb-streak-glow: #38bdf8;
+      --gb-game-text: #4b2b10;
+      --gb-map-text: #ffffff;
+    }
     *, *::before, *::after {
       box-sizing: border-box;
     }
@@ -49,7 +63,8 @@
       line-height: 0.95;
       letter-spacing: 0.03em;
       text-transform: uppercase;
-      color: #4b2b10;
+      color: var(--gb-game-text, #4b2b10);
+      font-family: var(--ds-font-display, 'Barlow Condensed', 'Segoe UI', Arial, sans-serif);
       text-shadow:
         0 1px 0 rgba(255, 245, 196, 0.55),
         0 2px 6px rgba(0, 0, 0, 0.25);
@@ -75,7 +90,8 @@
       line-height: 1;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #ffffff;
+      color: var(--gb-map-text, #ffffff);
+      font-family: var(--ds-font-display, 'Barlow Condensed', 'Segoe UI', Arial, sans-serif);
       text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
       white-space: nowrap;
       overflow: hidden;
@@ -88,14 +104,14 @@
     <svg class="wing-bg" viewBox="0 0 360 140" width="360" height="140" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="goldMain" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#fde067" />
-          <stop offset="55%" stop-color="#f2be35" />
-          <stop offset="100%" stop-color="#d49317" />
+          <stop offset="0%" style="stop-color: var(--gb-gold-1, #fde067)" />
+          <stop offset="55%" style="stop-color: var(--gb-gold-2, #f2be35)" />
+          <stop offset="100%" style="stop-color: var(--gb-gold-3, #d49317)" />
         </linearGradient>
         <linearGradient id="purpleRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#4e1696" />
-          <stop offset="55%" stop-color="#2e095e" />
-          <stop offset="100%" stop-color="#180333" />
+          <stop offset="0%" style="stop-color: var(--gb-purple-1, #4e1696)" />
+          <stop offset="55%" style="stop-color: var(--gb-purple-2, #2e095e)" />
+          <stop offset="100%" style="stop-color: var(--gb-purple-3, #180333)" />
         </linearGradient>
         <filter id="badgeShadow" x="-10%" y="-10%" width="125%" height="125%">
           <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#05010c" flood-opacity="0.72" />
@@ -113,17 +129,17 @@
         <polygon points="6,93 48,86 38,99" fill="#facc15" />
       </g>
 
-      <!-- Electric Cyan/White Lightning Streak -->
+      <!-- Electric Streak -->
       <polyline
         points="42,102 88,74 114,84 154,66 196,68 258,42"
-        stroke="#e0f7ff"
+        style="stroke: var(--gb-streak, #e0f7ff)"
         stroke-width="3.2"
         stroke-linecap="round"
         stroke-linejoin="round"
       />
       <polyline
         points="42,102 88,74 114,84 154,66 196,68 258,42"
-        stroke="#38bdf8"
+        style="stroke: var(--gb-streak-glow, #38bdf8)"
         stroke-width="6"
         stroke-opacity="0.32"
         stroke-linecap="round"

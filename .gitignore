@@ -80,6 +80,8 @@ lerna-debug.log*
 server/admin_overrides.json
 server/db/local_auth_fallback.json
 server/tournament_state.json
+server/live_state.json
+frontend/public/live_state.json
 server/uploads/
 
 # Operating System & IDE Metadata

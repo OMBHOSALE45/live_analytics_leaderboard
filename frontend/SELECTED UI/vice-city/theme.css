@@ -1,0 +1,147 @@
+/* ============================================================================
+   GTA 6 / VICE CITY — LEONIDA SUNSET NEON 3D THEME (CUSTOM v2 LAYOUT)
+   Preserves 100% of shared/custom-core.css structure, placement & proportions.
+   Palette: Vice Flamingo Pink (#ff2e97), Sunset Coral-Gold (#ff9a44 / #ffe066),
+            Ocean Drive Aqua (#00f5d4), Twilight Chrome Violet (#16082e).
+   ============================================================================ */
+:root {
+  --font-display: 'Teko', 'Bebas Neue', sans-serif;
+  --font-ui: 'Rajdhani', 'Segoe UI', sans-serif;
+
+  --ink-main: #fff9f5;
+  --ink-dim: #e2b8ff;
+  --ink-on-accent: #170426;
+  --hp-ink: #170426;
+
+  --accent-main: #00f5d4;
+  --accent-grad: linear-gradient(120deg, #ffe066 0%, #ff8c42 46%, #ff2e97 100%);
+  --accent-soft: rgba(255, 46, 151, 0.18);
+  --accent-line: rgba(255, 110, 180, 0.58);
+  --accent-glow: rgba(255, 46, 151, 0.45);
+  --live-dot: #ff2e97;
+
+  --surface-main: linear-gradient(160deg, rgba(31, 10, 62, 0.92) 0%, rgba(13, 4, 30, 0.96) 100%);
+  --surface-alt: linear-gradient(135deg, rgba(58, 12, 76, 0.94) 0%, rgba(17, 5, 36, 0.97) 100%);
+  --header-grad: linear-gradient(115deg, rgba(255, 46, 151, 0.36) 0%, rgba(120, 20, 104, 0.45) 48%, rgba(18, 5, 38, 0.96) 100%);
+  --crest-well: linear-gradient(145deg, #2f0952, #120324);
+
+  --row-bg: linear-gradient(90deg, rgba(42, 14, 80, 0.88), rgba(18, 6, 38, 0.94));
+  --row-border: rgba(255, 92, 168, 0.22);
+  --row1-bg: linear-gradient(90deg, rgba(255, 46, 151, 0.42), rgba(255, 140, 66, 0.22), rgba(20, 6, 42, 0.95));
+
+  --rank-bg: linear-gradient(180deg, #9d177c, #4b0961);
+  --rank-ink: #ffffff;
+
+  --hp-grad: linear-gradient(90deg, #ff2e97 0%, #ff8c42 52%, #ffe066 100%);
+  --ep-grad: linear-gradient(90deg, #00f5d4 0%, #38bdf8 100%);
+  --alive-on: linear-gradient(180deg, #67fff0, #00d4c8);
+  --alive-glow: rgba(0, 245, 212, 0.9);
+
+  --border-main: 1.5px solid rgba(255, 92, 168, 0.65);
+  --shadow-3d:
+    inset 0 2px 0 rgba(255, 220, 160, 0.38),
+    inset 0 -2px 0 rgba(0, 245, 212, 0.32),
+    0 6px 0 #260330,
+    0 0 24px rgba(255, 46, 151, 0.24),
+    0 18px 34px rgba(0, 0, 0, 0.78);
+
+  --radius-lg: 10px;
+  --radius-md: 8px;
+  --radius-sm: 5px;
+  --radius-pill: 999px;
+  --radius-cam: 12px;
+
+  --clip-banner: none;
+  --clip-card: none;
+  --clip-wp: none;
+  --clip-pill: none;
+  --clip-panel: none;
+  --clip-ph: none;
+  --clip-cam: none;
+  --clip-tower: none;
+  --clip-rank: polygon(0 0, 100% 0, 84% 100%, 0 100%);
+
+  /* Slanted Ocean-Drive Neon Tube Pips */
+  --pip-w: 9px;
+  --pip-h: 18px;
+  --pip-radius: 2px;
+  --pip-transform: skewX(-16deg);
+
+  --sheen-tint: rgba(255, 224, 150, 0.36);
+  --sheen-dur: 4.8s;
+
+  --res-bg: #110424;
+  --res-grid: rgba(0, 245, 212, 0.26);
+  --res-orb1: #ff2e97;
+  --res-orb2: #00f5d4;
+}
+
+/* ── SIGNATURE VICE CITY 3D CHROME, SUNSET NEON & RESULTS BACKDROP ── */
+.gb-shell, .sp-card, .wp-card, .ms-pod, .sz-pod, .sq-shell, .ph-core, .ph-cam, .st-tower, .res-winner, .res-mvp, .res-board {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.gb-game {
+  background: linear-gradient(180deg, #fff6b7 0%, #ff9a44 50%, #ff2e97 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 10px rgba(255, 46, 151, 0.45));
+}
+.gb-map {
+  color: #00f5d4;
+  text-shadow: 0 0 12px rgba(0, 245, 212, 0.65);
+}
+
+.ph-cam {
+  border-color: rgba(0, 245, 212, 0.72);
+  box-shadow:
+    inset 0 2px 0 rgba(0, 245, 212, 0.5),
+    0 6px 0 #072936,
+    0 0 22px rgba(0, 245, 212, 0.28),
+    0 18px 34px rgba(0, 0, 0, 0.78);
+}
+
+.st-row.rank-1 {
+  border-color: #ffe066;
+  animation: viceNeonBreath 3s ease-in-out infinite;
+}
+@keyframes viceNeonBreath {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 224, 102, 0.65), 0 0 14px rgba(255, 46, 151, 0.42); }
+  50%      { box-shadow: inset 0 1px 0 rgba(0, 245, 212, 0.75), 0 0 22px rgba(0, 245, 212, 0.48); }
+}
+
+.wp-card {
+  border-bottom: 3px solid #00f5d4;
+  animation: viceCruise 4.4s ease-in-out infinite;
+}
+.wp-card:nth-child(2) { animation-delay: 0.45s; }
+.wp-card:nth-child(3) { animation-delay: 0.9s; }
+.wp-card:nth-child(4) { animation-delay: 1.35s; }
+@keyframes viceCruise {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-3px); }
+}
+
+#results-stage {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%201920%201080%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%27sky%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%230e0426%27/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2738%25%27%20stop-color%3D%27%232b094e%27/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2766%25%27%20stop-color%3D%27%237a1458%27/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2782%25%27%20stop-color%3D%27%23d93b6b%27/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23120426%27/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%27sunGrad%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23fff3a1%27/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2742%25%27%20stop-color%3D%27%23ff9a44%27/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2778%25%27%20stop-color%3D%27%23ff2e97%27/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23b5179e%27/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3Cmask%20id%3D%27sunSlices%27%3E%0A%20%20%20%20%20%20%3Crect%20width%3D%271920%27%20height%3D%271080%27%20fill%3D%27white%27/%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%27660%27%20y%3D%27455%27%20width%3D%27600%27%20height%3D%279%27%20fill%3D%27black%27/%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%27660%27%20y%3D%27486%27%20width%3D%27600%27%20height%3D%2712%27%20fill%3D%27black%27/%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%27660%27%20y%3D%27520%27%20width%3D%27600%27%20height%3D%2715%27%20fill%3D%27black%27/%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%27660%27%20y%3D%27556%27%20width%3D%27600%27%20height%3D%2718%27%20fill%3D%27black%27/%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%27660%27%20y%3D%27594%27%20width%3D%27600%27%20height%3D%2722%27%20fill%3D%27black%27/%3E%0A%20%20%20%20%20%20%3Crect%20x%3D%27660%27%20y%3D%27635%27%20width%3D%27600%27%20height%3D%2728%27%20fill%3D%27black%27/%3E%0A%20%20%20%20%3C/mask%3E%0A%20%20%3C/defs%3E%0A%20%20%3Crect%20width%3D%271920%27%20height%3D%271080%27%20fill%3D%27url%28%23sky%29%27/%3E%0A%20%20%3C%21--%20Retro%20Sliced%20Leonida%20Sunset%20Sun%20--%3E%0A%20%20%3Ccircle%20cx%3D%27960%27%20cy%3D%27460%27%20r%3D%27260%27%20fill%3D%27url%28%23sunGrad%29%27%20mask%3D%27url%28%23sunSlices%29%27%20opacity%3D%270.52%27/%3E%0A%20%20%3C%21--%20Distant%20Miami%20Skyline%20Silhouette%20--%3E%0A%20%20%3Cpath%20d%3D%27M0%20670%20L110%20670%20L110%20615%20L155%20615%20L155%20645%20L210%20645%20L210%20570%20L270%20570%20L270%20635%20L335%20635%20L335%20595%20L395%20595%20L395%20655%20L520%20655%20L520%20618%20L575%20618%20L575%20660%20L1320%20660%20L1320%20610%20L1385%20610%20L1385%20650%20L1470%20650%20L1470%20565%20L1540%20565%20L1540%20628%20L1610%20628%20L1610%20585%20L1690%20585%20L1690%20645%20L1780%20645%20L1780%20605%20L1845%20605%20L1845%20665%20L1920%20665%20L1920%201080%20L0%201080%20Z%27%20fill%3D%27%230c0320%27%20opacity%3D%270.65%27/%3E%0A%20%20%3C%21--%20Left%20Palm%20Tree%20Silhouette%20--%3E%0A%20%20%3Cg%20fill%3D%27%23090218%27%20opacity%3D%270.78%27%3E%0A%20%20%20%20%3Cpath%20d%3D%27M75%201080%20Q115%20760%20155%20510%20L178%20514%20Q145%20760%20120%201080%20Z%27/%3E%0A%20%20%20%20%3Cpath%20d%3D%27M165%20516%20Q75%20450%20-10%20510%20Q75%20495%20162%20528%20Z%27/%3E%0A%20%20%20%20%3Cpath%20d%3D%27M168%20512%20Q105%20405%2022%20412%20Q100%20442%20162%20520%20Z%27/%3E%0A%20%20%20%20%3Cpath%20d%3D%27M172%20510%20Q180%20395%20125%20330%20Q188%20410%20174%20516%20Z%27/%3E%0A%20%20%20%20%3Cpath%20d%3D%27M176%20514%20Q255%20415%20335%20430%20Q255%20455%20178%20522%20Z%27/%3E%0A%20%20%20%20%3Cpath%20d%3D%27M176%20520%20Q270%20480%20340%20545%20Q255%20520%20174%20530%20Z%27/%3E%0A%20%20%3C/g%3E%0A%20%20%3C%21--%20Right%20Palm%20Tree%20Silhouette%20--%3E%0A%20%20%3Cg%20fill%3D%27%23090218%27%20opacity%3D%270.78%27%3E%0A%20%20%20%20%3Cpath%20d%3D%27M1845%201080%20Q1805%20750%201760%20490%20L1736%20495%20Q1772%20750%201798%201080%20Z%27/%3E%0A%20%20%20%20%3Cpath%20d%3D%27M1748%20496%20Q1840%20432%201930%20495%20Q1842%20478%201752%20508%20Z%27/%3E%0A%20%20%20%20%3Cpath%20d%3D%27M1745%20492%20Q1810%20385%201898%20395%20Q1815%20425%201750%20500%20Z%27/%3E%0A%20%20%20%20%3Cpath%20d%3D%27M1742%20490%20Q1732%20375%201790%20310%20Q1724%20390%201740%20498%20Z%27/%3E%0A%20%20%20%20%3Cpath%20d%3D%27M1738%20494%20Q1655%20395%201575%20415%20Q1658%20438%201736%20504%20Z%27/%3E%0A%20%20%20%20%3Cpath%20d%3D%27M1738%20502%20Q1640%20462%201570%20530%20Q1658%20502%201740%20512%20Z%27/%3E%0A%20%20%3C/g%3E%0A%20%20%3C%21--%20Horizon%20Neon%20Glow%20Line%20--%3E%0A%20%20%3Cline%20x1%3D%270%27%20y1%3D%27670%27%20x2%3D%271920%27%20y2%3D%27670%27%20stroke%3D%27%2300f5d4%27%20stroke-width%3D%272.5%27%20opacity%3D%270.45%27/%3E%0A%3C/svg%3E");
+  background-size: cover;
+  background-position: center;
+}
+
+.res-h1 {
+  background: linear-gradient(180deg, #fff6b7 0%, #ff9a44 48%, #ff2e97 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 5px 18px rgba(255, 46, 151, 0.55));
+}
+
+.res-kicker::after {
+  content: "  •  VICE CITY EDITION";
+  font-family: 'Pacifico', cursive;
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: #00f5d4;
+  text-shadow: 0 0 12px rgba(0, 245, 212, 0.85);
+  margin-left: 8px;
+}

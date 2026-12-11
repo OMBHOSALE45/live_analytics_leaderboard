@@ -23,6 +23,53 @@ const CANONICAL_SLOTS = [
 
 const DEFAULT_MAPS = ['NEXTERRA', 'KALAHARI', 'PURGATORY', 'SOLARA', 'BERMUDA', 'ALPINE'];
 
+export const DESIGN_PRESETS = [
+  {
+    id: 'ffws-default',
+    name: 'Classic FFWS Broadcast',
+    tagline: 'Royal Violet & Tournament Gold (Default)',
+    palette: ['#150B28', '#7B4BE5', '#5BE2FF', '#F6C33B'],
+    fonts: 'Barlow Condensed / Rajdhani'
+  },
+  {
+    id: 'theme-2-royal-gold',
+    name: 'Royal Gold',
+    tagline: 'Velvet Crimson, Filigree Gold & Cinzel Serif',
+    palette: ['#2C0914', '#8C1D3A', '#E5C158', '#FFF0B3'],
+    fonts: 'Cinzel / Inter'
+  },
+  {
+    id: 'theme-4-frost',
+    name: 'Frost Ice Crystal',
+    tagline: 'Translucent Ice Glass, Crystalline Cyan & Sharp Facets',
+    palette: ['#EBF8FF', '#023E8A', '#0096C7', '#48CAE4'],
+    fonts: 'Exo 2'
+  },
+  {
+    id: 'theme-8-celestial-amethyst',
+    name: 'Celestial Amethyst 3D',
+    tagline: 'Sculpted Astral Monolith, Peach-Gold & Glowing Amethyst',
+    palette: ['#180E2E', '#7E22CE', '#B366FF', '#F7B267'],
+    fonts: 'Cinzel Decorative / Plus Jakarta Sans'
+  },
+  {
+    id: 'theme-ff-old-winterlands',
+    name: 'Winterlands Classic',
+    tagline: 'Snow-Capped Navy, Festive Crimson Ribbons & Fairy Gold',
+    palette: ['#0C1C30', '#D92638', '#6CE5FF', '#FFB703'],
+    fonts: 'Oswald / Montserrat'
+  },
+  {
+    id: 'vice-city',
+    name: 'Vice City Sunset 3D',
+    tagline: 'Leonida Sunset Neon, Flamingo Pink, Ocean Aqua & Miami Skyline',
+    palette: ['#1F0A3E', '#FF2E97', '#FF9A44', '#00F5D4'],
+    fonts: 'Teko / Bebas Neue / Pacifico'
+  }
+];
+
+const VALID_DESIGN_IDS = new Set(DESIGN_PRESETS.map((p) => p.id));
+
 export function buildDefaultZonePhases(totalZones = 7) {
   const count = Math.max(1, Math.min(12, Number(totalZones) || 7));
   const phases = [];
@@ -146,6 +193,10 @@ function buildDefaultState(teamNameMap = {}) {
     zoneConfig: {
       totalZones: 7,
       phases: buildDefaultZonePhases(7)
+    },
+    designTheme: {
+      presetId: 'ffws-default',
+      updatedAt: null
     }
   };
 }
@@ -227,14 +278,28 @@ export class TournamentStore {
           header: { ...base.schedule.header, ...(loaded.schedule.header || {}) },
           highlightConfig: { ...base.schedule.highlightConfig, ...(loaded.schedule.highlightConfig || {}) },
           totalMatches: count,
-          fixtures: syncedFixtures
+          fixtures: syncedFixtures,
+          gameBadge: {
+            ...base.schedule.gameBadge,
+            ...(loaded.schedule.gameBadge && typeof loaded.schedule.gameBadge === 'object'
+              ? {
+                  mode: loaded.schedule.gameBadge.mode === 'manual' ? 'manual' : 'auto',
+                  gameLabel: String(loaded.schedule.gameBadge.gameLabel || base.schedule.gameBadge.gameLabel).trim() || 'GAME 1',
+                  mapName: String(loaded.schedule.gameBadge.mapName || base.schedule.gameBadge.mapName).trim() || 'BERMUDA'
+                }
+              : {})
+          }
         };
       }
       if (loaded.underMapAd && typeof loaded.underMapAd === 'object') {
+        const wNum = Number(loaded.underMapAd.widthPx);
+        const hNum = Number(loaded.underMapAd.heightPx);
         this.data.underMapAd = {
           ...base.underMapAd,
           ...loaded.underMapAd,
-          switchIntervalMs: Math.max(500, Math.min(15000, Number(loaded.underMapAd.switchIntervalMs) || 1500))
+          switchIntervalMs: Math.max(500, Math.min(15000, Number(loaded.underMapAd.switchIntervalMs) || 1500)),
+          widthPx: Number.isFinite(wNum) ? Math.max(180, Math.min(900, Math.round(wNum))) : base.underMapAd.widthPx,
+          heightPx: Number.isFinite(hNum) ? Math.max(40, Math.min(300, Math.round(hNum))) : base.underMapAd.heightPx
         };
       }
       if (loaded.zoneConfig && typeof loaded.zoneConfig === 'object') {
@@ -253,6 +318,13 @@ export class TournamentStore {
         this.data.zoneConfig = {
           totalZones: zTotal,
           phases: normalizedPhases
+        };
+      }
+      if (loaded.designTheme && typeof loaded.designTheme === 'object') {
+        const pid = String(loaded.designTheme.presetId || '').trim();
+        this.data.designTheme = {
+          presetId: VALID_DESIGN_IDS.has(pid) ? pid : 'ffws-default',
+          updatedAt: loaded.designTheme.updatedAt || null
         };
       }
     } else {
@@ -370,7 +442,12 @@ export class TournamentStore {
         header: { ...this.data.schedule.header },
         highlightConfig: { ...this.data.schedule.highlightConfig },
         totalMatches: this.data.schedule.totalMatches,
-        fixtures: this.data.schedule.fixtures.map((f) => ({ ...f }))
+        fixtures: this.data.schedule.fixtures.map((f) => ({ ...f })),
+        gameBadge: {
+          mode: this.data.schedule?.gameBadge?.mode === 'manual' ? 'manual' : 'auto',
+          gameLabel: this.data.schedule?.gameBadge?.gameLabel || 'GAME 1',
+          mapName: this.data.schedule?.gameBadge?.mapName || 'BERMUDA'
+        }
       },
       underMapAd: {
         ...(this.data.underMapAd || buildDefaultUnderMapAd(this.data.leaderboard?.header?.brandTitle))
@@ -380,6 +457,12 @@ export class TournamentStore {
         phases: Array.isArray(this.data.zoneConfig?.phases)
           ? this.data.zoneConfig.phases.map((p) => ({ ...p }))
           : buildDefaultZonePhases(7)
+      },
+      designTheme: {
+        presetId: VALID_DESIGN_IDS.has(this.data.designTheme?.presetId)
+          ? this.data.designTheme.presetId
+          : 'ffws-default',
+        updatedAt: this.data.designTheme?.updatedAt || null
       }
     };
   }
@@ -689,6 +772,19 @@ export class TournamentStore {
     this.data.zoneConfig = {
       totalZones: nextTotal,
       phases: rebuilt
+    };
+    await this._persist();
+    return this.getState(teamNameMap);
+  }
+
+  async updateDesignTheme({ presetId } = {}, teamNameMap = {}) {
+    const cleanId = String(presetId || '').trim();
+    if (!VALID_DESIGN_IDS.has(cleanId)) {
+      throw new Error(`Unsupported design preset: ${cleanId || '(empty)'}`);
+    }
+    this.data.designTheme = {
+      presetId: cleanId,
+      updatedAt: new Date().toISOString()
     };
     await this._persist();
     return this.getState(teamNameMap);

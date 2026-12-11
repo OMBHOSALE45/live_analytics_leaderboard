@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080" />
+  <title>05 Results & MVP — Royal Gold</title>
+  <link rel="stylesheet" href="../tokens.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="stage results-bg" id="stage">
+    <div class="theme-holo-grid"></div>
+    <div class="fx-layer" id="fx-layer"></div>
+
+    <!-- Top Results Header -->
+    <header class="res-header anim-item">
+      <div class="res-title-block">
+        <span class="theme-header-chip" id="res-tourney">FREE FIRE WORLD SERIES • FFWS 2025 GRAND FINALS</span>
+        <h1 class="res-heading glitch-text" id="res-heading">BOOYAH! • MATCH 3 STANDINGS</h1>
+      </div>
+      <div class="res-map-pill theme-panel">
+        <div class="rm-game" id="res-game">GAME 3</div>
+        <div class="rm-map" id="res-map">PURGATORY</div>
+      </div>
+    </header>
+
+    <!-- Main Split: Left 12-Team Final Table (image_ccf8d6.png) + Right MVP Card (image_ccfffc.png) -->
+    <main class="res-grid">
+      <section class="res-table-panel theme-panel anim-item">
+        <div class="res-table-head">
+          <span>RANK</span>
+          <span>TEAM</span>
+          <span>PLACE</span>
+          <span>ELIMS</span>
+          <span>TOTAL</span>
+        </div>
+        <div class="res-table-body" id="res-table-body"></div>
+      </section>
+
+      <aside class="mvp-panel theme-panel anim-item">
+        <div class="mvp-top-badge theme-header-chip">MATCH MVP • PLAYER OF THE GAME</div>
+        <div class="mvp-hero">
+          <div class="mvp-avatar-frame">
+            <img id="mvp-avatar" src="assets/avatar-placeholder.svg" alt="MVP" />
+          </div>
+          <div class="mvp-id">
+            <div class="mvp-team-row">
+              <img id="mvp-logo" src="assets/tag.svg" alt="Team" />
+              <span id="mvp-team">TEAM APEX GAMING (TAG)</span>
+            </div>
+            <div class="mvp-name glitch-text" id="mvp-name">MH SOHAM</div>
+            <div class="mvp-role" id="mvp-role">PRIMARY SNIPER • BOOYAH WINNER</div>
+          </div>
+        </div>
+
+        <div class="mvp-stats-grid" id="mvp-stats-grid"></div>
+
+        <div class="mvp-weapon-strip">
+          <span class="mw-label">SIGNATURE WEAPON</span>
+          <img id="mvp-weapon-img" src="assets/weapon-sniper.svg" alt="Weapon" />
+          <span class="mw-name" id="mvp-weapon-name">AWM-Y</span>
+        </div>
+
+        <div class="theme-accent-bar"></div>
+      </aside>
+    </main>
+
+    <!-- Footer Partner Strip -->
+    <footer class="res-footer anim-item">
+      <div class="rf-partner theme-panel">
+        <img src="assets/partner-logo.svg" alt="Partner" />
+        <span>F COMMUNITY • OFFICIAL PARTNER</span>
+      </div>
+    </footer>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
