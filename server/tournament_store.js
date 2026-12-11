@@ -41,7 +41,14 @@ function buildDefaultUnderMapAd(tournamentTitle = 'FFWS GF2026') {
     companyLogo: '',
     tournamentName: tournamentTitle || 'FFWS GF2026',
     tournamentLogo: '',
-    switchIntervalMs: 1500
+    switchIntervalMs: 1500,
+    widthPx: 320,
+    heightPx: 68,
+    bgColor: '#8b1811',
+    accentColor: '#ffc680',
+    textColor: '#ffffff',
+    displayMode: 'rotate',
+    customBannerUrl: ''
   };
 }
 
@@ -128,7 +135,12 @@ function buildDefaultState(teamNameMap = {}) {
         loop: true
       },
       totalMatches,
-      fixtures
+      fixtures,
+      gameBadge: {
+        mode: 'auto', // 'auto' | 'manual'
+        gameLabel: 'GAME 1',
+        mapName: 'BERMUDA'
+      }
     },
     underMapAd: buildDefaultUnderMapAd('FFWS GF2026'),
     zoneConfig: {
@@ -576,7 +588,7 @@ export class TournamentStore {
     return fixture;
   }
 
-  async updateSchedule({ header, highlightConfig, totalMatches, fixtures }, teamNameMap = {}) {
+  async updateSchedule({ header, highlightConfig, totalMatches, fixtures, gameBadge }, teamNameMap = {}) {
     if (header && typeof header === 'object') {
       this.data.schedule.header = {
         ...this.data.schedule.header,
@@ -606,6 +618,14 @@ export class TournamentStore {
 
     this.data.schedule.totalMatches = nextCount;
     this.data.schedule.fixtures = rebuilt;
+    if (gameBadge && typeof gameBadge === 'object') {
+      const prevGb = this.data.schedule.gameBadge || { mode: 'auto', gameLabel: 'GAME 1', mapName: 'BERMUDA' };
+      this.data.schedule.gameBadge = {
+        mode: gameBadge.mode === 'manual' ? 'manual' : 'auto',
+        gameLabel: gameBadge.gameLabel !== undefined ? String(gameBadge.gameLabel).trim() : prevGb.gameLabel,
+        mapName: gameBadge.mapName !== undefined ? String(gameBadge.mapName).trim() : prevGb.mapName
+      };
+    }
 
     await this._persist();
     return this.getState(teamNameMap);
@@ -616,10 +636,20 @@ export class TournamentStore {
     companyLogo,
     tournamentName,
     tournamentLogo,
-    switchIntervalMs
+    switchIntervalMs,
+    widthPx,
+    heightPx,
+    bgColor,
+    accentColor,
+    textColor,
+    displayMode,
+    customBannerUrl
   } = {}, teamNameMap = {}) {
     const prev = this.data.underMapAd || buildDefaultUnderMapAd(this.data.leaderboard?.header?.brandTitle);
     const intervalNum = Number(switchIntervalMs);
+    const wNum = Number(widthPx);
+    const hNum = Number(heightPx);
+    const validModes = new Set(['rotate', 'company', 'tournament', 'banner']);
     this.data.underMapAd = {
       companyName: companyName !== undefined ? String(companyName).trim() : prev.companyName,
       companyLogo: companyLogo !== undefined ? String(companyLogo).trim() : prev.companyLogo,
@@ -627,7 +657,14 @@ export class TournamentStore {
       tournamentLogo: tournamentLogo !== undefined ? String(tournamentLogo).trim() : prev.tournamentLogo,
       switchIntervalMs: Number.isFinite(intervalNum) && intervalNum >= 500
         ? Math.min(15000, Math.round(intervalNum))
-        : (prev.switchIntervalMs || 1500)
+        : (prev.switchIntervalMs || 1500),
+      widthPx: Number.isFinite(wNum) ? Math.max(180, Math.min(900, Math.round(wNum))) : (prev.widthPx || 320),
+      heightPx: Number.isFinite(hNum) ? Math.max(40, Math.min(300, Math.round(hNum))) : (prev.heightPx || 68),
+      bgColor: bgColor !== undefined ? String(bgColor).trim() : (prev.bgColor || '#8b1811'),
+      accentColor: accentColor !== undefined ? String(accentColor).trim() : (prev.accentColor || '#ffc680'),
+      textColor: textColor !== undefined ? String(textColor).trim() : (prev.textColor || '#ffffff'),
+      displayMode: validModes.has(displayMode) ? displayMode : (prev.displayMode || 'rotate'),
+      customBannerUrl: customBannerUrl !== undefined ? String(customBannerUrl).trim() : (prev.customBannerUrl || '')
     };
     await this._persist();
     return this.getState(teamNameMap);

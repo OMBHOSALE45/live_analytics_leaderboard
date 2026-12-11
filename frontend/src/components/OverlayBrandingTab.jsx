@@ -18,7 +18,14 @@ export default function OverlayBrandingTab({
     companyLogo: adData.companyLogo || '',
     tournamentName: adData.tournamentName || tournament?.leaderboard?.header?.brandTitle || 'FFWS GF2026',
     tournamentLogo: adData.tournamentLogo || '',
-    switchIntervalSec: String((Number(adData.switchIntervalMs) || 1500) / 1000)
+    switchIntervalSec: String((Number(adData.switchIntervalMs) || 1500) / 1000),
+    widthPx: String(Number(adData.widthPx) || 320),
+    heightPx: String(Number(adData.heightPx) || 68),
+    bgColor: adData.bgColor || '#8b1811',
+    accentColor: adData.accentColor || '#ffc680',
+    textColor: adData.textColor || '#ffffff',
+    displayMode: adData.displayMode || 'rotate',
+    customBannerUrl: adData.customBannerUrl || ''
   });
 
   const [zoneTotal, setZoneTotal] = useState(Number(zCfg.totalZones || 7));
@@ -32,6 +39,7 @@ export default function OverlayBrandingTab({
   const [tickNow, setTickNow] = useState(() => Date.now());
   const companyFileRef = useRef(null);
   const tournamentFileRef = useRef(null);
+  const customBannerFileRef = useRef(null);
   const adDirtyRef = useRef(false);
   const zoneDirtyRef = useRef(false);
 
@@ -42,7 +50,14 @@ export default function OverlayBrandingTab({
       companyLogo: tournament.underMapAd.companyLogo || '',
       tournamentName: tournament.underMapAd.tournamentName || tournament?.leaderboard?.header?.brandTitle || 'FFWS GF2026',
       tournamentLogo: tournament.underMapAd.tournamentLogo || '',
-      switchIntervalSec: String((Number(tournament.underMapAd.switchIntervalMs) || 1500) / 1000)
+      switchIntervalSec: String((Number(tournament.underMapAd.switchIntervalMs) || 1500) / 1000),
+      widthPx: String(Number(tournament.underMapAd.widthPx) || 320),
+      heightPx: String(Number(tournament.underMapAd.heightPx) || 68),
+      bgColor: tournament.underMapAd.bgColor || '#8b1811',
+      accentColor: tournament.underMapAd.accentColor || '#ffc680',
+      textColor: tournament.underMapAd.textColor || '#ffffff',
+      displayMode: tournament.underMapAd.displayMode || 'rotate',
+      customBannerUrl: tournament.underMapAd.customBannerUrl || ''
     });
   }, [tournament?.underMapAd, tournament?.leaderboard?.header?.brandTitle]);
 
@@ -114,7 +129,14 @@ export default function OverlayBrandingTab({
             companyLogo: adForm.companyLogo,
             tournamentName: adForm.tournamentName,
             tournamentLogo: adForm.tournamentLogo,
-            switchIntervalMs: intervalMs
+            switchIntervalMs: intervalMs,
+            widthPx: Number(adForm.widthPx) || 320,
+            heightPx: Number(adForm.heightPx) || 68,
+            bgColor: adForm.bgColor,
+            accentColor: adForm.accentColor,
+            textColor: adForm.textColor,
+            displayMode: adForm.displayMode,
+            customBannerUrl: adForm.customBannerUrl
           })
         },
         onUnauthorized
@@ -201,48 +223,59 @@ export default function OverlayBrandingTab({
         {/* Live Animated Mini-Preview */}
         <div className="flex flex-col items-center gap-1.5 bg-black/45 border border-purple-900/60 rounded p-3">
           <span className="text-[10px] font-mono uppercase tracking-widest text-purple-300/75">
-            Live Preview ({previewSlide === 0 ? 'Slide 1: Company' : 'Slide 2: Tournament'})
+            Live Preview ({adForm.widthPx || 320}×{adForm.heightPx || 68}px • {adForm.displayMode})
           </span>
           <div
-            className="w-[310px] h-[56px] rounded-[3px] flex items-center justify-center border border-amber-300/40 shadow-lg px-4 overflow-hidden relative"
+            className="rounded-[3px] flex items-center justify-center shadow-lg overflow-hidden relative"
             style={{
-              background: 'linear-gradient(180deg, #68120c 0%, #a51e16 32%, #7d150f 68%, #3f0806 100%)'
+              width: `${Math.min(340, Math.max(180, Number(adForm.widthPx) || 320))}px`,
+              height: `${Math.min(96, Math.max(40, Number(adForm.heightPx) || 68))}px`,
+              border: `1.5px solid ${adForm.accentColor || '#ffc680'}`,
+              background: `linear-gradient(180deg, ${adForm.bgColor || '#8b1811'} 0%, #1a0404 100%)`
             }}
           >
-            <div
-              className="w-[244px] h-[42px] rounded-[2px] flex items-center justify-center gap-2.5 px-3 border border-amber-200/30"
-              style={{
-                background: 'radial-gradient(ellipse at 50% 45%, rgba(194,34,24,0.4) 0%, rgba(28,6,5,0.95) 80%)'
-              }}
-            >
-              {previewSlide === 0 ? (
-                <>
-                  {adForm.companyLogo ? (
-                    <img src={adForm.companyLogo} alt={adForm.companyName} className="w-8 h-8 object-contain" />
-                  ) : (
-                    <span className="w-7 h-7 rounded bg-amber-500/20 border border-amber-400/70 flex items-center justify-center text-xs font-black text-amber-300">
-                      CO
+            {adForm.displayMode === 'banner' && adForm.customBannerUrl ? (
+              <img src={adForm.customBannerUrl} alt="Custom Ad" className="w-full h-full object-cover" />
+            ) : (
+              <div
+                className="w-[82%] h-[74%] rounded-[2px] flex items-center justify-center gap-2.5 px-3 border border-white/15"
+                style={{ background: 'rgba(14, 4, 4, 0.78)' }}
+              >
+                {(adForm.displayMode === 'company' || (adForm.displayMode === 'rotate' && previewSlide === 0)) ? (
+                  <>
+                    {adForm.companyLogo ? (
+                      <img src={adForm.companyLogo} alt={adForm.companyName} className="w-7 h-7 object-contain" />
+                    ) : (
+                      <span className="w-6 h-6 rounded bg-amber-500/20 border border-amber-400/70 flex items-center justify-center text-[10px] font-black text-amber-300">
+                        CO
+                      </span>
+                    )}
+                    <span
+                      className="font-esports font-black italic text-lg uppercase tracking-wider truncate"
+                      style={{ color: adForm.textColor || '#ffffff' }}
+                    >
+                      {adForm.companyName || 'F COMMUNITY'}
                     </span>
-                  )}
-                  <span className="font-esports font-black italic text-lg uppercase text-white tracking-wider truncate">
-                    {adForm.companyName || 'F COMMUNITY'}
-                  </span>
-                </>
-              ) : (
-                <>
-                  {adForm.tournamentLogo ? (
-                    <img src={adForm.tournamentLogo} alt={adForm.tournamentName} className="w-8 h-8 object-contain" />
-                  ) : (
-                    <span className="w-7 h-7 rounded bg-purple-950/90 border border-amber-400/80 flex items-center justify-center text-[10px] font-black text-[#F6C33B]">
-                      FFWS
+                  </>
+                ) : (
+                  <>
+                    {adForm.tournamentLogo ? (
+                      <img src={adForm.tournamentLogo} alt={adForm.tournamentName} className="w-7 h-7 object-contain" />
+                    ) : (
+                      <span className="w-6 h-6 rounded bg-purple-950/90 border border-amber-400/80 flex items-center justify-center text-[10px] font-black text-[#F6C33B]">
+                        FFWS
+                      </span>
+                    )}
+                    <span
+                      className="font-esports font-black italic text-lg uppercase tracking-wider truncate"
+                      style={{ color: adForm.textColor || '#ffffff' }}
+                    >
+                      {adForm.tournamentName || 'FFWS GF2026'}
                     </span>
-                  )}
-                  <span className="font-esports font-black italic text-lg uppercase text-white tracking-wider truncate">
-                    {adForm.tournamentName || 'FFWS GF2026'}
-                  </span>
-                </>
-              )}
-            </div>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -342,6 +375,124 @@ export default function OverlayBrandingTab({
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Customizable Size, Colors & Display Mode */}
+        <div className="bg-black/35 border border-purple-900/60 rounded p-3 space-y-2.5 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div>
+              <label className="block text-[10px] text-purple-200 mb-1">Display Mode</label>
+              <select
+                value={adForm.displayMode}
+                onChange={(e) => {
+                  adDirtyRef.current = true;
+                  setAdForm((p) => ({ ...p, displayMode: e.target.value }));
+                }}
+                className="w-full px-2 py-1.5 rounded bg-[#0c051a] border border-purple-700/60 text-white"
+              >
+                <option value="rotate">Auto Rotate</option>
+                <option value="company">Company Only</option>
+                <option value="tournament">Tournament Only</option>
+                <option value="banner">Custom Ad Image</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] text-purple-200 mb-1">Width (px)</label>
+              <input
+                type="number"
+                min="180"
+                max="900"
+                value={adForm.widthPx}
+                onChange={(e) => {
+                  adDirtyRef.current = true;
+                  setAdForm((p) => ({ ...p, widthPx: e.target.value }));
+                }}
+                className="w-full px-2 py-1.5 rounded bg-[#0c051a] border border-purple-700/60 text-cyan-300 font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-purple-200 mb-1">Height (px)</label>
+              <input
+                type="number"
+                min="40"
+                max="300"
+                value={adForm.heightPx}
+                onChange={(e) => {
+                  adDirtyRef.current = true;
+                  setAdForm((p) => ({ ...p, heightPx: e.target.value }));
+                }}
+                className="w-full px-2 py-1.5 rounded bg-[#0c051a] border border-purple-700/60 text-cyan-300 font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-purple-200 mb-1">BG / Accent</label>
+              <div className="flex gap-1.5">
+                <input
+                  type="color"
+                  value={adForm.bgColor}
+                  onChange={(e) => {
+                    adDirtyRef.current = true;
+                    setAdForm((p) => ({ ...p, bgColor: e.target.value }));
+                  }}
+                  title="Banner Background Color"
+                  className="w-full h-7 rounded bg-transparent border border-purple-700/60 cursor-pointer"
+                />
+                <input
+                  type="color"
+                  value={adForm.accentColor}
+                  onChange={(e) => {
+                    adDirtyRef.current = true;
+                    setAdForm((p) => ({ ...p, accentColor: e.target.value }));
+                  }}
+                  title="Border / Accent Color"
+                  className="w-full h-7 rounded bg-transparent border border-purple-700/60 cursor-pointer"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[10px] text-purple-200 mb-1">Text Color</label>
+              <input
+                type="color"
+                value={adForm.textColor}
+                onChange={(e) => {
+                  adDirtyRef.current = true;
+                  setAdForm((p) => ({ ...p, textColor: e.target.value }));
+                }}
+                title="Text Color"
+                className="w-full h-7 rounded bg-transparent border border-purple-700/60 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          {adForm.displayMode === 'banner' && (
+            <div className="flex items-center gap-2 pt-1">
+              <input
+                type="text"
+                value={adForm.customBannerUrl}
+                onChange={(e) => {
+                  adDirtyRef.current = true;
+                  setAdForm((p) => ({ ...p, customBannerUrl: e.target.value }));
+                }}
+                placeholder="Full-bleed Custom Ad Image URL (/uploads/...)"
+                className="flex-1 min-w-0 px-2.5 py-1.5 rounded bg-[#0c051a] border border-purple-700/60 text-gray-200"
+              />
+              <input
+                ref={customBannerFileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => handleLogoUpload('customBannerUrl', e)}
+              />
+              <button
+                type="button"
+                disabled={uploadingSlot === 'customBannerUrl'}
+                onClick={() => customBannerFileRef.current?.click()}
+                className="px-3 py-1.5 rounded bg-purple-900 border border-purple-600/70 text-purple-100 hover:border-cyan-400 font-bold"
+              >
+                {uploadingSlot === 'customBannerUrl' ? '...' : 'Upload Ad Banner'}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

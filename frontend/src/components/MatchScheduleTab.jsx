@@ -35,19 +35,25 @@ export default function MatchScheduleTab({
   const [totalMatches, setTotalMatches] = useState(Number(sched.totalMatches || 6));
   const [matchCountInput, setMatchCountInput] = useState(String(sched.totalMatches || 6));
   const [fixtures, setFixtures] = useState(Array.isArray(sched.fixtures) ? sched.fixtures : []);
+  const [gameBadge, setGameBadge] = useState({
+    mode: sched.gameBadge?.mode === 'manual' ? 'manual' : 'auto',
+    gameLabel: sched.gameBadge?.gameLabel || 'GAME 1',
+    mapName: sched.gameBadge?.mapName || 'BERMUDA'
+  });
   const [saving, setSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [uploadingTag, setUploadingTag] = useState('');
   const [copiedObs, setCopiedObs] = useState(false);
+  const [copiedBadgeObs, setCopiedBadgeObs] = useState(false);
   const clipFileInputRef = useRef(null);
   const isDirtyRef = useRef(false);
   const lastSyncedSigRef = useRef('');
   const autoSaveTimerRef = useRef(null);
-  const latestDraftRef = useRef({ header, highlightConfig, totalMatches, fixtures });
+  const latestDraftRef = useRef({ header, highlightConfig, totalMatches, fixtures, gameBadge });
 
   useEffect(() => {
-    latestDraftRef.current = { header, highlightConfig, totalMatches, fixtures };
-  }, [header, highlightConfig, totalMatches, fixtures]);
+    latestDraftRef.current = { header, highlightConfig, totalMatches, fixtures, gameBadge };
+  }, [header, highlightConfig, totalMatches, fixtures, gameBadge]);
 
   // Hydrate from server ONLY on initial load or when server state genuinely changed while local draft is clean
   useEffect(() => {
@@ -56,7 +62,8 @@ export default function MatchScheduleTab({
       header: sched.header || {},
       highlightConfig: sched.highlightConfig || {},
       totalMatches: sched.totalMatches || 6,
-      fixtures: sched.fixtures || []
+      fixtures: sched.fixtures || [],
+      gameBadge: sched.gameBadge || {}
     });
     if (incomingSig === lastSyncedSigRef.current) return;
     if (isDirtyRef.current) return;
@@ -80,7 +87,14 @@ export default function MatchScheduleTab({
     if (Array.isArray(sched.fixtures)) {
       setFixtures(sched.fixtures);
     }
-  }, [tournament?.schedule, sched.header, sched.highlightConfig, sched.totalMatches, sched.fixtures]);
+    if (sched.gameBadge) {
+      setGameBadge({
+        mode: sched.gameBadge.mode === 'manual' ? 'manual' : 'auto',
+        gameLabel: sched.gameBadge.gameLabel || 'GAME 1',
+        mapName: sched.gameBadge.mapName || 'BERMUDA'
+      });
+    }
+  }, [tournament?.schedule, sched.header, sched.highlightConfig, sched.totalMatches, sched.fixtures, sched.gameBadge]);
 
   const persistSchedule = async (nextPayload, okText = 'Schedule & Highlights saved') => {
     if (autoSaveTimerRef.current) {
@@ -102,7 +116,8 @@ export default function MatchScheduleTab({
         header: savedSched.header || nextPayload.header,
         highlightConfig: savedSched.highlightConfig || nextPayload.highlightConfig,
         totalMatches: savedSched.totalMatches || nextPayload.totalMatches,
-        fixtures: savedSched.fixtures || nextPayload.fixtures
+        fixtures: savedSched.fixtures || nextPayload.fixtures,
+        gameBadge: savedSched.gameBadge || nextPayload.gameBadge || {}
       });
       isDirtyRef.current = false;
       setHasUnsavedChanges(false);
@@ -641,7 +656,7 @@ export default function MatchScheduleTab({
           <button
             type="button"
             disabled={saving}
-            onClick={() => persistSchedule({ header, highlightConfig, totalMatches, fixtures })}
+            onClick={() => persistSchedule({ header, highlightConfig, totalMatches, fixtures, gameBadge })}
             className="w-full py-2.5 rounded font-esports font-black text-lg uppercase tracking-wider bg-gradient-to-r from-[#5BE2FF] to-[#27b5e8] text-[#071829] hover:brightness-110 transition shadow-lg disabled:opacity-60"
           >
             {saving
@@ -653,8 +668,95 @@ export default function MatchScheduleTab({
         </section>
       </div>
 
-      {/* RIGHT COLUMN: Live Image-2 Styled Broadcast Preview */}
+      {/* RIGHT COLUMN: Game & Map Badge + Live Image-2 Styled Broadcast Preview */}
       <div className="space-y-3 xl:sticky xl:top-4">
+        {/* Game & Map Corner Badge Control Card */}
+        {(() => {
+          const activeFix = fixtures.find((f) => f.status === 'Live')
+            || fixtures.find((f) => f.status === 'Next Up')
+            || fixtures[0];
+          const dispGame = gameBadge.mode === 'manual'
+            ? (gameBadge.gameLabel || 'GAME 1')
+            : (activeFix?.label || 'GAME 1');
+          const dispMap = gameBadge.mode === 'manual'
+            ? (gameBadge.mapName || 'BERMUDA')
+            : (activeFix?.mapName || 'BERMUDA');
+          const key = getOverlayKeyFromLocation();
+          const badgeObsUrl = `${window.location.origin}/overlays/game_badge.html${key ? `?key=${encodeURIComponent(key)}` : ''}`;
+          return (
+            <div className="bg-[#140a28]/95 border border-amber-500/40 rounded-md p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                    Game No. &amp; Map Corner Badge
+                  </div>
+                  <div className="text-[11px] text-purple-300/75">
+                    Overlay: <code className="text-cyan-300">/overlays/game_badge.html</code> (360×140)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(badgeObsUrl);
+                      setCopiedBadgeObs(true);
+                      setTimeout(() => setCopiedBadgeObs(false), 1800);
+                      notify('ok', 'Game & Map Badge link copied');
+                    } catch {
+                      notify('ok', badgeObsUrl);
+                    }
+                  }}
+                  className="px-3 py-1 rounded text-xs font-bold uppercase bg-purple-950 border border-amber-400/50 text-amber-300 hover:border-amber-300 transition"
+                >
+                  {copiedBadgeObs ? 'Copied Badge Link!' : 'Copy Badge OBS Link'}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="px-4 py-1.5 rounded bg-gradient-to-r from-[#facc15] to-[#eab308] text-[#3a1f05] font-esports font-black italic text-lg uppercase shadow">
+                  {dispGame} <span className="mx-1 text-purple-950/60">|</span> <span className="text-purple-950">{dispMap}</span>
+                </div>
+                <select
+                  value={gameBadge.mode}
+                  onChange={(e) => {
+                    setGameBadge((p) => ({ ...p, mode: e.target.value }));
+                    markDraftDirty();
+                  }}
+                  className="px-2.5 py-1.5 rounded bg-[#0c051a] border border-purple-700/70 text-xs text-white"
+                >
+                  <option value="auto">Auto-Follow Live / Next Up</option>
+                  <option value="manual">Manual Override</option>
+                </select>
+                {gameBadge.mode === 'manual' && (
+                  <>
+                    <input
+                      type="text"
+                      value={gameBadge.gameLabel}
+                      onChange={(e) => {
+                        setGameBadge((p) => ({ ...p, gameLabel: e.target.value.toUpperCase() }));
+                        markDraftDirty();
+                      }}
+                      placeholder="GAME 7"
+                      className="w-28 px-2.5 py-1.5 rounded bg-[#0c051a] border border-purple-700/70 text-xs text-amber-300 font-bold uppercase"
+                    />
+                    <input
+                      type="text"
+                      list="ff-maps-list"
+                      value={gameBadge.mapName}
+                      onChange={(e) => {
+                        setGameBadge((p) => ({ ...p, mapName: e.target.value.toUpperCase() }));
+                        markDraftDirty();
+                      }}
+                      placeholder="BERMUDA"
+                      className="w-32 px-2.5 py-1.5 rounded bg-[#0c051a] border border-purple-700/70 text-xs text-cyan-300 font-bold uppercase"
+                    />
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
         <div className="flex flex-wrap items-center justify-between gap-2 bg-[#140a28]/95 border border-purple-800/60 rounded-md px-4 py-2.5">
           <div className="text-xs font-bold uppercase tracking-wider text-purple-200">
             Live Broadcast Preview ({fixtures.length} Match{fixtures.length === 1 ? '' : 'es'})
