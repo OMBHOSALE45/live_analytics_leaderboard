@@ -1753,7 +1753,9 @@ class ThreadedScoreboardDetector:
     self.spectated_ref_hsv: Optional[Tuple[float, float, float]] = None
     self.spectated_ref_bgr: Optional[Tuple[float, float, float]] = None
     self.spectated_badge_slots: List[Dict[str, Any]] = []
-    self.spectated_color_votes: deque = deque(maxlen=3)
+    self.spectated_color_votes: deque = deque(maxlen=6)
+    self.spectated_switch_cand: Optional[str] = None
+    self.spectated_switch_streak: int = 0
     self.last_synced_spectated_color: Optional[str] = None
     self.active_player_slot: Optional[int] = None
     self.active_player_cand: Optional[int] = None
@@ -2210,13 +2212,194 @@ class ThreadedScoreboardDetector:
       return best_idx
     return None
 
+  @staticmethod
+  def _detect_slot_knocked_red(
+    frame: np.ndarray,
+    sy0: int,
+    sy1: int,
+    bx2: int,
+    bw: int,
+    canvas_x2: Optional[int] = None,
+    prev_hp_player: Optional[Dict[str, Any]] = None
+  ) -> bool:
+    """
+    Detects whether a bottom-left squad slot is currently in the Free Fire KNOCKED state.
+    When knocked, Free Fire paints a wide crimson-red bar behind the player's name right next
+    to the badge box while healthy alive players (even on Team RED) have a neutral dark nameplate.
+    """
+    if prev_hp_player is not None:
+      prev_state = str(prev_hp_player.get('state', '')).upper()
+      if prev_state == 'KNOCKED' or bool(prev_hp_player.get('is_red', False)):
+        return True
+
+    fh, fw = frame.shape[:2]
+    nx0 = min(fw - 4, bx2 + max(2, int(round(bw * 0.2))))
+    right_limit = int(canvas_x2 - max(4, int(round(bw * 0.4)))) if canvas_x2 else int(bx2 + max(48, bw * 5))
+    nx1 = min(fw, max(nx0 + 18, right_limit))
+    slot_h = max(6, sy1 - sy0)
+    ry0 = max(0, min(fh - 2, sy0 + max(1, int(round(slot_h * 0.08)))))
+    ry1 = max(ry0 + 2, min(fh, sy0 + max(4, int(round(slot_h * 0.62)))))
+    row_strip = frame[ry0:ry1, nx0:nx1]
+    if row_strip.size == 0:
+      return False
+
+    b_ch = row_strip[:, :, 0].astype(np.int16)
+    g_ch = row_strip[:, :, 1].astype(np.int16)
+    r_ch = row_strip[:, :, 2].astype(np.int16)
+    red_bg = (r_ch >= 135) & ((r_ch - np.maximum(g_ch, b_ch)) >= 45)
+    return bool(float(np.mean(red_bg)) >= 0.25)
+
+  def _analyze_bottom_left_badge_slot(
+    self,
+    frame: np.ndarray,
+    idx: int,
+    bx1: int,
+    bx2: int,
+    by1: float,
+    by2: float,
+    bw: int,
+    slot_h: float,
+    canvas_x2: Optional[int],
+    prev_hp_player: Optional[Dict[str, Any]]
+  ) -> Dict[str, Any]:
+    """Extracts clean interior fill color, brightness, purity, and knocked state for one badge slot."""
+    sy0 = int(round(by1 + idx * slot_h))
+    sy1 = int(round(by1 + (idx + 1) * slot_h))
+    pad_x = min(max(1, int(round(bw * 0.22))), max(1, (bw - 4) // 2))
+    pad_y = min(max(1, int(round(slot_h * 0.18))), max(1, (int(round(slot_h)) - 4) // 2))
+
+    y0 = min(int(by2) - 2, sy0 + pad_y)
+    y1 = max(y0 + 2, sy1 - pad_y)
+    x0 = min(bx2 - 2, bx1 + pad_x)
+    x1 = max(x0 + 2, bx2 - pad_x)
+    crop = frame[y0:y1, x0:x1]
+    is_knocked = self._detect_slot_knocked_red(
+      frame, sy0, sy1, bx2, bw, canvas_x2=canvas_x2, prev_hp_player=prev_hp_player
+    )
+    if crop.size == 0:
+      return {
+        'slot': idx + 1, 'box': (x0, y0, x1, y1), 'color': 'DIMMED', 'score': 0.0,
+        'body_v': 0.0, 'peak_v': 0.0, 'sp_p65': 0.0, 'body_fg_ratio': 0.0,
+        'purity': 0.0, 'knocked': is_knocked, 'hsv': None, 'bgr': None, 'dimmed': True
+      }
+
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+    sat = hsv[:, :, 1]
+    val = hsv[:, :, 2]
+    hue = hsv[:, :, 0].astype(np.int32) * 2
+    b_ch = crop[:, :, 0].astype(np.int16)
+    g_ch = crop[:, :, 1].astype(np.int16)
+    r_ch = crop[:, :, 2].astype(np.int16)
+    spread = np.maximum(np.maximum(b_ch, g_ch), r_ch) - np.minimum(np.minimum(b_ch, g_ch), r_ch)
+
+    # Exclude bright white numeric digits ('1'..'4') so measurements reflect badge fill color alone
+    white_digit = (val >= 190) & (sat <= 52) & (spread <= 32)
+    body_mask = ~white_digit
+    body_px = int(np.count_nonzero(body_mask))
+    if body_px < 6:
+      body_mask = np.ones_like(sat, dtype=bool)
+      body_px = max(1, crop.shape[0] * crop.shape[1])
+
+    body_sat = sat[body_mask]
+    body_val = val[body_mask]
+    body_hue = hue[body_mask]
+    body_sp = spread[body_mask]
+    body_bgr = crop[body_mask]
+    body_h_raw = hsv[:, :, 0][body_mask]
+
+    vibrant_body = (body_sat >= 82) & (body_val >= 60) & (body_sp >= 32)
+    fg_count = int(np.count_nonzero(vibrant_body))
+    body_fg_ratio = fg_count / float(body_px)
+
+    body_med_v = float(np.median(body_val))
+    slot_body_v = float(np.percentile(body_val, 65))
+    slot_peak_v = float(np.percentile(body_val, 95))
+    slot_sp_p65 = float(np.percentile(body_sp, 65))
+    body_med_sat = float(np.median(body_sat))
+    body_med_sp = float(np.median(body_sp))
+
+    slot_color = "DIMMED"
+    purity = 0.0
+    slot_ref_hsv: Optional[Tuple[float, float, float]] = None
+    slot_ref_bgr: Optional[Tuple[float, float, float]] = None
+
+    hue_coherence = 0.0
+    if fg_count >= 6 and body_fg_ratio >= 0.45 and body_med_sat >= 65.0 and body_med_sp >= 28.0:
+      fg_hues = body_hue[vibrant_body]
+      # Circular-safe median hue near 0/360 boundary for RED vs PINK/ORANGE
+      if int(np.ptp(fg_hues)) > 180:
+        shifted = np.where(fg_hues < 180, fg_hues + 360, fg_hues)
+        med_hue = int(np.median(shifted)) % 360
+      else:
+        med_hue = int(np.median(fg_hues))
+      hue_diff = np.abs(fg_hues - med_hue)
+      hue_diff = np.minimum(hue_diff, 360 - hue_diff)
+      hue_coherence = float(np.mean(hue_diff <= 28))
+
+    if (
+      fg_count >= 6
+      and body_fg_ratio >= 0.45
+      and body_med_sat >= 65.0
+      and body_med_sp >= 28.0
+      and hue_coherence >= 0.55
+    ):
+      med_sat = float(np.median(body_sat[vibrant_body]))
+      med_val = float(np.median(body_val[vibrant_body]))
+      med_spread = float(np.median(body_sp[vibrant_body]))
+      med_bgr = np.median(body_bgr[vibrant_body], axis=0)
+      raw_h_vals = body_h_raw[vibrant_body].astype(np.float32)
+      if int(np.ptp(raw_h_vals)) > 90:
+        raw_h_vals = np.where(raw_h_vals < 90, raw_h_vals + 180.0, raw_h_vals)
+      med_h_cv = float(np.median(raw_h_vals)) % 180.0
+      slot_ref_hsv = (med_h_cv, med_sat, med_val)
+      slot_ref_bgr = (float(med_bgr[0]), float(med_bgr[1]), float(med_bgr[2]))
+      slot_color = self.color_engine._classify_hue_to_palette(
+        med_hue, med_sat, med_val, med_spread, is_alive=True
+      )
+      if slot_color == "GRAY":
+        if body_med_v >= 95.0:
+          purity = min(1.0, 0.72 + (body_med_v - 95.0) / 180.0)
+        else:
+          slot_color = "DIMMED"
+      else:
+        purity = max(0.45, min(1.0, (0.55 * body_fg_ratio) + (0.45 * hue_coherence)))
+    else:
+      body_v_non_glare = body_val[body_val < 225]
+      p75_v = float(np.percentile(body_v_non_glare if body_v_non_glare.size > 0 else body_val, 75))
+      if p75_v >= 105.0 and body_fg_ratio < 0.45:
+        slot_color = "GRAY"
+        purity = max(0.55, min(0.95, 0.95 - body_fg_ratio * 0.85))
+        med_bgr = np.median(body_bgr, axis=0)
+        slot_ref_hsv = (0.0, body_med_sat, p75_v)
+        slot_ref_bgr = (float(med_bgr[0]), float(med_bgr[1]), float(med_bgr[2]))
+
+    if is_knocked and slot_color == "DIMMED":
+      slot_color = "RED"
+
+    return {
+      'slot': idx + 1,
+      'box': (x0, y0, x1, y1),
+      'color': slot_color,
+      'score': round(purity * 100.0, 1),
+      'body_v': slot_body_v,
+      'peak_v': slot_peak_v,
+      'sp_p65': slot_sp_p65,
+      'body_fg_ratio': round(body_fg_ratio, 3),
+      'purity': round(purity, 3),
+      'knocked': bool(is_knocked or (slot_color == "RED" and prev_hp_player is not None and str(prev_hp_player.get('state', '')).upper() == 'KNOCKED')),
+      'hsv': slot_ref_hsv,
+      'bgr': slot_ref_bgr,
+      'dimmed': (slot_color == "DIMMED"),
+    }
+
   def detect_bottom_left_team_color(
     self,
     frame: np.ndarray
   ) -> Tuple[Optional[str], Optional[str], List[Dict[str, Any]]]:
     """
-    Samples slots 1-4 inside the calibrated bottom-left color badges ROI and selects
-    the brightest / most saturated alive badge to identify the active spectated team.
+    Samples slots 1-4 inside the calibrated bottom-left color badges ROI, excludes knocked-red
+    player flashes and dimmed dead badges, and uses cross-slot consensus + hysteresis to track
+    the active spectated team without fluctuating on translucent background bleed or knocks.
     """
     if self.hp_pipeline is None or frame is None or frame.size == 0:
       return None, None, []
@@ -2228,117 +2411,140 @@ class ThreadedScoreboardDetector:
       return None, None, []
 
     slot_h = bh / 4.0
-    pad_x = max(1, int(bw * 0.14))
-    pad_y = max(1, int(slot_h * 0.12))
+    canvas_x2: Optional[int] = None
+    try:
+      _, _, canvas_x2, _ = self.hp_pipeline.dark_masker.get_canvas_pixel_box(frame)
+    except Exception:
+      canvas_x2 = None
+
+    with self.lock:
+      prev_hp_players = list((self.latest_hp_result or {}).get('players') or [])
 
     slot_results: List[Dict[str, Any]] = []
-    best_color: Optional[str] = None
-    best_score = 0.0
-
     for idx in range(4):
-      sy0 = int(round(by1 + idx * slot_h))
-      sy1 = int(round(by1 + (idx + 1) * slot_h))
-      y0 = min(by2 - 2, sy0 + pad_y)
-      y1 = max(y0 + 2, sy1 - pad_y)
-      x0 = min(bx2 - 2, bx1 + pad_x)
-      x1 = max(x0 + 2, bx2 - pad_x)
-      crop = frame[y0:y1, x0:x1]
-      if crop.size == 0:
-        slot_results.append({'slot': idx + 1, 'box': (x0, y0, x1, y1), 'color': 'DIMMED', 'score': 0.0})
-        continue
-
-      hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
-      sat = hsv[:, :, 1]
-      val = hsv[:, :, 2]
-      hue = hsv[:, :, 0].astype(np.int32) * 2
-      b_ch = crop[:, :, 0].astype(np.int16)
-      g_ch = crop[:, :, 1].astype(np.int16)
-      r_ch = crop[:, :, 2].astype(np.int16)
-      spread = np.maximum(np.maximum(b_ch, g_ch), r_ch) - np.minimum(np.minimum(b_ch, g_ch), r_ch)
-
-      total_px = max(1, crop.shape[0] * crop.shape[1])
-      vibrant = (sat >= 85) & (val >= 65) & (spread >= 32)
-      fg_count = int(np.count_nonzero(vibrant))
-      fg_ratio = fg_count / float(total_px)
-
-      slot_body_v = float(np.percentile(val, 65))
-      slot_peak_v = float(np.percentile(val, 95))
-      slot_sp_p65 = float(np.percentile(spread, 65))
-      slot_color = "DIMMED"
-      score = 0.0
-      slot_ref_hsv: Optional[Tuple[float, float, float]] = None
-      slot_ref_bgr: Optional[Tuple[float, float, float]] = None
-      if fg_count >= 6 and fg_ratio >= 0.14:
-        med_hue = int(np.median(hue[vibrant]))
-        med_sat = float(np.median(sat[vibrant]))
-        med_val = float(np.median(val[vibrant]))
-        med_spread = float(np.median(spread[vibrant]))
-        med_bgr = np.median(crop[vibrant], axis=0)
-        slot_ref_hsv = (float(np.median(hsv[:, :, 0][vibrant])), med_sat, med_val)
-        slot_ref_bgr = (float(med_bgr[0]), float(med_bgr[1]), float(med_bgr[2]))
-        slot_color = self.color_engine._classify_hue_to_palette(
-          med_hue, med_sat, med_val, med_spread, is_alive=True
+      prev_p = prev_hp_players[idx] if idx < len(prev_hp_players) else None
+      slot_results.append(
+        self._analyze_bottom_left_badge_slot(
+          frame, idx, bx1, bx2, float(by1), float(by2), bw, slot_h, canvas_x2, prev_p
         )
-        if slot_color == "GRAY":
-          if med_val >= 95.0:
-            score = 200.0 + med_val
-          else:
-            slot_color = "DIMMED"
-        else:
-          score = 1000.0 + (med_sat * 3.0) + med_val
-      else:
-        body_v = val[val < 220]
-        p75_v = float(np.percentile(body_v if body_v.size > 0 else val, 75))
-        if p75_v >= 105.0:
-          slot_color = "GRAY"
-          score = 200.0 + p75_v
-          med_bgr = np.median(crop.reshape(-1, 3), axis=0)
-          slot_ref_hsv = (0.0, float(np.median(sat)), float(p75_v))
-          slot_ref_bgr = (float(med_bgr[0]), float(med_bgr[1]), float(med_bgr[2]))
+      )
 
-      slot_results.append({
-        'slot': idx + 1,
-        'box': (x0, y0, x1, y1),
-        'color': slot_color,
-        'score': round(score, 1),
-        'body_v': slot_body_v,
-        'peak_v': slot_peak_v,
-        'sp_p65': slot_sp_p65,
-        'hsv': slot_ref_hsv,
-        'bgr': slot_ref_bgr,
-        'dimmed': (slot_color == "DIMMED"),
-      })
-      if score > best_score:
-        best_score = score
-        best_color = slot_color
+    # Compute dimmed thresholds strictly from non-knocked slots so a knocked RED flash
+    # never makes healthy GRAY teammates appear "dimmed" / DEAD.
+    non_knocked_alive = [
+      s for s in slot_results
+      if not s.get('knocked', False) and s.get('color') != "DIMMED"
+    ]
+    brightest_body_v = max((s.get('body_v', 0.0) for s in non_knocked_alive), default=0.0)
+    brightest_sp_p65 = max((s.get('sp_p65', 0.0) for s in non_knocked_alive), default=0.0)
+    ref_candidates = non_knocked_alive
+    if len(ref_candidates) >= 2:
+      # Guard against a single outlier frame spike distorting reference brightness
+      sorted_v = sorted((s.get('body_v', 0.0) for s in ref_candidates), reverse=True)
+      if len(sorted_v) >= 2 and sorted_v[0] > sorted_v[1] * 1.35:
+        brightest_body_v = sorted_v[1]
+        brightest_sp_p65 = max(
+          (s.get('sp_p65', 0.0) for s in ref_candidates if s.get('body_v', 0.0) <= brightest_body_v * 1.1),
+          default=brightest_sp_p65
+        )
 
-    brightest_body_v = max((s.get('body_v', 0.0) for s in slot_results), default=0.0)
-    brightest_sp_p65 = max((s.get('sp_p65', 0.0) for s in slot_results), default=0.0)
     for s in slot_results:
-      if brightest_sp_p65 >= 45.0:
-        # Colored squad badges: dimmed dead badges lose >=30% RGB chroma spread AND >=18% body brightness
+      if s.get('knocked', False):
+        s['dimmed'] = False
+        continue
+      if brightest_sp_p65 >= 48.0:
         rel_dimmed = (
-          s.get('sp_p65', 0.0) < (brightest_sp_p65 * 0.72)
-          and s.get('body_v', 0.0) < (brightest_body_v * 0.85)
+          s.get('sp_p65', 0.0) < (brightest_sp_p65 * 0.65)
+          and s.get('body_v', 0.0) < (brightest_body_v * 0.88)
         )
       else:
         rel_dimmed = (
           brightest_body_v >= 100.0
-          and s.get('body_v', 0.0) < (brightest_body_v * 0.74)
+          and s.get('body_v', 0.0) < (brightest_body_v * 0.76)
         )
       s['dimmed'] = bool(s['color'] == "DIMMED" or rel_dimmed)
       if s['dimmed']:
         s['color'] = "DIMMED"
 
-    if not best_color or best_score <= 0.0:
+    healthy_slots = [
+      s for s in slot_results
+      if not s.get('dimmed', False)
+      and not s.get('knocked', False)
+      and s.get('color') in self.color_engine.CANONICAL_COLORS
+    ]
+
+    if not healthy_slots:
+      if self.spectated_color is not None:
+        return self.spectated_color, self.color_engine.hex_map.get(self.spectated_color, "#00E5FF"), slot_results
       return None, None, slot_results
 
-    self.spectated_color_votes.append(best_color)
-    winner, vote_cnt = Counter(self.spectated_color_votes).most_common(1)[0]
-    active_col = winner if (self.spectated_color is None or vote_cnt >= 2) else self.spectated_color
-    ref_slots = [s for s in slot_results if not s.get('dimmed', False) and s.get('hsv') is not None and s.get('color') == active_col]
+    color_weights: Dict[str, float] = {}
+    color_counts: Dict[str, int] = {}
+    for s in healthy_slots:
+      c = s['color']
+      w = max(0.35, float(s.get('purity', 0.7)))
+      color_weights[c] = color_weights.get(c, 0.0) + w
+      color_counts[c] = color_counts.get(c, 0) + 1
+
+    ranked = sorted(
+      color_weights.keys(),
+      key=lambda c: (color_weights[c], color_counts[c], 1 if c == self.spectated_color else 0),
+      reverse=True
+    )
+    frame_winner = ranked[0]
+    total_w = max(1e-6, sum(color_weights.values()))
+    win_share = color_weights[frame_winner] / total_w
+    win_cnt = color_counts[frame_winner]
+    cur_cnt = color_counts.get(self.spectated_color, 0) if self.spectated_color else 0
+
+    # Team-Inertia Invariant: a squad never keeps healthy slots of the old team's color
+    # simultaneously with a new team. Hold current team whenever healthy current-color slots remain.
+    if self.spectated_color is not None and frame_winner != self.spectated_color:
+      if cur_cnt >= 1 and not (win_cnt >= 2 and cur_cnt == 0):
+        frame_winner = self.spectated_color
+
+    is_clear_consensus = (win_cnt >= 2 and win_share >= 0.60) or (len(healthy_slots) == 1 and color_weights[frame_winner] >= 0.72)
+
+    if self.spectated_color is None:
+      if is_clear_consensus:
+        self.spectated_color_votes.append(frame_winner)
+      winner, vote_cnt = Counter(self.spectated_color_votes).most_common(1)[0] if self.spectated_color_votes else (frame_winner, 1)
+      active_col = winner if vote_cnt >= 2 else None
+      if active_col is None:
+        return None, None, slot_results
+    elif frame_winner == self.spectated_color:
+      self.spectated_color_votes.append(frame_winner)
+      self.spectated_switch_cand = None
+      self.spectated_switch_streak = 0
+      active_col = self.spectated_color
+    else:
+      if is_clear_consensus:
+        self.spectated_color_votes.append(frame_winner)
+        if frame_winner == self.spectated_switch_cand:
+          self.spectated_switch_streak += 1
+        else:
+          self.spectated_switch_cand = frame_winner
+          self.spectated_switch_streak = 1
+      else:
+        self.spectated_switch_cand = None
+        self.spectated_switch_streak = 0
+
+      vote_cnt = self.spectated_color_votes.count(frame_winner)
+      if self.spectated_switch_streak >= 4 or vote_cnt >= 5:
+        active_col = frame_winner
+        self.spectated_switch_cand = None
+        self.spectated_switch_streak = 0
+        self.spectated_color_votes.clear()
+        self.spectated_color_votes.extend([active_col] * 3)
+      else:
+        active_col = self.spectated_color
+
+    ref_slots = [
+      s for s in healthy_slots
+      if s.get('hsv') is not None and s.get('color') == active_col
+    ]
     if not ref_slots:
-      ref_slots = [s for s in slot_results if not s.get('dimmed', False) and s.get('hsv') is not None]
+      ref_slots = [s for s in healthy_slots if s.get('hsv') is not None]
     if ref_slots:
       self.spectated_ref_hsv = tuple(float(np.median([s['hsv'][i] for s in ref_slots])) for i in range(3))
       self.spectated_ref_bgr = tuple(float(np.median([s['bgr'][i] for s in ref_slots])) for i in range(3))
@@ -4141,6 +4347,8 @@ class ThreadedScoreboardDetector:
       )
     with self.lock:
       self.spectated_color_votes.clear()
+      self.spectated_switch_cand = None
+      self.spectated_switch_streak = 0
       self.spectated_color = None
       self._reset_active_player_state(reset_gear=False)
       self.last_synced_hp_sig = None
