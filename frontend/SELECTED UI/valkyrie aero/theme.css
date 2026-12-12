@@ -1,0 +1,100 @@
+/* ============================================================================
+   THEME 06: VALKYRIE AERO — F1 × VCT KINETIC CARBON & CRIMSON BLADE 3D UI
+   Signature Geometry: Swept 14-degree aero blades, crimson velocity slash bars,
+   forged matte carbon-ceramic plates, and kinetic slanted alive chevrons.
+   ============================================================================ */
+:root {
+  --font-display: 'Barlow Condensed', sans-serif;
+  --font-ui: 'Chakra Petch', sans-serif;
+
+  --ink-main: #f8fafc;
+  --ink-dim: #94a3b8;
+  --ink-on-accent: #ffffff;
+  --hp-ink: #0f0a0c;
+
+  --accent-main: #ff2a4b;
+  --accent-grad: linear-gradient(115deg, #ff2a4b 0%, #e11d48 60%, #9f1239 100%);
+  --accent-soft: rgba(255, 42, 75, 0.14);
+  --accent-line: rgba(255, 42, 75, 0.45);
+  --accent-glow: rgba(255, 42, 75, 0.42);
+  --live-dot: #ff2a4b;
+
+  --surface-main: linear-gradient(160deg, rgba(19, 22, 31, 0.96) 0%, rgba(10, 12, 18, 0.98) 100%);
+  --surface-alt: linear-gradient(135deg, rgba(28, 16, 23, 0.96) 0%, rgba(12, 13, 19, 0.98) 100%);
+  --header-grad: linear-gradient(110deg, rgba(255, 42, 75, 0.24) 0%, rgba(20, 23, 33, 0.92) 55%, rgba(10, 12, 18, 0.96) 100%);
+  --crest-well: linear-gradient(145deg, #1e2433, #0b0e16);
+
+  --row-bg: linear-gradient(90deg, rgba(28, 33, 46, 0.9), rgba(15, 18, 26, 0.94));
+  --row-border: rgba(255, 255, 255, 0.08);
+  --row1-bg: linear-gradient(90deg, rgba(255, 42, 75, 0.34), rgba(22, 16, 26, 0.96));
+
+  --rank-bg: linear-gradient(180deg, #272f42, #151a26);
+  --rank-ink: #e2e8f0;
+
+  --hp-grad: linear-gradient(90deg, #ffffff 0%, #e2e8f0 70%, #ff2a4b 100%);
+  --ep-grad: linear-gradient(90deg, #ff2a4b, #fb7185);
+  --alive-on: linear-gradient(180deg, #ffffff, #cbd5e1);
+  --alive-glow: rgba(255, 255, 255, 0.55);
+
+  --border-main: 1px solid rgba(255, 255, 255, 0.16);
+  --shadow-3d:
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    0 6px 0 #07090e,
+    0 18px 34px rgba(0, 0, 0, 0.72);
+
+  --radius-lg: 4px;
+  --radius-md: 3px;
+  --radius-sm: 2px;
+  --radius-pill: 2px;
+  --radius-cam: 4px;
+
+  /* Aerodynamic Swept Silhouettes */
+  --clip-banner: polygon(0 0, 100% 0, 95% 100%, 0 100%);
+  --clip-card: polygon(0 0, 96% 0, 100% 100%, 4% 100%);
+  --clip-wp: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+  --clip-pill: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  --clip-panel: polygon(0 0, 96% 0, 100% 18px, 100% 100%, 0 100%);
+  --clip-ph: polygon(0 0, 100% 0, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  --clip-cam: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  --clip-tower: polygon(16px 0, 100% 0, 100% 100%, 0 100%, 0 16px);
+  --clip-rank: polygon(0 0, 100% 0, 82% 100%, 0 100%);
+
+  /* Slanted Aero Blade Pips */
+  --pip-w: 8px;
+  --pip-h: 18px;
+  --pip-radius: 1px;
+  --pip-transform: skewX(-20deg);
+
+  --sheen-tint: rgba(255, 255, 255, 0.32);
+  --sheen-dur: 4.5s;
+
+  --res-bg: radial-gradient(circle at 22% 24%, #350d18 0%, #10131c 52%, #06070c 100%);
+  --res-grid: rgba(255, 42, 75, 0.18);
+  --res-orb1: #ff2a4b;
+  --res-orb2: #334155;
+}
+
+/* Signature Kinetic Carbon Weave + Crimson Top Wing Trim */
+.gb-shell, .sp-card, .wp-card, .ms-pod, .sz-pod, .sq-shell, .ph-core, .ph-cam, .st-tower {
+  background-image:
+    repeating-linear-gradient(125deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 7px),
+    var(--surface-main);
+}
+.gb-shell::before, .st-tower::before, .ph-core::before, .sq-shell::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #ff2a4b 0%, #ffffff 55%, transparent 100%);
+  z-index: 6;
+}
+.gb-game, .ph-name, .st-tag, .wp-tag, .sq-tag, .res-h1 {
+  font-style: italic;
+}
+.wp-card {
+  border-bottom: 3px solid #ff2a4b;
+}
+.st-row.rank-1 .alive-pip:not(.dead) {
+  background: linear-gradient(180deg, #ff6b81, #ff2a4b);
+  box-shadow: 0 0 10px rgba(255, 42, 75, 0.8);
+}

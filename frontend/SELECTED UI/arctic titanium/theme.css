@@ -1,0 +1,135 @@
+/* ============================================================================
+   THEME 04: ARCTIC TITANIUM & CRYO GLASS (3D Frosted Pro League)
+   ============================================================================ */
+:root {
+  --font-display: 'Exo 2', 'Rajdhani', sans-serif;
+  --font-ui: 'Rajdhani', 'Segoe UI', sans-serif;
+  --sheen-color: rgba(224, 242, 254, 0.55);
+  --sheen-speed: 5.6s;
+
+  /* Game Banner */
+  --gb-back-bg: linear-gradient(135deg, #1e3a5f, #0b1628);
+  --gb-back-edge: #e0f2fe;
+  --gb-main-bg: linear-gradient(145deg, #ffffff 0%, #bae6fd 52%, #38bdf8 100%);
+  --gb-sub-bg: linear-gradient(90deg, #0c1f3a 0%, #17345e 55%, #0a192f 100%);
+  --gb-sub-bevel: #38bdf8;
+  --gb-tail-bg: linear-gradient(90deg, #0284c7, #0369a1);
+  --gb-crown-color: #e0f2fe;
+  --gb-title-color: #08203e;
+  --gb-title-shadow: 0 2px 0 rgba(255, 255, 255, 0.85);
+  --gb-sub-color: #e0f2fe;
+  --bolt-color: #0284c7;
+  --bolt-glow: #38bdf8;
+
+  /* Sponsor Banner */
+  --sp-frame-bg: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 50%, #475569 100%);
+  --sp-extrude: #1e293b;
+  --sp-border: rgba(255, 255, 255, 0.9);
+  --sp-inner-bg: linear-gradient(180deg, #0b192e, #122847);
+  --sp-inner-border: rgba(125, 211, 252, 0.45);
+  --sp-shield-border: linear-gradient(180deg, #ffffff, #38bdf8);
+  --sp-shield-fill: #0c2240;
+  --sp-sub-color: #7dd3fc;
+  --sp-dot-active: #38bdf8;
+
+  /* Win Probability */
+  --wp-wing-bg: linear-gradient(180deg, #ffffff 0%, #cbd5e1 65%, #64748b 100%);
+  --wp-body-bg: linear-gradient(180deg, rgba(16, 36, 66, 0.93), rgba(8, 19, 38, 0.97));
+  --wp-top-edge: rgba(255, 255, 255, 0.85);
+  --wp-bottom-bevel: #0284c7;
+  --wp-tri-alive: #38bdf8;
+  --wp-tri-glow: rgba(125, 211, 252, 0.85);
+  --wp-pct-color: #7dd3fc;
+
+  /* Match Pills & Safe Zone */
+  --pill-radius: 7px;
+  --pill-bg: linear-gradient(180deg, rgba(22, 46, 82, 0.94), rgba(10, 22, 44, 0.97));
+  --pill-border: rgba(224, 242, 254, 0.65);
+  --pill-extrude: #071224;
+  --pill-icon-color: #7dd3fc;
+  --sz-icon-color: #e0f2fe;
+  --sz-status-color: #7dd3fc;
+
+  /* Squad Panel */
+  --sq-logo-bg: linear-gradient(145deg, #f8fafc, #94a3b8);
+  --sq-header-bg: linear-gradient(125deg, #0284c7 0%, #0f294d 55%, #07162b 100%);
+  --sq-body-bg: linear-gradient(180deg, rgba(236, 245, 254, 0.93), rgba(203, 224, 245, 0.94));
+  --sq-border: rgba(255, 255, 255, 0.85);
+  --sq-divider: rgba(15, 41, 77, 0.22);
+  --sq-extrude: #0b1c36;
+  --sq-slot-bg: linear-gradient(180deg, #0f294d, #08172e);
+  --sq-slot-color: #e0f2fe;
+  --sq-text-dim: #0369a1;
+  --sq-weapon-color: #0c2240;
+  --sq-elim-color: #0284c7;
+
+  /* Player HUD */
+  --ph-bg: linear-gradient(180deg, rgba(16, 36, 66, 0.95), rgba(8, 20, 40, 0.98));
+  --ph-top-bg: linear-gradient(90deg, #0d2240, #193b6b);
+  --ph-border: rgba(224, 242, 254, 0.72);
+  --ph-extrude: #061224;
+  --ph-elim-bg: linear-gradient(135deg, #ffffff 0%, #bae6fd 55%, #38bdf8 100%);
+  --ph-hp-track: #09172d;
+  --ph-hp-accent: #7dd3fc;
+  --ph-hp-fill: linear-gradient(180deg, #ffffff 0%, #e0f2fe 58%, #7dd3fc 100%);
+  --ph-hp-text-color: #08203e;
+  --ph-inner-divider: rgba(186, 230, 253, 0.25);
+  --ph-armor-icon: #7dd3fc;
+  --ph-tier-active: #ffffff;
+  --ph-tier-glow: rgba(125, 211, 252, 0.9);
+  --ph-weapon-color: rgba(224, 242, 254, 0.78);
+  --ph-cam-bg: linear-gradient(180deg, rgba(20, 44, 78, 0.95), rgba(8, 20, 40, 0.98));
+  --ph-avatar-color: #7dd3fc;
+
+  /* Standings */
+  --st-frame-bg: linear-gradient(180deg, rgba(14, 30, 56, 0.94), rgba(7, 17, 34, 0.97));
+  --st-frame-border: rgba(224, 242, 254, 0.65);
+  --st-extrude: #040d1c;
+  --st-tourney-bg: linear-gradient(90deg, rgba(56, 189, 248, 0.18), rgba(15, 32, 60, 0.85));
+  --st-tourney-border: rgba(186, 230, 253, 0.5);
+  --st-star-bg: rgba(224, 242, 254, 0.2);
+  --st-star-color: #ffffff;
+  --st-tourney-text: #e0f2fe;
+  --st-tab-bg: linear-gradient(90deg, #ffffff, #7dd3fc);
+  --st-tab-text: #08203e;
+  --st-row-bg: linear-gradient(90deg, rgba(22, 48, 86, 0.9), rgba(11, 26, 50, 0.95));
+  --st-row-border: rgba(186, 230, 253, 0.18);
+  --st-row1-bg: linear-gradient(90deg, rgba(56, 189, 248, 0.36), rgba(16, 38, 72, 0.95));
+  --st-row1-border: rgba(255, 255, 255, 0.88);
+  --st-rank-bg: linear-gradient(180deg, #cbd5e1, #64748b);
+  --st-rank-color: #08203e;
+  --st-rank1-bg: linear-gradient(180deg, #ffffff, #38bdf8);
+  --st-rank1-color: #08203e;
+  --st-elim-color: #7dd3fc;
+  --st-alive-on: linear-gradient(180deg, #e0f2fe, #38bdf8);
+  --st-alive-glow: rgba(56, 189, 248, 0.85);
+
+  /* Results Background */
+  --res-page-bg: radial-gradient(circle at 28% 25%, #163a66 0%, #0a1b36 52%, #040b18 100%);
+  --res-grid-color: rgba(186, 230, 253, 0.18);
+  --res-orb-1: #38bdf8;
+  --res-orb-2: #e0f2fe;
+}
+
+/* Signature Arctic Titanium Crisp Contrast & Frosted Specular Rim */
+.gb-game-title { font-size: 33px; }
+.gb-map-name { font-size: 18px; }
+.sq-pname { color: #08203e; text-shadow: none; }
+.sq-ptag { color: #0369a1; text-shadow: none; }
+.sq-pelims { color: #08203e; text-shadow: none; }
+.sq-header .sq-elim-val { color: #ffffff; }
+.ph-elim-lbl, .ph-elim-num { color: #08203e; text-shadow: 0 1px 0 rgba(255,255,255,0.6); }
+.st-tag { font-size: 20px; }
+.st-elims { font-size: 22px; }
+.ms-val, .sz-phase { font-size: 24px; }
+.ph-name { font-size: 22px; }
+.wp-tag { font-size: 22px; }
+
+.st-frame, .ph-main, .ph-cam-box, .ms-pill, .sz-card {
+  backdrop-filter: blur(10px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -2px 0 rgba(56, 189, 248, 0.28),
+    0 6px 0 var(--st-extrude),
+    0 16px 32px rgba(3, 12, 28, 0.72);
+}

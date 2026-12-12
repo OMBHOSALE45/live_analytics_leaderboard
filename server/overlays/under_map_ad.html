@@ -36,7 +36,7 @@
     .ad-stage {
       width: var(--ad-w);
       height: var(--ad-h);
-      padding: 4px 5px;
+      padding: clamp(3px, calc(var(--ad-h) * 0.035), 6px) clamp(4px, calc(var(--ad-w) * 0.012), 8px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -66,7 +66,7 @@
       position: absolute;
       top: 0;
       bottom: 0;
-      width: 36px;
+      width: clamp(18px, calc(var(--ad-w) * 0.075), 36px);
       pointer-events: none;
       background: linear-gradient(180deg, color-mix(in srgb, var(--ad-bg) 75%, white 12%) 0%, color-mix(in srgb, var(--ad-bg) 45%, black) 100%);
       border-color: color-mix(in srgb, var(--ad-accent) 28%, transparent);
@@ -87,8 +87,8 @@
     /* Inset center beveled plaque */
     .center-plaque {
       position: relative;
-      width: calc(100% - 42px);
-      height: calc(100% - 14px);
+      width: calc(100% - clamp(20px, calc(var(--ad-w) * 0.06), 30px));
+      height: calc(100% - clamp(14px, calc(var(--ad-h) * 0.14), 20px));
       border-radius: 2px;
       background:
         radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--ad-bg) 48%, transparent) 0%, rgba(16, 4, 4, 0.94) 78%),
@@ -146,11 +146,11 @@
     .ad-slide {
       position: absolute;
       inset: 0;
-      padding: 0 12px;
+      padding: clamp(4px, calc(var(--ad-h) * 0.045), 8px) clamp(10px, calc(var(--ad-w) * 0.03), 18px);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
+      gap: clamp(8px, calc(var(--ad-w) * 0.024), 14px);
       opacity: 0;
       transform: translateY(12px) scale(0.96);
       transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out;
@@ -167,8 +167,8 @@
     }
 
     .logo-slot {
-      width: clamp(32px, calc(var(--ad-h) * 0.48), 58px);
-      height: clamp(32px, calc(var(--ad-h) * 0.48), 58px);
+      width: clamp(28px, calc(var(--ad-h) * 0.44), 56px);
+      height: clamp(28px, calc(var(--ad-h) * 0.44), 56px);
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -176,7 +176,8 @@
       filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
     }
 
-    .logo-img {
+    .logo-img,
+    .logo-slot svg {
       width: 100%;
       height: 100%;
       object-fit: contain;
@@ -184,42 +185,42 @@
     }
 
     .title-wrap {
+      flex: 0 1 auto;
       min-width: 0;
+      max-width: 100%;
       display: flex;
       flex-direction: column;
+      align-items: center;
       justify-content: center;
+      text-align: center;
     }
 
     .ad-name {
       color: var(--ad-text);
-      font-size: clamp(17px, calc(var(--ad-h) * 0.23), 26px);
+      font-size: clamp(18px, calc(var(--ad-h) * 0.25), 32px);
       font-weight: 800;
       font-style: italic;
-      line-height: 1;
+      line-height: 1.16;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      padding: 2px 8px;
       max-width: 100%;
       text-shadow:
         0 2px 5px rgba(0, 0, 0, 0.92),
         0 0 12px rgba(255, 196, 120, 0.28);
     }
 
-    .ad-name.compact {
-      font-size: clamp(14px, calc(var(--ad-h) * 0.19), 21px);
-      letter-spacing: 0.02em;
-    }
-
     .ad-subtag {
-      font-size: clamp(9px, calc(var(--ad-h) * 0.11), 13px);
+      font-size: clamp(9px, calc(var(--ad-h) * 0.115), 13px);
       font-weight: 700;
-      letter-spacing: 0.22em;
+      letter-spacing: 0.2em;
       text-transform: uppercase;
       color: var(--ad-accent);
-      line-height: 1.1;
-      margin-top: 2px;
+      line-height: 1.15;
+      white-space: nowrap;
+      padding: 0 6px;
+      margin-top: clamp(2px, calc(var(--ad-h) * 0.02), 4px);
     }
 
     /* Bottom slim indicator dots showing 2-brand loop */
@@ -374,11 +375,85 @@
         slotEl.appendChild(img);
       }
 
+      const plaqueEl = document.querySelector('.center-plaque');
+      const slideSubtag0 = slide0 ? slide0.querySelector('.ad-subtag') : null;
+      const slideSubtag1 = slide1 ? slide1.querySelector('.ad-subtag') : null;
+
+      function fitSlideText(slideEl, nameEl, subtagEl) {
+        if (!slideEl || !nameEl || !plaqueEl) return;
+        const plaqueW = plaqueEl.clientWidth || Math.max(140, (adConfig.widthPx || 400) - 34);
+        const plaqueH = plaqueEl.clientHeight || Math.max(30, (adConfig.heightPx || 112) - 24);
+        const cs = window.getComputedStyle(slideEl);
+        const padX = (parseFloat(cs.paddingLeft) || 12) + (parseFloat(cs.paddingRight) || 12);
+        const padY = (parseFloat(cs.paddingTop) || 4) + (parseFloat(cs.paddingBottom) || 4);
+        const gap = parseFloat(cs.gap) || 10;
+        const logoEl = slideEl.querySelector('.logo-slot');
+        const logoW = logoEl ? logoEl.offsetWidth : 0;
+
+        const maxTextW = Math.max(72, plaqueW - padX - logoW - gap - 6);
+        const maxTextH = Math.max(22, plaqueH - padY - 2);
+        const titleWrap = nameEl.parentElement;
+
+        if (subtagEl) {
+          let subSize = Math.max(8, Math.min(13, Math.round((adConfig.heightPx || 112) * 0.115)));
+          subtagEl.style.letterSpacing = '';
+          subtagEl.style.fontSize = subSize + 'px';
+          if (subtagEl.scrollWidth > maxTextW) {
+            subtagEl.style.letterSpacing = '0.1em';
+          }
+          while (subtagEl.scrollWidth > maxTextW && subSize > 7.5) {
+            subSize -= 0.5;
+            subtagEl.style.fontSize = subSize + 'px';
+          }
+        }
+
+        const subH = subtagEl ? subtagEl.offsetHeight + 4 : 0;
+        const maxTitleH = Math.max(14, maxTextH - subH);
+        let size = Math.max(
+          16,
+          Math.min(40, Math.round((adConfig.heightPx || 112) * 0.34), Math.round(maxTextW * 0.24))
+        );
+        nameEl.style.whiteSpace = 'nowrap';
+        nameEl.style.letterSpacing = '';
+        nameEl.style.fontSize = size + 'px';
+
+        while (
+          size > 12 &&
+          (nameEl.scrollWidth > maxTextW ||
+            nameEl.offsetHeight > maxTitleH ||
+            (titleWrap && titleWrap.offsetHeight > maxTextH))
+        ) {
+          size -= 0.5;
+          nameEl.style.fontSize = size + 'px';
+        }
+
+        if (nameEl.scrollWidth > maxTextW) {
+          nameEl.style.whiteSpace = 'normal';
+          nameEl.style.lineHeight = '1.08';
+          let wrapSize = Math.min(18, Math.round((adConfig.heightPx || 112) * 0.18));
+          nameEl.style.fontSize = wrapSize + 'px';
+          while (
+            wrapSize > 10 &&
+            (nameEl.scrollWidth > maxTextW ||
+              nameEl.offsetHeight > maxTitleH ||
+              (titleWrap && titleWrap.offsetHeight > maxTextH))
+          ) {
+            wrapSize -= 0.5;
+            nameEl.style.fontSize = wrapSize + 'px';
+          }
+        } else {
+          nameEl.style.lineHeight = '';
+        }
+      }
+
+      function refitAllSlides() {
+        fitSlideText(slide0, companyNameEl, slideSubtag0);
+        fitSlideText(slide1, tournamentNameEl, slideSubtag1);
+      }
+
       function applyTextFit(el, text) {
         const val = String(text || '').trim() || 'LIVE BROADCAST';
         el.textContent = val;
-        if (val.length > 13) el.classList.add('compact');
-        else el.classList.remove('compact');
       }
 
       function applyAdConfig(nextCfg) {
@@ -426,6 +501,8 @@
         applyTextFit(tournamentNameEl, adConfig.tournamentName);
         renderLogoSlot(companyLogoSlot, adConfig.companyLogo, COMPANY_FALLBACK_SVG, adConfig.companyName);
         renderLogoSlot(tournamentLogoSlot, adConfig.tournamentLogo, TOURNAMENT_FALLBACK_SVG, adConfig.tournamentName);
+        refitAllSlides();
+        requestAnimationFrame(refitAllSlides);
 
         if (adConfig.displayMode === 'company') {
           showSlide(0);
@@ -529,6 +606,27 @@
       restartLoop();
       fetchTournamentConfig();
       connectStream();
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(refitAllSlides);
+        if (typeof document.fonts.addEventListener === 'function') {
+          document.fonts.addEventListener('loadingdone', refitAllSlides);
+        }
+      }
+      if (typeof ResizeObserver === 'function' && plaqueEl) {
+        new ResizeObserver(refitAllSlides).observe(plaqueEl);
+      }
+      if (typeof MutationObserver === 'function') {
+        new MutationObserver(function () {
+          refitAllSlides();
+          setTimeout(refitAllSlides, 250);
+          setTimeout(refitAllSlides, 900);
+        }).observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ['data-design', 'style']
+        });
+      }
+      window.addEventListener('resize', refitAllSlides);
     })();
   </script>
 </body>

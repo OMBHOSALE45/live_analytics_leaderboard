@@ -70,6 +70,46 @@ export default function AdminDashboard({
   const [auditLogs, setAuditLogs] = useState([]);
   const [auditLoading, setAuditLoading] = useState(false);
 
+  // Lobby Background Music state synced with window.__ffLobbyBgm (/api/design/sync.js)
+  const [bgmState, setBgmState] = useState(() => (
+    typeof window !== 'undefined' && window.__ffLobbyBgm
+      ? window.__ffLobbyBgm.getState()
+      : { playing: false, muted: false, volume: 0.35, waitingGesture: false }
+  ));
+
+  useEffect(() => {
+    const syncBgm = () => {
+      if (window.__ffLobbyBgm) {
+        setBgmState(window.__ffLobbyBgm.getState());
+      }
+    };
+    syncBgm();
+    const timer = setTimeout(syncBgm, 300);
+    window.addEventListener('ff-lobby-bgm-change', syncBgm);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('ff-lobby-bgm-change', syncBgm);
+    };
+  }, []);
+
+  const handleToggleBgm = () => {
+    if (!window.__ffLobbyBgm) return;
+    if (bgmState.waitingGesture && !bgmState.muted && !bgmState.playing) {
+      window.__ffLobbyBgm.play();
+    } else {
+      window.__ffLobbyBgm.toggleMute();
+    }
+    setBgmState(window.__ffLobbyBgm.getState());
+  };
+
+  const handleBgmVolume = (e) => {
+    const vol = Number(e.target.value);
+    if (window.__ffLobbyBgm) {
+      window.__ffLobbyBgm.setVolume(vol);
+      setBgmState(window.__ffLobbyBgm.getState());
+    }
+  };
+
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
 
   const notify = (type, text) => {
@@ -330,6 +370,37 @@ export default function AdminDashboard({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold">
+            {/* Background Lobby Music Control (Winterlands I) */}
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-black/50 border border-purple-700/70">
+              <button
+                type="button"
+                onClick={handleToggleBgm}
+                title="Toggle Winterlands I Lobby Music"
+                className={`flex items-center gap-1.5 uppercase tracking-wide transition ${
+                  bgmState.playing
+                    ? 'text-emerald-300'
+                    : bgmState.muted
+                      ? 'text-purple-400 hover:text-purple-200'
+                      : 'text-amber-300 hover:text-amber-200'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full ${
+                  bgmState.playing ? 'bg-emerald-400 animate-pulse' : bgmState.muted ? 'bg-purple-600' : 'bg-amber-400'
+                }`} />
+                <span>{bgmState.playing ? 'BGM ON' : bgmState.muted ? 'BGM MUTED' : 'PLAY BGM'}</span>
+              </button>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={Number.isFinite(bgmState.volume) ? bgmState.volume : 0.35}
+                onChange={handleBgmVolume}
+                title="Lobby BGM Volume"
+                className="w-16 h-1 accent-cyan-400 cursor-pointer"
+              />
+            </div>
+
             <span className="px-3 py-1.5 rounded bg-black/50 border border-purple-800/70 font-mono">
               SQUADS: <span className="text-emerald-400">{matchInfo.squadsAlive}/12</span> • KILLS:{' '}
               <span className="text-amber-300">{matchInfo.totalKills}</span>

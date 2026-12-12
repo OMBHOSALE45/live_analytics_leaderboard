@@ -379,12 +379,12 @@ export default function App() {
 
   return (
     <main
-      className={`${showStudioBg ? 'studio-backdrop flex items-center justify-center p-6' : 'inline-block p-2'}`}
+      className={`${showStudioBg ? 'studio-backdrop flex items-center justify-center p-6' : 'w-[1300px] h-[120px] flex items-center justify-center overflow-hidden p-0'}`}
       data-purpose="squad-roster-container"
     >
       <section
         aria-label="Remaining 4 Teams Squad Roster"
-        className="flex flex-nowrap items-center justify-center gap-5"
+        className="flex flex-nowrap items-center justify-center gap-6 w-[1300px] h-[120px]"
       >
         {displayTeams.map((team) => (
           <TeamRosterCard

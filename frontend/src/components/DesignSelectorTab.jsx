@@ -49,6 +49,38 @@ const FALLBACK_DESIGN_PRESETS = [
     palette: ['#1F0A3E', '#FF2E97', '#FF9A44', '#00F5D4'],
     fonts: 'Teko / Bebas Neue / Pacifico',
     folder: 'Selected ui/vice-city'
+  },
+  {
+    id: 'arctic-titanium',
+    name: 'Arctic Titanium & Cryo Glass',
+    tagline: 'Brushed Chrome Bevels, Cryo Cyan Energy & Frosted Navy Glass',
+    palette: ['#0B1628', '#0284C7', '#38BDF8', '#E0F2FE'],
+    fonts: 'Exo 2 / Rajdhani',
+    folder: 'Selected ui/arctic titanium'
+  },
+  {
+    id: 'hyper-street',
+    name: 'Hyper Street Neo-Tokyo',
+    tagline: 'High-Voltage Magenta, Arcade Yellow Cuts & Brutalist Halftone Ink',
+    palette: ['#140C29', '#FF2E63', '#FFE600', '#00F5D4'],
+    fonts: 'Bungee / Chakra Petch / Teko',
+    folder: 'Selected ui/hyper street'
+  },
+  {
+    id: 'obsidian-gold',
+    name: 'Imperial Obsidian & Molten Gold',
+    tagline: 'Carbon Weave Obsidian, Molten Gold Filigree & Championship Luxury',
+    palette: ['#0C0A08', '#B45309', '#F59E0B', '#FEF08A'],
+    fonts: 'Cinzel / Teko / Rajdhani',
+    folder: 'Selected ui/obsidian gold'
+  },
+  {
+    id: 'valkyrie-aero',
+    name: 'Valkyrie Aero',
+    tagline: 'Carbon Micro-Weave, Razor Crimson Aero Slash & Precision Telemetry',
+    palette: ['#0A0C12', '#E11D48', '#FF2A4B', '#F8FAFC'],
+    fonts: 'Barlow Condensed / Chakra Petch',
+    folder: 'Selected ui/valkyrie aero'
   }
 ];
 

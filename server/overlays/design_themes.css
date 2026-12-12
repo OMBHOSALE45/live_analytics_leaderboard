@@ -1,14 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@600;700;900&family=Cinzel+Decorative:wght@700;900&family=Exo+2:ital,wght@0,500;0,700;0,900;1,700&family=Inter:wght@500;700;800&family=Montserrat:wght@600;700;800&family=Oswald:wght@500;600;700&family=Pacifico&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Bebas+Neue&family=Bungee&family=Chakra+Petch:wght@600;700&family=Cinzel:wght@600;700;900&family=Cinzel+Decorative:wght@700;900&family=Exo+2:ital,wght@0,500;0,700;0,900;1,700&family=Inter:wght@500;700;800&family=Montserrat:wght@600;700;800&family=Oswald:wght@500;600;700&family=Pacifico&family=Plus+Jakarta+Sans:wght@600;700;800&family=Rajdhani:wght@600;700&family=Teko:wght@500;600;700&display=swap');
 
 /* ============================================================================
    UNIFIED DESIGN SYSTEM FOR ALL BROADCAST OVERLAYS
-   Themes ported directly from frontend/SELECTED UI/:
+   Themes ported directly from frontend/Selected ui/:
      - ffws-default (existing baseline)
      - theme-2-royal-gold
      - theme-4-frost
      - theme-8-celestial-amethyst
      - theme-ff-old-winterlands
      - vice-city
+     - arctic-titanium
+     - hyper-street
+     - obsidian-gold
+     - valkyrie-aero
    Scoped by [data-design="<id>"] (applied on non-admin routes & Admin previews)
    ============================================================================ */
 
@@ -971,5 +975,827 @@
 [data-design="vice-city"] .status-triangle.status-alive {
   background-color: #00f5d4 !important;
   filter: drop-shadow(0 0 7px rgba(0, 245, 212, 0.85)) !important;
+}
+
+/* ============================================================================
+   6. ARCTIC TITANIUM & CRYO GLASS (arctic-titanium)
+   Brushed Chrome Bevels • Cryo Cyan (#38BDF8 / #0284C7) • Frosted Navy Glass
+   ============================================================================ */
+[data-design="arctic-titanium"] {
+  --ds-font-display: 'Exo 2', 'Rajdhani', sans-serif;
+  --ds-font-body: 'Rajdhani', 'Exo 2', sans-serif;
+  --ds-bg: linear-gradient(155deg, rgba(11, 22, 40, 0.94) 0%, rgba(18, 38, 66, 0.92) 55%, rgba(9, 17, 32, 0.97) 100%);
+  --ds-bg-alt: linear-gradient(180deg, rgba(30, 58, 95, 0.78) 0%, rgba(11, 22, 40, 0.95) 100%);
+  --ds-surface: rgba(11, 22, 40, 0.86);
+  --ds-border: rgba(148, 197, 255, 0.34);
+  --ds-border-strong: #38bdf8;
+  --ds-accent: #38bdf8;
+  --ds-accent-2: #0284c7;
+  --ds-accent-soft: rgba(56, 189, 248, 0.2);
+  --ds-text: #f0f9ff;
+  --ds-text-muted: #bae6fd;
+  --ds-text-on-accent: #041322;
+  --ds-shadow: 0 12px 28px rgba(2, 132, 199, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+
+  --gb-gold-1: #e0f2fe;
+  --gb-gold-2: #38bdf8;
+  --gb-gold-3: #0284c7;
+  --gb-purple-1: #162e4d;
+  --gb-purple-2: #0b1628;
+  --gb-purple-3: #060d19;
+  --gb-streak: #ffffff;
+  --gb-streak-glow: #38bdf8;
+  --gb-game-text: #041322;
+  --gb-map-text: #e0f2fe;
+}
+
+[data-design="arctic-titanium"] .hud-pill,
+[data-design="arctic-titanium"] .zone-card,
+[data-design="arctic-titanium"] .ad-banner:not(.mode-banner),
+[data-design="arctic-titanium"] .hb-card {
+  background: var(--ds-bg) !important;
+  border: 1px solid rgba(148, 197, 255, 0.42) !important;
+  box-shadow: var(--ds-shadow) !important;
+  backdrop-filter: blur(10px) !important;
+}
+[data-design="arctic-titanium"] .hud-pill {
+  border-top: 2px solid #7dd3fc !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 8px 20px rgba(2, 132, 199, 0.28) !important;
+}
+[data-design="arctic-titanium"] .hud-value,
+[data-design="arctic-titanium"] .zone-count-value,
+[data-design="arctic-titanium"] .countdown-num {
+  font-family: var(--ds-font-display) !important;
+  color: #f0f9ff !important;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.55) !important;
+}
+[data-design="arctic-titanium"] .hud-icon,
+[data-design="arctic-titanium"] .zone-phase-tag { color: #38bdf8 !important; }
+[data-design="arctic-titanium"] .zone-phase-num { color: #e0f2fe !important; }
+[data-design="arctic-titanium"] .zone-alert-card {
+  background: linear-gradient(90deg, #0b1628 0%, #0369a1 52%, #38bdf8 100%) !important;
+  border: 1px solid #bae6fd !important;
+  color: #ffffff !important;
+}
+
+[data-design="arctic-titanium"] .ad-banner:not(.mode-banner) {
+  border-left: 3px solid #38bdf8 !important;
+  border-right: 3px solid #38bdf8 !important;
+}
+[data-design="arctic-titanium"] .center-plaque {
+  background: linear-gradient(180deg, rgba(224, 242, 254, 0.16) 0%, rgba(11, 22, 40, 0.92) 100%) !important;
+  border-color: rgba(125, 211, 252, 0.45) !important;
+}
+[data-design="arctic-titanium"] .ad-name {
+  font-family: var(--ds-font-display) !important;
+  color: #f0f9ff !important;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.65) !important;
+}
+[data-design="arctic-titanium"] .ad-subtag { color: #7dd3fc !important; }
+
+[data-design="arctic-titanium"] .badge-box {
+  border-color: #7dd3fc !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 0 rgba(2, 132, 199, 0.65) !important;
+}
+
+[data-design="arctic-titanium"] .name-cell {
+  background: linear-gradient(90deg, rgba(11, 22, 40, 0.96) 0%, rgba(22, 46, 77, 0.95) 100%) !important;
+  border-bottom: 1px solid rgba(148, 197, 255, 0.3) !important;
+}
+[data-design="arctic-titanium"] .player-name {
+  font-family: var(--ds-font-display) !important;
+  color: #f0f9ff !important;
+}
+[data-design="arctic-titanium"] .elim-cell {
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%) !important;
+  color: #041322 !important;
+}
+[data-design="arctic-titanium"] .elim-label,
+[data-design="arctic-titanium"] .elim-count { color: #041322 !important; font-family: var(--ds-font-display) !important; }
+[data-design="arctic-titanium"] .hp-row {
+  background: rgba(6, 13, 25, 0.95) !important;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.35) !important;
+}
+[data-design="arctic-titanium"] .hp-fill {
+  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 55%, #e0f2fe 100%) !important;
+}
+[data-design="arctic-titanium"] .armor-col,
+[data-design="arctic-titanium"] .gun-slot {
+  background: linear-gradient(180deg, rgba(16, 33, 58, 0.95) 0%, rgba(8, 16, 31, 0.98) 100%) !important;
+}
+[data-design="arctic-titanium"] .armor-icon { color: #7dd3fc !important; }
+[data-design="arctic-titanium"] .lvl-bar.active { background: #38bdf8 !important; box-shadow: 0 0 8px #38bdf8 !important; }
+[data-design="arctic-titanium"] .char-box {
+  background: radial-gradient(circle at 50% 40%, #1e3a5f 0%, #0b1628 75%) !important;
+  border: 2px solid rgba(125, 211, 252, 0.55) !important;
+}
+
+[data-design="arctic-titanium"] .obs-stage-frame {
+  background: linear-gradient(180deg, rgba(11, 22, 40, 0.96) 0%, rgba(6, 13, 25, 0.98) 100%) !important;
+  border: 1px solid rgba(125, 211, 252, 0.4) !important;
+  box-shadow: 0 18px 40px rgba(2, 132, 199, 0.32) !important;
+}
+[data-design="arctic-titanium"] .obs-banner-header {
+  background: linear-gradient(105deg, rgba(15, 34, 62, 0.98) 0%, rgba(2, 132, 199, 0.72) 55%, rgba(56, 189, 248, 0.88) 100%) !important;
+}
+[data-design="arctic-titanium"] .obs-banner-title {
+  font-family: var(--ds-font-display) !important;
+  color: #f0f9ff !important;
+  text-shadow: 0 2px 10px rgba(2, 132, 199, 0.7) !important;
+}
+[data-design="arctic-titanium"] .header-poly { background: rgba(15, 32, 56, 0.95) !important; border-top: 1px solid rgba(125, 211, 252, 0.45) !important; }
+[data-design="arctic-titanium"] .elims-poly { background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%) !important; color: #041322 !important; }
+[data-design="arctic-titanium"] .obs-hdr-text { color: #bae6fd !important; }
+[data-design="arctic-titanium"] .rank-badge {
+  background: linear-gradient(135deg, #cbd5e1 0%, #94a3b8 100%) !important;
+  color: #061224 !important;
+}
+[data-design="arctic-titanium"] .rank-badge.is-first {
+  background: linear-gradient(135deg, #e0f2fe 0%, #38bdf8 100%) !important;
+  color: #041322 !important;
+}
+[data-design="arctic-titanium"] .obs-row-body {
+  background: rgba(11, 22, 40, 0.88) !important;
+  border-color: rgba(148, 197, 255, 0.25) !important;
+}
+[data-design="arctic-titanium"] .team-name { color: #f0f9ff !important; font-family: var(--ds-font-body) !important; }
+[data-design="arctic-titanium"] .elims-count { color: #38bdf8 !important; font-family: var(--ds-font-display) !important; }
+[data-design="arctic-titanium"] .elim-bar.active { background-color: #38bdf8 !important; box-shadow: 0 0 6px #38bdf8 !important; }
+[data-design="arctic-titanium"] .elim-bar.inactive { background-color: rgba(148, 197, 255, 0.14) !important; }
+
+[data-design="arctic-titanium"] .poster-stage,
+[data-design="arctic-titanium"] .sched-stage {
+  background: radial-gradient(circle at 50% 10%, rgba(56, 189, 248, 0.22) 0%, rgba(11, 22, 40, 0.98) 65%) !important;
+}
+[data-design="arctic-titanium"] .poster-title,
+[data-design="arctic-titanium"] .sched-title {
+  font-family: var(--ds-font-display) !important;
+  color: #f0f9ff !important;
+  text-shadow: 0 4px 20px rgba(56, 189, 248, 0.45) !important;
+}
+[data-design="arctic-titanium"] .poster-spotlight,
+[data-design="arctic-titanium"] .sched-card {
+  background: linear-gradient(160deg, rgba(22, 46, 77, 0.92) 0%, rgba(11, 22, 40, 0.97) 100%) !important;
+  border-color: rgba(125, 211, 252, 0.45) !important;
+}
+[data-design="arctic-titanium"] .poster-row {
+  background: linear-gradient(90deg, rgba(16, 33, 58, 0.92) 0%, rgba(11, 22, 40, 0.94) 100%) !important;
+  border-color: rgba(125, 211, 252, 0.24) !important;
+}
+[data-design="arctic-titanium"] .poster-col-total { color: #38bdf8 !important; }
+[data-design="arctic-titanium"] .poster-rank-pill,
+[data-design="arctic-titanium"] .sched-badge-game {
+  background: linear-gradient(120deg, #e0f2fe 0%, #38bdf8 55%, #0284c7 100%) !important;
+  color: #041322 !important;
+}
+
+[data-design="arctic-titanium"] .ffws-logo-block {
+  background: linear-gradient(180deg, #1e3a5f 0%, #0b1628 100%) !important;
+  border-right: 1px solid rgba(125, 211, 252, 0.45) !important;
+}
+[data-design="arctic-titanium"] .ffws-header-bg {
+  background: linear-gradient(115deg, rgba(56, 189, 248, 0.35) 0%, rgba(16, 33, 58, 0.95) 55%, rgba(6, 13, 25, 0.98) 100%) !important;
+}
+[data-design="arctic-titanium"] .ffws-player-track {
+  background: rgba(8, 17, 32, 0.85) !important;
+  border-color: rgba(125, 211, 252, 0.35) !important;
+}
+[data-design="arctic-titanium"] .ffws-hp-frosted {
+  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 60%, #e0f2fe 100%) !important;
+}
+[data-design="arctic-titanium"] .ice-badge {
+  background: linear-gradient(155deg, #f0f9ff 0%, #7dd3fc 48%, #0284c7 100%) !important;
+}
+[data-design="arctic-titanium"] .angled-bar-top {
+  background: linear-gradient(90deg, rgba(22, 46, 77, 0.96) 0%, rgba(11, 22, 40, 0.98) 100%) !important;
+  border-top-color: #7dd3fc !important;
+}
+[data-design="arctic-titanium"] .angled-bar-bottom {
+  background: linear-gradient(90deg, rgba(16, 35, 60, 0.95) 0%, rgba(7, 15, 28, 0.98) 100%) !important;
+}
+[data-design="arctic-titanium"] .angled-bar-win {
+  background: linear-gradient(90deg, rgba(11, 22, 40, 0.96) 0%, rgba(5, 11, 22, 0.99) 100%) !important;
+  border-bottom: 2px solid #38bdf8 !important;
+}
+[data-design="arctic-titanium"] .top4-team-name,
+[data-design="arctic-titanium"] .hb-team-title { font-family: var(--ds-font-display) !important; color: #f0f9ff !important; }
+[data-design="arctic-titanium"] .top4-win-num { color: #38bdf8 !important; text-shadow: 0 0 10px rgba(56, 189, 248, 0.7) !important; }
+[data-design="arctic-titanium"] .status-triangle.status-alive {
+  background-color: #38bdf8 !important;
+  filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.85)) !important;
+}
+
+/* ============================================================================
+   7. HYPER STREET NEO-TOKYO (hyper-street)
+   Brutalist Arcade Yellow (#FFE600) • Hot Magenta (#FF2E63) • Cyber Mint (#00F5D4)
+   ============================================================================ */
+[data-design="hyper-street"] {
+  --ds-font-display: 'Chakra Petch', 'Teko', sans-serif;
+  --ds-font-body: 'Chakra Petch', 'Teko', sans-serif;
+  --ds-bg: linear-gradient(155deg, #1b0f38 0%, #140c29 65%, #0d071c 100%);
+  --ds-bg-alt: linear-gradient(180deg, #271552 0%, #140c29 100%);
+  --ds-surface: rgba(20, 12, 41, 0.94);
+  --ds-border: #ffe600;
+  --ds-border-strong: #ff2e63;
+  --ds-accent: #ffe600;
+  --ds-accent-2: #ff2e63;
+  --ds-accent-soft: rgba(255, 230, 0, 0.22);
+  --ds-text: #ffffff;
+  --ds-text-muted: #00f5d4;
+  --ds-text-on-accent: #140c29;
+  --ds-shadow: 4px 4px 0px #ff2e63;
+
+  --gb-gold-1: #fff176;
+  --gb-gold-2: #ffe600;
+  --gb-gold-3: #ff9f1c;
+  --gb-purple-1: #ff2e63;
+  --gb-purple-2: #1b0f38;
+  --gb-purple-3: #100822;
+  --gb-streak: #00f5d4;
+  --gb-streak-glow: #ff2e63;
+  --gb-game-text: #140c29;
+  --gb-map-text: #ffe600;
+}
+
+[data-design="hyper-street"] .hud-pill,
+[data-design="hyper-street"] .zone-card,
+[data-design="hyper-street"] .ad-banner:not(.mode-banner),
+[data-design="hyper-street"] .hb-card {
+  background: var(--ds-bg) !important;
+  border: 2px solid #ffe600 !important;
+  box-shadow: inset 0 -3px 0 #ff2e63 !important;
+}
+[data-design="hyper-street"] .hud-value,
+[data-design="hyper-street"] .zone-count-value,
+[data-design="hyper-street"] .countdown-num {
+  font-family: var(--ds-font-display) !important;
+  color: #ffe600 !important;
+  text-shadow: 2px 2px 0px #ff2e63 !important;
+}
+[data-design="hyper-street"] .hud-icon,
+[data-design="hyper-street"] .zone-phase-tag { color: #00f5d4 !important; }
+[data-design="hyper-street"] .zone-phase-num { color: #ffe600 !important; }
+[data-design="hyper-street"] .zone-alert-card {
+  background: linear-gradient(90deg, #ff2e63 0%, #140c29 65%) !important;
+  border: 2px solid #ffe600 !important;
+  color: #ffffff !important;
+}
+
+[data-design="hyper-street"] .ad-banner:not(.mode-banner) {
+  border-color: #ffe600 !important;
+  box-shadow: inset 0 0 0 2px rgba(255, 46, 99, 0.75) !important;
+}
+[data-design="hyper-street"] .center-plaque {
+  background: rgba(20, 12, 41, 0.94) !important;
+  border: 2px solid #00f5d4 !important;
+}
+[data-design="hyper-street"] .ad-name {
+  font-family: 'Bungee', var(--ds-font-display) !important;
+  color: #ffe600 !important;
+  text-shadow: 2px 2px 0 #ff2e63 !important;
+}
+[data-design="hyper-street"] .ad-subtag { color: #00f5d4 !important; }
+
+[data-design="hyper-street"] .badge-box {
+  border: 3px solid #ffe600 !important;
+  box-shadow: inset 0 0 0 2px #ff2e63 !important;
+}
+
+[data-design="hyper-street"] .name-cell {
+  background: linear-gradient(90deg, #1b0f38 0%, #2a1459 100%) !important;
+  border-bottom: 2px solid #ffe600 !important;
+}
+[data-design="hyper-street"] .player-name {
+  font-family: var(--ds-font-display) !important;
+  color: #ffffff !important;
+  text-shadow: 2px 2px 0 #ff2e63 !important;
+}
+[data-design="hyper-street"] .elim-cell {
+  background: linear-gradient(135deg, #ffe600 0%, #ff2e63 100%) !important;
+}
+[data-design="hyper-street"] .elim-label,
+[data-design="hyper-street"] .elim-count { color: #140c29 !important; font-family: var(--ds-font-display) !important; }
+[data-design="hyper-street"] .hp-row {
+  background: #100822 !important;
+  border-bottom: 2px solid #ff2e63 !important;
+}
+[data-design="hyper-street"] .hp-fill {
+  background: linear-gradient(90deg, #ff2e63 0%, #ffe600 60%, #00f5d4 100%) !important;
+}
+[data-design="hyper-street"] .armor-col,
+[data-design="hyper-street"] .gun-slot {
+  background: linear-gradient(180deg, #1e1240 0%, #100822 100%) !important;
+}
+[data-design="hyper-street"] .armor-icon { color: #ffe600 !important; }
+[data-design="hyper-street"] .lvl-bar.active { background: #00f5d4 !important; box-shadow: 0 0 8px #00f5d4 !important; }
+[data-design="hyper-street"] .char-box {
+  background: #1b0f38 !important;
+  border: 3px solid #ffe600 !important;
+}
+
+[data-design="hyper-street"] .obs-stage-frame {
+  background: #140c29 !important;
+  border: 2px solid #ffe600 !important;
+  box-shadow: inset 0 0 0 2px rgba(255, 46, 99, 0.55) !important;
+}
+[data-design="hyper-street"] .obs-banner-header {
+  background: linear-gradient(105deg, #ff2e63 0%, #271552 55%, #140c29 100%) !important;
+  border-bottom: 2px solid #ffe600 !important;
+}
+[data-design="hyper-street"] .obs-banner-title {
+  font-family: 'Bungee', var(--ds-font-display) !important;
+  color: #ffe600 !important;
+  text-shadow: 2px 2px 0 #140c29 !important;
+}
+[data-design="hyper-street"] .header-poly { background: #1e1240 !important; border-top: 2px solid #ffe600 !important; }
+[data-design="hyper-street"] .elims-poly { background: #ffe600 !important; color: #140c29 !important; }
+[data-design="hyper-street"] .obs-hdr-text { color: #00f5d4 !important; }
+[data-design="hyper-street"] .rank-badge {
+  background: #ff2e63 !important;
+  color: #ffffff !important;
+}
+[data-design="hyper-street"] .rank-badge.is-first {
+  background: #ffe600 !important;
+  color: #140c29 !important;
+}
+[data-design="hyper-street"] .obs-row-body {
+  background: rgba(24, 14, 48, 0.95) !important;
+  border-color: rgba(255, 230, 0, 0.4) !important;
+}
+[data-design="hyper-street"] .team-name { color: #ffffff !important; font-family: var(--ds-font-display) !important; }
+[data-design="hyper-street"] .elims-count { color: #ffe600 !important; font-family: var(--ds-font-display) !important; }
+[data-design="hyper-street"] .elim-bar.active { background-color: #00f5d4 !important; }
+[data-design="hyper-street"] .elim-bar.inactive { background-color: rgba(255, 46, 99, 0.25) !important; }
+
+[data-design="hyper-street"] .poster-stage,
+[data-design="hyper-street"] .sched-stage {
+  background: radial-gradient(circle at 50% 10%, rgba(255, 46, 99, 0.28) 0%, #140c29 68%) !important;
+}
+[data-design="hyper-street"] .poster-title,
+[data-design="hyper-street"] .sched-title {
+  font-family: 'Bungee', var(--ds-font-display) !important;
+  color: #ffe600 !important;
+  text-shadow: 4px 4px 0 #ff2e63 !important;
+}
+[data-design="hyper-street"] .poster-spotlight,
+[data-design="hyper-street"] .sched-card {
+  background: #1b0f38 !important;
+  border: 3px solid #ffe600 !important;
+  box-shadow: 6px 6px 0 #ff2e63 !important;
+}
+[data-design="hyper-street"] .poster-row {
+  background: #1b0f38 !important;
+  border: 2px solid rgba(255, 230, 0, 0.5) !important;
+}
+[data-design="hyper-street"] .poster-col-total { color: #00f5d4 !important; }
+[data-design="hyper-street"] .poster-rank-pill,
+[data-design="hyper-street"] .sched-badge-game {
+  background: #ffe600 !important;
+  color: #140c29 !important;
+}
+
+[data-design="hyper-street"] .ffws-logo-block {
+  background: #ff2e63 !important;
+  border-right: 2px solid #ffe600 !important;
+}
+[data-design="hyper-street"] .ffws-header-bg {
+  background: linear-gradient(115deg, rgba(255, 46, 99, 0.65) 0%, #1b0f38 55%, #100822 100%) !important;
+}
+[data-design="hyper-street"] .ffws-player-track {
+  background: #100822 !important;
+  border: 1px solid #ffe600 !important;
+}
+[data-design="hyper-street"] .ffws-hp-frosted {
+  background: linear-gradient(90deg, #ff2e63 0%, #ffe600 60%, #00f5d4 100%) !important;
+}
+[data-design="hyper-street"] .ice-badge {
+  background: linear-gradient(155deg, #ffe600 0%, #ff2e63 60%, #140c29 100%) !important;
+}
+[data-design="hyper-street"] .angled-bar-top {
+  background: #1b0f38 !important;
+  border-top: 2px solid #ffe600 !important;
+}
+[data-design="hyper-street"] .angled-bar-bottom {
+  background: linear-gradient(90deg, #ff2e63 0%, #1b0f38 80%) !important;
+}
+[data-design="hyper-street"] .angled-bar-win {
+  background: #100822 !important;
+  border-bottom: 2px solid #00f5d4 !important;
+}
+[data-design="hyper-street"] .top4-team-name,
+[data-design="hyper-street"] .hb-team-title { font-family: var(--ds-font-display) !important; color: #ffffff !important; }
+[data-design="hyper-street"] .top4-win-num { color: #ffe600 !important; text-shadow: 2px 2px 0 #ff2e63 !important; }
+[data-design="hyper-street"] .status-triangle.status-alive {
+  background-color: #00f5d4 !important;
+  filter: drop-shadow(0 0 7px rgba(0, 245, 212, 0.85)) !important;
+}
+
+/* ============================================================================
+   8. IMPERIAL OBSIDIAN & MOLTEN GOLD (obsidian-gold)
+   Obsidian Carbon (#0C0A08) • Molten Gold (#F59E0B / #FEF08A) • Cinzel / Teko
+   ============================================================================ */
+[data-design="obsidian-gold"] {
+  --ds-font-display: 'Cinzel', 'Teko', serif;
+  --ds-font-body: 'Rajdhani', sans-serif;
+  --ds-bg: linear-gradient(155deg, #16120c 0%, #0c0a08 60%, #070604 100%);
+  --ds-bg-alt: linear-gradient(180deg, #241b10 0%, #0c0a08 100%);
+  --ds-surface: rgba(12, 10, 8, 0.94);
+  --ds-border: rgba(245, 158, 11, 0.45);
+  --ds-border-strong: #f59e0b;
+  --ds-accent: #f59e0b;
+  --ds-accent-2: #fef08a;
+  --ds-accent-soft: rgba(245, 158, 11, 0.22);
+  --ds-text: #fefce8;
+  --ds-text-muted: #fde047;
+  --ds-text-on-accent: #1c1002;
+  --ds-shadow: 0 12px 28px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(254, 240, 138, 0.28);
+
+  --gb-gold-1: #fef08a;
+  --gb-gold-2: #f59e0b;
+  --gb-gold-3: #b45309;
+  --gb-purple-1: #2a1f10;
+  --gb-purple-2: #14100b;
+  --gb-purple-3: #090705;
+  --gb-streak: #fef08a;
+  --gb-streak-glow: #f59e0b;
+  --gb-game-text: #1c1002;
+  --gb-map-text: #fef08a;
+}
+
+[data-design="obsidian-gold"] .hud-pill,
+[data-design="obsidian-gold"] .zone-card,
+[data-design="obsidian-gold"] .ad-banner:not(.mode-banner),
+[data-design="obsidian-gold"] .hb-card {
+  background: var(--ds-bg) !important;
+  border: 1px solid rgba(245, 158, 11, 0.55) !important;
+  box-shadow: var(--ds-shadow) !important;
+}
+[data-design="obsidian-gold"] .hud-pill {
+  border-top: 2px solid #fef08a !important;
+}
+[data-design="obsidian-gold"] .hud-value,
+[data-design="obsidian-gold"] .zone-count-value,
+[data-design="obsidian-gold"] .countdown-num {
+  font-family: 'Teko', var(--ds-font-display) !important;
+  color: #fef08a !important;
+  text-shadow: 0 2px 10px rgba(245, 158, 11, 0.45) !important;
+}
+[data-design="obsidian-gold"] .hud-icon,
+[data-design="obsidian-gold"] .zone-phase-tag { color: #f59e0b !important; }
+[data-design="obsidian-gold"] .zone-phase-num { color: #fef08a !important; }
+[data-design="obsidian-gold"] .zone-alert-card {
+  background: linear-gradient(90deg, #b45309 0%, #f59e0b 50%, #14100b 100%) !important;
+  border: 1px solid #fef08a !important;
+  color: #fefce8 !important;
+}
+
+[data-design="obsidian-gold"] .ad-banner:not(.mode-banner) {
+  border-left: 3px solid #f59e0b !important;
+  border-right: 3px solid #f59e0b !important;
+}
+[data-design="obsidian-gold"] .center-plaque {
+  background: linear-gradient(180deg, rgba(42, 31, 16, 0.9) 0%, rgba(12, 10, 8, 0.96) 100%) !important;
+  border-color: rgba(245, 158, 11, 0.5) !important;
+}
+[data-design="obsidian-gold"] .ad-name {
+  font-family: 'Cinzel', serif !important;
+  color: #fef08a !important;
+  text-shadow: 0 2px 10px rgba(245, 158, 11, 0.5) !important;
+}
+[data-design="obsidian-gold"] .ad-subtag { color: #f59e0b !important; }
+
+[data-design="obsidian-gold"] .badge-box {
+  border-color: #f59e0b !important;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.85) !important;
+}
+
+[data-design="obsidian-gold"] .name-cell {
+  background: linear-gradient(90deg, #1b150d 0%, #0c0a08 100%) !important;
+  border-bottom: 1px solid rgba(245, 158, 11, 0.4) !important;
+}
+[data-design="obsidian-gold"] .player-name {
+  font-family: 'Cinzel', serif !important;
+  color: #fefce8 !important;
+}
+[data-design="obsidian-gold"] .elim-cell {
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #b45309 100%) !important;
+}
+[data-design="obsidian-gold"] .elim-label,
+[data-design="obsidian-gold"] .elim-count { color: #1c1002 !important; font-family: 'Teko', sans-serif !important; }
+[data-design="obsidian-gold"] .hp-row {
+  background: #080705 !important;
+  border-bottom: 1px solid rgba(245, 158, 11, 0.35) !important;
+}
+[data-design="obsidian-gold"] .hp-fill {
+  background: linear-gradient(90deg, #b45309 0%, #f59e0b 55%, #fef08a 100%) !important;
+}
+[data-design="obsidian-gold"] .armor-col,
+[data-design="obsidian-gold"] .gun-slot {
+  background: linear-gradient(180deg, #16120c 0%, #090705 100%) !important;
+}
+[data-design="obsidian-gold"] .armor-icon { color: #f59e0b !important; }
+[data-design="obsidian-gold"] .lvl-bar.active { background: #fef08a !important; box-shadow: 0 0 8px #f59e0b !important; }
+[data-design="obsidian-gold"] .char-box {
+  background: radial-gradient(circle at 50% 35%, #2a1f10 0%, #0c0a08 75%) !important;
+  border: 2px solid rgba(245, 158, 11, 0.65) !important;
+}
+
+[data-design="obsidian-gold"] .obs-stage-frame {
+  background: #0c0a08 !important;
+  border: 1px solid rgba(245, 158, 11, 0.5) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85) !important;
+}
+[data-design="obsidian-gold"] .obs-banner-header {
+  background: linear-gradient(105deg, #2a1f10 0%, #b45309 55%, #f59e0b 100%) !important;
+}
+[data-design="obsidian-gold"] .obs-banner-title {
+  font-family: 'Cinzel', serif !important;
+  color: #fef08a !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8) !important;
+}
+[data-design="obsidian-gold"] .header-poly { background: #16120c !important; border-top: 1px solid rgba(245, 158, 11, 0.5) !important; }
+[data-design="obsidian-gold"] .elims-poly { background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%) !important; color: #1c1002 !important; }
+[data-design="obsidian-gold"] .obs-hdr-text { color: #fde047 !important; }
+[data-design="obsidian-gold"] .rank-badge {
+  background: linear-gradient(135deg, #2a1f10 0%, #16120c 100%) !important;
+  color: #fef08a !important;
+}
+[data-design="obsidian-gold"] .rank-badge.is-first {
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%) !important;
+  color: #1c1002 !important;
+}
+[data-design="obsidian-gold"] .obs-row-body {
+  background: rgba(16, 13, 9, 0.94) !important;
+  border-color: rgba(245, 158, 11, 0.25) !important;
+}
+[data-design="obsidian-gold"] .team-name { color: #fefce8 !important; font-family: var(--ds-font-body) !important; }
+[data-design="obsidian-gold"] .elims-count { color: #fef08a !important; font-family: 'Teko', sans-serif !important; }
+[data-design="obsidian-gold"] .elim-bar.active { background-color: #f59e0b !important; box-shadow: 0 0 6px #f59e0b !important; }
+[data-design="obsidian-gold"] .elim-bar.inactive { background-color: rgba(245, 158, 11, 0.16) !important; }
+
+[data-design="obsidian-gold"] .poster-stage,
+[data-design="obsidian-gold"] .sched-stage {
+  background: radial-gradient(circle at 50% 10%, rgba(245, 158, 11, 0.18) 0%, #0c0a08 68%) !important;
+}
+[data-design="obsidian-gold"] .poster-title,
+[data-design="obsidian-gold"] .sched-title {
+  font-family: 'Cinzel', serif !important;
+  color: #fef08a !important;
+  text-shadow: 0 4px 18px rgba(245, 158, 11, 0.45) !important;
+}
+[data-design="obsidian-gold"] .poster-spotlight,
+[data-design="obsidian-gold"] .sched-card {
+  background: linear-gradient(160deg, #1b150d 0%, #0c0a08 100%) !important;
+  border-color: rgba(245, 158, 11, 0.55) !important;
+}
+[data-design="obsidian-gold"] .poster-row {
+  background: linear-gradient(90deg, #16120c 0%, #0c0a08 100%) !important;
+  border-color: rgba(245, 158, 11, 0.26) !important;
+}
+[data-design="obsidian-gold"] .poster-col-total { color: #fef08a !important; }
+[data-design="obsidian-gold"] .poster-rank-pill,
+[data-design="obsidian-gold"] .sched-badge-game {
+  background: linear-gradient(120deg, #fef08a 0%, #f59e0b 55%, #b45309 100%) !important;
+  color: #1c1002 !important;
+}
+
+[data-design="obsidian-gold"] .ffws-logo-block {
+  background: linear-gradient(180deg, #2a1f10 0%, #0c0a08 100%) !important;
+  border-right: 1px solid rgba(245, 158, 11, 0.55) !important;
+}
+[data-design="obsidian-gold"] .ffws-header-bg {
+  background: linear-gradient(115deg, rgba(180, 83, 9, 0.45) 0%, #16120c 55%, #090705 100%) !important;
+}
+[data-design="obsidian-gold"] .ffws-player-track {
+  background: #090705 !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+[data-design="obsidian-gold"] .ffws-hp-frosted {
+  background: linear-gradient(90deg, #b45309 0%, #f59e0b 55%, #fef08a 100%) !important;
+}
+[data-design="obsidian-gold"] .ice-badge {
+  background: linear-gradient(155deg, #fef08a 0%, #d97706 55%, #1c1002 100%) !important;
+}
+[data-design="obsidian-gold"] .angled-bar-top {
+  background: linear-gradient(90deg, #1f170d 0%, #0c0a08 100%) !important;
+  border-top-color: #f59e0b !important;
+}
+[data-design="obsidian-gold"] .angled-bar-bottom {
+  background: linear-gradient(90deg, #2a1f10 0%, #100c08 100%) !important;
+}
+[data-design="obsidian-gold"] .angled-bar-win {
+  background: linear-gradient(90deg, #14100b 0%, #070604 100%) !important;
+  border-bottom: 2px solid #fef08a !important;
+}
+[data-design="obsidian-gold"] .top4-team-name,
+[data-design="obsidian-gold"] .hb-team-title { font-family: 'Cinzel', serif !important; color: #fefce8 !important; }
+[data-design="obsidian-gold"] .top4-win-num { color: #fef08a !important; text-shadow: 0 0 10px rgba(245, 158, 11, 0.65) !important; }
+[data-design="obsidian-gold"] .status-triangle.status-alive {
+  background-color: #fef08a !important;
+  filter: drop-shadow(0 0 7px rgba(245, 158, 11, 0.85)) !important;
+}
+
+/* ============================================================================
+   9. VALKYRIE AERO (valkyrie-aero)
+   Carbon Weave (#0A0C12) • Razor Crimson (#FF2A4B / #E11D48) • Aero White
+   ============================================================================ */
+[data-design="valkyrie-aero"] {
+  --ds-font-display: 'Barlow Condensed', 'Chakra Petch', sans-serif;
+  --ds-font-body: 'Chakra Petch', 'Barlow Condensed', sans-serif;
+  --ds-bg: linear-gradient(155deg, rgba(20, 24, 34, 0.96) 0%, rgba(10, 12, 18, 0.98) 100%);
+  --ds-bg-alt: linear-gradient(180deg, rgba(24, 28, 40, 0.94) 0%, rgba(10, 12, 18, 0.98) 100%);
+  --ds-surface: rgba(12, 15, 22, 0.95);
+  --ds-border: rgba(255, 255, 255, 0.16);
+  --ds-border-strong: #ff2a4b;
+  --ds-accent: #ff2a4b;
+  --ds-accent-2: #f8fafc;
+  --ds-accent-soft: rgba(255, 42, 75, 0.22);
+  --ds-text: #f8fafc;
+  --ds-text-muted: #94a3b8;
+  --ds-text-on-accent: #ffffff;
+  --ds-shadow: 0 12px 28px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+
+  --gb-gold-1: #ff2a4b;
+  --gb-gold-2: #e11d48;
+  --gb-gold-3: #9f1239;
+  --gb-purple-1: #1f2533;
+  --gb-purple-2: #111520;
+  --gb-purple-3: #080a0f;
+  --gb-streak: #f8fafc;
+  --gb-streak-glow: #ff2a4b;
+  --gb-game-text: #ffffff;
+  --gb-map-text: #f8fafc;
+}
+
+[data-design="valkyrie-aero"] .hud-pill,
+[data-design="valkyrie-aero"] .zone-card,
+[data-design="valkyrie-aero"] .ad-banner:not(.mode-banner),
+[data-design="valkyrie-aero"] .hb-card {
+  background: var(--ds-bg) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: var(--ds-shadow) !important;
+}
+[data-design="valkyrie-aero"] .hud-pill {
+  border-top: 3px solid #ff2a4b !important;
+}
+[data-design="valkyrie-aero"] .hud-value,
+[data-design="valkyrie-aero"] .zone-count-value,
+[data-design="valkyrie-aero"] .countdown-num {
+  font-family: var(--ds-font-display) !important;
+  color: #f8fafc !important;
+  text-shadow: 0 2px 10px rgba(255, 42, 75, 0.45) !important;
+}
+[data-design="valkyrie-aero"] .hud-icon,
+[data-design="valkyrie-aero"] .zone-phase-tag { color: #ff2a4b !important; }
+[data-design="valkyrie-aero"] .zone-phase-num { color: #f8fafc !important; }
+[data-design="valkyrie-aero"] .zone-alert-card {
+  background: linear-gradient(90deg, #ff2a4b 0%, #0a0c12 70%) !important;
+  border: 1px solid #f8fafc !important;
+  color: #ffffff !important;
+}
+
+[data-design="valkyrie-aero"] .ad-banner:not(.mode-banner) {
+  border-top: 3px solid #ff2a4b !important;
+  border-left: 2px solid #f8fafc !important;
+}
+[data-design="valkyrie-aero"] .center-plaque {
+  background: rgba(10, 12, 18, 0.92) !important;
+  border-color: rgba(255, 42, 75, 0.55) !important;
+}
+[data-design="valkyrie-aero"] .ad-name {
+  font-family: var(--ds-font-display) !important;
+  color: #f8fafc !important;
+  letter-spacing: 0.08em !important;
+}
+[data-design="valkyrie-aero"] .ad-subtag { color: #ff2a4b !important; }
+
+[data-design="valkyrie-aero"] .badge-box {
+  border: 2px solid #f8fafc !important;
+  border-top: 3px solid #ff2a4b !important;
+}
+
+[data-design="valkyrie-aero"] .name-cell {
+  background: linear-gradient(90deg, #141822 0%, #0a0c12 100%) !important;
+  border-bottom: 1px solid rgba(255, 42, 75, 0.55) !important;
+}
+[data-design="valkyrie-aero"] .player-name {
+  font-family: var(--ds-font-display) !important;
+  color: #f8fafc !important;
+}
+[data-design="valkyrie-aero"] .elim-cell {
+  background: linear-gradient(135deg, #ff2a4b 0%, #9f1239 100%) !important;
+}
+[data-design="valkyrie-aero"] .elim-label,
+[data-design="valkyrie-aero"] .elim-count { color: #ffffff !important; font-family: var(--ds-font-display) !important; }
+[data-design="valkyrie-aero"] .hp-row {
+  background: #080a0f !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+[data-design="valkyrie-aero"] .hp-fill {
+  background: linear-gradient(90deg, #9f1239 0%, #ff2a4b 55%, #f8fafc 100%) !important;
+}
+[data-design="valkyrie-aero"] .armor-col,
+[data-design="valkyrie-aero"] .gun-slot {
+  background: linear-gradient(180deg, #141822 0%, #080a0f 100%) !important;
+}
+[data-design="valkyrie-aero"] .armor-icon { color: #f8fafc !important; }
+[data-design="valkyrie-aero"] .lvl-bar.active { background: #ff2a4b !important; box-shadow: 0 0 8px #ff2a4b !important; }
+[data-design="valkyrie-aero"] .char-box {
+  background: radial-gradient(circle at 50% 40%, #1f2533 0%, #0a0c12 75%) !important;
+  border: 2px solid #ff2a4b !important;
+}
+
+[data-design="valkyrie-aero"] .obs-stage-frame {
+  background: #0a0c12 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-top: 3px solid #ff2a4b !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85) !important;
+}
+[data-design="valkyrie-aero"] .obs-banner-header {
+  background: linear-gradient(105deg, #ff2a4b 0%, #9f1239 45%, #141822 100%) !important;
+}
+[data-design="valkyrie-aero"] .obs-banner-title {
+  font-family: var(--ds-font-display) !important;
+  color: #f8fafc !important;
+}
+[data-design="valkyrie-aero"] .header-poly { background: #141822 !important; border-top: 1px solid rgba(255, 42, 75, 0.5) !important; }
+[data-design="valkyrie-aero"] .elims-poly { background: #ff2a4b !important; color: #ffffff !important; }
+[data-design="valkyrie-aero"] .obs-hdr-text { color: #cbd5e1 !important; }
+[data-design="valkyrie-aero"] .rank-badge {
+  background: #1f2533 !important;
+  color: #f8fafc !important;
+}
+[data-design="valkyrie-aero"] .rank-badge.is-first {
+  background: #ff2a4b !important;
+  color: #ffffff !important;
+}
+[data-design="valkyrie-aero"] .obs-row-body {
+  background: rgba(16, 20, 28, 0.94) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+[data-design="valkyrie-aero"] .team-name { color: #f8fafc !important; font-family: var(--ds-font-display) !important; }
+[data-design="valkyrie-aero"] .elims-count { color: #ff2a4b !important; font-family: var(--ds-font-display) !important; }
+[data-design="valkyrie-aero"] .elim-bar.active { background-color: #ff2a4b !important; box-shadow: 0 0 6px #ff2a4b !important; }
+[data-design="valkyrie-aero"] .elim-bar.inactive { background-color: rgba(255, 255, 255, 0.12) !important; }
+
+[data-design="valkyrie-aero"] .poster-stage,
+[data-design="valkyrie-aero"] .sched-stage {
+  background: radial-gradient(circle at 50% 10%, rgba(255, 42, 75, 0.16) 0%, #0a0c12 68%) !important;
+}
+[data-design="valkyrie-aero"] .poster-title,
+[data-design="valkyrie-aero"] .sched-title {
+  font-family: var(--ds-font-display) !important;
+  color: #f8fafc !important;
+}
+[data-design="valkyrie-aero"] .poster-spotlight,
+[data-design="valkyrie-aero"] .sched-card {
+  background: linear-gradient(160deg, #141822 0%, #0a0c12 100%) !important;
+  border-color: rgba(255, 42, 75, 0.5) !important;
+}
+[data-design="valkyrie-aero"] .poster-row {
+  background: linear-gradient(90deg, #141822 0%, #0a0c12 100%) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+[data-design="valkyrie-aero"] .poster-col-total { color: #ff2a4b !important; }
+[data-design="valkyrie-aero"] .poster-rank-pill,
+[data-design="valkyrie-aero"] .sched-badge-game {
+  background: linear-gradient(120deg, #ff2a4b 0%, #e11d48 100%) !important;
+  color: #ffffff !important;
+}
+
+[data-design="valkyrie-aero"] .ffws-logo-block {
+  background: linear-gradient(180deg, #ff2a4b 0%, #881337 100%) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+[data-design="valkyrie-aero"] .ffws-header-bg {
+  background: linear-gradient(115deg, rgba(255, 42, 75, 0.45) 0%, #141822 52%, #0a0c12 100%) !important;
+}
+[data-design="valkyrie-aero"] .ffws-player-track {
+  background: #080a0f !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+[data-design="valkyrie-aero"] .ffws-hp-frosted {
+  background: linear-gradient(90deg, #e11d48 0%, #ff2a4b 60%, #f8fafc 100%) !important;
+}
+[data-design="valkyrie-aero"] .ice-badge {
+  background: linear-gradient(155deg, #f8fafc 0%, #ff2a4b 55%, #0a0c12 100%) !important;
+}
+[data-design="valkyrie-aero"] .angled-bar-top {
+  background: linear-gradient(90deg, #181d29 0%, #0a0c12 100%) !important;
+  border-top: 2px solid #ff2a4b !important;
+}
+[data-design="valkyrie-aero"] .angled-bar-bottom {
+  background: linear-gradient(90deg, #9f1239 0%, #111520 82%) !important;
+}
+[data-design="valkyrie-aero"] .angled-bar-win {
+  background: linear-gradient(90deg, #111520 0%, #080a0f 100%) !important;
+  border-bottom: 2px solid #f8fafc !important;
+}
+[data-design="valkyrie-aero"] .top4-team-name,
+[data-design="valkyrie-aero"] .hb-team-title { font-family: var(--ds-font-display) !important; color: #f8fafc !important; }
+[data-design="valkyrie-aero"] .top4-win-num { color: #ff2a4b !important; text-shadow: 0 0 10px rgba(255, 42, 75, 0.7) !important; }
+[data-design="valkyrie-aero"] .status-triangle.status-alive {
+  background-color: #ff2a4b !important;
+  filter: drop-shadow(0 0 7px rgba(255, 42, 75, 0.85)) !important;
 }
 
