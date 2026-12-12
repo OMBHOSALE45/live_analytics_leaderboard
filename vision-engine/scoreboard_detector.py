@@ -1154,12 +1154,16 @@ class KillCountEngine:
         adj[d] -= 0.22
       adj[0] -= 0.18
 
-    if upper_left_gap <= 0.16 and lower_left_gap <= 0.16 and mid_right >= 0.38:
+    if upper_left_gap <= 0.16 and lower_left_gap <= 0.16 and mid_right >= 0.38 and bot_bar >= 0.30 and bot_left >= 0.18:
       adj[3] += 0.20
       adj[8] -= 0.22
       adj[0] -= 0.24
       adj[6] -= 0.20
       adj[9] -= 0.14
+
+    if bot_left <= 0.12 and mid_left <= 0.12 and center_core >= 0.45 and num_holes == 0:
+      adj[1] += 0.24
+      adj[3] -= 0.18
 
     if bot_left <= 0.14 and bot_bar <= 0.30:
       adj[4] += 0.16
@@ -2374,14 +2378,74 @@ class ThreadedScoreboardDetector:
       self.active_player_vest = None
       self._reset_gear_state()
 
+  @staticmethod
+  def _has_right_distance_text(
+    frame: np.ndarray,
+    abs_x: int,
+    abs_y: int,
+    bw: int,
+    bh: int
+  ) -> bool:
+    """
+    Checks a narrow strip immediately right of a badge for small distance glyphs (e.g. '1 m', '5 m', '47 m')
+    using neutral luminance delta + top-hat + edge density while ignoring large scenery/backpack blobs.
+    """
+    fh, fw = frame.shape[:2]
+    sx1 = min(fw, abs_x + bw + 2)
+    sx2 = min(fw, abs_x + int(bw * 3.2))
+    sy1 = max(0, abs_y)
+    sy2 = min(fh, abs_y + bh)
+    sw, sh = sx2 - sx1, sy2 - sy1
+    if sw < 6 or sh < 6:
+      return False
+
+    strip = frame[sy1:sy2, sx1:sx2]
+    hsv = cv2.cvtColor(strip, cv2.COLOR_BGR2HSV)
+    gray = cv2.cvtColor(strip, cv2.COLOR_BGR2GRAY)
+    local_bg = float(np.median(gray))
+    neutral_px = (hsv[:, :, 1] < 80) & (hsv[:, :, 2] >= 128) & (gray >= min(220.0, local_bg + 20.0))
+    k_sz = max(5, min(11, int(bh * 0.65) | 1))
+    tophat = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_RECT, (k_sz, k_sz)))
+    text_mask = (neutral_px & (tophat >= 20)).astype(np.uint8) * 255
+
+    area_px = float(max(1, sw * sh))
+    text_cnt = int(cv2.countNonZero(text_mask))
+    text_ratio = float(text_cnt) / area_px
+    # Distance labels ('1 m', '4 m', '47 m') stay compact (<=26% strip ink); huge bright regions are backpacks/walls
+    if text_cnt < max(5, int(round(area_px * 0.025))) or text_ratio > 0.26:
+      return False
+
+    edge_cnt = int(cv2.countNonZero(cv2.Canny(gray, 60, 155)))
+    if edge_cnt < max(5, int(round(area_px * 0.03))):
+      return False
+
+    n_c, _, stats, _ = cv2.connectedComponentsWithStats(text_mask, connectivity=8)
+    glyph_comps = 0
+    max_glyph_area = max(65, int(round(bw * bh * 0.30)))
+    max_glyph_w = max(12, int(round(bw * 0.62)))
+    max_glyph_h = bh
+    min_gh = max(4, int(round(bh * 0.24)))
+    tall_glyph = False
+    for cid in range(1, n_c):
+      c_area = int(stats[cid, cv2.CC_STAT_AREA])
+      cw_c = int(stats[cid, cv2.CC_STAT_WIDTH])
+      ch_c = int(stats[cid, cv2.CC_STAT_HEIGHT])
+      if 3 <= c_area <= max_glyph_area and cw_c <= max_glyph_w and ch_c <= max_glyph_h:
+        glyph_comps += 1
+        if ch_c >= min_gh:
+          tall_glyph = True
+    return tall_glyph and glyph_comps >= 2
+
   def detect_above_head_player_slot(
     self,
     frame: np.ndarray,
     team_color: Optional[str]
   ) -> Tuple[Optional[int], Optional[Tuple[int, int, int, int]]]:
     """
-    Detects the active spectated player's slot (1-4) from the floating square badge inside
-    the vertical search corridor above the character's head, masked against team_color + HUD sample.
+    Detects the active spectated player's slot (1-4) inside the head corridor with:
+    1) Right-side distance-text rejection ('Xm' filter -> teammate rejected)
+    2) Sticky lock holding previous spectated player across multi-badge occlusion & 2/3 digit jitter
+    3) Strict 4-frame switch + saturation/opacity & area tiebreaker.
     """
     if not team_color or self.hp_pipeline is None or frame is None or frame.size == 0:
       return self.active_player_slot, None
@@ -2392,53 +2456,61 @@ class ThreadedScoreboardDetector:
     if corr_bgr.size == 0:
       return self.active_player_slot, None
 
-    cw = corr_bgr.shape[1]
+    ch, cw = corr_bgr.shape[:2]
     corr_mid_x = cw * 0.5
     color_mask = BadgeColorEngine.mask_with_live_reference(corr_bgr, team_color, ref_hsv=self.spectated_ref_hsv)
     closed = cv2.morphologyEx(color_mask, cv2.MORPH_CLOSE, np.ones((3, 3), dtype=np.uint8))
 
     contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    min_side = max(8, int(round(fh * 0.011)))
-    max_side = max(54, int(round(fh * 0.085)))
+    min_side = max(11, int(round(fh * 0.019)))
+    max_side = max(36, int(round(fh * 0.054)))
 
-    candidates: List[Tuple[float, np.ndarray, Tuple[int, int, int, int], float, float, float, float]] = []
+    candidates: List[Dict[str, Any]] = []
 
     for cnt in contours:
       bx, by, bw, bh = cv2.boundingRect(cnt)
       if bw < min_side or bh < min_side or bw > max_side or bh > max_side:
         continue
+      # Skip lower leg/shoe/pants zone at bottom of tall corridors when corridor extends near HUD bottom
+      if ch >= 120 and by > int(round(ch * 0.72)):
+        continue
       aspect = bw / float(max(1, bh))
-      if not (0.48 <= aspect <= 1.25):
+      if not (0.58 <= aspect <= 1.25):
+        continue
+      if (bx <= 1 or (bx + bw) >= (cw - 1)) and aspect < 0.72:
         continue
       area = float(cv2.contourArea(cnt))
-      if (area / float(bw * bh)) < 0.40:
+      if (area / float(bw * bh)) < 0.42:
         continue
 
       crop = corr_bgr[by:by + bh, bx:bx + bw]
       crop_mask = color_mask[by:by + bh, bx:bx + bw]
       fg_px = crop_mask > 0
-      if int(np.count_nonzero(fg_px)) < max(6, int(bw * bh * 0.12)):
+      if int(np.count_nonzero(fg_px)) < max(8, int(bw * bh * 0.18)):
         continue
+
+      chsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+      c_h = float(np.median(chsv[:, :, 0][fg_px]))
+      c_s = float(np.median(chsv[:, :, 1][fg_px]))
+      c_v = float(np.median(chsv[:, :, 2][fg_px]))
+      sat_opacity = (c_s * 0.70 + c_v * 0.30)
 
       sim_weight = 1.0
       if self.spectated_ref_hsv is not None:
-        chsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
         rh, rs, rv = self.spectated_ref_hsv
-        c_h = float(np.median(chsv[:, :, 0][fg_px]))
-        c_s = float(np.median(chsv[:, :, 1][fg_px]))
-        c_v = float(np.median(chsv[:, :, 2][fg_px]))
         dh = min(abs(c_h - rh), 180.0 - abs(c_h - rh))
         bgr_dist = 0.0
         if self.spectated_ref_bgr is not None:
           c_bgr = np.median(crop[fg_px], axis=0)
           bgr_dist = float(np.linalg.norm(c_bgr - np.array(self.spectated_ref_bgr, dtype=np.float32))) / 441.67
         if rs >= 55.0:
-          if dh > 18.0:
+          if dh > 18.0 or c_v < 95.0:
             continue
           sim_weight = max(0.25, 1.0 - (dh / 20.0) * 0.40 - (abs(c_v - rv) / 255.0) * 0.35 - bgr_dist * 0.45)
         else:
-          if c_s > 85.0:
+          if c_s > 85.0 or c_v < 90.0:
             continue
+          sat_opacity = c_v
           sim_weight = max(0.30, 1.0 - (abs(c_v - rv) / 255.0) * 0.40 - bgr_dist * 0.40)
 
       head_h = bh if bh <= int(round(bw * 1.15)) else min(bh, max(bw, int(round(bw * 1.08))))
@@ -2450,43 +2522,97 @@ class ThreadedScoreboardDetector:
         continue
 
       ihsv = cv2.cvtColor(interior, cv2.COLOR_BGR2HSV)
-      white_px = (ihsv[:, :, 1] <= 85) & (ihsv[:, :, 2] >= 170)
+      white_px = (ihsv[:, :, 1] <= 85) & (ihsv[:, :, 2] >= 165)
       white_ratio = float(np.count_nonzero(white_px)) / float(max(1, interior.shape[0] * interior.shape[1]))
       gray_int = cv2.cvtColor(interior, cv2.COLOR_BGR2GRAY)
       contrast_delta = float(np.percentile(gray_int, 95) - np.percentile(gray_int, 15))
-      if white_ratio < 0.025 and contrast_delta < 32.0:
+      if white_ratio < 0.035 and contrast_delta < 36.0:
         continue
+
+      abs_x, abs_y = cx1 + bx, cy1 + by
+      is_teammate = self._has_right_distance_text(frame, abs_x, abs_y, bw, bh)
 
       cx_center = bx + bw * 0.5
       center_offset = abs(cx_center - corr_mid_x) / max(1.0, corr_mid_x)
       area_norm = min(1.0, area / float(max(120, (min_side * 2) ** 2)))
       shape_prior = 1.0 if aspect <= 1.12 else 0.78
-      prior_score = sim_weight * shape_prior * (1.0 + 0.25 * area_norm) * (1.0 - 0.25 * min(1.0, center_offset))
-      abs_box = (cx1 + bx, cy1 + by, cx1 + bx + bw, cy1 + by + bh)
-      candidates.append((prior_score, digit_crop, abs_box, sim_weight, shape_prior, area_norm, center_offset))
+      candidates.append({
+        'digit_crop': digit_crop,
+        'abs_box': (abs_x, abs_y, abs_x + bw, abs_y + bh),
+        'is_teammate': is_teammate,
+        'sat_opacity': sat_opacity,
+        'area': area,
+        'area_norm': area_norm,
+        'sim_weight': sim_weight,
+        'shape_prior': shape_prior,
+        'center_offset': center_offset,
+      })
 
-    candidates.sort(key=lambda item: item[0], reverse=True)
-    detected_digit: Optional[int] = None
-    best_abs_box: Optional[Tuple[int, int, int, int]] = None
-    best_final_score = -1.0
-
-    for _, dcrop, abs_box, sim_weight, shape_prior, area_norm, center_offset in candidates[:5]:
-      scores = self.kill_engine.classify_badge_number_scores(dcrop)
+    # Classify all valid non-teammate badge candidates
+    non_teammate_hits: List[Dict[str, Any]] = []
+    for c in candidates:
+      if c['is_teammate']:
+        continue
+      scores = self.kill_engine.classify_badge_number_scores(c['digit_crop'])
       top_digit = max(scores, key=scores.get)
       top_conf = float(scores[top_digit])
-      if top_conf < 0.28:
+      if top_conf < 0.50:
         continue
-      final_score = (
-        top_conf
-        * sim_weight
-        * shape_prior
-        * (1.0 + 0.25 * area_norm)
-        * (1.0 - 0.25 * min(1.0, center_offset))
+      c['scores'] = scores
+      c['digit'] = int(top_digit)
+      c['top_conf'] = top_conf
+      c['tie_score'] = (
+        (c['sat_opacity'] / 255.0) * 2.0
+        + c['area_norm'] * 0.80
+        + top_conf * c['sim_weight'] * c['shape_prior'] * 0.45
+        - 0.15 * min(1.0, c['center_offset'])
       )
-      if final_score > best_final_score:
-        best_final_score = final_score
-        detected_digit = int(top_digit)
-        best_abs_box = abs_box
+      non_teammate_hits.append(c)
+
+    # Rule 2: Sticky lock — retain locked player whenever their digit remains visible or head badge stays in place
+    if self.active_player_slot is not None:
+      locked_matches: List[Dict[str, Any]] = []
+      for h in non_teammate_hits:
+        locked_score = float(h['scores'].get(self.active_player_slot, -1.0))
+        is_exact_digit = (h['digit'] == self.active_player_slot)
+        # Prevent stationary/moving single-badge flip-flop (e.g. '1'<->'3' or '2'<->'3') on the same head badge
+        is_same_head_box = False
+        if self.active_player_box is not None:
+          ax0, ay0, ax1, ay1 = self.active_player_box
+          hx0, hy0, hx1, hy1 = h['abs_box']
+          acx, acy = (ax0 + ax1) * 0.5, (ay0 + ay1) * 0.5
+          hcx, hcy = (hx0 + hx1) * 0.5, (hy0 + hy1) * 0.5
+          max_d = max(36.0, max(ax1 - ax0, hx1 - hx0) * 1.8)
+          iw_o = max(0, min(ax1, hx1) - max(ax0, hx0))
+          ih_o = max(0, min(ay1, hy1) - max(ay0, hy0))
+          inter = float(iw_o * ih_o)
+          union = float(max(1, (ax1 - ax0) * (ay1 - ay0) + (hx1 - hx0) * (hy1 - hy0) - inter))
+          iou = inter / union
+          near_box = ((acx - hcx) ** 2 + (acy - hcy) ** 2) <= (max_d ** 2)
+          if (iou >= 0.30 and locked_score >= 0.22) or (
+            near_box and (locked_score >= 0.60 or locked_score >= max(0.38, h['top_conf'] - 0.30))
+          ):
+            is_same_head_box = True
+        if is_exact_digit or is_same_head_box:
+          locked_matches.append(h)
+
+      if locked_matches:
+        best_locked = max(
+          locked_matches,
+          key=lambda h: (1 if h['digit'] == self.active_player_slot else 0, h['sat_opacity'], h['area'], h['top_conf'])
+        )
+        self.active_player_box = best_locked['abs_box']
+        self.active_player_cand = None
+        self.active_player_cand_count = 0
+        return self.active_player_slot, best_locked['abs_box']
+
+    # Rule 3: Previous slot absent (or marked teammate) -> pick highest saturation/opacity & area non-teammate
+    detected_digit: Optional[int] = None
+    best_abs_box: Optional[Tuple[int, int, int, int]] = None
+    if non_teammate_hits:
+      winner = max(non_teammate_hits, key=lambda h: h['tie_score'])
+      detected_digit = int(winner['digit'])
+      best_abs_box = winner['abs_box']
 
     if detected_digit is not None:
       if detected_digit == self.active_player_cand:
@@ -2494,8 +2620,9 @@ class ThreadedScoreboardDetector:
       else:
         self.active_player_cand = detected_digit
         self.active_player_cand_count = 1
-      if self.active_player_cand_count >= 3:
+      if self.active_player_cand_count >= 4:
         self.active_player_slot = detected_digit
+        self.active_player_box = best_abs_box
     else:
       self.active_player_cand = None
       self.active_player_cand_count = 0
