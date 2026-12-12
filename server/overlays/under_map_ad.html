@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=320, height=68, initial-scale=1.0" />
+  <meta name="viewport" content="width=400, height=112, initial-scale=1.0" />
   <title>Under-Map Sponsor &amp; Tournament Ad Banner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --ad-w: 320px;
-      --ad-h: 68px;
+      --ad-w: 400px;
+      --ad-h: 112px;
       --ad-bg: #8b1811;
       --ad-accent: #ffc680;
       --ad-text: #ffffff;
@@ -85,8 +85,8 @@
     /* Inset center beveled plaque */
     .center-plaque {
       position: relative;
-      width: calc(100% - 58px);
-      height: calc(100% - 12px);
+      width: calc(100% - 42px);
+      height: calc(100% - 14px);
       border-radius: 2px;
       background:
         radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--ad-bg) 48%, transparent) 0%, rgba(16, 4, 4, 0.94) 78%),
@@ -165,8 +165,8 @@
     }
 
     .logo-slot {
-      width: 34px;
-      height: 34px;
+      width: clamp(32px, calc(var(--ad-h) * 0.48), 58px);
+      height: clamp(32px, calc(var(--ad-h) * 0.48), 58px);
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -190,11 +190,11 @@
 
     .ad-name {
       color: var(--ad-text);
-      font-size: 21px;
+      font-size: clamp(17px, calc(var(--ad-h) * 0.23), 26px);
       font-weight: 800;
       font-style: italic;
       line-height: 1;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       white-space: nowrap;
       overflow: hidden;
@@ -206,18 +206,18 @@
     }
 
     .ad-name.compact {
-      font-size: 17px;
-      letter-spacing: 0.03em;
+      font-size: clamp(14px, calc(var(--ad-h) * 0.19), 21px);
+      letter-spacing: 0.02em;
     }
 
     .ad-subtag {
-      font-size: 9px;
+      font-size: clamp(9px, calc(var(--ad-h) * 0.11), 13px);
       font-weight: 700;
       letter-spacing: 0.22em;
       text-transform: uppercase;
       color: var(--ad-accent);
       line-height: 1.1;
-      margin-top: 1px;
+      margin-top: 2px;
     }
 
     /* Bottom slim indicator dots showing 2-brand loop */
@@ -332,8 +332,8 @@
         tournamentName: tournamentOverride || 'FFWS GF2026',
         tournamentLogo: '',
         switchIntervalMs: intervalOverride >= 500 ? intervalOverride : 1500,
-        widthPx: widthOverride >= 180 ? widthOverride : 320,
-        heightPx: heightOverride >= 40 ? heightOverride : 68,
+        widthPx: widthOverride >= 180 ? widthOverride : 400,
+        heightPx: heightOverride >= 40 ? heightOverride : 112,
         bgColor: '#8b1811',
         accentColor: '#ffc680',
         textColor: '#ffffff',
@@ -391,8 +391,16 @@
           switchIntervalMs: intervalOverride >= 500
             ? intervalOverride
             : Math.max(500, Math.min(15000, Number(nextCfg.switchIntervalMs) || 1500)),
-          widthPx: widthOverride >= 180 ? widthOverride : Math.max(180, Math.min(900, Number(nextCfg.widthPx) || 320)),
-          heightPx: heightOverride >= 40 ? heightOverride : Math.max(40, Math.min(300, Number(nextCfg.heightPx) || 68)),
+          widthPx: widthOverride >= 180
+            ? widthOverride
+            : ((Number(nextCfg.widthPx) === 320 && Number(nextCfg.heightPx) === 68)
+              ? 400
+              : Math.max(180, Math.min(900, Number(nextCfg.widthPx) || 400))),
+          heightPx: heightOverride >= 40
+            ? heightOverride
+            : ((Number(nextCfg.widthPx) === 320 && Number(nextCfg.heightPx) === 68)
+              ? 112
+              : Math.max(40, Math.min(300, Number(nextCfg.heightPx) || 112))),
           bgColor: nextCfg.bgColor || '#8b1811',
           accentColor: nextCfg.accentColor || '#ffc680',
           textColor: nextCfg.textColor || '#ffffff',

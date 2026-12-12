@@ -691,7 +691,7 @@ export default function MatchScheduleTab({
                     Game No. &amp; Map Corner Badge
                   </div>
                   <div className="text-[11px] text-purple-300/75">
-                    Overlay: <code className="text-cyan-300">/overlays/game_badge.html</code> (360×140)
+                    Overlay: <code className="text-cyan-300">/overlays/game_badge.html</code> (490×135)
                   </div>
                 </div>
                 <button
