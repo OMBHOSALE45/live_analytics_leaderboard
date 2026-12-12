@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=360, height=140, initial-scale=1.0" />
+  <meta name="viewport" content="width=490, height=135, initial-scale=1.0" />
   <title>Game &amp; Map Corner Badge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800;1,900&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="/api/design/themes.css" />
   <script src="/api/design/sync.js" defer></script>
   <style>
@@ -22,73 +24,118 @@
       --gb-game-text: #4b2b10;
       --gb-map-text: #ffffff;
     }
-    *, *::before, *::after {
+
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
-    html, body {
+    html,
+    body {
       margin: 0;
       padding: 0;
-      width: 360px;
-      height: 140px;
+      width: 490px;
+      height: 135px;
       background: transparent !important;
       overflow: hidden;
       user-select: none;
       font-family: 'Barlow Condensed', 'Segoe UI', Arial, sans-serif;
     }
 
-    .badge-stage {
+    .badge-box {
       position: relative;
-      width: 360px;
-      height: 140px;
+      width: 490px;
+      height: 135px;
+      display: flex;
+      flex-direction: column;
+      border-radius: 4px;
+      border: 2px solid rgba(250, 204, 21, 0.78);
+      background: linear-gradient(135deg, #320b66 0%, #1d053d 55%, #120226 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 244, 196, 0.35),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.7);
+      overflow: hidden;
       pointer-events: none;
     }
 
-    /* Decorative dark-purple + gold angled wings matching broadcast corner crest */
-    .wing-bg {
+    .top-band {
+      position: relative;
+      height: 87px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 74px 0 24px;
+      background: linear-gradient(115deg, rgba(46, 10, 92, 0.92) 0%, rgba(46, 10, 92, 0.92) 14%, #f4c43a 14.5%, #eab308 82%, #d49416 100%);
+      border-bottom: 2px solid rgba(255, 240, 179, 0.42);
+      overflow: hidden;
+    }
+
+    .lightning-svg {
       position: absolute;
       inset: 0;
-      overflow: visible;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .crest-wrap {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 56px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
     }
 
     .game-text {
-      position: absolute;
-      right: 26px;
-      bottom: 37px;
-      width: 240px;
+      position: relative;
+      z-index: 2;
+      width: 100%;
       text-align: center;
-      font-size: 42px;
+      font-size: 54px;
       font-weight: 900;
       font-style: italic;
-      line-height: 0.95;
-      letter-spacing: 0.03em;
+      line-height: 1;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       color: var(--gb-game-text, #4b2b10);
       font-family: var(--ds-font-display, 'Barlow Condensed', 'Segoe UI', Arial, sans-serif);
       text-shadow:
-        0 1px 0 rgba(255, 245, 196, 0.55),
-        0 2px 6px rgba(0, 0, 0, 0.25);
+        0 1px 0 rgba(255, 246, 200, 0.65),
+        0 2px 6px rgba(0, 0, 0, 0.2);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .game-text.compact {
-      font-size: 34px;
-      bottom: 40px;
+      font-size: 42px;
+    }
+
+    .bottom-band {
+      height: 44px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 18px;
+      background: linear-gradient(90deg, #4b1591 0%, #2b0859 52%, #180333 100%);
     }
 
     .map-text {
-      position: absolute;
-      right: 28px;
-      bottom: 9px;
-      width: 230px;
+      width: 100%;
       text-align: center;
-      font-size: 20px;
+      font-size: 26px;
       font-weight: 800;
       font-style: italic;
       line-height: 1;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--gb-map-text, #ffffff);
       font-family: var(--ds-font-display, 'Barlow Condensed', 'Segoe UI', Arial, sans-serif);
@@ -99,6 +146,7 @@
     }
   </style>
 </head>
+
 <body>
   <div class="badge-stage" role="status" aria-label="Current Game and Map">
     <svg class="wing-bg" viewBox="0 0 360 140" width="360" height="140" fill="none" aria-hidden="true">
@@ -122,7 +170,8 @@
       <g filter="url(#badgeShadow)">
         <polygon points="78,108 158,86 244,44 352,24 346,112 52,118" fill="url(#purpleRibbon)" />
         <!-- Lower Map Ribbon -->
-        <polygon points="94,108 346,104 340,134 62,134" fill="url(#purpleRibbon)" stroke="#7c3aed" stroke-opacity="0.45" stroke-width="1.2" />
+        <polygon points="94,108 346,104 340,134 62,134" fill="url(#purpleRibbon)" stroke="#7c3aed" stroke-opacity="0.45"
+          stroke-width="1.2" />
         <!-- Main Gold Game Banner -->
         <polygon points="10,94 64,88 124,96 246,40 318,46 346,106 86,108 42,102" fill="url(#goldMain)" />
         <!-- Gold Left Spark Tail -->
@@ -130,32 +179,35 @@
       </g>
 
       <!-- Electric Streak -->
-      <polyline
-        points="42,102 88,74 114,84 154,66 196,68 258,42"
-        style="stroke: var(--gb-streak, #e0f7ff)"
-        stroke-width="3.2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-      <polyline
-        points="42,102 88,74 114,84 154,66 196,68 258,42"
-        style="stroke: var(--gb-streak-glow, #38bdf8)"
-        stroke-width="6"
-        stroke-opacity="0.32"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
+      <polyline points="42,102 88,74 114,84 154,66 196,68 258,42" style="stroke: var(--gb-streak, #e0f7ff)"
+        stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+      <polyline points="42,102 88,74 114,84 154,66 196,68 258,42" style="stroke: var(--gb-streak-glow, #38bdf8)"
+        stroke-width="6" stroke-opacity="0.32" stroke-linecap="round" stroke-linejoin="round" />
 
       <!-- Top-Right Winged FFWS-Style Emblem -->
       <g transform="translate(262, 4)">
-        <polygon points="34,2 42,14 66,10 50,32 34,42 18,32 2,10 26,14" fill="#180530" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" />
+        <polygon points="34,2 42,14 66,10 50,32 34,42 18,32 2,10 26,14" fill="#180530" stroke="#ffffff"
+          stroke-width="2.4" stroke-linejoin="round" />
         <polygon points="34,9 40,19 54,16 44,29 34,36 24,29 14,16 28,19" fill="url(#goldMain)" />
         <polygon points="34,15 39,23 34,31 29,23" fill="#180530" />
       </g>
     </svg>
 
     <div id="game-text" class="game-text">GAME 1</div>
+
+    <div class="crest-wrap" aria-hidden="true">
+      <svg viewBox="0 0 68 48" width="56" height="44" fill="none">
+        <polygon points="34,2 42,14 66,10 50,32 34,44 18,32 2,10 26,14" fill="#180530" stroke="#ffffff"
+          stroke-width="2.4" stroke-linejoin="round" />
+        <polygon points="34,9 40,19 54,16 44,29 34,37 24,29 14,16 28,19" fill="#facc15" />
+        <polygon points="34,15 39,23 34,31 29,23" fill="#180530" />
+      </svg>
+    </div>
+  </div>
+
+  <div class="bottom-band">
     <div id="map-text" class="map-text">BERMUDA</div>
+  </div>
   </div>
 
   <script>
@@ -181,7 +233,7 @@
         const g = String(gameOverride || gameLabel || 'GAME 1').trim().toUpperCase();
         const m = String(mapOverride || mapName || 'BERMUDA').trim().toUpperCase();
         gameEl.textContent = g;
-        gameEl.classList.toggle('compact', g.length > 8);
+        gameEl.classList.toggle('compact', g.length > 9);
         mapEl.textContent = m;
       }
 
@@ -215,7 +267,7 @@
 
       function connectStream() {
         if (eventSource) {
-          try { eventSource.close(); } catch (_) {}
+          try { eventSource.close(); } catch (_) { }
           eventSource = null;
         }
         try {
@@ -228,13 +280,13 @@
           try {
             const p = JSON.parse(evt.data);
             if (p?.data?.tournament) resolveFromTournament(p.data.tournament);
-          } catch (_) {}
+          } catch (_) { }
         });
         eventSource.addEventListener('tournament', function (evt) {
           try {
             const p = JSON.parse(evt.data);
             if (p?.tournament) resolveFromTournament(p.tournament);
-          } catch (_) {}
+          } catch (_) { }
         });
         eventSource.onmessage = function (evt) {
           try {
@@ -245,10 +297,10 @@
             }
             const t = p?.data?.tournament || p?.tournament;
             if (t) resolveFromTournament(t);
-          } catch (_) {}
+          } catch (_) { }
         };
         eventSource.onerror = function () {
-          try { eventSource.close(); } catch (_) {}
+          try { eventSource.close(); } catch (_) { }
           eventSource = null;
           scheduleReconnect();
         };
@@ -257,11 +309,12 @@
       fetch(streamOrigin + '/api/tournament/state' + keyQs, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((t) => { if (t) resolveFromTournament(t); })
-        .catch(() => {});
+        .catch(() => { });
 
       applyBadge('GAME 1', 'BERMUDA');
       connectStream();
     })();
   </script>
 </body>
+
 </html>

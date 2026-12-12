@@ -19,8 +19,8 @@ export default function OverlayBrandingTab({
     tournamentName: adData.tournamentName || tournament?.leaderboard?.header?.brandTitle || 'FFWS GF2026',
     tournamentLogo: adData.tournamentLogo || '',
     switchIntervalSec: String((Number(adData.switchIntervalMs) || 1500) / 1000),
-    widthPx: String(Number(adData.widthPx) || 320),
-    heightPx: String(Number(adData.heightPx) || 68),
+    widthPx: String(Number(adData.widthPx) || 400),
+    heightPx: String(Number(adData.heightPx) || 112),
     bgColor: adData.bgColor || '#8b1811',
     accentColor: adData.accentColor || '#ffc680',
     textColor: adData.textColor || '#ffffff',
@@ -51,8 +51,8 @@ export default function OverlayBrandingTab({
       tournamentName: tournament.underMapAd.tournamentName || tournament?.leaderboard?.header?.brandTitle || 'FFWS GF2026',
       tournamentLogo: tournament.underMapAd.tournamentLogo || '',
       switchIntervalSec: String((Number(tournament.underMapAd.switchIntervalMs) || 1500) / 1000),
-      widthPx: String(Number(tournament.underMapAd.widthPx) || 320),
-      heightPx: String(Number(tournament.underMapAd.heightPx) || 68),
+      widthPx: String(Number(tournament.underMapAd.widthPx) || 400),
+      heightPx: String(Number(tournament.underMapAd.heightPx) || 112),
       bgColor: tournament.underMapAd.bgColor || '#8b1811',
       accentColor: tournament.underMapAd.accentColor || '#ffc680',
       textColor: tournament.underMapAd.textColor || '#ffffff',
@@ -130,8 +130,8 @@ export default function OverlayBrandingTab({
             tournamentName: adForm.tournamentName,
             tournamentLogo: adForm.tournamentLogo,
             switchIntervalMs: intervalMs,
-            widthPx: Number(adForm.widthPx) || 320,
-            heightPx: Number(adForm.heightPx) || 68,
+            widthPx: Number(adForm.widthPx) || 400,
+            heightPx: Number(adForm.heightPx) || 112,
             bgColor: adForm.bgColor,
             accentColor: adForm.accentColor,
             textColor: adForm.textColor,
@@ -223,13 +223,13 @@ export default function OverlayBrandingTab({
         {/* Live Animated Mini-Preview */}
         <div className="flex flex-col items-center gap-1.5 bg-black/45 border border-purple-900/60 rounded p-3">
           <span className="text-[10px] font-mono uppercase tracking-widest text-purple-300/75">
-            Live Preview ({adForm.widthPx || 320}×{adForm.heightPx || 68}px • {adForm.displayMode})
+            Live Preview ({adForm.widthPx || 400}×{adForm.heightPx || 112}px • {adForm.displayMode})
           </span>
           <div
             className="rounded-[3px] flex items-center justify-center shadow-lg overflow-hidden relative"
             style={{
-              width: `${Math.min(340, Math.max(180, Number(adForm.widthPx) || 320))}px`,
-              height: `${Math.min(96, Math.max(40, Number(adForm.heightPx) || 68))}px`,
+              width: `${Math.min(400, Math.max(180, Number(adForm.widthPx) || 400))}px`,
+              height: `${Math.min(112, Math.max(40, Number(adForm.heightPx) || 112))}px`,
               border: `1.5px solid ${adForm.accentColor || '#ffc680'}`,
               background: `linear-gradient(180deg, ${adForm.bgColor || '#8b1811'} 0%, #1a0404 100%)`
             }}
