@@ -208,7 +208,7 @@ export default function OverlayBrandingTab({
               Under-Map Advertisement Loop
             </h2>
             <p className="text-xs text-purple-300/80">
-              Displays below the minimap at <code className="text-cyan-300">/overlays/under_map_ad.html</code> (320x68). Loops between Company &amp; Tournament every {adForm.switchIntervalSec || '1.5'}s.
+              Displays below the minimap at <code className="text-cyan-300">/overlays/under_map_ad.html</code> ({adForm.widthPx || 400}×{adForm.heightPx || 112}px). Loops between Company &amp; Tournament every {adForm.switchIntervalSec || '1.5'}s.
             </p>
           </div>
           <button
@@ -238,20 +238,20 @@ export default function OverlayBrandingTab({
               <img src={adForm.customBannerUrl} alt="Custom Ad" className="w-full h-full object-cover" />
             ) : (
               <div
-                className="w-[82%] h-[74%] rounded-[2px] flex items-center justify-center gap-2.5 px-3 border border-white/15"
+                className="w-[88%] h-[78%] rounded-[2px] flex items-center justify-center gap-2.5 px-3.5 border border-white/15"
                 style={{ background: 'rgba(14, 4, 4, 0.78)' }}
               >
                 {(adForm.displayMode === 'company' || (adForm.displayMode === 'rotate' && previewSlide === 0)) ? (
                   <>
                     {adForm.companyLogo ? (
-                      <img src={adForm.companyLogo} alt={adForm.companyName} className="w-7 h-7 object-contain" />
+                      <img src={adForm.companyLogo} alt={adForm.companyName} className="w-8 h-8 object-contain shrink-0" />
                     ) : (
-                      <span className="w-6 h-6 rounded bg-amber-500/20 border border-amber-400/70 flex items-center justify-center text-[10px] font-black text-amber-300">
+                      <span className="w-7 h-7 rounded bg-amber-500/20 border border-amber-400/70 flex items-center justify-center text-[10px] font-black text-amber-300 shrink-0">
                         CO
                       </span>
                     )}
                     <span
-                      className="font-esports font-black italic text-lg uppercase tracking-wider truncate"
+                      className="font-esports font-black italic text-base uppercase tracking-wider text-center leading-snug px-1 break-words"
                       style={{ color: adForm.textColor || '#ffffff' }}
                     >
                       {adForm.companyName || 'F COMMUNITY'}
@@ -260,14 +260,14 @@ export default function OverlayBrandingTab({
                 ) : (
                   <>
                     {adForm.tournamentLogo ? (
-                      <img src={adForm.tournamentLogo} alt={adForm.tournamentName} className="w-7 h-7 object-contain" />
+                      <img src={adForm.tournamentLogo} alt={adForm.tournamentName} className="w-8 h-8 object-contain shrink-0" />
                     ) : (
-                      <span className="w-6 h-6 rounded bg-purple-950/90 border border-amber-400/80 flex items-center justify-center text-[10px] font-black text-[#F6C33B]">
+                      <span className="w-7 h-7 rounded bg-purple-950/90 border border-amber-400/80 flex items-center justify-center text-[10px] font-black text-[#F6C33B] shrink-0">
                         FFWS
                       </span>
                     )}
                     <span
-                      className="font-esports font-black italic text-lg uppercase tracking-wider truncate"
+                      className="font-esports font-black italic text-base uppercase tracking-wider text-center leading-snug px-1 break-words"
                       style={{ color: adForm.textColor || '#ffffff' }}
                     >
                       {adForm.tournamentName || 'FFWS GF2026'}

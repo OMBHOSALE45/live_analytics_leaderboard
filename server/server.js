@@ -40,6 +40,7 @@ const TOP4_DIST_PATH = path.join(__dirname, '..', 'frontend_4player_roster', 'di
 const OVERLAYS_DIR = path.join(__dirname, 'overlays');
 const WEAPONS_LOGOS_DIR = path.join(__dirname, '..', 'vision-engine', 'roster_input', 'LOGOS', 'Wepones');
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
+const LOBBY_BGM_PATH = path.join(__dirname, '..', 'vision-engine', 'Assets', '03. Free Fire Lobby - Winterlands I.mp3');
 
 const weaponPngBufferCache = new Map();
 
@@ -133,7 +134,11 @@ const MIME_TYPES = {
   '.m4v': 'video/x-m4v',
   '.webm': 'video/webm',
   '.mov': 'video/quicktime',
-  '.ogv': 'video/ogg'
+  '.ogv': 'video/ogg',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4'
 };
 
 const ALLOWED_MEDIA_EXTS = new Set([
@@ -1964,6 +1969,14 @@ const server = http.createServer(async (req, res) => {
   // Weapon PNG stem list for instant overlay preloading
   if (url.pathname === '/api/weapons/list' && req.method === 'GET') {
     return sendJson(res, 200, { weapons: listWeaponPngStems() });
+  }
+
+  // Background lobby theme music stream (supports HTTP byte-range seeking/looping)
+  if (url.pathname === '/api/audio/lobby-theme.mp3' && req.method === 'GET') {
+    if (fs.existsSync(LOBBY_BGM_PATH) && fs.statSync(LOBBY_BGM_PATH).isFile()) {
+      return serveMediaWithRange(req, res, LOBBY_BGM_PATH);
+    }
+    return sendJson(res, 404, { error: 'Lobby audio asset not found' });
   }
 
   // Health endpoint

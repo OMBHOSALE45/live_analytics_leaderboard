@@ -1,0 +1,96 @@
+/* ============================================================================
+   THEME 10: HYPER STREET NEO-TOKYO — 3D POP-BRUTALIST ESPORTS ARENA UI
+   Signature Geometry: Thick ink outlines, hard 3D isometric offset extrusion
+   shadows (6px 6px 0), high-voltage acid-yellow & electric-violet contrast,
+   halftone dot textures, and kinetic arcade broadcast stickers!
+   ============================================================================ */
+:root {
+  --font-display: 'Bungee', 'Teko', sans-serif;
+  --font-ui: 'Chakra Petch', sans-serif;
+
+  --ink-main: #ffffff;
+  --ink-dim: #d8b4fe;
+  --ink-on-accent: #090612;
+  --hp-ink: #090612;
+
+  --accent-main: #ffe600;
+  --accent-grad: linear-gradient(135deg, #ffe600 0%, #facc15 100%);
+  --accent-soft: rgba(255, 230, 0, 0.16);
+  --accent-line: #ffe600;
+  --accent-glow: rgba(255, 230, 0, 0.45);
+  --live-dot: #ff2e63;
+
+  --surface-main: #140c29;
+  --surface-alt: #1d103d;
+  --header-grad: linear-gradient(110deg, #ff2e63 0%, #7c3aed 65%, #3b0764 100%);
+  --crest-well: #ffe600;
+
+  --row-bg: #1e133b;
+  --row-border: #4c1d95;
+  --row1-bg: linear-gradient(90deg, #ff2e63 0%, #4c1d95 100%);
+
+  --rank-bg: #7c3aed;
+  --rank-ink: #ffffff;
+
+  --hp-grad: linear-gradient(90deg, #ffe600 0%, #fff066 100%);
+  --ep-grad: linear-gradient(90deg, #00f5d4, #38bdf8);
+  --alive-on: #00f5d4;
+  --alive-glow: rgba(0, 245, 212, 0.85);
+
+  --border-main: 3px solid #ffe600;
+  --shadow-3d:
+    6px 6px 0px #ff2e63,
+    12px 12px 0px rgba(0, 0, 0, 0.72);
+
+  --radius-lg: 6px;
+  --radius-md: 5px;
+  --radius-sm: 4px;
+  --radius-pill: 4px;
+  --radius-cam: 6px;
+
+  --clip-banner: none;
+  --clip-card: none;
+  --clip-wp: none;
+  --clip-pill: none;
+  --clip-panel: none;
+  --clip-ph: none;
+  --clip-cam: none;
+  --clip-tower: none;
+  --clip-rank: none;
+
+  /* Chunky Pop-Arcade Vertical Bars */
+  --pip-w: 10px;
+  --pip-h: 18px;
+  --pip-radius: 2px;
+  --pip-transform: skewX(-10deg);
+
+  --sheen-tint: rgba(255, 230, 0, 0.35);
+  --sheen-dur: 4.2s;
+
+  --res-bg: radial-gradient(circle at 22% 22%, #4c1d95 0%, #1a0c38 52%, #0a0518 100%);
+  --res-grid: rgba(255, 230, 0, 0.24);
+  --res-orb1: #ff2e63;
+  --res-orb2: #00f5d4;
+}
+
+/* Signature Neo-Tokyo Halftone Texture, Skewed Pop-Sticker Accents & Hard Depth */
+.gb-shell, .sp-card, .wp-card, .ms-pod, .sz-pod, .sq-shell, .ph-core, .ph-cam, .st-tower {
+  background-image: radial-gradient(rgba(255, 230, 0, 0.11) 1.5px, transparent 1.5px);
+  background-size: 12px 12px;
+}
+.gb-game { font-size: 28px; color: #ffe600; text-shadow: 3px 3px 0 #ff2e63; }
+.gb-map  { font-size: 16px; color: #00f5d4; }
+.wp-tag  { font-size: 17px; }
+.wp-pct  { font-size: 18px; }
+.ms-val, .sz-phase { font-size: 19px; }
+.sq-tag  { font-size: 24px; text-shadow: 2px 2px 0 #090612; }
+.ph-name { font-size: 23px; text-shadow: 3px 3px 0 #090612; }
+.st-tag  { font-size: 17px; }
+.st-elims { font-size: 20px; }
+.st-rank { font-size: 16px; border-right: 2px solid #090612; }
+.sq-row, .st-row { border-width: 2px; }
+.st-banner { border: 2px solid #ffe600; }
+.ph-cam { border-color: #00f5d4; box-shadow: 6px 6px 0 #ffe600, 12px 12px 0 rgba(0,0,0,0.75); }
+.res-h1 { font-size: 44px; color: #ffe600; text-shadow: 5px 5px 0 #ff2e63; }
+.res-wname { font-size: 36px; }
+.res-booyah { transform: rotate(-2deg); box-shadow: 4px 4px 0 #ff2e63; }
