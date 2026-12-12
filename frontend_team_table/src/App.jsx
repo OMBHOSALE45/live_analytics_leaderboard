@@ -321,7 +321,7 @@ export default function App() {
 
   return (
     <div
-      className="w-[500px] h-[420px] flex flex-col bg-transparent transition-all duration-300 select-none overflow-hidden"
+      className="hb-card w-[500px] h-[420px] flex flex-col bg-transparent transition-all duration-300 select-none overflow-hidden"
       data-purpose="esports-squad-card"
       id="ffws-squad-overlay"
     >
@@ -332,7 +332,7 @@ export default function App() {
           <div className="absolute inset-0 ffws-header-flare pointer-events-none" />
           <div className="absolute top-0 left-[222px] right-0 h-[1.5px] bg-gradient-to-r from-white/75 via-purple-300/50 to-transparent pointer-events-none" />
 
-          <h2 className="relative z-10 font-hud font-semibold text-[34px] tracking-wide text-white uppercase leading-none truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+          <h2 className="hb-team-title relative z-10 font-hud font-semibold text-[34px] tracking-wide text-white uppercase leading-none truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
             {squad.clanTag}
           </h2>
 
@@ -396,7 +396,7 @@ export default function App() {
             >
               {/* Left Seat Number Box */}
               <div
-                className={`w-[48px] flex items-center justify-center flex-shrink-0 border-r-[2px] border-[#0a0316] ${
+                className={`hb-seat-box w-[48px] flex items-center justify-center flex-shrink-0 border-r-[2px] border-[#0a0316] ${
                   isDead
                     ? 'bg-[#05020b] text-white/25'
                     : isKnocked
@@ -432,7 +432,7 @@ export default function App() {
 
                 <div className="relative z-10 flex items-center gap-2.5 min-w-0">
                   <span
-                    className={`font-hud font-semibold text-[30px] tracking-wide uppercase truncate leading-none ${
+                    className={`hb-player-name font-hud font-semibold text-[30px] tracking-wide uppercase truncate leading-none ${
                       isDead
                         ? 'text-white/30'
                         : isKnocked

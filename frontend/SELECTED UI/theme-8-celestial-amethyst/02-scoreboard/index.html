@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080" />
+  <title>02 Live Scoreboard HUD — Celestial Amethyst 3D</title>
+  <link rel="stylesheet" href="../tokens.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="fx-layer" id="fx-layer"></div>
+
+    <!-- Top-Left 3D Angled Status Cluster -->
+    <div class="top-hud-cluster depth-tilt-left">
+      <div class="pill-row">
+        <div class="hud-pill theme-panel anim-item">
+          <span class="pill-icon">⏱</span>
+          <span class="pill-val hero-3d-text" id="hud-timer">00:00</span>
+        </div>
+        <div class="hud-pill theme-panel anim-item">
+          <span class="pill-icon">⚑</span>
+          <span class="pill-val hero-3d-text" id="hud-teams">12</span>
+        </div>
+        <div class="hud-pill theme-panel anim-item">
+          <span class="pill-icon">♟</span>
+          <span class="pill-val hero-3d-text" id="hud-alive">48</span>
+        </div>
+      </div>
+      <div class="pill-row zone-row">
+        <div class="hud-pill theme-panel anim-item">
+          <span class="pill-icon">◎</span>
+          <span class="pill-val hero-3d-text" id="hud-zone">0 / 7</span>
+        </div>
+        <div class="hud-pill zone-status theme-panel anim-item">
+          <span class="pill-icon idle-pulse">◌</span>
+          <div class="zone-text">
+            <div class="zone-title">Safe Zone</div>
+            <div class="zone-sub" id="hud-zone-state">Standby</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Left 3D Squad Roster Card -->
+    <aside class="squad-card theme-panel depth-tilt-left anim-item" id="squad-card">
+      <div class="squad-header">
+        <div class="squad-logo-box"><img id="sq-logo" src="assets/tag.svg" alt="Squad"/></div>
+        <div class="squad-title-wrap">
+          <div class="squad-flag-row">
+            <span class="flag-badge" id="sq-region">IN</span>
+            <span class="squad-name hero-3d-text" id="sq-name">TAG</span>
+          </div>
+          <div class="squad-elim-box theme-elim-chip">Elim <strong id="sq-elims">0</strong></div>
+        </div>
+      </div>
+      <div class="squad-rows" id="squad-rows"></div>
+    </aside>
+
+    <!-- Bottom-Center Partner Mini Banner -->
+    <div class="partner-mini theme-panel anim-item">
+      <img src="assets/partner-logo.svg" alt="Partner" />
+      <div>
+        <div class="pm-name">F COMMUNITY</div>
+        <div class="pm-sub">OFFICIAL PARTNER</div>
+      </div>
+    </div>
+
+    <!-- Right-Side 3D 12-Team Standings Tower -->
+    <section class="standings-panel theme-panel depth-tilt-right anim-item" id="standings-panel">
+      <div class="standings-top">
+        <span class="star-box">★</span>
+        <span class="tourney-title" id="st-tourney">FREE FIRE WORLD SERIES • FFWS 2025 GRAND FINALS</span>
+      </div>
+      <div class="standings-subhead">
+        <span class="theme-header-chip sub-left">GAME STANDINGS</span>
+        <span class="theme-header-chip sub-right">ELIMS</span>
+      </div>
+      <div class="standings-list" id="standings-list"></div>
+    </section>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

@@ -20,7 +20,7 @@ export default function GameStandingsPoster({
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-lg border border-purple-500/40 bg-[#100626] text-white shadow-[0_0_60px_rgba(91,33,182,0.45)] select-none"
+      className="poster-stage relative w-full overflow-hidden rounded-lg border border-purple-500/40 bg-[#100626] text-white shadow-[0_0_60px_rgba(91,33,182,0.45)] select-none"
       style={{
         backgroundImage:
           'radial-gradient(circle at 22% 52%, rgba(168,85,247,0.34) 0%, transparent 45%), radial-gradient(circle at 82% 20%, rgba(236,72,153,0.16) 0%, transparent 40%), linear-gradient(135deg, #0d0521 0%, #1c0b3e 52%, #0d041d 100%)'
@@ -63,7 +63,7 @@ export default function GameStandingsPoster({
 
           <div className="flex flex-col items-center text-center">
             <h2
-              className="font-esports font-black italic text-3xl sm:text-4xl md:text-5xl uppercase tracking-wider leading-none drop-shadow-[0_4px_14px_rgba(0,0,0,0.8)]"
+              className="poster-title font-esports font-black italic text-3xl sm:text-4xl md:text-5xl uppercase tracking-wider leading-none drop-shadow-[0_4px_14px_rgba(0,0,0,0.8)]"
               style={{
                 background: 'linear-gradient(180deg, #FFF7CC 0%, #F6C33B 55%, #D97706 100%)',
                 WebkitBackgroundClip: 'text',
@@ -107,7 +107,7 @@ export default function GameStandingsPoster({
         {/* Main 2-Column Body: Left #1 Winner Card | Right 2nd..12th Table */}
         <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-5 items-stretch">
           {/* LEFT: #1 Spotlight Card */}
-          <div className="relative flex flex-col justify-between rounded-md border-2 border-[#F6C33B]/80 bg-gradient-to-b from-[#6d28d9]/65 via-[#3b0764]/80 to-[#14072b]/95 p-4 shadow-[0_0_32px_rgba(168,85,247,0.4)] overflow-hidden min-h-[390px]">
+          <div className="poster-spotlight relative flex flex-col justify-between rounded-md border-2 border-[#F6C33B]/80 bg-gradient-to-b from-[#6d28d9]/65 via-[#3b0764]/80 to-[#14072b]/95 p-4 shadow-[0_0_32px_rgba(168,85,247,0.4)] overflow-hidden min-h-[390px]">
             {/* Purple sunbeam streaks */}
             <div
               className="pointer-events-none absolute inset-0 opacity-35"
@@ -216,13 +216,13 @@ export default function GameStandingsPoster({
               <div className="text-[11px] font-mono uppercase tracking-wider text-purple-300/75 font-bold">
                 TEAM
               </div>
-              <div className="bg-[#5BE2FF] text-[#092033] font-esports font-black italic text-[11px] uppercase text-center py-0.5 rounded-xs shadow">
+              <div className="poster-col-elim bg-[#5BE2FF] text-[#092033] font-esports font-black italic text-[11px] uppercase text-center py-0.5 rounded-xs shadow">
                 ELIMS
               </div>
-              <div className="bg-[#5BE2FF] text-[#092033] font-esports font-black italic text-[11px] uppercase text-center py-0.5 rounded-xs shadow">
+              <div className="poster-col-place bg-[#5BE2FF] text-[#092033] font-esports font-black italic text-[11px] uppercase text-center py-0.5 rounded-xs shadow">
                 PLACE
               </div>
-              <div className="bg-[#ff2e79] text-white font-esports font-black italic text-[11px] uppercase text-center py-0.5 rounded-xs shadow">
+              <div className="poster-col-total bg-[#ff2e79] text-white font-esports font-black italic text-[11px] uppercase text-center py-0.5 rounded-xs shadow">
                 TOTAL
               </div>
             </div>
@@ -240,12 +240,12 @@ export default function GameStandingsPoster({
                   return (
                     <div
                       key={team.colorName || idx}
-                      className="grid grid-cols-[56px_minmax(0,1fr)_76px_84px_84px] items-center gap-2 px-2 py-1.5 rounded-xs border border-purple-800/50 bg-gradient-to-r from-[#241145]/90 via-[#1a0b34]/95 to-[#120724]/95 hover:border-purple-500/70 transition"
+                      className="poster-row grid grid-cols-[56px_minmax(0,1fr)_76px_84px_84px] items-center gap-2 px-2 py-1.5 rounded-xs border border-purple-800/50 bg-gradient-to-r from-[#241145]/90 via-[#1a0b34]/95 to-[#120724]/95 hover:border-purple-500/70 transition"
                     >
                       {/* Rank Badge */}
                       <div className="flex items-center justify-center relative">
                         <span
-                          className="w-11 py-0.5 text-center font-esports font-black italic text-base bg-purple-950/90 border border-purple-600/50 text-purple-100"
+                          className="poster-rank-pill w-11 py-0.5 text-center font-esports font-black italic text-base bg-purple-950/90 border border-purple-600/50 text-purple-100"
                           style={{ transform: 'skewX(-14deg)' }}
                         >
                           <span className="inline-block" style={{ transform: 'skewX(14deg)' }}>

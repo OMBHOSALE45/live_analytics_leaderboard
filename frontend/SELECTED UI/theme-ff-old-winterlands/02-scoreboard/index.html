@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080" />
+  <title>02 Live Scoreboard HUD — Old Free Fire Winterlands</title>
+  <link rel="stylesheet" href="../tokens.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="snow-layer" id="snow-layer"></div>
+
+    <!-- Top-Left Match Status Pills (Ref: image_ccfbde.png & image_ccff42.png) -->
+    <div class="top-hud-cluster">
+      <div class="pill-row">
+        <div class="hud-pill winter-card anim-item"><div class="snow-cap"></div><span class="pill-icon">⏱</span><span class="pill-val" id="hud-timer">00:00</span></div>
+        <div class="hud-pill winter-card anim-item"><div class="snow-cap"></div><span class="pill-icon">⚑</span><span class="pill-val" id="hud-teams">12</span></div>
+        <div class="hud-pill winter-card anim-item"><div class="snow-cap"></div><span class="pill-icon">♟</span><span class="pill-val" id="hud-alive">48</span></div>
+      </div>
+      <div class="pill-row">
+        <div class="hud-pill winter-card anim-item"><div class="snow-cap"></div><span class="pill-icon">◎</span><span class="pill-val" id="hud-zone">0 / 7</span></div>
+        <div class="hud-pill zone-status winter-card anim-item">
+          <div class="snow-cap"></div>
+          <span class="pill-icon idle-glow">❄</span>
+          <div><div class="zone-title">SAFE ZONE</div><div class="zone-sub" id="hud-zone-state">STANDBY</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom-Left Squad Roster Card (Ref: image_cd0309.png) -->
+    <aside class="squad-card winter-card anim-item">
+      <div class="snow-cap"></div>
+      <div class="squad-header">
+        <div class="squad-logo-box"><img id="sq-logo" src="assets/tag.svg" alt="Squad"/></div>
+        <div class="squad-title-wrap">
+          <div class="squad-flag-row"><span class="flag-badge" id="sq-region">IN</span><span class="squad-name" id="sq-name">TAG</span></div>
+          <div class="squad-elim-box winter-elim-badge">ELIM <strong id="sq-elims">0</strong></div>
+        </div>
+      </div>
+      <div class="squad-rows" id="squad-rows"></div>
+      <div class="festive-trim"></div>
+    </aside>
+
+    <!-- Bottom-Center Partner Mini Banner -->
+    <div class="partner-mini winter-card anim-item">
+      <div class="snow-cap"></div>
+      <img src="assets/partner-logo.svg" alt="Partner" />
+      <div><div class="pm-name">F COMMUNITY</div><div class="pm-sub">WINTERLANDS PARTNER</div></div>
+      <img src="assets/ff-snowman.svg" alt="Snowman" class="pm-snowman" />
+    </div>
+
+    <!-- Right-Side 12-Team Standings Panel (Ref: image_ccf8d6.png) -->
+    <section class="standings-panel winter-card anim-item">
+      <div class="snow-cap"></div>
+      <div class="fairy-lights" id="lights-standings"></div>
+      <div class="standings-top">
+        <img class="st-flake" src="assets/ff-snowflake.svg" alt="Winterlands" />
+        <span class="tourney-title" id="st-tourney">FREE FIRE WINTERLANDS • CLASSIC BERMUDA CUP</span>
+      </div>
+      <div class="standings-subhead">
+        <span class="winter-ice-chip sub-left">GAME STANDINGS</span>
+        <span class="winter-ice-chip sub-right">ELIMS</span>
+      </div>
+      <div class="standings-list" id="standings-list"></div>
+    </section>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

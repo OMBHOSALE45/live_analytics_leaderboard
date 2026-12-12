@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080" />
+  <title>03 Player Stat Card — Celestial Amethyst 3D</title>
+  <link rel="stylesheet" href="../tokens.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="fx-layer" id="fx-layer"></div>
+
+    <!-- 3D Lower-Third Observed Player Card -->
+    <section class="player-lower-third depth-tilt-left">
+      <div class="player-main theme-panel anim-item" id="player-main">
+        <div class="pl-header">
+          <div class="pl-identity">
+            <img class="pl-team-logo" id="pl-logo" src="assets/tag.svg" alt="Team" />
+            <span class="pl-tag" id="pl-tag">TAG</span>
+            <span class="pl-name hero-3d-text" id="pl-name">MH SOHAM</span>
+          </div>
+          <div class="pl-elim theme-elim-chip">
+            <span>Elim</span>
+            <strong id="pl-elims">4</strong>
+          </div>
+        </div>
+
+        <div class="pl-hp-track">
+          <div class="pl-hp-fill" id="pl-hp-fill"></div>
+          <div class="pl-hp-label" id="pl-hp-text">200 / 200</div>
+        </div>
+
+        <div class="pl-body">
+          <div class="pl-armor-col">
+            <div class="armor-row">
+              <span class="armor-icon">⛑</span>
+              <div class="tier-bars" id="helmet-tiers"></div>
+            </div>
+            <div class="armor-row">
+              <span class="armor-icon">🛡</span>
+              <div class="tier-bars" id="vest-tiers"></div>
+            </div>
+          </div>
+
+          <div class="pl-weapon-bay">
+            <img class="weapon-img idle-pulse" id="pl-weapon-img" src="assets/weapon-sniper.svg" alt="Weapon" />
+            <div class="weapon-meta">
+              <span class="weapon-name" id="pl-weapon-name">AWM-Y</span>
+              <span class="weapon-stat" id="pl-dmg">DMG 1,840</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-avatar-box theme-panel anim-item">
+        <img id="pl-avatar" src="assets/avatar-placeholder.svg" alt="Player Portrait" />
+        <div class="avatar-role" id="pl-role">SNIPER</div>
+      </div>
+    </section>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

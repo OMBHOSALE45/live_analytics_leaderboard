@@ -3,12 +3,12 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { ScoreboardStore } from './scoreboard_store.js';
-import tournamentStore, { buildDefaultZonePhases } from './tournament_store.js';
+import tournamentStore, { buildDefaultZonePhases, DESIGN_PRESETS } from './tournament_store.js';
 import {
   findLatestPointsFormatFile,
   isPointsFormatFilename,
@@ -776,6 +776,12 @@ process.on('unhandledRejection', (err) => {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost:' + PORT}`);
+    const fwdPrefix = String(req.headers['x-forwarded-prefix'] || '').replace(/\/+$/, '');
+    if (fwdPrefix && url.pathname.startsWith(fwdPrefix + '/')) {
+      url.pathname = url.pathname.slice(fwdPrefix.length) || '/';
+    } else if (fwdPrefix && url.pathname === fwdPrefix) {
+      url.pathname = '/';
+    }
 
   // CORS headers (supports Admin Auth Bearer, Vision X-Vision-Key, and Tailscale Funnel)
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -848,6 +854,7 @@ const server = http.createServer(async (req, res) => {
     });
     res.write(`data: ${JSON.stringify({ type: 'init', data: store.getState() })}\n\n`);
     res.write(`event: zone\ndata: ${JSON.stringify(computeZoneState())}\n\n`);
+    res.write(`event: design\ndata: ${JSON.stringify(tournamentStore.getState(store.teamNameMap).designTheme)}\n\n`);
     sseClients.add(res);
     req.on('close', () => sseClients.delete(res));
     return;
@@ -1503,6 +1510,73 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // -------------------- DESIGN THEME SWITCHER (LIVE ACROSS ALL OVERLAYS) --------------------
+  if (url.pathname === '/api/design/themes.css' && req.method === 'GET') {
+    const cssPath = path.join(OVERLAYS_DIR, 'design_themes.css');
+    if (fs.existsSync(cssPath)) {
+      res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(fs.readFileSync(cssPath));
+    }
+    res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end('/* design_themes.css not initialized */');
+  }
+
+  if (url.pathname === '/api/design/sync.js' && req.method === 'GET') {
+    const jsPath = path.join(OVERLAYS_DIR, 'design_sync.js');
+    if (fs.existsSync(jsPath)) {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(fs.readFileSync(jsPath));
+    }
+    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end('');
+  }
+
+  if (url.pathname === '/api/design' && req.method === 'GET') {
+    if (!(await checkReadAccess(req, url))) {
+      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+    }
+    const tState = tournamentStore.getState(store.teamNameMap);
+    return sendJson(res, 200, {
+      designTheme: tState.designTheme,
+      presets: DESIGN_PRESETS
+    });
+  }
+
+  if (url.pathname === '/api/admin/design' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
+      broadcastTournament(nextTournament);
+      broadcastSseEvent('design', nextTournament.designTheme);
+      const wsPayload = JSON.stringify({
+        type: 'design:update',
+        timestamp: new Date().toISOString(),
+        data: nextTournament.designTheme
+      });
+      for (const client of Array.from(wsClients)) {
+        if (!client.destroyed && client.writable) sendWsFrame(client, wsPayload);
+        else wsClients.delete(client);
+      }
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'CHANGE_DESIGN_THEME',
+        targetTeam: null,
+        payload: { presetId: nextTournament.designTheme?.presetId }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        ...nextTournament,
+        presets: DESIGN_PRESETS,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
   // -------------------- TOURNAMENT CUMULATIVE LEADERBOARD, SCHEDULE & MEDIA --------------------
   if (url.pathname === '/api/tournament/state' && req.method === 'GET') {
     if (!(await checkReadAccess(req, url))) {
@@ -1588,6 +1662,73 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // -------------------- DESIGN THEME SWITCHER (LIVE ACROSS ALL OVERLAYS) --------------------
+  if (url.pathname === '/api/design/themes.css' && req.method === 'GET') {
+    const cssPath = path.join(OVERLAYS_DIR, 'design_themes.css');
+    if (fs.existsSync(cssPath)) {
+      res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(fs.readFileSync(cssPath));
+    }
+    res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end('/* design_themes.css not initialized */');
+  }
+
+  if (url.pathname === '/api/design/sync.js' && req.method === 'GET') {
+    const jsPath = path.join(OVERLAYS_DIR, 'design_sync.js');
+    if (fs.existsSync(jsPath)) {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(fs.readFileSync(jsPath));
+    }
+    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end('');
+  }
+
+  if (url.pathname === '/api/design' && req.method === 'GET') {
+    if (!(await checkReadAccess(req, url))) {
+      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+    }
+    const tState = tournamentStore.getState(store.teamNameMap);
+    return sendJson(res, 200, {
+      designTheme: tState.designTheme,
+      presets: DESIGN_PRESETS
+    });
+  }
+
+  if (url.pathname === '/api/admin/design' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
+      broadcastTournament(nextTournament);
+      broadcastSseEvent('design', nextTournament.designTheme);
+      const wsPayload = JSON.stringify({
+        type: 'design:update',
+        timestamp: new Date().toISOString(),
+        data: nextTournament.designTheme
+      });
+      for (const client of Array.from(wsClients)) {
+        if (!client.destroyed && client.writable) sendWsFrame(client, wsPayload);
+        else wsClients.delete(client);
+      }
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'CHANGE_DESIGN_THEME',
+        targetTeam: null,
+        payload: { presetId: nextTournament.designTheme?.presetId }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        ...nextTournament,
+        presets: DESIGN_PRESETS,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
   if (url.pathname === '/api/admin/leaderboard/extract-final' && req.method === 'POST') {
     const auth = await authenticateAdminRequest(req);
     if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
@@ -1644,6 +1785,73 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         success: true,
         ...nextTournament,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  // -------------------- DESIGN THEME SWITCHER (LIVE ACROSS ALL OVERLAYS) --------------------
+  if (url.pathname === '/api/design/themes.css' && req.method === 'GET') {
+    const cssPath = path.join(OVERLAYS_DIR, 'design_themes.css');
+    if (fs.existsSync(cssPath)) {
+      res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(fs.readFileSync(cssPath));
+    }
+    res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end('/* design_themes.css not initialized */');
+  }
+
+  if (url.pathname === '/api/design/sync.js' && req.method === 'GET') {
+    const jsPath = path.join(OVERLAYS_DIR, 'design_sync.js');
+    if (fs.existsSync(jsPath)) {
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end(fs.readFileSync(jsPath));
+    }
+    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end('');
+  }
+
+  if (url.pathname === '/api/design' && req.method === 'GET') {
+    if (!(await checkReadAccess(req, url))) {
+      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+    }
+    const tState = tournamentStore.getState(store.teamNameMap);
+    return sendJson(res, 200, {
+      designTheme: tState.designTheme,
+      presets: DESIGN_PRESETS
+    });
+  }
+
+  if (url.pathname === '/api/admin/design' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
+      broadcastTournament(nextTournament);
+      broadcastSseEvent('design', nextTournament.designTheme);
+      const wsPayload = JSON.stringify({
+        type: 'design:update',
+        timestamp: new Date().toISOString(),
+        data: nextTournament.designTheme
+      });
+      for (const client of Array.from(wsClients)) {
+        if (!client.destroyed && client.writable) sendWsFrame(client, wsPayload);
+        else wsClients.delete(client);
+      }
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'CHANGE_DESIGN_THEME',
+        targetTeam: null,
+        payload: { presetId: nextTournament.designTheme?.presetId }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        ...nextTournament,
+        presets: DESIGN_PRESETS,
         availableLogos: listAvailableLogos()
       });
     } catch (err) {
@@ -1765,7 +1973,7 @@ const server = http.createServer(async (req, res) => {
 
   // Serve static HTML overlays (e.g. /overlays/topbar.html for OBS Browser Source)
   if (url.pathname.startsWith('/overlays/') && req.method === 'GET') {
-    const rel = url.pathname.slice('/overlays/'.length);
+    const rel = url.pathname.slice('/overlays/'.length).replace(/\/+$/, '');
     const resolved = path.resolve(OVERLAYS_DIR, rel);
     const relCheck = path.relative(OVERLAYS_DIR, resolved);
     if (!relCheck || relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
@@ -1795,14 +2003,19 @@ const server = http.createServer(async (req, res) => {
 
   // Serve built Health Bar & Top-4 UIs alongside Leaderboard & Top-Bar on single port 3001
   if (url.pathname === '/healthbar' || url.pathname === '/top4') {
-    res.writeHead(302, { Location: `${url.pathname}/${url.search || ''}` });
+    const targetPrefix = fwdPrefix ? `${fwdPrefix}${url.pathname}/` : `${url.pathname}/`;
+    res.writeHead(302, { Location: `${targetPrefix}${url.search || ''}` });
     return res.end();
   }
   if (url.pathname.startsWith('/healthbar/') && req.method === 'GET') {
     if (tryServeSpaDir(res, HEALTHBAR_DIST_PATH, url.pathname.slice('/healthbar/'.length))) return;
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ error: 'Health Bar UI dist missing; run npm --prefix frontend_team_table run build' }));
   }
   if (url.pathname.startsWith('/top4/') && req.method === 'GET') {
     if (tryServeSpaDir(res, TOP4_DIST_PATH, url.pathname.slice('/top4/'.length))) return;
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ error: 'Top-4 UI dist missing; run npm --prefix frontend_4player_roster run build' }));
   }
 
   // Serve Frontend UI (SPA from frontend/dist)
@@ -1842,7 +2055,57 @@ const teamNamesWatchTimer = setInterval(() => {
 }, 1500);
 if (typeof teamNamesWatchTimer.unref === 'function') teamNamesWatchTimer.unref();
 
+function getNewestMtimeMs(targetPath) {
+  let maxMs = 0;
+  try {
+    if (!fs.existsSync(targetPath)) return 0;
+    const st = fs.statSync(targetPath);
+    if (!st.isDirectory()) return st.mtimeMs || 0;
+    for (const entry of fs.readdirSync(targetPath, { withFileTypes: true })) {
+      if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+      const full = path.join(targetPath, entry.name);
+      if (entry.isDirectory()) {
+        const subMax = getNewestMtimeMs(full);
+        if (subMax > maxMs) maxMs = subMax;
+      } else {
+        const fst = fs.statSync(full);
+        if ((fst.mtimeMs || 0) > maxMs) maxMs = fst.mtimeMs || 0;
+      }
+    }
+  } catch {}
+  return maxMs;
+}
+
+function ensureFrontendBuilds() {
+  if (process.env.SKIP_AUTO_BUILD === '1') return;
+  const apps = [
+    { name: 'frontend', dir: path.join(PROJECT_ROOT_DIR, 'frontend') },
+    { name: 'frontend_team_table', dir: path.join(PROJECT_ROOT_DIR, 'frontend_team_table') },
+    { name: 'frontend_4player_roster', dir: path.join(PROJECT_ROOT_DIR, 'frontend_4player_roster') }
+  ];
+  for (const app of apps) {
+    const pkgJson = path.join(app.dir, 'package.json');
+    const nodeModules = path.join(app.dir, 'node_modules');
+    if (!fs.existsSync(pkgJson) || !fs.existsSync(nodeModules)) continue;
+    const distIndex = path.join(app.dir, 'dist', 'index.html');
+    const distMtime = fs.existsSync(distIndex) ? (fs.statSync(distIndex).mtimeMs || 0) : 0;
+    const srcMtime = Math.max(
+      getNewestMtimeMs(path.join(app.dir, 'src')),
+      getNewestMtimeMs(path.join(app.dir, 'index.html'))
+    );
+    if (distMtime > 0 && srcMtime <= distMtime) continue;
+    console.log(`[AutoBuild] ${app.name}/src is newer than ${app.name}/dist — rebuilding...`);
+    const res = process.platform === 'win32'
+      ? spawnSync('npm run build', { cwd: app.dir, stdio: 'inherit', shell: true })
+      : spawnSync('npm', ['run', 'build'], { cwd: app.dir, stdio: 'inherit' });
+    if (res.status !== 0) {
+      console.warn(`[AutoBuild] Failed to rebuild ${app.name} (exit ${res.status}). Serving existing dist if present.`);
+    }
+  }
+}
+
 async function startServer() {
+  ensureFrontendBuilds();
   try {
     await db.init();
     if (!process.env.SKIP_DB_OVERLAY_KEY_LOAD) {
@@ -1876,6 +2139,7 @@ async function startServer() {
     console.log(` Active Player:   http://localhost:${PORT}/overlays/active_player.html${keyQuery}`);
     console.log(` Under-Map Ad:    http://localhost:${PORT}/overlays/under_map_ad.html${keyQuery}`);
     console.log(` Safe Zone HUD:   http://localhost:${PORT}/overlays/zone_status.html${keyQuery}`);
+    console.log(` Game Badge:      http://localhost:${PORT}/overlays/game_badge.html${keyQuery}`);
     console.log(` Scoreboard Sync: POST http://localhost:${PORT}/api/scoreboard/sync (X-Vision-Key)`);
     console.log(` WebSocket:       ws://localhost:${PORT}${keyQuery}`);
     for (const [ifName, ifaces] of Object.entries(os.networkInterfaces())) {

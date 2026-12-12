@@ -1,0 +1,975 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cinzel:wght@600;700;900&family=Cinzel+Decorative:wght@700;900&family=Exo+2:ital,wght@0,500;0,700;0,900;1,700&family=Inter:wght@500;700;800&family=Montserrat:wght@600;700;800&family=Oswald:wght@500;600;700&family=Pacifico&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+/* ============================================================================
+   UNIFIED DESIGN SYSTEM FOR ALL BROADCAST OVERLAYS
+   Themes ported directly from frontend/SELECTED UI/:
+     - ffws-default (existing baseline)
+     - theme-2-royal-gold
+     - theme-4-frost
+     - theme-8-celestial-amethyst
+     - theme-ff-old-winterlands
+     - vice-city
+   Scoped by [data-design="<id>"] (applied on non-admin routes & Admin previews)
+   ============================================================================ */
+
+/* Snowdrift cap URI for Winterlands overlays */
+:root {
+  --winter-snowcap-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 26' preserveAspectRatio='none'%3E%3Cpath d='M0,0 L400,0 L400,10 C382,18 368,6 346,14 C324,22 308,9 282,16 C258,23 242,8 214,15 C186,22 168,7 140,16 C114,24 94,9 66,15 C42,20 20,8 0,14 Z' fill='%23F4FAFF'/%3E%3Cpath d='M0,0 L400,0 L400,6 C378,12 362,4 342,9 C316,15 294,6 266,11 C236,16 212,5 180,10 C148,15 124,5 92,11 C62,16 32,6 0,10 Z' fill='%23FFFFFF'/%3E%3C/svg%3E");
+}
+
+/* ============================================================================
+   1. ROYAL GOLD (theme-2-royal-gold)
+   Crimson Velvet (#2C0914 / #100A0C) • Filigree Gold (#E5C158 / #D4AF37) • Cinzel
+   ============================================================================ */
+[data-design="theme-2-royal-gold"] {
+  --ds-font-display: 'Cinzel', Georgia, serif;
+  --ds-font-body: 'Inter', 'Segoe UI', sans-serif;
+  --ds-panel: linear-gradient(160deg, rgba(16, 10, 12, 0.96) 0%, rgba(44, 9, 20, 0.95) 100%);
+  --ds-row: linear-gradient(90deg, rgba(38, 11, 20, 0.92), rgba(16, 8, 10, 0.94));
+  --ds-accent: #E5C158;
+  --ds-highlight: #FFF0B3;
+  --ds-text: #FDF8EC;
+  --ds-muted: #D4B982;
+  --ds-inverse: #14080A;
+  --ds-border: 1.5px solid #D4AF37;
+  --ds-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), 0 0 14px rgba(212, 175, 55, 0.28);
+  --gb-gold-1: #FFF0B3;
+  --gb-gold-2: #D4AF37;
+  --gb-gold-3: #996515;
+  --gb-purple-1: #681128;
+  --gb-purple-2: #3d0917;
+  --gb-purple-3: #14080A;
+  --gb-streak: #FFE896;
+  --gb-streak-glow: #D4AF37;
+  --gb-game-text: #14080A;
+  --gb-map-text: #FFF0B3;
+}
+
+/* Topbar HUD & Zone HUD */
+[data-design="theme-2-royal-gold"] .hud-pill,
+[data-design="theme-2-royal-gold"] .zone-card {
+  background: var(--ds-panel) !important;
+  border: var(--ds-border) !important;
+  box-shadow: var(--ds-shadow), inset 0 0 0 2px rgba(10, 6, 8, 0.78), inset 0 1px 0 rgba(255, 240, 179, 0.3) !important;
+  border-radius: 4px !important;
+}
+[data-design="theme-2-royal-gold"] .hud-value,
+[data-design="theme-2-royal-gold"] .zone-count-value,
+[data-design="theme-2-royal-gold"] .hud-icon {
+  font-family: var(--ds-font-display) !important;
+  color: #FFF0B3 !important;
+}
+[data-design="theme-2-royal-gold"] .zone-card.zone-alert-card.is-shrinking {
+  border-color: #f87171 !important;
+  box-shadow: 0 0 16px rgba(185, 28, 28, 0.65) !important;
+}
+[data-design="theme-2-royal-gold"] .countdown-num { color: #E5C158 !important; }
+
+/* Under-Map Ad */
+[data-design="theme-2-royal-gold"] .ad-banner:not(.mode-banner) {
+  background: linear-gradient(180deg, #4b0d1d 0%, #2c0711 60%, #140609 100%) !important;
+  border: 1.5px solid #D4AF37 !important;
+  box-shadow: var(--ds-shadow) !important;
+}
+[data-design="theme-2-royal-gold"] .ad-banner:not(.mode-banner) .center-plaque {
+  background: radial-gradient(ellipse at 50% 45%, rgba(140, 29, 58, 0.52) 0%, #130508 82%) !important;
+  border-color: rgba(229, 193, 88, 0.45) !important;
+}
+[data-design="theme-2-royal-gold"] .ad-banner .ad-name { font-family: var(--ds-font-display) !important; color: #FFF0B3 !important; }
+[data-design="theme-2-royal-gold"] .ad-banner .ad-subtag { color: #D4B982 !important; }
+
+/* Active Player Card */
+[data-design="theme-2-royal-gold"] .name-cell,
+[data-design="theme-2-royal-gold"] .armor-col,
+[data-design="theme-2-royal-gold"] .gun-slot {
+  background: var(--ds-panel) !important;
+  border-color: rgba(212, 175, 55, 0.55) !important;
+}
+[data-design="theme-2-royal-gold"] .player-name { font-family: var(--ds-font-display) !important; color: #FDF8EC !important; }
+[data-design="theme-2-royal-gold"] .elim-cell {
+  background: linear-gradient(135deg, #D4AF37 0%, #996515 100%) !important;
+  color: #14080A !important;
+}
+[data-design="theme-2-royal-gold"] .elim-label,
+[data-design="theme-2-royal-gold"] .elim-count { color: #14080A !important; font-family: var(--ds-font-display) !important; }
+[data-design="theme-2-royal-gold"] .hp-row { border-color: rgba(212, 175, 55, 0.55) !important; border-top: 2px solid #FFF0B3 !important; }
+[data-design="theme-2-royal-gold"] .hp-fill { background: linear-gradient(90deg, #E5C158, #FFF0B3) !important; }
+[data-design="theme-2-royal-gold"] .char-box { border-color: #D4AF37 !important; background: var(--ds-panel) !important; }
+
+/* Kill Leaderboard (/ & /?obs=1) */
+[data-design="theme-2-royal-gold"] .obs-stage-frame {
+  background: linear-gradient(180deg, rgba(18, 9, 12, 0.96) 0%, rgba(36, 9, 18, 0.96) 100%) !important;
+  border: 1.5px solid #D4AF37 !important;
+  box-shadow: var(--ds-shadow), inset 0 0 0 2px rgba(10, 6, 8, 0.85) !important;
+}
+[data-design="theme-2-royal-gold"] .obs-banner-header {
+  background: linear-gradient(90deg, #3c0c1b 0%, #1c070d 100%) !important;
+  border-color: rgba(212, 175, 55, 0.7) !important;
+}
+[data-design="theme-2-royal-gold"] .obs-banner-title { font-family: var(--ds-font-display) !important; color: #FFF0B3 !important; }
+[data-design="theme-2-royal-gold"] .header-poly,
+[data-design="theme-2-royal-gold"] .elims-poly {
+  background: linear-gradient(90deg, #996515, #E5C158, #996515) !important;
+  color: #14080A !important;
+}
+[data-design="theme-2-royal-gold"] .elims-notch { border-top-color: #D4AF37 !important; }
+[data-design="theme-2-royal-gold"] .rank-badge {
+  background: linear-gradient(180deg, #4b0d1f, #22060e) !important;
+  border: 1px solid rgba(212, 175, 55, 0.65) !important;
+  color: #F9E29C !important;
+}
+[data-design="theme-2-royal-gold"] .rank-badge.is-first {
+  background: linear-gradient(135deg, #FFF0B3 0%, #D4AF37 52%, #996515 100%) !important;
+  color: #14080A !important;
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.65) !important;
+}
+[data-design="theme-2-royal-gold"] .obs-row-body {
+  background: var(--ds-row) !important;
+  border-color: rgba(212, 175, 55, 0.35) !important;
+}
+[data-design="theme-2-royal-gold"] .obs-row-body .team-name { font-family: var(--ds-font-display) !important; color: #FDF8EC !important; }
+[data-design="theme-2-royal-gold"] .obs-row-body .elims-count { font-family: var(--ds-font-display) !important; color: #E5C158 !important; }
+[data-design="theme-2-royal-gold"] .elim-bar.active {
+  background: linear-gradient(180deg, #FFF0B3 0%, #D4AF37 100%) !important;
+  border-color: #FFF0B3 !important;
+  box-shadow: 0 0 7px rgba(229, 193, 88, 0.75) !important;
+}
+[data-design="theme-2-royal-gold"] .elim-bar.inactive {
+  background: rgba(20, 8, 10, 0.85) !important;
+  border-color: rgba(212, 175, 55, 0.28) !important;
+}
+
+/* Final & Game Standings Poster + Schedule Poster */
+[data-design="theme-2-royal-gold"] .poster-stage,
+[data-design="theme-2-royal-gold"] .sched-stage {
+  background: radial-gradient(ellipse at 50% 18%, #3c0c1b 0%, #14060a 55%, #070405 100%) !important;
+  background-image: radial-gradient(ellipse at 50% 18%, #3c0c1b 0%, #14060a 55%, #070405 100%) !important;
+  border: 1.5px solid #D4AF37 !important;
+  box-shadow: var(--ds-shadow) !important;
+}
+[data-design="theme-2-royal-gold"] .poster-title,
+[data-design="theme-2-royal-gold"] .sched-title {
+  font-family: var(--ds-font-display) !important;
+  background: linear-gradient(180deg, #FFF6CC 0%, #E5C158 55%, #B8860B 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+[data-design="theme-2-royal-gold"] .poster-spotlight {
+  background: linear-gradient(160deg, rgba(92, 18, 39, 0.82) 0%, rgba(28, 7, 13, 0.96) 100%) !important;
+  border-color: #D4AF37 !important;
+}
+[data-design="theme-2-royal-gold"] .poster-row {
+  background: var(--ds-row) !important;
+  border-color: rgba(212, 175, 55, 0.3) !important;
+}
+[data-design="theme-2-royal-gold"] .poster-col-elim,
+[data-design="theme-2-royal-gold"] .poster-col-place {
+  background: linear-gradient(90deg, #996515, #E5C158) !important;
+  color: #14080A !important;
+}
+[data-design="theme-2-royal-gold"] .poster-col-total {
+  background: linear-gradient(90deg, #8C1D3A, #c0264f) !important;
+  color: #FFF0B3 !important;
+}
+[data-design="theme-2-royal-gold"] .poster-rank-pill {
+  background: linear-gradient(180deg, #3a0d1b, #1e060e) !important;
+  border-color: #D4AF37 !important;
+  color: #FFF0B3 !important;
+  font-family: var(--ds-font-display) !important;
+}
+[data-design="theme-2-royal-gold"] .sched-divider {
+  background: linear-gradient(90deg, #D4AF37, #8C1D3A, transparent) !important;
+}
+[data-design="theme-2-royal-gold"] .sched-card {
+  background-image: linear-gradient(170deg, #340b18 0%, #14060a 100%) !important;
+  border-color: rgba(212, 175, 55, 0.45) !important;
+}
+[data-design="theme-2-royal-gold"] .sched-badge-game {
+  background: linear-gradient(90deg, #FFF0B3, #D4AF37) !important;
+  color: #14080A !important;
+}
+
+/* Healthbar (/healthbar/) & Top-4 (/top4/) */
+[data-design="theme-2-royal-gold"] .ffws-logo-block {
+  background: linear-gradient(180deg, #681128 0%, #3d0917 100%) !important;
+  border-right: 1px solid #D4AF37 !important;
+}
+[data-design="theme-2-royal-gold"] .ffws-header-bg {
+  background: linear-gradient(95deg, #5a0e22 0%, #320813 55%, #120408 100%) !important;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.5) !important;
+}
+[data-design="theme-2-royal-gold"] #teamLogoHolder { border-color: #E5C158 !important; background: #1e060e !important; }
+[data-design="theme-2-royal-gold"] .hb-seat-box { background: #1a060c !important; border-color: rgba(212, 175, 55, 0.45) !important; color: #FFF0B3 !important; }
+[data-design="theme-2-royal-gold"] .ffws-player-track { background: rgba(24, 9, 14, 0.85) !important; border-color: rgba(212, 175, 55, 0.35) !important; }
+[data-design="theme-2-royal-gold"] .ffws-hp-frosted { background: linear-gradient(90deg, #E5C158 0%, #FFF0B3 100%) !important; }
+[data-design="theme-2-royal-gold"] .ice-badge {
+  background: linear-gradient(155deg, #FFF0B3 0%, #D4AF37 55%, #8C1D3A 100%) !important;
+}
+[data-design="theme-2-royal-gold"] .angled-bar-top { background: linear-gradient(90deg, #3c0c1b 0%, #19050a 100%) !important; border-top-color: #D4AF37 !important; }
+[data-design="theme-2-royal-gold"] .angled-bar-bottom { background: linear-gradient(90deg, #4b0f22 0%, #22070f 100%) !important; border-bottom-color: rgba(212, 175, 55, 0.5) !important; }
+[data-design="theme-2-royal-gold"] .angled-bar-win { background: linear-gradient(90deg, #290711 0%, #120307 100%) !important; border-bottom-color: #E5C158 !important; }
+[data-design="theme-2-royal-gold"] .top4-team-name,
+[data-design="theme-2-royal-gold"] .hb-team-title { font-family: var(--ds-font-display) !important; color: #FFF0B3 !important; }
+[data-design="theme-2-royal-gold"] .status-triangle.status-alive {
+  background-color: #E5C158 !important;
+  filter: drop-shadow(0 0 6px rgba(229, 193, 88, 0.78)) !important;
+}
+
+
+/* ============================================================================
+   2. FROST / ICE CRYSTAL (theme-4-frost)
+   Frosted Ice Glass (#EBF8FF / #BEE2F8) • Crystalline White Borders • Deep Navy Ink
+   ============================================================================ */
+[data-design="theme-4-frost"] {
+  --ds-font-display: 'Exo 2', 'Segoe UI', sans-serif;
+  --ds-font-body: 'Exo 2', 'Segoe UI', sans-serif;
+  --ds-panel: linear-gradient(145deg, rgba(235, 248, 255, 0.90) 0%, rgba(190, 226, 248, 0.85) 100%);
+  --ds-row: linear-gradient(90deg, rgba(255, 255, 255, 0.86), rgba(218, 242, 255, 0.82));
+  --ds-accent: #0096C7;
+  --ds-accent-dark: #023E8A;
+  --ds-highlight: #48CAE4;
+  --ds-text: #0A2540;
+  --ds-muted: #3B6080;
+  --ds-border: 2px solid rgba(255, 255, 255, 0.94);
+  --ds-shadow: 0 10px 28px rgba(10, 62, 110, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --gb-gold-1: #90E0EF;
+  --gb-gold-2: #0096C7;
+  --gb-gold-3: #023E8A;
+  --gb-purple-1: #DFF4FF;
+  --gb-purple-2: #A5D8F3;
+  --gb-purple-3: #1E4B72;
+  --gb-streak: #FFFFFF;
+  --gb-streak-glow: #48CAE4;
+  --gb-game-text: #FFFFFF;
+  --gb-map-text: #FFFFFF;
+}
+
+[data-design="theme-4-frost"] .hud-pill,
+[data-design="theme-4-frost"] .zone-card {
+  background: var(--ds-panel) !important;
+  backdrop-filter: blur(12px) !important;
+  border: var(--ds-border) !important;
+  box-shadow: var(--ds-shadow) !important;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 8px) 100%, 0 100%) !important;
+}
+[data-design="theme-4-frost"] .hud-value,
+[data-design="theme-4-frost"] .zone-count-value,
+[data-design="theme-4-frost"] .status-top,
+[data-design="theme-4-frost"] .status-bottom {
+  font-family: var(--ds-font-display) !important;
+  color: #0A2540 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+[data-design="theme-4-frost"] .hud-icon { color: #023E8A !important; filter: none !important; }
+[data-design="theme-4-frost"] .zone-card svg circle { stroke: #023E8A !important; }
+[data-design="theme-4-frost"] .zone-card svg circle[fill="#ffffff"] { fill: #0096C7 !important; }
+[data-design="theme-4-frost"] .countdown-num { color: #023E8A !important; }
+
+[data-design="theme-4-frost"] .ad-banner:not(.mode-banner) {
+  background: linear-gradient(145deg, #dff4ff 0%, #9fd8f4 100%) !important;
+  border: 2px solid #ffffff !important;
+  box-shadow: var(--ds-shadow) !important;
+}
+[data-design="theme-4-frost"] .ad-banner:not(.mode-banner) .center-plaque {
+  background: rgba(255, 255, 255, 0.78) !important;
+  border-color: rgba(0, 150, 199, 0.45) !important;
+}
+[data-design="theme-4-frost"] .ad-banner .ad-name { font-family: var(--ds-font-display) !important; color: #0A2540 !important; text-shadow: none !important; }
+[data-design="theme-4-frost"] .ad-banner .ad-subtag { color: #0077B6 !important; }
+
+[data-design="theme-4-frost"] .name-cell,
+[data-design="theme-4-frost"] .armor-col,
+[data-design="theme-4-frost"] .gun-slot {
+  background: var(--ds-panel) !important;
+  border-color: rgba(255, 255, 255, 0.92) !important;
+}
+[data-design="theme-4-frost"] .player-name { font-family: var(--ds-font-display) !important; color: #0A2540 !important; text-shadow: none !important; }
+[data-design="theme-4-frost"] .elim-cell {
+  background: linear-gradient(135deg, #0077B6 0%, #023E8A 100%) !important;
+}
+[data-design="theme-4-frost"] .hp-fill { background: linear-gradient(90deg, #0096C7, #48CAE4) !important; }
+[data-design="theme-4-frost"] .hp-text-light { color: #0A2540 !important; }
+[data-design="theme-4-frost"] .armor-icon { color: #0077B6 !important; }
+[data-design="theme-4-frost"] .lvl-bar.active { background: #0096C7 !important; }
+[data-design="theme-4-frost"] .gun-svg { color: #0A2540 !important; }
+[data-design="theme-4-frost"] .char-box { border-color: #ffffff !important; background: var(--ds-panel) !important; }
+
+[data-design="theme-4-frost"] .obs-stage-frame {
+  background: var(--ds-panel) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 2px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow: var(--ds-shadow) !important;
+}
+[data-design="theme-4-frost"] .obs-banner-header {
+  background: linear-gradient(90deg, #023E8A 0%, #0077B6 100%) !important;
+  border-color: #90E0EF !important;
+}
+[data-design="theme-4-frost"] .obs-banner-title { font-family: var(--ds-font-display) !important; color: #FFFFFF !important; }
+[data-design="theme-4-frost"] .header-poly,
+[data-design="theme-4-frost"] .elims-poly {
+  background: linear-gradient(90deg, #023E8A, #0096C7) !important;
+  color: #FFFFFF !important;
+}
+[data-design="theme-4-frost"] .elims-notch { border-top-color: #0096C7 !important; }
+[data-design="theme-4-frost"] .rank-badge {
+  background: linear-gradient(135deg, #023E8A, #0077B6) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.7) !important;
+}
+[data-design="theme-4-frost"] .rank-badge.is-first {
+  background: linear-gradient(135deg, #48CAE4, #0096C7) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 14px rgba(72, 202, 228, 0.65) !important;
+}
+[data-design="theme-4-frost"] .obs-row-body {
+  background: var(--ds-row) !important;
+  border-color: rgba(10, 37, 64, 0.16) !important;
+}
+[data-design="theme-4-frost"] .obs-row-body .team-name { font-family: var(--ds-font-display) !important; color: #0A2540 !important; text-shadow: none !important; }
+[data-design="theme-4-frost"] .obs-row-body .elims-count { font-family: var(--ds-font-display) !important; color: #023E8A !important; text-shadow: none !important; }
+[data-design="theme-4-frost"] .elim-bar.active {
+  background: linear-gradient(180deg, #48CAE4 0%, #0096C7 100%) !important;
+  border-color: #FFFFFF !important;
+}
+[data-design="theme-4-frost"] .elim-bar.inactive {
+  background: rgba(10, 37, 64, 0.16) !important;
+  border-color: rgba(2, 62, 138, 0.25) !important;
+}
+
+[data-design="theme-4-frost"] .poster-stage,
+[data-design="theme-4-frost"] .sched-stage {
+  background: linear-gradient(160deg, #dff4ff 0%, #a5d8f3 50%, #1e4b72 100%) !important;
+  background-image: linear-gradient(160deg, #dff4ff 0%, #a5d8f3 50%, #1e4b72 100%) !important;
+  border: 2px solid rgba(255, 255, 255, 0.92) !important;
+  color: #0A2540 !important;
+}
+[data-design="theme-4-frost"] .poster-title,
+[data-design="theme-4-frost"] .sched-title {
+  font-family: var(--ds-font-display) !important;
+  background: linear-gradient(180deg, #023E8A 0%, #0077B6 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+[data-design="theme-4-frost"] .poster-spotlight {
+  background: var(--ds-panel) !important;
+  border-color: #FFFFFF !important;
+  color: #0A2540 !important;
+}
+[data-design="theme-4-frost"] .poster-spotlight * { color: #0A2540; }
+[data-design="theme-4-frost"] .poster-row {
+  background: rgba(255, 255, 255, 0.82) !important;
+  border-color: rgba(0, 150, 199, 0.32) !important;
+  color: #0A2540 !important;
+}
+[data-design="theme-4-frost"] .poster-row span,
+[data-design="theme-4-frost"] .poster-row div { color: #0A2540 !important; }
+[data-design="theme-4-frost"] .poster-col-elim,
+[data-design="theme-4-frost"] .poster-col-place {
+  background: linear-gradient(90deg, #023E8A, #0096C7) !important;
+  color: #FFFFFF !important;
+}
+[data-design="theme-4-frost"] .poster-col-total {
+  background: linear-gradient(90deg, #0096C7, #48CAE4) !important;
+  color: #0A2540 !important;
+}
+[data-design="theme-4-frost"] .poster-rank-pill {
+  background: linear-gradient(135deg, #023E8A, #0077B6) !important;
+  color: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+}
+[data-design="theme-4-frost"] .sched-card {
+  background-image: linear-gradient(170deg, rgba(235, 248, 255, 0.92) 0%, rgba(155, 212, 245, 0.92) 100%) !important;
+  border-color: #FFFFFF !important;
+}
+[data-design="theme-4-frost"] .sched-badge-game {
+  background: linear-gradient(90deg, #023E8A, #0096C7) !important;
+  color: #FFFFFF !important;
+}
+
+[data-design="theme-4-frost"] .ffws-logo-block { background: linear-gradient(180deg, #023E8A 0%, #0077B6 100%) !important; }
+[data-design="theme-4-frost"] .ffws-header-bg { background: linear-gradient(95deg, #023E8A 0%, #0096C7 60%, #48CAE4 100%) !important; }
+[data-design="theme-4-frost"] .hb-seat-box { background: #023E8A !important; color: #FFFFFF !important; border-color: #90E0EF !important; }
+[data-design="theme-4-frost"] .ffws-player-track { background: rgba(235, 248, 255, 0.88) !important; border-color: #FFFFFF !important; }
+[data-design="theme-4-frost"] .hb-player-name { color: #0A2540 !important; text-shadow: none !important; }
+[data-design="theme-4-frost"] .ffws-hp-frosted { background: linear-gradient(90deg, #48CAE4 0%, #90E0EF 100%) !important; }
+[data-design="theme-4-frost"] .ice-badge { background: linear-gradient(155deg, #FFFFFF 0%, #90E0EF 55%, #0096C7 100%) !important; }
+[data-design="theme-4-frost"] .angled-bar-top,
+[data-design="theme-4-frost"] .angled-bar-bottom,
+[data-design="theme-4-frost"] .angled-bar-win {
+  background: var(--ds-panel) !important;
+  border-color: rgba(0, 150, 199, 0.45) !important;
+}
+[data-design="theme-4-frost"] .top4-team-name { color: #0A2540 !important; font-family: var(--ds-font-display) !important; }
+[data-design="theme-4-frost"] .top4-win-label,
+[data-design="theme-4-frost"] .top4-win-num { color: #023E8A !important; }
+[data-design="theme-4-frost"] .status-triangle.status-alive {
+  background-color: #0096C7 !important;
+  filter: drop-shadow(0 0 6px rgba(0, 180, 216, 0.65)) !important;
+}
+
+
+/* ============================================================================
+   3. CELESTIAL AMETHYST 3D (theme-8-celestial-amethyst)
+   Astral Obsidian Violet (#180E2E / #0B0618) • Rose Peach-Gold (#F7B267) • 3D Extrude
+   ============================================================================ */
+[data-design="theme-8-celestial-amethyst"] {
+  --ds-font-display: 'Cinzel Decorative', Georgia, serif;
+  --ds-font-body: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  --ds-panel: linear-gradient(155deg, rgba(24, 14, 46, 0.95) 0%, rgba(11, 6, 24, 0.98) 100%);
+  --ds-row: linear-gradient(90deg, rgba(179, 102, 255, 0.14), rgba(15, 8, 34, 0.92));
+  --ds-accent: #F7B267;
+  --ds-secondary: #B366FF;
+  --ds-highlight: #FDE68A;
+  --ds-text: #FAF5FF;
+  --ds-muted: #D8B4FE;
+  --ds-border: 1.5px solid rgba(247, 178, 103, 0.78);
+  --ds-extrude: 0 1px 0 rgba(253, 230, 138, 0.45) inset, 0 -2px 0 rgba(76, 29, 149, 0.7) inset, 0 5px 0 #1A0B33, 0 12px 24px rgba(0, 0, 0, 0.72), 0 0 22px rgba(179, 102, 255, 0.28);
+  --gb-gold-1: #FDE68A;
+  --gb-gold-2: #F7B267;
+  --gb-gold-3: #C27832;
+  --gb-purple-1: #3B1366;
+  --gb-purple-2: #1C0936;
+  --gb-purple-3: #07030F;
+  --gb-streak: #F7B267;
+  --gb-streak-glow: #B366FF;
+  --gb-game-text: #140826;
+  --gb-map-text: #FDE68A;
+}
+
+[data-design="theme-8-celestial-amethyst"] .hud-pill,
+[data-design="theme-8-celestial-amethyst"] .zone-card {
+  background: var(--ds-panel) !important;
+  border: var(--ds-border) !important;
+  box-shadow: var(--ds-extrude) !important;
+  border-radius: 8px !important;
+}
+[data-design="theme-8-celestial-amethyst"] .hud-value,
+[data-design="theme-8-celestial-amethyst"] .zone-count-value {
+  font-family: var(--ds-font-display) !important;
+  color: #FDE68A !important;
+}
+[data-design="theme-8-celestial-amethyst"] .hud-icon,
+[data-design="theme-8-celestial-amethyst"] .countdown-num { color: #F7B267 !important; }
+
+[data-design="theme-8-celestial-amethyst"] .ad-banner:not(.mode-banner) {
+  background: var(--ds-panel) !important;
+  border: var(--ds-border) !important;
+  border-radius: 6px !important;
+  box-shadow: var(--ds-extrude) !important;
+}
+[data-design="theme-8-celestial-amethyst"] .ad-banner:not(.mode-banner) .center-plaque {
+  background: radial-gradient(ellipse at 50% 45%, rgba(179, 102, 255, 0.24) 0%, #0b0518 82%) !important;
+  border-color: rgba(247, 178, 103, 0.5) !important;
+}
+[data-design="theme-8-celestial-amethyst"] .ad-banner .ad-name { font-family: var(--ds-font-display) !important; color: #FAF5FF !important; }
+[data-design="theme-8-celestial-amethyst"] .ad-banner .ad-subtag { color: #F7B267 !important; }
+
+[data-design="theme-8-celestial-amethyst"] .name-cell,
+[data-design="theme-8-celestial-amethyst"] .armor-col,
+[data-design="theme-8-celestial-amethyst"] .gun-slot {
+  background: var(--ds-panel) !important;
+  border-color: rgba(247, 178, 103, 0.55) !important;
+}
+[data-design="theme-8-celestial-amethyst"] .player-name { font-family: var(--ds-font-display) !important; color: #FAF5FF !important; }
+[data-design="theme-8-celestial-amethyst"] .elim-cell { background: linear-gradient(135deg, #9333EA 0%, #F7B267 100%) !important; }
+[data-design="theme-8-celestial-amethyst"] .elim-label,
+[data-design="theme-8-celestial-amethyst"] .elim-count { color: #140826 !important; font-family: var(--ds-font-display) !important; }
+[data-design="theme-8-celestial-amethyst"] .hp-fill { background: linear-gradient(90deg, #B366FF, #F7B267) !important; }
+[data-design="theme-8-celestial-amethyst"] .char-box { border-color: #F7B267 !important; }
+
+[data-design="theme-8-celestial-amethyst"] .obs-stage-frame {
+  background: var(--ds-panel) !important;
+  border: var(--ds-border) !important;
+  box-shadow: var(--ds-extrude) !important;
+}
+[data-design="theme-8-celestial-amethyst"] .obs-banner-header {
+  background: linear-gradient(90deg, #2b104c 0%, #120624 100%) !important;
+  border-color: rgba(247, 178, 103, 0.72) !important;
+}
+[data-design="theme-8-celestial-amethyst"] .obs-banner-title { font-family: var(--ds-font-display) !important; color: #FDE68A !important; }
+[data-design="theme-8-celestial-amethyst"] .header-poly,
+[data-design="theme-8-celestial-amethyst"] .elims-poly {
+  background: linear-gradient(90deg, #9333EA, #F7B267) !important;
+  color: #140826 !important;
+}
+[data-design="theme-8-celestial-amethyst"] .elims-notch { border-top-color: #F7B267 !important; }
+[data-design="theme-8-celestial-amethyst"] .rank-badge {
+  background: linear-gradient(180deg, #3B1366, #1C0936) !important;
+  border: 1px solid rgba(179, 102, 255, 0.65) !important;
+  color: #F3E8FF !important;
+}
+[data-design="theme-8-celestial-amethyst"] .rank-badge.is-first {
+  background: linear-gradient(135deg, #FDE68A 0%, #F7B267 52%, #C27832 100%) !important;
+  color: #140826 !important;
+}
+[data-design="theme-8-celestial-amethyst"] .obs-row-body {
+  background: var(--ds-row) !important;
+  border-color: rgba(179, 102, 255, 0.35) !important;
+}
+[data-design="theme-8-celestial-amethyst"] .obs-row-body .elims-count { color: #F7B267 !important; }
+[data-design="theme-8-celestial-amethyst"] .elim-bar.active {
+  background: linear-gradient(180deg, #FDE68A 0%, #C084FC 100%) !important;
+  border-color: #FDE68A !important;
+}
+
+[data-design="theme-8-celestial-amethyst"] .poster-stage,
+[data-design="theme-8-celestial-amethyst"] .sched-stage {
+  background: radial-gradient(circle at 50% 18%, #3B1366 0%, #140826 52%, #07030F 100%) !important;
+  background-image: radial-gradient(circle at 50% 18%, #3B1366 0%, #140826 52%, #07030F 100%) !important;
+  border: var(--ds-border) !important;
+  box-shadow: var(--ds-extrude) !important;
+}
+[data-design="theme-8-celestial-amethyst"] .poster-title,
+[data-design="theme-8-celestial-amethyst"] .sched-title {
+  font-family: var(--ds-font-display) !important;
+  background: linear-gradient(180deg, #FDE68A 0%, #F7B267 60%, #B366FF 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+[data-design="theme-8-celestial-amethyst"] .poster-spotlight {
+  border-color: #F7B267 !important;
+  box-shadow: var(--ds-extrude) !important;
+}
+[data-design="theme-8-celestial-amethyst"] .poster-col-elim,
+[data-design="theme-8-celestial-amethyst"] .poster-col-place {
+  background: linear-gradient(90deg, #9333EA, #B366FF) !important;
+  color: #FAF5FF !important;
+}
+[data-design="theme-8-celestial-amethyst"] .poster-col-total {
+  background: linear-gradient(90deg, #F7B267, #FDE68A) !important;
+  color: #140826 !important;
+}
+[data-design="theme-8-celestial-amethyst"] .sched-badge-game {
+  background: linear-gradient(90deg, #FDE68A, #F7B267) !important;
+  color: #140826 !important;
+}
+
+[data-design="theme-8-celestial-amethyst"] .ffws-logo-block { background: linear-gradient(180deg, #581C87 0%, #3B0764 100%) !important; }
+[data-design="theme-8-celestial-amethyst"] .ffws-header-bg { background: linear-gradient(95deg, #581C87 0%, #2E1065 55%, #0B0618 100%) !important; }
+[data-design="theme-8-celestial-amethyst"] .ffws-hp-frosted { background: linear-gradient(90deg, #B366FF 0%, #F7B267 100%) !important; }
+[data-design="theme-8-celestial-amethyst"] .ice-badge { background: linear-gradient(155deg, #FDE68A 0%, #F7B267 45%, #7E22CE 100%) !important; }
+[data-design="theme-8-celestial-amethyst"] .angled-bar-win { border-bottom-color: #F7B267 !important; }
+[data-design="theme-8-celestial-amethyst"] .status-triangle.status-alive { background-color: #C084FC !important; filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.8)) !important; }
+
+
+/* ============================================================================
+   4. WINTERLANDS CLASSIC (theme-ff-old-winterlands)
+   Snowy Bermuda Navy (#0C1C30 / #122B48) • Festive Crimson (#D92638) • Fairy Gold (#FFB703) • Ice (#6CE5FF)
+   ============================================================================ */
+[data-design="theme-ff-old-winterlands"] {
+  --ds-font-display: 'Oswald', 'Arial Narrow', sans-serif;
+  --ds-font-body: 'Montserrat', 'Segoe UI', sans-serif;
+  --ds-panel: linear-gradient(180deg, rgba(18, 43, 72, 0.95) 0%, rgba(12, 28, 48, 0.96) 100%);
+  --ds-row: rgba(15, 36, 61, 0.90);
+  --ds-border: 2px solid rgba(155, 225, 255, 0.62);
+  --ds-shadow: 0 12px 26px rgba(4, 12, 24, 0.62), 0 0 14px rgba(108, 229, 255, 0.25);
+  --gb-gold-1: #FFE082;
+  --gb-gold-2: #FFB703;
+  --gb-gold-3: #E09100;
+  --gb-purple-1: #D92638;
+  --gb-purple-2: #122B4A;
+  --gb-purple-3: #09182B;
+  --gb-streak: #6CE5FF;
+  --gb-streak-glow: #38BDF8;
+  --gb-game-text: #0A1929;
+  --gb-map-text: #FFFFFF;
+}
+
+[data-design="theme-ff-old-winterlands"] .hud-pill,
+[data-design="theme-ff-old-winterlands"] .zone-card {
+  background: var(--ds-panel) !important;
+  border: var(--ds-border) !important;
+  box-shadow: var(--ds-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+  border-radius: 7px !important;
+}
+[data-design="theme-ff-old-winterlands"] .hud-value,
+[data-design="theme-ff-old-winterlands"] .zone-count-value { font-family: var(--ds-font-display) !important; color: #FFE082 !important; }
+[data-design="theme-ff-old-winterlands"] .hud-icon { color: #6CE5FF !important; }
+[data-design="theme-ff-old-winterlands"] .countdown-num { color: #FFB703 !important; }
+
+[data-design="theme-ff-old-winterlands"] .ad-banner:not(.mode-banner) {
+  background: linear-gradient(180deg, #D92638 0%, #991624 65%, #102A47 100%) !important;
+  border: 2px solid rgba(155, 225, 255, 0.72) !important;
+  border-radius: 6px !important;
+  box-shadow: var(--ds-shadow) !important;
+}
+[data-design="theme-ff-old-winterlands"] .ad-banner:not(.mode-banner) .center-plaque {
+  background: rgba(10, 25, 44, 0.9) !important;
+  border-color: rgba(255, 183, 3, 0.55) !important;
+}
+[data-design="theme-ff-old-winterlands"] .ad-banner .ad-name { font-family: var(--ds-font-display) !important; color: #F5FBFF !important; }
+[data-design="theme-ff-old-winterlands"] .ad-banner .ad-subtag { color: #6CE5FF !important; }
+
+[data-design="theme-ff-old-winterlands"] .name-cell,
+[data-design="theme-ff-old-winterlands"] .armor-col,
+[data-design="theme-ff-old-winterlands"] .gun-slot {
+  background: var(--ds-panel) !important;
+  border-color: rgba(155, 225, 255, 0.52) !important;
+}
+[data-design="theme-ff-old-winterlands"] .player-name { font-family: var(--ds-font-display) !important; color: #F5FBFF !important; }
+[data-design="theme-ff-old-winterlands"] .elim-cell { background: linear-gradient(135deg, #D92638 0%, #991624 100%) !important; }
+[data-design="theme-ff-old-winterlands"] .hp-fill { background: linear-gradient(90deg, #38BDF8, #6CE5FF, #F5FBFF) !important; }
+[data-design="theme-ff-old-winterlands"] .armor-icon { color: #FFB703 !important; }
+[data-design="theme-ff-old-winterlands"] .char-box { border-color: #6CE5FF !important; }
+
+/* Winterlands Kill Leaderboard with snowdrift top cap! */
+[data-design="theme-ff-old-winterlands"] .obs-stage-frame {
+  position: relative !important;
+  background: var(--ds-panel) !important;
+  border: var(--ds-border) !important;
+  box-shadow: var(--ds-shadow) !important;
+}
+[data-design="theme-ff-old-winterlands"] .obs-stage-frame::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 11px;
+  background: var(--winter-snowcap-svg) no-repeat center top / 100% 100%;
+  pointer-events: none;
+  z-index: 30;
+}
+[data-design="theme-ff-old-winterlands"] .obs-banner-header {
+  background: linear-gradient(90deg, #16365A 0%, #0C1C30 100%) !important;
+  border-color: rgba(108, 229, 255, 0.6) !important;
+  margin-top: 6px !important;
+}
+[data-design="theme-ff-old-winterlands"] .obs-banner-title { font-family: var(--ds-font-display) !important; color: #FFB703 !important; }
+[data-design="theme-ff-old-winterlands"] .header-poly {
+  background: linear-gradient(90deg, #D92638, #B51D2C) !important;
+  color: #FFFFFF !important;
+}
+[data-design="theme-ff-old-winterlands"] .elims-poly {
+  background: linear-gradient(90deg, #6CE5FF, #38BDF8) !important;
+  color: #0A1929 !important;
+}
+[data-design="theme-ff-old-winterlands"] .elims-notch { border-top-color: #38BDF8 !important; }
+[data-design="theme-ff-old-winterlands"] .rank-badge {
+  background: linear-gradient(180deg, #1E446E, #122B4A) !important;
+  border-color: rgba(108, 229, 255, 0.5) !important;
+  color: #E0F7FF !important;
+}
+[data-design="theme-ff-old-winterlands"] .rank-badge.is-first {
+  background: linear-gradient(135deg, #FFE082 0%, #FFB703 65%, #E09100 100%) !important;
+  color: #0A1929 !important;
+}
+[data-design="theme-ff-old-winterlands"] .obs-row-body {
+  background: var(--ds-row) !important;
+  border-color: rgba(108, 229, 255, 0.25) !important;
+}
+[data-design="theme-ff-old-winterlands"] .obs-row-body .team-name { font-family: var(--ds-font-display) !important; color: #F5FBFF !important; }
+[data-design="theme-ff-old-winterlands"] .obs-row-body .elims-count { font-family: var(--ds-font-display) !important; color: #FFB703 !important; }
+[data-design="theme-ff-old-winterlands"] .elim-bar.active {
+  background: linear-gradient(180deg, #6EE7B7 0%, #34D399 100%) !important;
+  border-color: #A7F3D0 !important;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.75) !important;
+}
+
+[data-design="theme-ff-old-winterlands"] .poster-stage,
+[data-design="theme-ff-old-winterlands"] .sched-stage {
+  background: radial-gradient(ellipse at 50% 0%, rgba(108, 229, 255, 0.22) 0%, transparent 55%), linear-gradient(180deg, #09182B 0%, #102A47 52%, #0A1626 100%) !important;
+  background-image: radial-gradient(ellipse at 50% 0%, rgba(108, 229, 255, 0.22) 0%, transparent 55%), linear-gradient(180deg, #09182B 0%, #102A47 52%, #0A1626 100%) !important;
+  border: var(--ds-border) !important;
+}
+[data-design="theme-ff-old-winterlands"] .poster-stage::after,
+[data-design="theme-ff-old-winterlands"] .sched-stage::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: var(--winter-snowcap-svg) no-repeat center top / 100% 100%;
+  pointer-events: none;
+  z-index: 25;
+}
+[data-design="theme-ff-old-winterlands"] .poster-title,
+[data-design="theme-ff-old-winterlands"] .sched-title {
+  font-family: var(--ds-font-display) !important;
+  background: linear-gradient(180deg, #FFE082 0%, #FFB703 70%, #E09100 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+[data-design="theme-ff-old-winterlands"] .poster-spotlight {
+  background: var(--ds-panel) !important;
+  border-color: #FFB703 !important;
+}
+[data-design="theme-ff-old-winterlands"] .poster-row {
+  background: var(--ds-row) !important;
+  border-color: rgba(108, 229, 255, 0.28) !important;
+}
+[data-design="theme-ff-old-winterlands"] .poster-col-elim,
+[data-design="theme-ff-old-winterlands"] .poster-col-place {
+  background: linear-gradient(90deg, #6CE5FF, #38BDF8) !important;
+  color: #0A1929 !important;
+}
+[data-design="theme-ff-old-winterlands"] .poster-col-total {
+  background: linear-gradient(90deg, #D92638, #991624) !important;
+  color: #FFFFFF !important;
+}
+[data-design="theme-ff-old-winterlands"] .sched-divider {
+  height: 4px !important;
+  background: repeating-linear-gradient(-55deg, #D92638 0px, #D92638 10px, #F5FBFF 10px, #F5FBFF 18px, #FFB703 18px, #FFB703 24px) !important;
+}
+[data-design="theme-ff-old-winterlands"] .sched-card {
+  background-image: linear-gradient(170deg, #16365A 0%, #0A1626 100%) !important;
+  border-color: rgba(108, 229, 255, 0.45) !important;
+}
+[data-design="theme-ff-old-winterlands"] .sched-badge-game {
+  background: linear-gradient(90deg, #FFE082, #FFB703) !important;
+  color: #0A1929 !important;
+}
+
+[data-design="theme-ff-old-winterlands"] .ffws-logo-block { background: linear-gradient(180deg, #D92638 0%, #991624 100%) !important; }
+[data-design="theme-ff-old-winterlands"] .ffws-header-bg { background: linear-gradient(95deg, #1E446E 0%, #102A47 60%, #09182B 100%) !important; }
+[data-design="theme-ff-old-winterlands"] .ffws-player-track { background: rgba(15, 36, 61, 0.88) !important; border-color: rgba(108, 229, 255, 0.42) !important; }
+[data-design="theme-ff-old-winterlands"] .ffws-hp-frosted { background: linear-gradient(90deg, #38BDF8 0%, #6CE5FF 100%) !important; }
+[data-design="theme-ff-old-winterlands"] .ice-badge { background: linear-gradient(155deg, #F5FBFF 0%, #6CE5FF 55%, #1E446E 100%) !important; }
+[data-design="theme-ff-old-winterlands"] .angled-bar-top { background: linear-gradient(90deg, #16365A 0%, #0C1C30 100%) !important; border-top-color: #6CE5FF !important; }
+[data-design="theme-ff-old-winterlands"] .angled-bar-bottom { background: linear-gradient(90deg, #D92638 0%, #991624 100%) !important; }
+[data-design="theme-ff-old-winterlands"] .angled-bar-win { background: linear-gradient(90deg, #102A47 0%, #09182B 100%) !important; border-bottom-color: #FFB703 !important; }
+[data-design="theme-ff-old-winterlands"] .status-triangle.status-alive { background-color: #34D399 !important; filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.75)) !important; }
+
+
+/* ============================================================================
+   5. VICE CITY — LEONIDA SUNSET NEON 3D (vice-city)
+   Flamingo Pink (#FF2E97) • Sunset Coral-Gold (#FF9A44/#FFE066) • Ocean Aqua (#00F5D4)
+   ============================================================================ */
+[data-design="vice-city"] {
+  --ds-font-display: 'Teko', 'Bebas Neue', sans-serif;
+  --ds-font-body: 'Rajdhani', 'Segoe UI', sans-serif;
+  --ds-panel: linear-gradient(160deg, rgba(31, 10, 62, 0.92) 0%, rgba(13, 4, 30, 0.96) 100%);
+  --ds-row: linear-gradient(90deg, rgba(42, 14, 80, 0.88), rgba(18, 6, 38, 0.94));
+  --ds-row-top: linear-gradient(90deg, rgba(255, 46, 151, 0.44), rgba(255, 140, 66, 0.24), rgba(20, 6, 42, 0.95));
+  --ds-accent: #00F5D4;
+  --ds-pink: #FF2E97;
+  --ds-gold: #FFE066;
+  --ds-border: 1.5px solid rgba(255, 92, 168, 0.65);
+  --ds-shadow-3d:
+    inset 0 2px 0 rgba(255, 220, 160, 0.38),
+    inset 0 -2px 0 rgba(0, 245, 212, 0.32),
+    0 5px 0 #260330,
+    0 0 24px rgba(255, 46, 151, 0.24),
+    0 18px 34px rgba(0, 0, 0, 0.78);
+  --gb-gold-1: #FFF6B7;
+  --gb-gold-2: #FF9A44;
+  --gb-gold-3: #FF2E97;
+  --gb-purple-1: #58115F;
+  --gb-purple-2: #2B094E;
+  --gb-purple-3: #120426;
+  --gb-streak: #00F5D4;
+  --gb-streak-glow: #00F5D4;
+  --gb-game-text: #170426;
+  --gb-map-text: #00F5D4;
+  --vice-sunset-bg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%201920%201080%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27sky%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%230e0426%27/%3E%3Cstop%20offset%3D%2738%25%27%20stop-color%3D%27%232b094e%27/%3E%3Cstop%20offset%3D%2766%25%27%20stop-color%3D%27%237a1458%27/%3E%3Cstop%20offset%3D%2782%25%27%20stop-color%3D%27%23d93b6b%27/%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23120426%27/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%27sunGrad%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%270%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%23fff3a1%27/%3E%3Cstop%20offset%3D%2742%25%27%20stop-color%3D%27%23ff9a44%27/%3E%3Cstop%20offset%3D%2778%25%27%20stop-color%3D%27%23ff2e97%27/%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23b5179e%27/%3E%3C/linearGradient%3E%3Cmask%20id%3D%27sunSlices%27%3E%3Crect%20width%3D%271920%27%20height%3D%271080%27%20fill%3D%27white%27/%3E%3Crect%20x%3D%27660%27%20y%3D%27455%27%20width%3D%27600%27%20height%3D%279%27%20fill%3D%27black%27/%3E%3Crect%20x%3D%27660%27%20y%3D%27486%27%20width%3D%27600%27%20height%3D%2712%27%20fill%3D%27black%27/%3E%3Crect%20x%3D%27660%27%20y%3D%27520%27%20width%3D%27600%27%20height%3D%2715%27%20fill%3D%27black%27/%3E%3Crect%20x%3D%27660%27%20y%3D%27556%27%20width%3D%27600%27%20height%3D%2718%27%20fill%3D%27black%27/%3E%3Crect%20x%3D%27660%27%20y%3D%27594%27%20width%3D%27600%27%20height%3D%2722%27%20fill%3D%27black%27/%3E%3Crect%20x%3D%27660%27%20y%3D%27635%27%20width%3D%27600%27%20height%3D%2728%27%20fill%3D%27black%27/%3E%3C/mask%3E%3C/defs%3E%3Crect%20width%3D%271920%27%20height%3D%271080%27%20fill%3D%27url(%23sky)%27/%3E%3Ccircle%20cx%3D%27960%27%20cy%3D%27460%27%20r%3D%27260%27%20fill%3D%27url(%23sunGrad)%27%20mask%3D%27url(%23sunSlices)%27%20opacity%3D%270.52%27/%3E%3Cpath%20d%3D%27M0%20670%20L110%20670%20L110%20615%20L155%20615%20L155%20645%20L210%20645%20L210%20570%20L270%20570%20L270%20635%20L335%20635%20L335%20595%20L395%20595%20L395%20655%20L520%20655%20L520%20618%20L575%20618%20L575%20660%20L1320%20660%20L1320%20610%20L1385%20610%20L1385%20650%20L1470%20650%20L1470%20565%20L1540%20565%20L1540%20628%20L1610%20628%20L1610%20585%20L1690%20585%20L1690%20645%20L1780%20645%20L1780%20605%20L1845%20605%20L1845%20665%20L1920%20665%20L1920%201080%20L0%201080%20Z%27%20fill%3D%27%230c0320%27%20opacity%3D%270.65%27/%3E%3Cg%20fill%3D%27%23090218%27%20opacity%3D%270.78%27%3E%3Cpath%20d%3D%27M75%201080%20Q115%20760%20155%20510%20L178%20514%20Q145%20760%20120%201080%20Z%27/%3E%3Cpath%20d%3D%27M165%20516%20Q75%20450%20-10%20510%20Q75%20495%20162%20528%20Z%27/%3E%3Cpath%20d%3D%27M168%20512%20Q105%20405%2022%20412%20Q100%20442%20162%20520%20Z%27/%3E%3Cpath%20d%3D%27M172%20510%20Q180%20395%20125%20330%20Q188%20410%20174%20516%20Z%27/%3E%3Cpath%20d%3D%27M176%20514%20Q255%20415%20335%20430%20Q255%20455%20178%20522%20Z%27/%3E%3Cpath%20d%3D%27M176%20520%20Q270%20480%20340%20545%20Q255%20520%20174%20530%20Z%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23090218%27%20opacity%3D%270.78%27%3E%3Cpath%20d%3D%27M1845%201080%20Q1805%20750%201760%20490%20L1736%20495%20Q1772%20750%201798%201080%20Z%27/%3E%3Cpath%20d%3D%27M1748%20496%20Q1840%20432%201930%20495%20Q1842%20478%201752%20508%20Z%27/%3E%3Cpath%20d%3D%27M1745%20492%20Q1810%20385%201898%20395%20Q1815%20425%201750%20500%20Z%27/%3E%3Cpath%20d%3D%27M1742%20490%20Q1732%20375%201790%20310%20Q1724%20390%201740%20498%20Z%27/%3E%3Cpath%20d%3D%27M1738%20494%20Q1655%20395%201575%20415%20Q1658%20438%201736%20504%20Z%27/%3E%3Cpath%20d%3D%27M1738%20502%20Q1640%20462%201570%20530%20Q1658%20502%201740%20512%20Z%27/%3E%3C/g%3E%3Cline%20x1%3D%270%27%20y1%3D%27670%27%20x2%3D%271920%27%20y2%3D%27670%27%20stroke%3D%27%2300f5d4%27%20stroke-width%3D%272.5%27%20opacity%3D%270.45%27/%3E%3C/svg%3E");
+}
+
+@keyframes viceNeonBreath {
+  0%, 100% { box-shadow: inset 0 1px 0 rgba(255, 224, 102, 0.65), 0 0 14px rgba(255, 46, 151, 0.42); }
+  50%      { box-shadow: inset 0 1px 0 rgba(0, 245, 212, 0.75), 0 0 22px rgba(0, 245, 212, 0.48); }
+}
+
+[data-design="vice-city"] .hud-pill,
+[data-design="vice-city"] .zone-card {
+  background: var(--ds-panel) !important;
+  backdrop-filter: blur(12px) !important;
+  border: var(--ds-border) !important;
+  box-shadow: var(--ds-shadow-3d) !important;
+  border-radius: 10px !important;
+}
+[data-design="vice-city"] .hud-value,
+[data-design="vice-city"] .zone-count-value {
+  font-family: var(--ds-font-display) !important;
+  background: linear-gradient(180deg, #fff6b7 0%, #ff9a44 55%, #ff2e97 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+[data-design="vice-city"] .hud-icon,
+[data-design="vice-city"] .countdown-num { color: #00f5d4 !important; }
+[data-design="vice-city"] .zone-card svg circle[fill="#ffffff"] { fill: #00f5d4 !important; }
+[data-design="vice-city"] .zone-card.zone-alert-card.is-shrinking {
+  border-color: #ff2e97 !important;
+  box-shadow: 0 0 18px rgba(255, 46, 151, 0.6) !important;
+}
+
+[data-design="vice-city"] .ad-banner:not(.mode-banner) {
+  background: linear-gradient(135deg, #2b094e 0%, #7a1458 52%, #120426 100%) !important;
+  border: 1.5px solid rgba(255, 92, 168, 0.72) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--ds-shadow-3d) !important;
+}
+[data-design="vice-city"] .ad-banner:not(.mode-banner) .center-plaque {
+  background: linear-gradient(160deg, rgba(22, 6, 46, 0.94), rgba(13, 4, 30, 0.98)) !important;
+  border-color: rgba(0, 245, 212, 0.45) !important;
+}
+[data-design="vice-city"] .ad-banner .ad-name {
+  font-family: var(--ds-font-display) !important;
+  color: #fff9f5 !important;
+  letter-spacing: 0.06em !important;
+}
+[data-design="vice-city"] .ad-banner .ad-subtag { color: #00f5d4 !important; }
+
+[data-design="vice-city"] .name-cell,
+[data-design="vice-city"] .armor-col,
+[data-design="vice-city"] .gun-slot {
+  background: var(--ds-panel) !important;
+  backdrop-filter: blur(12px) !important;
+  border-color: rgba(255, 92, 168, 0.58) !important;
+}
+[data-design="vice-city"] .player-name { font-family: var(--ds-font-display) !important; color: #fff9f5 !important; }
+[data-design="vice-city"] .elim-cell {
+  background: linear-gradient(120deg, #ffe066 0%, #ff8c42 46%, #ff2e97 100%) !important;
+}
+[data-design="vice-city"] .elim-label,
+[data-design="vice-city"] .elim-count { color: #170426 !important; font-family: var(--ds-font-display) !important; }
+[data-design="vice-city"] .hp-row {
+  border-color: rgba(255, 92, 168, 0.65) !important;
+  border-top: 2px solid #00f5d4 !important;
+}
+[data-design="vice-city"] .hp-fill { background: linear-gradient(90deg, #ff2e97 0%, #ff8c42 52%, #ffe066 100%) !important; }
+[data-design="vice-city"] .armor-icon { color: #00f5d4 !important; }
+[data-design="vice-city"] .lvl-bar.active { background: #00f5d4 !important; box-shadow: 0 0 6px rgba(0, 245, 212, 0.8) !important; }
+[data-design="vice-city"] .char-box {
+  border-color: rgba(0, 245, 212, 0.72) !important;
+  box-shadow: inset 0 2px 0 rgba(0, 245, 212, 0.45), 0 0 20px rgba(0, 245, 212, 0.3) !important;
+}
+
+[data-design="vice-city"] .obs-stage-frame {
+  background: var(--ds-panel) !important;
+  backdrop-filter: blur(12px) !important;
+  border: var(--ds-border) !important;
+  box-shadow: var(--ds-shadow-3d) !important;
+}
+[data-design="vice-city"] .obs-banner-header {
+  background: linear-gradient(115deg, rgba(255, 46, 151, 0.36) 0%, rgba(120, 20, 104, 0.45) 48%, rgba(18, 5, 38, 0.96) 100%) !important;
+  border-color: rgba(0, 245, 212, 0.55) !important;
+}
+[data-design="vice-city"] .obs-banner-title {
+  font-family: var(--ds-font-display) !important;
+  background: linear-gradient(180deg, #fff6b7 0%, #ff9a44 50%, #ff2e97 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+[data-design="vice-city"] .header-poly,
+[data-design="vice-city"] .elims-poly {
+  background: linear-gradient(120deg, #ffe066 0%, #ff8c42 46%, #ff2e97 100%) !important;
+  color: #170426 !important;
+}
+[data-design="vice-city"] .elims-notch { border-top-color: #ff2e97 !important; }
+[data-design="vice-city"] .rank-badge {
+  background: linear-gradient(180deg, #9d177c, #4b0961) !important;
+  border-color: rgba(255, 92, 168, 0.65) !important;
+  color: #ffffff !important;
+}
+[data-design="vice-city"] .rank-badge.is-first {
+  background: linear-gradient(120deg, #ffe066 0%, #ff8c42 48%, #ff2e97 100%) !important;
+  color: #170426 !important;
+  animation: viceNeonBreath 3s ease-in-out infinite !important;
+}
+[data-design="vice-city"] .obs-row-body {
+  background: var(--ds-row) !important;
+  border-color: rgba(255, 92, 168, 0.25) !important;
+}
+[data-design="vice-city"] .obs-row-body .team-name { font-family: var(--ds-font-display) !important; color: #fff9f5 !important; }
+[data-design="vice-city"] .obs-row-body .elims-count { font-family: var(--ds-font-display) !important; color: #00f5d4 !important; }
+[data-design="vice-city"] .elim-bar.active {
+  background: linear-gradient(180deg, #67fff0, #00d4c8) !important;
+  border-color: #a5fff7 !important;
+  box-shadow: 0 0 8px rgba(0, 245, 212, 0.9) !important;
+}
+[data-design="vice-city"] .elim-bar.inactive {
+  background: rgba(17, 4, 36, 0.85) !important;
+  border-color: rgba(255, 46, 151, 0.35) !important;
+}
+
+[data-design="vice-city"] .poster-stage,
+[data-design="vice-city"] .sched-stage {
+  background-color: #110424 !important;
+  background-image: var(--vice-sunset-bg) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  border: var(--ds-border) !important;
+  box-shadow: var(--ds-shadow-3d) !important;
+}
+[data-design="vice-city"] .poster-title,
+[data-design="vice-city"] .sched-title {
+  font-family: var(--ds-font-display) !important;
+  background: linear-gradient(180deg, #fff6b7 0%, #ff9a44 48%, #ff2e97 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  filter: drop-shadow(0 4px 14px rgba(255, 46, 151, 0.5)) !important;
+}
+[data-design="vice-city"] .poster-spotlight {
+  background: var(--ds-panel) !important;
+  backdrop-filter: blur(12px) !important;
+  border-color: #ffe066 !important;
+  box-shadow: var(--ds-shadow-3d) !important;
+}
+[data-design="vice-city"] .poster-row {
+  background: var(--ds-row) !important;
+  backdrop-filter: blur(10px) !important;
+  border-color: rgba(255, 92, 168, 0.32) !important;
+}
+[data-design="vice-city"] .poster-col-elim,
+[data-design="vice-city"] .poster-col-place {
+  background: linear-gradient(90deg, #00d4c8, #00f5d4) !important;
+  color: #170426 !important;
+}
+[data-design="vice-city"] .poster-col-total {
+  background: linear-gradient(120deg, #ffe066 0%, #ff8c42 48%, #ff2e97 100%) !important;
+  color: #170426 !important;
+}
+[data-design="vice-city"] .poster-rank-pill {
+  background: linear-gradient(180deg, #9d177c, #4b0961) !important;
+  border-color: #ff2e97 !important;
+  color: #ffffff !important;
+}
+[data-design="vice-city"] .sched-divider {
+  background: linear-gradient(90deg, #ff2e97, #ff9a44, #00f5d4) !important;
+}
+[data-design="vice-city"] .sched-card {
+  background-image: linear-gradient(170deg, rgba(42, 14, 80, 0.92) 0%, rgba(15, 4, 34, 0.96) 100%) !important;
+  border-color: rgba(0, 245, 212, 0.45) !important;
+}
+[data-design="vice-city"] .sched-badge-game {
+  background: linear-gradient(120deg, #ffe066 0%, #ff8c42 46%, #ff2e97 100%) !important;
+  color: #170426 !important;
+}
+
+[data-design="vice-city"] .ffws-logo-block {
+  background: linear-gradient(180deg, #7a1458 0%, #2b094e 100%) !important;
+  border-right: 1px solid rgba(0, 245, 212, 0.45) !important;
+}
+[data-design="vice-city"] .ffws-header-bg {
+  background: linear-gradient(115deg, rgba(255, 46, 151, 0.5) 0%, rgba(58, 12, 76, 0.94) 48%, rgba(13, 4, 30, 0.98) 100%) !important;
+}
+[data-design="vice-city"] .ffws-player-track {
+  background: rgba(24, 6, 48, 0.85) !important;
+  border-color: rgba(255, 92, 168, 0.45) !important;
+}
+[data-design="vice-city"] .ffws-hp-frosted {
+  background: linear-gradient(90deg, #ff2e97 0%, #ff8c42 52%, #ffe066 100%) !important;
+}
+[data-design="vice-city"] .ice-badge {
+  background: linear-gradient(155deg, #00f5d4 0%, #ff2e97 58%, #2b094e 100%) !important;
+}
+[data-design="vice-city"] .angled-bar-top {
+  background: linear-gradient(90deg, rgba(42, 14, 80, 0.96) 0%, rgba(17, 5, 36, 0.98) 100%) !important;
+  border-top-color: #ff2e97 !important;
+}
+[data-design="vice-city"] .angled-bar-bottom {
+  background: linear-gradient(90deg, rgba(122, 20, 88, 0.94) 0%, rgba(22, 6, 46, 0.98) 100%) !important;
+}
+[data-design="vice-city"] .angled-bar-win {
+  background: linear-gradient(90deg, rgba(20, 6, 42, 0.96) 0%, rgba(10, 3, 24, 0.98) 100%) !important;
+  border-bottom: 2px solid #00f5d4 !important;
+}
+[data-design="vice-city"] .top4-team-name,
+[data-design="vice-city"] .hb-team-title { font-family: var(--ds-font-display) !important; color: #fff9f5 !important; }
+[data-design="vice-city"] .top4-win-num { color: #00f5d4 !important; text-shadow: 0 0 10px rgba(0, 245, 212, 0.75) !important; }
+[data-design="vice-city"] .status-triangle.status-alive {
+  background-color: #00f5d4 !important;
+  filter: drop-shadow(0 0 7px rgba(0, 245, 212, 0.85)) !important;
+}
+

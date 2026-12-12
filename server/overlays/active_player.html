@@ -7,6 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/api/design/themes.css" />
+  <script src="/api/design/sync.js" defer></script>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -223,7 +225,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 0 13px;
-      transition: opacity 160ms ease;
+      transition: opacity 30ms linear;
     }
 
     .armor-cell:first-child {
@@ -255,7 +257,7 @@
       border-radius: 1px;
       background: rgba(255, 255, 255, 0.18);
       transform: skewX(-16deg);
-      transition: background 140ms ease, box-shadow 140ms ease;
+      transition: background 25ms linear, box-shadow 25ms linear;
     }
 
     .lvl-bar.active {

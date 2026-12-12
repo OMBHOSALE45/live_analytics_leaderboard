@@ -1,0 +1,347 @@
+import React, { useEffect, useState } from 'react';
+import { adminApiFetch, appendAuthParams, getApiBaseUrls, getOverlayKeyFromLocation } from '../utils/authApi';
+
+const FALLBACK_DESIGN_PRESETS = [
+  {
+    id: 'ffws-default',
+    name: 'Classic FFWS Broadcast',
+    tagline: 'Royal Violet & Tournament Gold (Default)',
+    palette: ['#150B28', '#7B4BE5', '#5BE2FF', '#F6C33B'],
+    fonts: 'Barlow Condensed / Rajdhani',
+    folder: 'Built-in Default'
+  },
+  {
+    id: 'theme-2-royal-gold',
+    name: 'Royal Gold',
+    tagline: 'Velvet Crimson, Filigree Gold & Cinzel Serif',
+    palette: ['#2C0914', '#8C1D3A', '#E5C158', '#FFF0B3'],
+    fonts: 'Cinzel / Inter',
+    folder: 'Selected ui/theme-2-royal-gold'
+  },
+  {
+    id: 'theme-4-frost',
+    name: 'Frost Ice Crystal',
+    tagline: 'Translucent Ice Glass, Crystalline Cyan & Sharp Facets',
+    palette: ['#EBF8FF', '#023E8A', '#0096C7', '#48CAE4'],
+    fonts: 'Exo 2',
+    folder: 'Selected ui/theme-4-frost'
+  },
+  {
+    id: 'theme-8-celestial-amethyst',
+    name: 'Celestial Amethyst 3D',
+    tagline: 'Sculpted Astral Monolith, Peach-Gold & Glowing Amethyst',
+    palette: ['#180E2E', '#7E22CE', '#B366FF', '#F7B267'],
+    fonts: 'Cinzel Decorative / Plus Jakarta Sans',
+    folder: 'Selected ui/theme-8-celestial-amethyst'
+  },
+  {
+    id: 'theme-ff-old-winterlands',
+    name: 'Winterlands Classic',
+    tagline: 'Snow-Capped Navy, Festive Crimson Ribbons & Fairy Gold',
+    palette: ['#0C1C30', '#D92638', '#6CE5FF', '#FFB703'],
+    fonts: 'Oswald / Montserrat',
+    folder: 'Selected ui/theme-ff-old-winterlands'
+  },
+  {
+    id: 'vice-city',
+    name: 'Vice City Sunset 3D',
+    tagline: 'Leonida Sunset Neon, Flamingo Pink, Ocean Aqua & Miami Skyline',
+    palette: ['#1F0A3E', '#FF2E97', '#FF9A44', '#00F5D4'],
+    fonts: 'Teko / Bebas Neue / Pacifico',
+    folder: 'Selected ui/vice-city'
+  }
+];
+
+const TARGET_OVERLAYS = [
+  { label: 'In-Game Kill Leaderboard', path: '/?obs=1' },
+  { label: 'Final Standing', path: '/?view=final' },
+  { label: 'Game Standing', path: '/?view=game' },
+  { label: 'Match Schedule', path: '/?view=schedule' },
+  { label: 'Top-4 Roster', path: '/top4/' },
+  { label: 'Spectator HP', path: '/healthbar/' },
+  { label: 'Spectator Top-Bar', path: '/overlays/topbar.html' },
+  { label: 'Active Player HUD', path: '/overlays/active_player.html' },
+  { label: 'Under-Map Ad', path: '/overlays/under_map_ad.html' },
+  { label: 'Safe Zone HUD', path: '/overlays/zone_status.html' },
+  { label: 'Game & Map Badge', path: '/overlays/game_badge.html' }
+];
+
+export default function DesignSelectorTab({
+  tournament,
+  onUnauthorized,
+  onTournamentUpdated,
+  notify
+}) {
+  const [presets, setPresets] = useState(FALLBACK_DESIGN_PRESETS);
+  const [savingId, setSavingId] = useState('');
+  const activePresetId = tournament?.designTheme?.presetId || 'ffws-default';
+
+  useEffect(() => {
+    let mounted = true;
+    const overlayKey = getOverlayKeyFromLocation();
+    const reqPath = appendAuthParams('/api/design', { overlayKey });
+    (async () => {
+      for (const url of getApiBaseUrls(reqPath)) {
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) continue;
+          const json = await res.json();
+          if (mounted && Array.isArray(json?.presets) && json.presets.length > 0) {
+            const folderById = new Map(FALLBACK_DESIGN_PRESETS.map((p) => [p.id, p.folder]));
+            setPresets(
+              json.presets.map((p) => ({
+                ...p,
+                folder: folderById.get(p.id) || `Selected ui/${p.id}`
+              }))
+            );
+          }
+          return;
+        } catch {
+          // try next base URL
+        }
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleSelectDesign = async (preset) => {
+    if (savingId) return;
+    setSavingId(preset.id);
+    try {
+      const res = await adminApiFetch(
+        '/api/admin/design',
+        {
+          method: 'POST',
+          body: JSON.stringify({ presetId: preset.id })
+        },
+        onUnauthorized
+      );
+      if (typeof onTournamentUpdated === 'function') {
+        onTournamentUpdated(res);
+      }
+      notify('ok', `Applied "${preset.name}" instantly across all live overlays`);
+    } catch (err) {
+      notify('err', err?.message || 'Failed to switch overlay design');
+    } finally {
+      setSavingId('');
+    }
+  };
+
+  const buildOverlayUrl = (path) => {
+    if (typeof window === 'undefined') return path;
+    const key = getOverlayKeyFromLocation();
+    return `${window.location.origin}${path}${key ? `${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(key)}` : ''}`;
+  };
+
+  const activePreset = presets.find((p) => p.id === activePresetId) || presets[0];
+
+  return (
+    <div className="space-y-4">
+      {/* Header Status Strip */}
+      <div className="bg-[#140a28]/95 border border-purple-700/60 rounded-md p-4 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+        <div>
+          <h2 className="font-esports font-black text-2xl uppercase tracking-wide text-[#F6C33B]">
+            Global Overlay Design Studio
+          </h2>
+          <p className="text-xs text-purple-300/85 mt-0.5">
+            Select any design below to restyle <strong className="text-cyan-300">all 11 live broadcast overlays</strong> immediately over WebSocket &amp; SSE without refreshing OBS scenes.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 bg-black/45 border border-purple-700/60 rounded-md px-3.5 py-2">
+          <div className="flex items-center gap-1">
+            {(activePreset?.palette || []).map((hex, i) => (
+              <span
+                key={i}
+                className="w-4 h-4 rounded-sm border border-white/25"
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </div>
+          <div className="text-xs leading-tight">
+            <div className="text-[10px] uppercase font-mono text-purple-300">Active Global Design</div>
+            <div className="font-esports font-black text-base text-emerald-300 uppercase tracking-wide">
+              {activePreset?.name}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Design Preset Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {presets.map((preset) => {
+          const isActive = activePresetId === preset.id;
+          const isBusy = savingId === preset.id;
+          return (
+            <div
+              key={preset.id}
+              onClick={() => handleSelectDesign(preset)}
+              className={`rounded-lg border p-4 flex flex-col justify-between gap-3 cursor-pointer transition-all shadow-xl ${
+                isActive
+                  ? 'bg-[#1a0d36] border-emerald-400 ring-2 ring-emerald-400/40'
+                  : 'bg-[#120824]/95 border-purple-800/60 hover:border-cyan-400/80 hover:bg-[#190c33]'
+              }`}
+            >
+              {/* Title + Palette */}
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-esports font-black text-xl uppercase tracking-wide text-white">
+                      {preset.name}
+                    </h3>
+                    {isActive && (
+                      <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400 text-[10px] font-mono font-bold uppercase text-emerald-300">
+                        Active Live
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-purple-300/85 mt-0.5">{preset.tagline}</p>
+                </div>
+
+                <div className="flex items-center gap-1 flex-shrink-0 pt-1">
+                  {(preset.palette || []).map((hex, i) => (
+                    <span
+                      key={i}
+                      title={hex}
+                      className="w-3.5 h-3.5 rounded-xs border border-white/30"
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* Scoped Live Theme Preview rendered directly via /api/design/themes.css */}
+              <div
+                data-design={preset.id}
+                className="design-preview-scope rounded-md p-2.5 bg-black/50 border border-purple-900/50 space-y-2 overflow-hidden"
+              >
+                {/* Mini Leaderboard Header + 2 Rows */}
+                <div className="obs-stage-frame w-full bg-[#0a0517] border border-purple-900/60 rounded-lg p-2 space-y-1.5">
+                  <div className="obs-banner-header w-full bg-[#14082e] border border-purple-500/50 rounded px-2 py-1 flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-sm bg-amber-400 flex-shrink-0" />
+                    <span className="obs-banner-title font-esports font-black text-amber-400 text-[11px] uppercase truncate">
+                      FFWS GLOBAL FINALS
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between px-0.5">
+                    <div className="bg-gradient-to-r from-[#59c9ed] to-[#7ee7ff] text-[#0d2238] px-2 py-0.5 header-poly transform -skew-x-[12deg]">
+                      <span className="inline-block transform skew-x-[12deg] text-[9px] font-esports font-black uppercase">
+                        STANDINGS
+                      </span>
+                    </div>
+                    <div className="bg-gradient-to-r from-[#6ce8ff] to-[#54c7ec] text-[#0c2438] px-2 py-0.5 elims-poly transform -skew-x-[14deg]">
+                      <span className="inline-block transform skew-x-[14deg] text-[9px] font-esports font-black uppercase">
+                        ELIMS
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-stretch h-7">
+                    <div className="rank-badge is-first w-7 flex items-center justify-center skew-badge bg-gradient-to-br from-[#ffd84d] to-[#F6C33B] text-[#1b1202]">
+                      <span className="unskew font-esports font-black text-[11px]">1ST</span>
+                    </div>
+                    <div
+                      className="obs-row-body flex-1 ml-1 px-2 bg-gradient-to-r from-[#211438] to-[#120824] flex items-center justify-between border-y border-purple-900/60"
+                      style={{ borderLeft: '3px solid #F6C33B' }}
+                    >
+                      <span className="team-name text-white font-esports font-black text-xs uppercase">RESURRECTION</span>
+                      <div className="flex items-center gap-2">
+                        <span className="elims-count text-amber-300 font-esports font-black text-xs tabular-nums">14</span>
+                        <div className="flex gap-1">
+                          <span className="elim-bar active !h-3 !w-1" />
+                          <span className="elim-bar active !h-3 !w-1" />
+                          <span className="elim-bar active !h-3 !w-1" />
+                          <span className="elim-bar inactive !h-3 !w-1" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-stretch h-7">
+                    <div className="rank-badge w-7 flex items-center justify-center skew-badge bg-gradient-to-br from-[#8d5fed] to-[#7B4BE5] text-white">
+                      <span className="unskew font-esports font-black text-[11px]">2ND</span>
+                    </div>
+                    <div
+                      className="obs-row-body flex-1 ml-1 px-2 bg-gradient-to-r from-[#211438] to-[#120824] flex items-center justify-between border-y border-purple-900/60"
+                      style={{ borderLeft: '3px solid #0056FE' }}
+                    >
+                      <span className="team-name text-white font-esports font-black text-xs uppercase">TEAM ELITE</span>
+                      <div className="flex items-center gap-2">
+                        <span className="elims-count text-amber-300 font-esports font-black text-xs tabular-nums">11</span>
+                        <div className="flex gap-1">
+                          <span className="elim-bar active !h-3 !w-1" />
+                          <span className="elim-bar active !h-3 !w-1" />
+                          <span className="elim-bar inactive !h-3 !w-1" />
+                          <span className="elim-bar inactive !h-3 !w-1" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Mini HUD Strip: Zone Pill + Corner Game Badge */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="zone-card h-8 px-2.5 rounded border border-purple-500/60 bg-[#1a0a36] flex items-center justify-between">
+                    <span className="zone-count-value text-sm font-black text-white">5 / 7</span>
+                    <span className="status-top text-[10px] font-bold uppercase text-purple-200">ZONE</span>
+                  </div>
+                  <div className="sched-badge-game h-8 px-2.5 rounded bg-gradient-to-r from-[#ffd84d] to-[#F6C33B] text-[#1f1200] flex items-center justify-center font-esports font-black italic text-xs uppercase">
+                    GAME 1 • BERMUDA
+                  </div>
+                </div>
+              </div>
+
+              {/* Meta & Action Row */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-purple-900/50">
+                <div className="text-[11px] font-mono text-purple-300/80">
+                  <div>Fonts: <span className="text-purple-100">{preset.fonts}</span></div>
+                  <div className="text-[10px] text-purple-400">{preset.folder}</div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={Boolean(savingId)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSelectDesign(preset);
+                  }}
+                  className={`px-3.5 py-1.5 rounded font-esports font-black text-sm uppercase tracking-wider transition ${
+                    isActive
+                      ? 'bg-emerald-500 text-black'
+                      : 'bg-gradient-to-r from-[#5BE2FF] to-[#34bce0] text-[#091c2e] hover:brightness-110'
+                  } disabled:opacity-60`}
+                >
+                  {isBusy ? 'Applying...' : isActive ? 'Applied' : 'Apply Design'}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Quick Open Links to Preview Any Overlay With the Active Theme */}
+      <div className="bg-[#140a28]/95 border border-purple-800/60 rounded-md p-3.5 space-y-2">
+        <div className="text-xs font-bold uppercase tracking-wider text-purple-200">
+          Open Overlay to Inspect Active Design ({activePreset?.name}):
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {TARGET_OVERLAYS.map((ov) => (
+            <a
+              key={ov.path}
+              href={buildOverlayUrl(ov.path)}
+              target="_blank"
+              rel="noreferrer"
+              className="px-2.5 py-1 rounded bg-purple-950/80 border border-purple-700/50 hover:border-cyan-400 text-xs font-semibold text-cyan-200 transition"
+            >
+              Open {ov.label} ↗
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+

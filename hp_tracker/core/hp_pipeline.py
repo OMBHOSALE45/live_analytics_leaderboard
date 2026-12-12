@@ -422,12 +422,13 @@ class HPTrackerPipeline:
         self,
         frame: np.ndarray,
         hp_result: Dict[str, Any],
-        show_canvas_preview: bool = True
+        show_canvas_preview: bool = True,
+        in_place: bool = False
     ) -> np.ndarray:
         """
         Renders rich visual debug overlay on top of the frame.
         """
-        preview = frame.copy()
+        preview = frame if in_place else frame.copy()
         h, w = preview.shape[:2]
 
         players = hp_result.get('players', [])

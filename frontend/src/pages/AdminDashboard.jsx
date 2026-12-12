@@ -3,6 +3,7 @@ import ColorTeamTable from '../components/ColorTeamTable';
 import LeaderboardStandingsTab from '../components/LeaderboardStandingsTab';
 import MatchScheduleTab from '../components/MatchScheduleTab';
 import OverlayBrandingTab from '../components/OverlayBrandingTab';
+import DesignSelectorTab from '../components/DesignSelectorTab';
 import { adminApiFetch, getOverlayKeyFromLocation } from '../utils/authApi';
 import { computeZoneSnapshot, formatMMSS } from '../utils/zoneTimer';
 
@@ -305,6 +306,7 @@ export default function AdminDashboard({
     { id: 'standings', label: 'Leaderboard' },
     { id: 'schedule', label: 'Match Schedule & Highlights' },
     { id: 'overlays', label: 'Overlays & Zones' },
+    { id: 'design', label: 'Design' },
     ...(isSuperAdmin ? [{ id: 'users', label: 'Admin Users' }] : []),
     { id: 'audit', label: 'Audit Log' }
   ];
@@ -777,6 +779,16 @@ export default function AdminDashboard({
             onUnauthorized={onLogout}
             onTournamentUpdated={applyTournamentPayload}
             onZoneAction={handleZoneAction}
+            notify={notify}
+          />
+        )}
+
+        {/* TAB 6: GLOBAL DESIGN STUDIO */}
+        {activeTab === 'design' && (
+          <DesignSelectorTab
+            tournament={tournament}
+            onUnauthorized={onLogout}
+            onTournamentUpdated={applyTournamentPayload}
             notify={notify}
           />
         )}

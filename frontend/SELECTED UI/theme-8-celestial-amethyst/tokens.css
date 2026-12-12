@@ -1,0 +1,45 @@
+/* =========================================================
+   THEME 8: CELESTIAL AMETHYST 3D (Astral Monolith)
+   ========================================================= */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+:root {
+  --font-display: 'Cinzel Decorative', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+
+  --bg-panel: linear-gradient(155deg, rgba(24, 14, 46, 0.94) 0%, rgba(11, 6, 24, 0.97) 100%);
+  --bg-row: linear-gradient(90deg, rgba(179, 102, 255, 0.10), rgba(15, 8, 34, 0.88));
+  --bg-row-top: linear-gradient(90deg, rgba(247, 178, 103, 0.28), rgba(179, 102, 255, 0.24));
+  --bg-results: radial-gradient(circle at 50% 18%, #3B1366 0%, #140826 50%, #07030F 100%);
+
+  --accent-primary: #F7B267;
+  --accent-secondary: #B366FF;
+  --accent-highlight: #FDE68A;
+  --alive-color: #C084FC;
+  --dead-color: rgba(192, 132, 252, 0.16);
+
+  --text-primary: #FAF5FF;
+  --text-secondary: #D8B4FE;
+  --text-inverse: #140826;
+
+  --border-primary: 1px solid rgba(247, 178, 103, 0.72);
+  --border-subtle: 1px solid rgba(179, 102, 255, 0.28);
+  --extrude-shadow:
+    0 1px 0 rgba(253, 230, 138, 0.50) inset,
+    0 -3px 0 rgba(76, 29, 149, 0.75) inset,
+    0 6px 0 #1A0B33,
+    0 7px 0 rgba(247, 178, 103, 0.55),
+    0 24px 48px rgba(0, 0, 0, 0.80),
+    0 0 30px rgba(179, 102, 255, 0.28);
+  --glow-primary: 0 0 24px rgba(179, 102, 255, 0.50);
+
+  --panel-clip: none;
+  --badge-clip: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+  --card-radius: 8px;
+
+  --ease-in: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.64, 0, 0.78, 0);
+  --dur-in: 1020ms;
+  --dur-out: 500ms;
+  --dur-loop: 5200ms;
+}

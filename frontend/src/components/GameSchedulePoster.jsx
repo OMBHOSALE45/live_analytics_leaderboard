@@ -64,7 +64,7 @@ export default function GameSchedulePoster({
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-lg border border-purple-500/40 text-white shadow-[0_0_55px_rgba(91,33,182,0.45)] select-none ${
+      className={`sched-stage relative w-full overflow-hidden rounded-lg border border-purple-500/40 text-white shadow-[0_0_55px_rgba(91,33,182,0.45)] select-none ${
         obsMode && isTransparentCenter ? 'bg-[#120726]/85' : 'bg-[#120628]'
       }`}
       style={
@@ -90,7 +90,7 @@ export default function GameSchedulePoster({
             </div>
             <div>
               <h2
-                className="font-esports font-black italic text-3xl sm:text-4xl uppercase tracking-wider leading-none"
+                className="sched-title font-esports font-black italic text-3xl sm:text-4xl uppercase tracking-wider leading-none"
                 style={{
                   background: 'linear-gradient(180deg, #FFF7CC 0%, #F6C33B 65%, #D97706 100%)',
                   WebkitBackgroundClip: 'text',
@@ -178,7 +178,7 @@ export default function GameSchedulePoster({
         </div>
 
         {/* Pink Divider Accent */}
-        <div className="h-[2px] w-full bg-gradient-to-r from-[#ff2e79] via-purple-500/70 to-transparent" />
+        <div className="sched-divider h-[2px] w-full bg-gradient-to-r from-[#ff2e79] via-purple-500/70 to-transparent" />
 
         {/* Bottom Match Fixtures Row */}
         <div className={`grid ${gridColsClass} gap-3`}>
@@ -192,7 +192,7 @@ export default function GameSchedulePoster({
             return (
               <div
                 key={slot.id || slot.matchNumber}
-                className={`relative rounded-sm overflow-hidden flex flex-col justify-between min-h-[205px] border transition ${
+                className={`sched-card relative rounded-sm overflow-hidden flex flex-col justify-between min-h-[205px] border transition ${
                   isNextUp
                     ? 'border-2 border-[#F6C33B] shadow-[0_0_22px_rgba(246,195,59,0.45)]'
                     : isLive
@@ -281,7 +281,7 @@ export default function GameSchedulePoster({
                   >
                     {slot.mapName || 'BERMUDA'}
                   </div>
-                  <div className="w-full text-center bg-gradient-to-r from-[#ffd84d] to-[#F6C33B] text-[#1f1200] font-esports font-black italic text-sm uppercase tracking-wider py-0.5 rounded-xs shadow">
+                  <div className="sched-badge-game w-full text-center bg-gradient-to-r from-[#ffd84d] to-[#F6C33B] text-[#1f1200] font-esports font-black italic text-sm uppercase tracking-wider py-0.5 rounded-xs shadow">
                     {slot.label || `GAME ${slot.matchNumber}`}
                   </div>
                 </div>

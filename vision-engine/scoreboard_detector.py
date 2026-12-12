@@ -1,6 +1,7 @@
 import os
 import re
 import sys
+import math
 import time
 import json
 import difflib
@@ -16,6 +17,13 @@ import cv2
 import numpy as np
 from collections import deque, Counter
 from typing import Dict, List, Tuple, Optional, Any
+
+try:
+  from PIL import Image as _PILImage, ImageDraw as _PILImageDraw, ImageFont as _PILImageFont
+except Exception:
+  _PILImage = None
+  _PILImageDraw = None
+  _PILImageFont = None
 
 try:
   from team_names import (
@@ -189,7 +197,7 @@ class DirectWindowCapture:
     self._control = None
     self._thread = None
     self._first_frame_ready = threading.Event()
-    self._min_push_interval = max(0.008, float(min_interval_ms) / 1000.0)
+    self._min_push_interval = max(0.001, float(min_interval_ms) / 1000.0)
     self._last_push_ts = 0.0
     self._frame_seq = 0
     self.backend = "unknown"
@@ -1765,6 +1773,10 @@ class ThreadedScoreboardDetector:
     self._weapon_tpl_matrix: Optional[np.ndarray] = None
     self._weapon_tpl_names: List[str] = []
     self._weapon_tpl_is_custom: Optional[np.ndarray] = None
+    self._weapon_word_matrix: Optional[np.ndarray] = None
+    self._weapon_word_names: List[str] = []
+    self._weapon_word_aspects: Optional[np.ndarray] = None
+    self._weapon_live_words: List[Tuple[str, float, np.ndarray]] = []
     self.weapon_confirmed: Dict[str, Optional[str]] = {'primary': None, 'secondary': None}
     self.weapon_cand: Dict[str, Optional[str]] = {'primary': None, 'secondary': None}
     self.weapon_cand_count: Dict[str, int] = {'primary': 0, 'secondary': 0}
@@ -2351,15 +2363,16 @@ class ThreadedScoreboardDetector:
   def _reset_weapon_state(self):
     self._reset_gear_state()
 
-  def _reset_active_player_state(self):
-    """Flushes above-head player slot, weapon, and armor tracking immediately on team switch."""
+  def _reset_active_player_state(self, reset_gear: bool = True):
+    """Flushes above-head player slot and (optionally) weapon/armor tracking."""
     self.active_player_slot = None
     self.active_player_cand = None
     self.active_player_cand_count = 0
     self.active_player_box = None
-    self.active_player_helmet = None
-    self.active_player_vest = None
-    self._reset_gear_state()
+    if reset_gear:
+      self.active_player_helmet = None
+      self.active_player_vest = None
+      self._reset_gear_state()
 
   def detect_above_head_player_slot(
     self,
@@ -2585,69 +2598,146 @@ class ThreadedScoreboardDetector:
     return None
 
   @classmethod
-  def _classify_armor_crop_level(cls, crop_bgr: np.ndarray, max_level: int = 5) -> int:
+  def _classify_armor_crop_level(cls, crop_bgr: np.ndarray, max_level: int = 5) -> Optional[int]:
     """
-    Classifies helmet/vest level (0-5) from a single icon crop:
-    1) Stacked horizontal white level bars beside a yellow icon (spectator HUD cards), OR
-    2) White diagonal/horizontal level lines in bottom-right corner badge (handles dark tactical vests), OR
-    3) Vivid tier foreground pixels ignoring sandy/terrain ground (S>=90 & V>=130), OR
-    4) Bright pure-white icon silhouette for Lv. 1 armor (S<65 & V>=185).
+    Sub-millisecond Helmet/Vest level detector (0..5) using stacked white bars in bottom-right corner badge:
+    - Returns None when slot is dark/dim/occluded so last confirmed level is retained.
+    - Reads tilted stacked white bars strictly in bottom-right corner pill (y>=0.36, x>=0.44)
+      so background sky/terrain above the icon never inflates bar counts and yellow + 2 bars = Lv.2.
     """
     if crop_bgr is None or crop_bgr.size == 0:
       return 0
     ch, cw = crop_bgr.shape[:2]
+    if ch < 10 or cw < 10:
+      return 0
     hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
+    gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
 
-    # 1. Tick-bar counter when crop includes vertically stacked white bars beside a vivid armor icon
-    if ch >= 20 and cw >= 20:
-      bar_region = hsv[:, int(cw * 0.56):]
-      row_white = np.mean((bar_region[:, :, 1] < 65) & (bar_region[:, :, 2] >= 195), axis=1) >= 0.25
-      ticks = 0
-      in_run = False
-      for has_w in row_white:
-        if has_w and not in_run:
-          ticks += 1
-          in_run = True
-        elif not has_w:
-          in_run = False
-      # Only trust single-run tick when it sits in top half OR is a flat thin horizontal bar (not tall /// stripes)
-      max_run_h = 0
-      cur_run_h = 0
-      for has_w in row_white:
-        cur_run_h = (cur_run_h + 1) if has_w else 0
-        if cur_run_h > max_run_h:
-          max_run_h = cur_run_h
-      is_flat_single = (ticks == 1) and (bool(np.any(row_white[:int(ch * 0.45)])) or max_run_h <= max(4, int(ch * 0.14)))
-      if (2 <= ticks <= max_level) or is_flat_single:
-        icon_viv = hsv[:, :int(cw * 0.56)]
-        if np.mean((icon_viv[:, :, 1] >= 110) & (icon_viv[:, :, 2] >= 140)) >= 0.08:
-          return int(ticks)
+    # Dim / darkened spectator card guard -> retain last confirmed armor level
+    hsv_s = hsv[::2, ::2, 2]
+    gray_s = gray[::2, ::2]
+    p96_v = float(np.percentile(hsv_s, 96))
+    dyn_range = float(np.percentile(gray_s, 96) - np.percentile(gray_s, 25))
+    if p96_v < 95.0 or dyn_range < 32.0:
+      return None
 
-    # 2. Corner white-line badge counter (diagonal/horizontal 1..5 strokes on dark vests & helmets)
+    # 1. Verify helmet/vest icon presence in left/center portion before counting bars
+    iy0, iy1 = max(0, int(ch * 0.10)), min(ch, int(ch * 0.94))
+    ix0, ix1 = max(0, int(cw * 0.04)), min(cw, int(cw * 0.66))
+    icon_hsv = hsv[iy0:iy1:2, ix0:ix1:2]
+    icon_px = float(max(1, icon_hsv.shape[0] * icon_hsv.shape[1]))
+    icon_viv = (icon_hsv[:, :, 1] >= 90) & (icon_hsv[:, :, 2] >= 115)
+    icon_white = (icon_hsv[:, :, 1] < 72) & (icon_hsv[:, :, 2] >= 180)
+    viv_icon_ratio = float(np.count_nonzero(icon_viv)) / icon_px
+    white_icon_ratio = float(np.count_nonzero(icon_white)) / icon_px
+
+    # 2. Fast 2x-upscaled Morphological TopHat stacked bar counter in bottom-right corner badge (y>=0.34, x>=0.42)
+    by0, bx0 = int(ch * 0.34), int(cw * 0.42)
+    if (ch - by0) >= 12 and (cw - bx0) >= 12:
+      bh_b, bw_b = ch - by0, cw - bx0
+      uw, uh = bw_b * 2, bh_b * 2
+      up_g = cv2.resize(gray[by0:, bx0:], (uw, uh), interpolation=cv2.INTER_CUBIC)
+      up_s = cv2.resize(hsv[by0:, bx0:, 1], (uw, uh), interpolation=cv2.INTER_LINEAR)
+      up_v = cv2.resize(hsv[by0:, bx0:, 2], (uw, uh), interpolation=cv2.INTER_LINEAR)
+      k_th = cv2.getStructuringElement(cv2.MORPH_RECT, (max(9, int(uw * 0.28) | 1), max(7, int(uh * 0.16) | 1)))
+      tophat = cv2.morphologyEx(up_g, cv2.MORPH_TOPHAT, k_th)
+      bg_b = float(np.percentile(up_g[::2, ::2], 35))
+      w_thr = max(140.0, min(195.0, bg_b + 34.0))
+      wmask = (
+        (up_s < 85)
+        & (up_v >= 165)
+        & (up_g >= w_thr)
+        & (tophat >= 22)
+      ).astype(np.uint8) * 255
+
+      nc, lbls, stats, _ = cv2.connectedComponentsWithStats(wmask, connectivity=8)
+      clean_m = np.zeros_like(wmask)
+      min_bar_w = max(8, int(uw * 0.22))
+      max_bar_h = max(8, int(uh * 0.50))
+      valid_comps = 0
+      for cid in range(1, nc):
+        cx, cy, cbw, cbh, area = [int(v) for v in stats[cid]]
+        if cbw >= min_bar_w and cbh <= max_bar_h and area >= 24:
+          clean_m[lbls == cid] = 255
+          valid_comps += 1
+
+      if valid_comps > 0:
+        best_peaks = 0
+        best_score = -1.0
+        half_w, half_h = uw * 0.5, uh * 0.5
+        for ang in (-18.0, -24.0, -12.0, 0.0):
+          if ang == 0.0:
+            rot = clean_m
+          else:
+            M = cv2.getRotationMatrix2D((half_w, half_h), ang, 1.0)
+            rot = cv2.warpAffine(clean_m, M, (uw, uh), flags=cv2.INTER_LINEAR)
+          prof = np.sum(rot > 100, axis=1).astype(np.float32)
+          pm = float(np.max(prof)) if prof.size else 0.0
+          if pm < max(6.0, float(min_bar_w) * 0.65):
+            continue
+          thr = max(6.0, pm * 0.42)
+          in_pk = False
+          pks: List[Tuple[int, int, float]] = []
+          cur_mx = 0.0
+          cur_s = 0
+          for yi, val in enumerate(prof):
+            if val >= thr and not in_pk:
+              in_pk = True
+              cur_s = yi
+              cur_mx = float(val)
+            elif val >= thr and in_pk:
+              if val > cur_mx:
+                cur_mx = float(val)
+            elif val < thr * 0.50 and in_pk:
+              in_pk = False
+              pks.append((cur_s, yi - 1, cur_mx))
+          if in_pk:
+            pks.append((cur_s, len(prof) - 1, cur_mx))
+
+          merged_pks: List[Tuple[int, int, float]] = []
+          for ps, pe, pmx in pks:
+            if not merged_pks:
+              merged_pks.append((ps, pe, pmx))
+            else:
+              prev_s, prev_e, prev_mx = merged_pks[-1]
+              valley = float(np.min(prof[prev_e:ps + 1])) if ps >= prev_e else min(prev_mx, pmx)
+              if valley <= min(thr * 0.50, min(prev_mx, pmx) * 0.30) and (ps - prev_e) >= 3:
+                merged_pks.append((ps, pe, pmx))
+              else:
+                merged_pks[-1] = (prev_s, pe, max(prev_mx, pmx))
+
+          if 1 <= len(merged_pks) <= max_level:
+            sc = float(np.std(prof)) + sum(x[2] for x in merged_pks) * 0.15
+            if sc > best_score:
+              best_score = sc
+              best_peaks = len(merged_pks)
+            if ang == -18.0 and len(merged_pks) == valid_comps:
+              break
+
+        if (viv_icon_ratio >= 0.065 or white_icon_ratio >= 0.075):
+          if 1 <= best_peaks <= max_level:
+            return int(best_peaks)
+          if 1 <= valid_comps <= max_level:
+            return int(valid_comps)
+
+    if viv_icon_ratio < 0.065 and white_icon_ratio < 0.075:
+      return 0
+
+    # 3. Backup corner line counter when bars are diagonal / corner-styled
     corner_lvl = cls._count_corner_white_lines(crop_bgr, max_level=max_level)
-    if corner_lvl is not None and corner_lvl >= 2:
+    if corner_lvl is not None and corner_lvl >= 1:
       return int(corner_lvl)
 
-    # 3. Vivid icon tier classification (ignores low-saturation terrain bleed; beats single-blob blur)
-    total_px = float(max(1, ch * cw))
-    vivid = (hsv[:, :, 1] >= 90) & (hsv[:, :, 2] >= 130)
-    viv_ratio = float(np.count_nonzero(vivid)) / total_px
-    if viv_ratio >= 0.045:
-      med_h = int(np.median(hsv[:, :, 0][vivid]))
+    # 4. Bare icon without readable bars (Lv. 5 purple / Lv. 4 red / Lv. 1 white/yellow fallback)
+    if viv_icon_ratio >= 0.065:
+      med_h = int(np.median(icon_hsv[:, :, 0][icon_viv]))
       if max_level >= 5 and (120 <= med_h <= 165):
         return 5
       if med_h <= 11 or med_h >= 166:
         return 4
-      if 12 <= med_h <= 38:
-        return 3
-      return 2
-
-    if corner_lvl == 1:
       return 1
 
-    # 4. Pure-white icon silhouette (Lv. 1 default armor)
-    white_px = (hsv[:, :, 1] < 65) & (hsv[:, :, 2] >= 185)
-    if (float(np.count_nonzero(white_px)) / total_px) >= 0.055:
+    if white_icon_ratio >= 0.075:
       return 1
     return 0
 
@@ -2664,7 +2754,12 @@ class ThreadedScoreboardDetector:
     return cls._classify_armor_crop_level(frame[y1:y2, x1:x2], max_level=max_level)
 
   def detect_armor_slots(self, frame: np.ndarray) -> Tuple[Optional[int], Optional[int]]:
-    """Detects & 3-frame debounces Helmet (0-5) and Vest (0-5) levels when ROIs are configured."""
+    """
+    Stable Helmet (0-5) and Vest (0-5) level detector:
+    - Instant 1-frame initial lock when first detected.
+    - 3-frame hysteresis when changing an already-confirmed level (stops Vest/Helmet jitter).
+    - Retains last confirmed level when slot darkens/dims (raw_lvl is None).
+    """
     if self.hp_pipeline is None or frame is None or frame.size == 0:
       return self.armor_confirmed['helmet'], self.armor_confirmed['vest']
 
@@ -2677,12 +2772,17 @@ class ThreadedScoreboardDetector:
         self.armor_confirmed[key] = None
         continue
       raw_lvl = self._detect_armor_roi_level(frame, pbox, max_level=5)
+      if raw_lvl is None:
+        # Dark/dim/occluded slot: retain last confirmed armor level
+        continue
+      cur_confirmed = self.armor_confirmed.get(key)
+      req_frames = 1 if (cur_confirmed is None and raw_lvl > 0) else 3
       if raw_lvl == self.armor_cand[key]:
         self.armor_cand_count[key] += 1
       else:
         self.armor_cand[key] = raw_lvl
         self.armor_cand_count[key] = 1
-      if self.armor_cand_count[key] >= 3:
+      if self.armor_cand_count[key] >= req_frames:
         self.armor_confirmed[key] = raw_lvl
 
     return self.armor_confirmed['helmet'], self.armor_confirmed['vest']
@@ -2723,8 +2823,108 @@ class ThreadedScoreboardDetector:
       return None
     return canvas
 
+  @staticmethod
+  def _normalize_word_vec(gray_crop: Optional[np.ndarray]) -> Optional[np.ndarray]:
+    """Stretch-normalizes a tight weapon name crop into a 20x64 float32 unit vector."""
+    if gray_crop is None or gray_crop.size == 0:
+      return None
+    h, w = gray_crop.shape[:2]
+    if h < 3 or w < 4:
+      return None
+    interp = cv2.INTER_AREA if (w > 64 or h > 20) else cv2.INTER_LINEAR
+    rs = cv2.resize(gray_crop, (64, 20), interpolation=interp).astype(np.float32)
+    v = rs.ravel()
+    v -= float(np.mean(v))
+    n = float(np.linalg.norm(v))
+    if n < 1e-6:
+      return None
+    return v / n
+
+  @classmethod
+  def _build_word_bank(
+    cls,
+    stems: List[str]
+  ) -> Tuple[Optional[np.ndarray], List[str], Optional[np.ndarray]]:
+    """Pre-renders tight normalized weapon name templates for sub-millisecond word matching."""
+    vecs: List[np.ndarray] = []
+    names: List[str] = []
+    aspects: List[float] = []
+    font_paths = [
+      p for p in (
+        r'C:\Windows\Fonts\segoeui.ttf',
+        r'C:\Windows\Fonts\segoeuib.ttf',
+        r'C:\Windows\Fonts\arial.ttf',
+        r'C:\Windows\Fonts\arialbd.ttf',
+        r'C:\Windows\Fonts\calibri.ttf',
+        r'C:\Windows\Fonts\calibrib.ttf',
+        r'C:\Windows\Fonts\tahoma.ttf',
+      )
+      if os.path.exists(p)
+    ]
+
+    def _labels_for_stem(stem: str) -> List[str]:
+      up = stem.replace('_', '-').upper()
+      base = stem.replace('_', ' ').strip()
+      title = ' '.join(tok.capitalize() if not any(c.isdigit() for c in tok) else tok.upper() for tok in base.split())
+      out = [up, title]
+      if stem != up:
+        out.append(base)
+      if up == 'TROGUN':
+        out.extend(['TROGON', 'Trogon'])
+      elif up == 'MAG-7':
+        out.extend(['MAG7', 'Mag-7'])
+      elif up == 'HEALING PISTOL':
+        out.extend(['TREATMENT PISTOL', 'Treatment Pistol'])
+      return list(dict.fromkeys(out))
+
+    if _PILImage is not None and font_paths:
+      fonts = []
+      for fp in font_paths:
+        for sz in (14, 18):
+          try:
+            fonts.append(_PILImageFont.truetype(fp, sz))
+          except Exception:
+            pass
+      for font in fonts:
+        for stem in stems:
+          for lbl in _labels_for_stem(stem):
+            im = _PILImage.new('L', (280, 40), 0)
+            _PILImageDraw.Draw(im).text((4, 4), lbl, fill=255, font=font)
+            arr = np.asarray(im, dtype=np.uint8)
+            pts = cv2.findNonZero(arr)
+            if pts is None:
+              continue
+            bx, by, bw, bh = cv2.boundingRect(pts)
+            vec = cls._normalize_word_vec(arr[by:by + bh, bx:bx + bw])
+            if vec is not None:
+              vecs.append(vec)
+              names.append(stem)
+              aspects.append(float(bw) / float(max(1, bh)))
+    else:
+      for stem in stems:
+        for lbl in _labels_for_stem(stem):
+          canvas = np.zeros((40, 280), dtype=np.uint8)
+          cv2.putText(canvas, lbl, (4, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.75, 255, 2, cv2.LINE_AA)
+          pts = cv2.findNonZero(canvas)
+          if pts is None:
+            continue
+          bx, by, bw, bh = cv2.boundingRect(pts)
+          vec = cls._normalize_word_vec(canvas[by:by + bh, bx:bx + bw])
+          if vec is not None:
+            vecs.append(vec)
+            names.append(stem)
+            aspects.append(float(bw) / float(max(1, bh)))
+
+    if not vecs:
+      return None, [], None
+    return (
+      np.vstack(vecs).astype(np.float32),
+      names,
+      np.asarray(aspects, dtype=np.float32),
+    )
+
   def reload_weapon_templates(self) -> int:
-    """Loads custom 64x64 binary templates plus weapon PNG catalog & alpha silhouettes from Wepones/."""
+    """Loads custom templates, Wepones PNG silhouettes (including Fist), and fast name bitmap bank."""
     loaded: Dict[str, np.ndarray] = {}
     catalog: Dict[str, str] = {}
     logo_templates: Dict[str, List[np.ndarray]] = {}
@@ -2745,10 +2945,35 @@ class ThreadedScoreboardDetector:
             continue
           alpha_mask = (rgba[:, :, 3] > 80).astype(np.uint8) * 255
           tpl_64 = self._normalize_mask_to_64(alpha_mask)
+          variants: List[np.ndarray] = []
           if tpl_64 is not None:
-            logo_templates[stem] = [tpl_64, cv2.flip(tpl_64, 1)]
+            variants.extend([tpl_64, cv2.flip(tpl_64, 1)])
+          if nkey == 'fist':
+            # Add bright inner fist contour variant (for outline + solid white HUD fist icons)
+            white_inner = (
+              (rgba[:, :, 3] > 80)
+              & (rgba[:, :, 0] > 155)
+              & (rgba[:, :, 1] > 155)
+              & (rgba[:, :, 2] > 155)
+            ).astype(np.uint8) * 255
+            wtpl = self._normalize_mask_to_64(white_inner)
+            if wtpl is not None:
+              variants.extend([wtpl, cv2.flip(wtpl, 1)])
+          if variants:
+            logo_templates[stem] = variants
     except Exception as e:
       print(f"[WeaponCatalog Warning] Failed scanning Wepones PNGs: {e}", flush=True)
+
+    # Register common in-game spelling aliases mapping cleanly onto Wepones PNG stems
+    for alias_k, target_k in (
+      ('trogon', 'trogun'),
+      ('mag7', 'mag7'),
+      ('treatmentpistol', 'healingpistol'),
+      ('fists', 'fist'),
+      ('knuckle', 'fist'),
+    ):
+      if alias_k not in catalog and target_k in catalog:
+        catalog[alias_k] = catalog[target_k]
 
     try:
       os.makedirs(self.weapon_templates_dir, exist_ok=True)
@@ -2793,6 +3018,9 @@ class ThreadedScoreboardDetector:
           names.append(stem)
           is_custom.append(False)
 
+    stems_for_words = sorted(set(catalog.values()))
+    w_mat, w_names, w_aspects = self._build_word_bank(stems_for_words)
+
     with self.weapon_templates_lock:
       self.weapon_templates = loaded
       self.weapon_catalog = catalog
@@ -2800,26 +3028,170 @@ class ThreadedScoreboardDetector:
       self._weapon_tpl_matrix = np.vstack(vecs).astype(np.float32) if vecs else None
       self._weapon_tpl_names = names
       self._weapon_tpl_is_custom = np.asarray(is_custom, dtype=bool) if is_custom else None
+      self._weapon_word_matrix = w_mat
+      self._weapon_word_names = w_names
+      self._weapon_word_aspects = w_aspects
       if self._weapon_tpl_matrix is not None and len(self._weapon_tpl_matrix) > 0:
         _ = self._weapon_tpl_matrix @ self._weapon_tpl_matrix[0]
+      if self._weapon_word_matrix is not None and len(self._weapon_word_matrix) > 0:
+        _ = self._weapon_word_matrix @ self._weapon_word_matrix[0]
         _ = cv2.connectedComponentsWithStats(np.zeros((32, 64), dtype=np.uint8), connectivity=8)
     return len(loaded) + len(logo_templates)
 
   @classmethod
-  def extract_weapon_silhouette_mask(cls, crop_bgr: np.ndarray) -> Optional[np.ndarray]:
+  def _extract_word_candidate_from_band(
+    cls,
+    crop_bgr: np.ndarray,
+    hsv: np.ndarray,
+    gray: np.ndarray,
+    by0: int,
+    by1: int,
+    bx0: int,
+    bx1: int,
+  ) -> Tuple[Optional[np.ndarray], Optional[np.ndarray], Optional[Tuple[int, int, int, int]], float, int]:
+    """Extracts tight normalized word vector + OCR crop + bbox + local top edge y0 inside a ROI band."""
+    bh = by1 - by0
+    bw = bx1 - bx0
+    if bh < 6 or bw < 10:
+      return None, None, None, 0.0, 999
+    bgray = gray[by0:by1, bx0:bx1]
+    bhsv = hsv[by0:by1, bx0:bx1]
+    bg = float(np.percentile(bgray[::2, ::2], 25))
+    thr = max(106.0, min(198.0, bg + 32.0))
+    mask = ((bgray >= thr) & (bhsv[:, :, 1] < 95)).astype(np.uint8) * 255
+    if bg > 75.0 or int(cv2.countNonZero(mask)) < 18:
+      btop = cv2.morphologyEx(bgray, cv2.MORPH_TOPHAT, np.ones((9, 9), np.uint8))
+      mask = (
+        (bhsv[:, :, 1] < 95)
+        & ((bgray >= thr) | ((btop >= 26) & (bhsv[:, :, 2] >= 120)))
+      ).astype(np.uint8) * 255
+    nc, _, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    glyphs: List[Tuple[int, int, int, int]] = []
+    max_glyph_h = max(6, int(bh * 0.88))
+    max_glyph_w = max(8, int(bw * 0.34))
+    max_area = max(32, int(bh * bw * 0.22))
+    for cid in range(1, nc):
+      gx, gy, gw, gh, area = [int(v) for v in stats[cid]]
+      if area < 3 or area > max_area or gh < 4 or gh > max_glyph_h or gw > max_glyph_w:
+        continue
+      if (gx <= 0 or (gx + gw) >= (bw - 1)) and gw <= 4 and gh >= int(bh * 0.55):
+        continue
+      glyphs.append((gx, gy, gw, gh))
+    if len(glyphs) < 2:
+      return None, None, None, 0.0, 999
+
+    # Group by strongest horizontal baseline (exclude distant top icons when scanning full box)
+    med_h = float(np.median([g[3] for g in glyphs]))
+    cys = sorted(g[1] + g[3] * 0.5 for g in glyphs)
+    best_line: List[Tuple[int, int, int, int]] = []
+    for ref_cy in cys:
+      cand_line = [g for g in glyphs if abs((g[1] + g[3] * 0.5) - ref_cy) <= max(5.0, med_h * 0.72)]
+      # Prefer bottommost / left-aligned multi-glyph text line
+      if len(cand_line) > len(best_line) or (len(cand_line) == len(best_line) and ref_cy > (best_line[0][1] if best_line else -1)):
+        best_line = cand_line
+    row_g = best_line if len(best_line) >= 2 else glyphs
+    row_g.sort(key=lambda g: g[0])
+
+    clusters: List[List[Tuple[int, int, int, int]]] = [[row_g[0]]]
+    max_gap = max(8.0, med_h * 1.45)
+    for g_item in row_g[1:]:
+      prev_end = clusters[-1][-1][0] + clusters[-1][-1][2]
+      if (g_item[0] - prev_end) <= max_gap:
+        clusters[-1].append(g_item)
+      else:
+        clusters.append([g_item])
+
+    valid_clusters = [c for c in clusters if len(c) >= 2]
+    if not valid_clusters:
+      return None, None, None, 0.0, 999
+    best_c = max(valid_clusters, key=lambda c: len(c) * 100 - c[0][0])
+    if len(valid_clusters[0]) >= 3 and (len(best_c) - len(valid_clusters[0])) <= 1:
+      best_c = valid_clusters[0]
+
+    x0 = min(c[0] for c in best_c)
+    y0 = min(c[1] for c in best_c)
+    x1 = max(c[0] + c[2] for c in best_c)
+    y1 = max(c[1] + c[3] for c in best_c)
+    ww = x1 - x0
+    wh = y1 - y0
+    if ww < 6 or wh < 4:
+      return None, None, None, 0.0, 999
+
+    contrast = np.clip(bgray[y0:y1, x0:x1].astype(np.float32) - bg, 0.0, 255.0).astype(np.uint8)
+    word_vec = cls._normalize_word_vec(contrast)
+    if word_vec is None:
+      return None, None, None, 0.0, 999
+    aspect = float(ww) / float(max(1, wh))
+    abs_box = (bx0 + x0, by0 + y0, bx0 + x1, by0 + y1)
+    px0 = max(0, x0 - 4)
+    py0 = max(0, y0 - 3)
+    px1 = min(bw, x1 + 4)
+    py1 = min(bh, y1 + 3)
+    ocr_patch = crop_bgr[by0 + py0:by0 + py1, bx0 + px0:bx0 + px1]
+    return word_vec, ocr_patch, abs_box, aspect, y0
+
+  @classmethod
+  def _extract_weapon_word_info(
+    cls,
+    crop_bgr: np.ndarray,
+    hsv: Optional[np.ndarray] = None,
+    gray: Optional[np.ndarray] = None,
+    allow_full: bool = False,
+  ) -> Tuple[Optional[np.ndarray], Optional[np.ndarray], Optional[Tuple[int, int, int, int]], float]:
     """
-    Isolates clean white/neutral gun silhouette inside horizontal weapon ROI, drops perimeter box borders
-    and small bottom-left weapon label letters, then returns a centered 64x64 binary mask.
+    Extracts tight normalized word vector + padded OCR crop + bbox from weapon name label (~0.25ms).
+    Automatically retries full box when lower-band crop misses or clips top of tightly boxed labels (e.g. 'Fist').
+    """
+    if crop_bgr is None or crop_bgr.size == 0:
+      return None, None, None, 0.0
+    ch, cw = crop_bgr.shape[:2]
+    if ch < 8 or cw < 12:
+      return None, None, None, 0.0
+    if hsv is None:
+      hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
+    if gray is None:
+      gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
+
+    is_wide_card = cw >= int(ch * 1.35)
+    if not is_wide_card:
+      wv, patch, abox, wasp, _ = cls._extract_word_candidate_from_band(crop_bgr, hsv, gray, 0, ch, 0, cw)
+      return wv, patch, abox, wasp
+
+    wv1, patch1, abox1, wasp1, local_y0 = cls._extract_word_candidate_from_band(
+      crop_bgr, hsv, gray, int(ch * 0.42), int(ch * 0.98), 0, int(cw * 0.86)
+    )
+    need_full = allow_full or (wv1 is None) or (local_y0 <= 3)
+    if need_full:
+      wv2, patch2, abox2, wasp2, _ = cls._extract_word_candidate_from_band(
+        crop_bgr, hsv, gray, 0, ch, 0, int(cw * 0.88)
+      )
+      if wv2 is not None and (wv1 is None or local_y0 <= 3 or allow_full):
+        return wv2, patch2, abox2, wasp2
+    return wv1, patch1, abox1, wasp1
+
+  @classmethod
+  def extract_weapon_silhouette_mask(
+    cls,
+    crop_bgr: np.ndarray,
+    exclude_box: Optional[Tuple[int, int, int, int]] = None,
+    hsv: Optional[np.ndarray] = None,
+    gray: Optional[np.ndarray] = None,
+  ) -> Optional[np.ndarray]:
+    """
+    Isolates clean white/neutral gun or fist silhouette inside weapon ROI, masks out border strokes
+    and any detected bottom label box, then returns a centered 64x64 binary mask.
     """
     if crop_bgr is None or crop_bgr.size == 0:
       return None
     ch, cw = crop_bgr.shape[:2]
-    hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
+    if hsv is None:
+      hsv = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2HSV)
+    if gray is None:
+      gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
     pure_white = ((hsv[:, :, 1] < 50) & (hsv[:, :, 2] > 190)).astype(np.uint8) * 255
     pure_cnt = int(cv2.countNonZero(pure_white))
     min_white = max(14, int(round(ch * cw * 0.015)))
 
-    gray = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY)
     local_bg = float(np.percentile(gray, 35))
     neutral_hud = (
       (hsv[:, :, 1] < 65)
@@ -2828,7 +3200,6 @@ class ThreadedScoreboardDetector:
     ).astype(np.uint8) * 255
     neutral_cnt = int(cv2.countNonZero(neutral_hud))
 
-    # Avoid clipped bright highlights (~V>190 only) on gray transparent weapon HUDs while rejecting flooded sky
     if pure_cnt < int(round(ch * cw * 0.06)) and min_white <= neutral_cnt <= int(round(ch * cw * 0.45)):
       white = neutral_hud
     elif pure_cnt >= min_white:
@@ -2836,7 +3207,13 @@ class ThreadedScoreboardDetector:
     else:
       return None
 
-    # Keep genuine gun components while filtering frame-border strokes & small bottom-left label glyphs
+    if exclude_box is not None and cw >= int(ch * 1.35):
+      ex0, ey0, ex1, ey1 = exclude_box
+      # Only suppress text rectangle if it sits in the bottom region (never zero out a tall centered FIST icon)
+      if ey0 >= int(ch * 0.42):
+        white = white.copy()
+        white[max(0, ey0 - 2):min(ch, ey1 + 2), max(0, ex0 - 2):min(cw, ex1 + 2)] = 0
+
     n_lbl, labels, stats, _ = cv2.connectedComponentsWithStats(white, connectivity=8)
     non_border: List[Tuple[int, int]] = []
     for lbl in range(1, n_lbl):
@@ -2856,7 +3233,7 @@ class ThreadedScoreboardDetector:
         if area < area_floor:
           continue
         bx, by, bw, bh, _ = [int(v) for v in stats[lbl]]
-        if cw >= int(ch * 1.45) and max_area >= 120 and (bx + bw) <= int(cw * 0.36) and by >= int(ch * 0.45) and area < int(max_area * 0.45):
+        if cw >= int(ch * 1.45) and max_area >= 120 and (bx + bw) <= int(cw * 0.42) and by >= int(ch * 0.42) and area < int(max_area * 0.45):
           continue
         clean[labels == lbl] = 255
       if int(cv2.countNonZero(clean)) < min_white:
@@ -2867,10 +3244,78 @@ class ThreadedScoreboardDetector:
 
     return cls._normalize_mask_to_64(clean)
 
-  def _match_weapon_template(self, sil_64: Optional[np.ndarray]) -> Tuple[Optional[str], float]:
-    """Vectorized 0.1ms L2 dot-product match against all custom templates (>=0.72) & Wepones alpha masks (>=0.62)."""
+  def _match_weapon_word_fast(
+    self,
+    word_vec: Optional[np.ndarray],
+    word_aspect: float
+  ) -> Tuple[Optional[str], float, float, float]:
+    """
+    0.15ms vectorized word-template match against live stream cache + pre-rendered weapon name bank.
+    Returns (best_stem, best_score, margin_vs_second_weapon, best_live_score).
+    """
+    if word_vec is None:
+      return None, 0.0, 0.0, 0.0
+
+    best_live_id: Optional[str] = None
+    best_live_score = 0.0
+    second_live_score = 0.0
+    with self.weapon_templates_lock:
+      live_entries = list(getattr(self, '_weapon_live_words', ()))
+      mat = getattr(self, '_weapon_word_matrix', None)
+      names = list(getattr(self, '_weapon_word_names', ()))
+      aspects = getattr(self, '_weapon_word_aspects', None)
+
+    for l_stem, l_aspect, l_vec in live_entries:
+      asp_ratio = (word_aspect + 1e-3) / (float(l_aspect) + 1e-3)
+      if asp_ratio < 0.65 or asp_ratio > 1.55:
+        continue
+      sc = float(np.dot(word_vec, l_vec))
+      if sc > best_live_score:
+        if best_live_id is not None and l_stem != best_live_id:
+          second_live_score = max(second_live_score, best_live_score)
+        best_live_score = sc
+        best_live_id = l_stem
+      elif l_stem != best_live_id and sc > second_live_score:
+        second_live_score = sc
+
+    if best_live_id is not None and best_live_score >= 0.80:
+      return best_live_id, best_live_score, max(0.0, best_live_score - second_live_score), best_live_score
+
+    if mat is None or len(names) == 0:
+      return best_live_id, best_live_score, max(0.0, best_live_score - second_live_score), best_live_score
+
+    raw_scores = mat @ word_vec
+    if aspects is not None and len(aspects) == len(raw_scores) and word_aspect > 0.3:
+      log_diff = np.abs(np.log((word_aspect + 1e-3) / (aspects + 1e-3)))
+      penalties = np.maximum(0.0, log_diff - 0.28) * 0.25
+      adj_scores = np.where(log_diff <= 0.56, raw_scores - penalties, -1.0)
+    else:
+      adj_scores = raw_scores
+
+    best_per_stem: Dict[str, float] = {}
+    top_indices = np.argsort(adj_scores)[::-1][:min(32, len(adj_scores))]
+    for idx in top_indices:
+      sc = float(adj_scores[idx])
+      if sc <= 0.0:
+        break
+      st = names[idx]
+      if st not in best_per_stem or sc > best_per_stem[st]:
+        best_per_stem[st] = sc
+
+    if best_live_id is not None and best_live_score > best_per_stem.get(best_live_id, 0.0):
+      best_per_stem[best_live_id] = best_live_score
+
+    if not best_per_stem:
+      return None, 0.0, 0.0, best_live_score
+    ranked = sorted(best_per_stem.items(), key=lambda x: x[1], reverse=True)
+    top_id, top_sc = ranked[0]
+    second_sc = ranked[1][1] if len(ranked) > 1 else 0.0
+    return top_id, float(top_sc), float(top_sc - second_sc), best_live_score
+
+  def _match_weapon_template(self, sil_64: Optional[np.ndarray]) -> Tuple[Optional[str], float, float]:
+    """Vectorized 0.1ms L2 silhouette match returning (best_stem, best_score, margin_vs_second)."""
     if sil_64 is None:
-      return None, 0.0
+      return None, 0.0, 0.0
     catalog = getattr(self, 'weapon_catalog', {})
     with self.weapon_templates_lock:
       mat = getattr(self, '_weapon_tpl_matrix', None)
@@ -2884,18 +3329,32 @@ class ThreadedScoreboardDetector:
       v -= float(np.mean(v))
       n = float(np.linalg.norm(v))
       if n < 1e-6:
-        return None, 0.0
+        return None, 0.0, 0.0
       scores = mat @ (v / n)
       if is_custom is not None and bool(np.any(is_custom)):
         c_scores = np.where(is_custom, scores, -1.0)
         c_idx = int(np.argmax(c_scores))
         if float(c_scores[c_idx]) >= 0.72:
-          return names[c_idx], float(c_scores[c_idx])
-      l_idx = int(np.argmax(scores))
-      l_score = float(scores[l_idx])
+          c_best = float(c_scores[c_idx])
+          c_name = names[c_idx]
+          other = float(np.max(np.where(is_custom & (np.asarray(names) != c_name), scores, 0.0)))
+          return c_name, c_best, max(0.0, c_best - other)
+
+      top_indices = np.argsort(scores)[::-1][:min(24, len(scores))]
+      best_per_stem: Dict[str, float] = {}
+      for idx in top_indices:
+        sc = float(scores[idx])
+        st = names[idx]
+        if st not in best_per_stem or sc > best_per_stem[st]:
+          best_per_stem[st] = sc
+      ranked = sorted(best_per_stem.items(), key=lambda x: x[1], reverse=True)
+      if not ranked:
+        return None, 0.0, 0.0
+      l_id, l_score = ranked[0]
+      second_sc = ranked[1][1] if len(ranked) > 1 else 0.0
       if l_score >= 0.62:
-        return names[l_idx], l_score
-      return None, l_score
+        return l_id, float(l_score), float(l_score - second_sc)
+      return None, float(l_score), float(l_score - second_sc)
 
     best_id: Optional[str] = None
     best_score = -1.0
@@ -2905,37 +3364,92 @@ class ThreadedScoreboardDetector:
         best_score = score
         best_id = weapon_id
     if best_id is not None and best_score >= 0.72:
-      return catalog.get(self._normalize_weapon_key(best_id), best_id), best_score
+      return catalog.get(self._normalize_weapon_key(best_id), best_id), best_score, 0.1
 
     best_logo_id: Optional[str] = None
     best_logo_score = -1.0
+    second_logo_score = 0.0
     for stem, variants in (logo_templates or ()):
-      for tpl in variants:
-        score = float(cv2.matchTemplate(sil_64, tpl, cv2.TM_CCOEFF_NORMED)[0, 0])
-        if score > best_logo_score:
-          best_logo_score = score
-          best_logo_id = stem
+      stem_best = max(float(cv2.matchTemplate(sil_64, tpl, cv2.TM_CCOEFF_NORMED)[0, 0]) for tpl in variants)
+      if stem_best > best_logo_score:
+        second_logo_score = max(second_logo_score, best_logo_score)
+        best_logo_score = stem_best
+        best_logo_id = stem
+      elif stem_best > second_logo_score:
+        second_logo_score = stem_best
     if best_logo_id is not None and best_logo_score >= 0.62:
-      return best_logo_id, best_logo_score
-    return None, max(best_score, best_logo_score)
+      return best_logo_id, best_logo_score, max(0.0, best_logo_score - second_logo_score)
+    return None, max(best_score, best_logo_score), 0.0
 
-  def _run_weapon_ocr_crop(self, crop_bgr: np.ndarray) -> Optional[str]:
+  def _match_ocr_text_to_weapon(self, txt: str, conf: float) -> Optional[str]:
+    catalog = getattr(self, 'weapon_catalog', None)
+    if not catalog or conf < 0.42:
+      return None
+    nkey = self._normalize_weapon_key(txt)
+    if len(nkey) < 3:
+      return None
+    if nkey in catalog:
+      return catalog[nkey]
+    best_stem: Optional[str] = None
+    best_rank = 0.0
+    # Common 1-char OCR confusion cleanup (e.g. '01887' -> 'M1887')
+    digit_tail = re.sub(r'[^0-9]+', '', nkey)
+    for ckey, stem in catalog.items():
+      if len(digit_tail) >= 3:
+        ck_digits = re.sub(r'[^0-9]+', '', ckey)
+        if digit_tail == ck_digits and abs(len(nkey) - len(ckey)) <= 1:
+          return stem
+      if len(nkey) <= 5 and len(ckey) >= 9:
+        continue
+      if len(nkey) >= 4 and (nkey in ckey or ckey in nkey):
+        score = (float(min(len(nkey), len(ckey))) / float(max(len(nkey), len(ckey)))) * 0.96
+      else:
+        score = difflib.SequenceMatcher(None, nkey, ckey).ratio()
+      if score >= 0.68 and score > best_rank:
+        best_rank = score
+        best_stem = stem
+    return best_stem
+
+  def _run_weapon_ocr_crop(
+    self,
+    crop_bgr: np.ndarray,
+    ocr_patch_bgr: Optional[np.ndarray] = None
+  ) -> Optional[str]:
     ocr = getattr(self, 'ocr', None)
     catalog = getattr(self, 'weapon_catalog', None)
     if ocr is None or crop_bgr is None or crop_bgr.size == 0 or not catalog:
       return None
+
     ch, cw = crop_bgr.shape[:2]
-    roi = crop_bgr[int(ch * 0.45):, :max(24, int(round(cw * 0.65)))] if cw >= int(ch * 1.45) else crop_bgr
-    best_stem: Optional[str] = None
-    best_rank = 0.0
-    for sub in (roi, crop_bgr):
-      if sub.size == 0:
-        continue
+    fallback_roi = crop_bgr[:, :max(24, int(round(cw * 0.82)))] if cw >= int(ch * 1.35) else crop_bgr
+    candidates = [p for p in (ocr_patch_bgr, fallback_roi) if p is not None and p.size > 0]
+    has_fast_rec = callable(getattr(ocr, 'text_recognizer', None))
+
+    for sub in candidates:
       gray = cv2.cvtColor(sub, cv2.COLOR_BGR2GRAY)
       norm = cv2.normalize(gray, None, 0, 255, cv2.NORM_MINMAX)
-      up = cv2.resize(norm, None, fx=3.0, fy=3.0, interpolation=cv2.INTER_CUBIC)
+      if has_fast_rec:
+        # 9ms direct recognizer path on crisp black-on-white padded text strip (skips 1000ms det stage)
+        inv = 255 - norm
+        up = cv2.resize(inv, None, fx=2.5, fy=2.5, interpolation=cv2.INTER_CUBIC)
+        pad = cv2.copyMakeBorder(up, 12, 12, 16, 16, cv2.BORDER_CONSTANT, value=255)
+        pad_bgr = cv2.cvtColor(pad, cv2.COLOR_GRAY2BGR)
+        try:
+          rec_res, _ = ocr.text_recognizer([pad_bgr])
+        except Exception:
+          rec_res = None
+        if rec_res:
+          for item in rec_res:
+            if not item or len(item) < 2:
+              continue
+            matched = self._match_ocr_text_to_weapon(str(item[0] or ''), float(item[1] or 0.0))
+            if matched is not None:
+              return matched
+        continue
+
+      up_det = cv2.resize(norm, None, fx=3.0, fy=3.0, interpolation=cv2.INTER_CUBIC)
       try:
-        res, _ = ocr(up)
+        res, _ = ocr(up_det)
       except Exception:
         res = None
       if not res:
@@ -2943,28 +3457,19 @@ class ThreadedScoreboardDetector:
       for item in res:
         if not item or len(item) < 3:
           continue
-        txt, conf = str(item[1] or ''), float(item[2] or 0.0)
-        if conf < 0.45:
-          continue
-        nkey = self._normalize_weapon_key(txt)
-        if len(nkey) < 3:
-          continue
-        if nkey in catalog:
-          return catalog[nkey]
-        for ckey, stem in catalog.items():
-          if len(nkey) >= 4 and (nkey in ckey or ckey in nkey):
-            score = (float(min(len(nkey), len(ckey))) / float(max(len(nkey), len(ckey)))) * 0.96
-          else:
-            score = difflib.SequenceMatcher(None, nkey, ckey).ratio()
-          if score >= 0.68 and score > best_rank:
-            best_rank = score
-            best_stem = stem
-      if best_stem is not None:
-        return best_stem
-    return best_stem
+        matched = self._match_ocr_text_to_weapon(str(item[1] or ''), float(item[2] or 0.0))
+        if matched is not None:
+          return matched
+    return None
 
-  def _schedule_weapon_ocr_async(self, crop_bgr: np.ndarray):
-    """Non-blocking background OCR fallback so detect_weapon_slots never stalls the 60FPS loop."""
+  def _schedule_weapon_ocr_async(
+    self,
+    crop_bgr: np.ndarray,
+    ocr_patch_bgr: Optional[np.ndarray] = None,
+    word_vec: Optional[np.ndarray] = None,
+    word_aspect: float = 0.0,
+  ):
+    """Non-blocking background OCR confirmer; caches verified game-font word vectors for 0.1ms reuse."""
     if getattr(self, 'ocr', None) is None or not getattr(self, 'weapon_catalog', None):
       return
     if getattr(self, '_weapon_ocr_inflight', False):
@@ -2972,21 +3477,41 @@ class ThreadedScoreboardDetector:
     self._weapon_ocr_inflight = True
     seq = int(getattr(self, '_weapon_ocr_seq', 0))
     crop_copy = crop_bgr.copy()
+    patch_copy = ocr_patch_bgr.copy() if (ocr_patch_bgr is not None and ocr_patch_bgr.size > 0) else None
+    wvec_copy = word_vec.copy() if word_vec is not None else None
 
     def _worker():
       try:
-        matched = self._run_weapon_ocr_crop(crop_copy)
+        matched = self._run_weapon_ocr_crop(crop_copy, patch_copy)
         if int(getattr(self, '_weapon_ocr_seq', 0)) == seq:
           self._weapon_ocr_id['primary'] = matched
+          if matched is not None and wvec_copy is not None and word_aspect > 0.3:
+            with self.weapon_templates_lock:
+              live = self._weapon_live_words
+              dup = any(st == matched and float(np.dot(v, wvec_copy)) >= 0.94 for st, _, v in live)
+              if not dup:
+                live.append((matched, float(word_aspect), wvec_copy))
+                if len(live) > 96:
+                  del live[:len(live) - 96]
       finally:
         self._weapon_ocr_inflight = False
 
     threading.Thread(target=_worker, daemon=True).start()
 
-  def _match_weapon_by_ocr(self, slot_key: str, crop_bgr: np.ndarray) -> Optional[str]:
-    """Reads cached/async OCR weapon name without blocking live frame timing."""
+  def _match_weapon_by_ocr(
+    self,
+    slot_key: str,
+    crop_bgr: np.ndarray,
+    ocr_patch_bgr: Optional[np.ndarray] = None,
+    word_vec: Optional[np.ndarray] = None,
+    word_aspect: float = 0.0,
+    is_dim: bool = False,
+  ) -> Optional[str]:
+    """Reads cached/async OCR weapon name without blocking live frames or wiping during dim frames."""
     if slot_key != 'primary' or crop_bgr is None or crop_bgr.size == 0:
       return None
+    if is_dim:
+      return self._weapon_ocr_id.get('primary')
     if getattr(self, 'ocr', None) is None or not getattr(self, 'weapon_catalog', None):
       return None
     thumb = cv2.resize(cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2GRAY), (32, 12), interpolation=cv2.INTER_AREA)
@@ -3000,10 +3525,10 @@ class ThreadedScoreboardDetector:
     if diff_val >= 4.5 or (diff_val >= 2.0 and (now - self._weapon_ocr_ts.get('primary', 0.0)) >= 0.35):
       self._weapon_ocr_thumb['primary'] = thumb
       self._weapon_ocr_ts['primary'] = now
-      if diff_val >= 6.0:
+      if diff_val >= 8.5:
         self._weapon_ocr_id['primary'] = None
         self._weapon_ocr_seq = int(getattr(self, '_weapon_ocr_seq', 0)) + 1
-      self._schedule_weapon_ocr_async(crop_bgr)
+      self._schedule_weapon_ocr_async(crop_bgr, ocr_patch_bgr, word_vec, word_aspect)
     return self._weapon_ocr_id.get('primary')
 
   @staticmethod
@@ -3020,8 +3545,11 @@ class ThreadedScoreboardDetector:
 
   def detect_weapon_slots(self, frame: np.ndarray) -> Dict[str, Optional[str]]:
     """
-    Sub-millisecond Primary Weapon detector using ONLY weapon_primary_roi (horizontal rectangle).
-    Locks immediately in 1 frame on confident match (>=0.66) so weapon PNG swaps within 1-2ms.
+    Sub-millisecond Primary Weapon & Fist detector using weapon_primary_roi:
+    - Retains latest confirmed weapon PNG cleanly during dark/dim frames (< 0.1ms).
+    - Prioritizes crisp weapon-name matching (live font cache + bitmap bank + async text_recognizer)
+      over ambiguous silhouette lookalikes (e.g. M1887 vs M590), plus dedicated FIST detection.
+    - Locks on Frame 1 when confident so PNG updates push within 1-2ms.
     """
     if self.hp_pipeline is None or frame is None or frame.size == 0:
       return {
@@ -3032,30 +3560,90 @@ class ThreadedScoreboardDetector:
 
     x1, y1, x2, y2 = self.hp_pipeline.get_weapon_pixel_box(frame, 'primary')
     crop = frame[y1:y2, x1:x2]
-    sil = self.extract_weapon_silhouette_mask(crop)
-    matched_id, match_score = self._match_weapon_template(sil) if sil is not None else (None, 0.0)
-    ocr_id = self._match_weapon_by_ocr('primary', crop)
+    if crop is None or crop.size == 0:
+      return {
+        'primary': self.weapon_confirmed['primary'],
+        'secondary': None,
+        'activeSlot': 'primary' if self.weapon_confirmed['primary'] else None,
+      }
 
-    if matched_id is not None and match_score >= 0.66:
-      raw_val: Optional[str] = matched_id
-      req_frames = 1
-      should_update = True
-    elif ocr_id is not None:
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    p96_v = float(np.percentile(hsv[::2, ::2, 2], 96))
+    gray_s = gray[::2, ::2]
+    dyn_range = float(np.percentile(gray_s, 96) - np.percentile(gray_s, 25))
+    is_dim = (p96_v < 118.0) or (dyn_range < 36.0)
+    if is_dim:
+      # Slot too dark/dim: retain latest confirmed weapon PNG without clearing or counting down
+      return {
+        'primary': self.weapon_confirmed['primary'],
+        'secondary': None,
+        'activeSlot': 'primary' if self.weapon_confirmed['primary'] else None,
+      }
+
+    word_vec, ocr_patch, word_box, word_aspect = self._extract_weapon_word_info(crop, hsv=hsv, gray=gray)
+    word_id, word_score, word_margin, live_score = self._match_weapon_word_fast(word_vec, word_aspect)
+    if (word_id is None or word_score < 0.56) and crop.shape[1] >= int(crop.shape[0] * 1.35):
+      wv_f, p_f, b_f, a_f = self._extract_weapon_word_info(crop, hsv=hsv, gray=gray, allow_full=True)
+      if wv_f is not None:
+        fid, fsc, fmg, flsc = self._match_weapon_word_fast(wv_f, a_f)
+        if fsc > word_score:
+          word_vec, ocr_patch, word_box, word_aspect = wv_f, p_f, b_f, a_f
+          word_id, word_score, word_margin, live_score = fid, fsc, fmg, flsc
+
+    ocr_id = self._match_weapon_by_ocr(
+      'primary', crop, ocr_patch_bgr=ocr_patch, word_vec=word_vec, word_aspect=word_aspect, is_dim=False
+    )
+
+    confident_word = (
+      (ocr_id is not None)
+      or (word_id is not None and live_score >= 0.80)
+      or (word_id is not None and word_score >= 0.56 and word_margin >= 0.07)
+    )
+    if confident_word:
+      sil_id, sil_score, sil_margin = None, 0.0, 0.0
+    else:
+      sil = self.extract_weapon_silhouette_mask(crop, exclude_box=word_box, hsv=hsv, gray=gray)
+      sil_id, sil_score, sil_margin = self._match_weapon_template(sil) if sil is not None else (None, 0.0, 0.0)
+
+    raw_val: Optional[str] = None
+    req_frames = 1
+    should_update = False
+
+    if ocr_id is not None:
       raw_val = ocr_id
       req_frames = 1
       should_update = True
-    elif matched_id is not None:
-      raw_val = matched_id
+    elif word_id is not None and live_score >= 0.80:
+      raw_val = word_id
+      req_frames = 1
+      should_update = True
+    elif word_id is not None and word_score >= 0.56 and word_margin >= 0.07:
+      raw_val = word_id
+      req_frames = 1
+      should_update = True
+    elif word_id is not None and sil_id == word_id and word_score >= 0.44:
+      raw_val = word_id
+      req_frames = 1
+      should_update = True
+    elif sil_id is not None and sil_id != 'HEALING PISTOL' and (
+      (sil_id == 'FIST' and sil_score >= 0.70 and sil_margin >= 0.06)
+      or (sil_score >= 0.78 and sil_margin >= 0.07)
+    ):
+      raw_val = sil_id
+      req_frames = 1
+      should_update = True
+    elif word_id is not None and word_score >= 0.50:
+      raw_val = word_id
       req_frames = 2
       should_update = True
-    elif sil is None:
-      raw_val = None
-      req_frames = 2
+    elif sil_id is not None and (
+      (sil_id == 'HEALING PISTOL' and sil_score >= 0.88)
+      or (sil_id != 'HEALING PISTOL' and sil_score >= 0.72)
+    ):
+      raw_val = sil_id
+      req_frames = 3 if sil_id == 'HEALING PISTOL' else 2
       should_update = True
-    else:
-      raw_val = None
-      req_frames = 2
-      should_update = False
 
     if should_update:
       if raw_val == self.weapon_cand['primary']:
@@ -3102,7 +3690,7 @@ class ThreadedScoreboardDetector:
 
     slot_key, sil = slots[choice]
     if sil is None:
-      print(f"[WeaponCapture] {slot_key} slot is empty or recalibrate box with [B] LEFT HUD first.", flush=True)
+      print(f"[WeaponCapture] {slot_key} slot is empty or recalibrate box with [G] GEAR first.", flush=True)
       return False
 
     try:
@@ -3220,25 +3808,38 @@ class ThreadedScoreboardDetector:
                 'isSpectated': True,
                 'players': spec_players_payload,
               }
-              if active_slot is not None:
-                slot_idx = int(active_slot) - 1
-                slot_p = next((p for p in spectator_hp['players'] if int(p['slot']) == int(active_slot)), None)
-                slot_hp_pct = float(slot_p['hp']) if slot_p is not None else 0.0
-                slot_state = str(slot_p['state']) if slot_p is not None else 'ALIVE'
-                resolved_p_name = cfg_players[slot_idx] if 0 <= slot_idx < len(cfg_players) else f"Player_{int(active_slot)}"
-                sync_body['activePlayer'] = {
-                  'teamColor': spectated_color,
-                  'slot': int(active_slot),
-                  'name': resolved_p_name,
-                  'hp': int(round(slot_hp_pct * 2.0)),
-                  'hpPct': round(slot_hp_pct, 1),
-                  'state': slot_state,
-                  'weapons': weapons_info,
-                  **({'helmetLevel': int(helmet_level)} if helmet_level is not None else {}),
-                  **({'vestLevel': int(vest_level)} if vest_level is not None else {}),
-                }
-              else:
-                sync_body['activePlayer'] = None
+              effective_slot = active_slot
+              if effective_slot is None:
+                alive_slots = [p for p in spectator_hp['players'] if str(p.get('state', 'ALIVE')).upper() != 'DEAD']
+                non_knocked = [p for p in alive_slots if str(p.get('state', 'ALIVE')).upper() == 'ALIVE']
+                prev_ok = next((p for p in alive_slots if prev_slot is not None and int(p['slot']) == int(prev_slot)), None)
+                if len(alive_slots) == 1:
+                  effective_slot = int(alive_slots[0]['slot'])
+                elif prev_ok is not None:
+                  effective_slot = int(prev_ok['slot'])
+                elif non_knocked:
+                  effective_slot = int(non_knocked[0]['slot'])
+                elif alive_slots:
+                  effective_slot = int(alive_slots[0]['slot'])
+                else:
+                  effective_slot = 1
+
+              slot_idx = int(effective_slot) - 1
+              slot_p = next((p for p in spectator_hp['players'] if int(p['slot']) == int(effective_slot)), None)
+              slot_hp_pct = float(slot_p['hp']) if slot_p is not None else 0.0
+              slot_state = str(slot_p['state']) if slot_p is not None else 'ALIVE'
+              resolved_p_name = cfg_players[slot_idx] if 0 <= slot_idx < len(cfg_players) else f"Player_{int(effective_slot)}"
+              sync_body['activePlayer'] = {
+                'teamColor': spectated_color,
+                'slot': int(effective_slot),
+                'name': resolved_p_name,
+                'hp': int(round(slot_hp_pct * 2.0)),
+                'hpPct': round(slot_hp_pct, 1),
+                'state': slot_state,
+                'weapons': weapons_info,
+                **({'helmetLevel': int(helmet_level)} if helmet_level is not None else {}),
+                **({'vestLevel': int(vest_level)} if vest_level is not None else {}),
+              }
             resp_data = self._post_sync_fast(sync_body)
             if color_changed and spectated_color:
               t_lbl = (resp_data.get('spectatedTeamName') if resp_data else None) or spectated_color
@@ -3494,27 +4095,27 @@ class ThreadedScoreboardDetector:
 
   def interactive_calibrate_hp_border(self, frame: np.ndarray) -> bool:
     """
-    Calibrates strictly the bottom-left squad HUD:
-      1/2: Bottom-Left 1-4 Color Badges ROI (for active team color identification)
-      2/2: Bottom-Left 4 White Health Bars ROI (for DarkMasker permanent lock)
-    Saves resolution-independent normalized coordinates (0.0-1.0) to hp_config.json
-    and hot-reloads immediately without editing code.
+    Calibrates strictly the bottom-left squad HP HUD & above-head corridor ('b'/'h'):
+      1/3: Bottom-Left 1-4 Color Badges ROI (for active team color identification)
+      2/3: Bottom-Left 4 White Health Bars ROI (for DarkMasker permanent lock)
+      3/3: Above-Head Player Corridor ROI (for active spectated slot)
+    Weapon and vest/helmet calibration are handled independently via 'g' (GEAR).
     """
     if self.hp_pipeline is None:
       print("[HPTracker Warning] HP Pipeline is not active; cannot recalibrate Left HUD.", flush=True)
       return False
 
     badges_roi = self._select_roi_fitted(
-      f"HUD 1/5: Color Badges [{self.stream_id}]",
+      f"HUD 1/3: Color Badges [{self.stream_id}]",
       frame,
-      banner_text="HUD 1/5: Drag box around 1-4 COLOR BADGES -> CONFIRM (ESC keep auto)"
+      banner_text="HUD 1/3: Drag box around 1-4 COLOR BADGES -> CONFIRM (ESC keep auto)"
     )
 
-    win_title = f"HUD 2/5: 4 White HP Bars [{self.stream_id}]"
+    win_title = f"HUD 2/3: 4 White HP Bars [{self.stream_id}]"
     roi = self._select_roi_fitted(
       win_title,
       frame,
-      banner_text="HUD 2/5: Drag box around 4 WHITE HP BARS -> CONFIRM (ESC cancel)"
+      banner_text="HUD 2/3: Drag box around 4 WHITE HP BARS -> CONFIRM (ESC cancel)"
     )
 
     bx, by, bw, bh = roi
@@ -3523,12 +4124,10 @@ class ThreadedScoreboardDetector:
       return False
 
     corridor_roi = self._select_roi_fitted(
-      f"HUD 3/5: Above-Head Corridor [{self.stream_id}]",
+      f"HUD 3/3: Above-Head Corridor [{self.stream_id}]",
       frame,
-      banner_text="HUD 3/5: Drag narrow vertical corridor above head -> CONFIRM (ESC keep)"
+      banner_text="HUD 3/3: Drag narrow vertical corridor above head -> CONFIRM (ESC keep)"
     )
-
-    weapons_box, armor_box = self._select_gear_rois(frame, prefix="HUD", step_offset=3, total_steps=5)
 
     save_path = self._resolve_hp_config_path(for_save=True)
     with self.hp_lock:
@@ -3538,24 +4137,19 @@ class ThreadedScoreboardDetector:
         hp_box=(bx, by, bw, bh),
         badges_box=badges_roi if (badges_roi[2] >= 6 and badges_roi[3] >= 20) else None,
         head_corridor_box=corridor_roi if (corridor_roi[2] >= 16 and corridor_roi[3] >= 24) else None,
-        weapons_box=weapons_box,
-        armor_box=armor_box,
         save=True
       )
     with self.lock:
       self.spectated_color_votes.clear()
       self.spectated_color = None
-      self._reset_active_player_state()
+      self._reset_active_player_state(reset_gear=False)
       self.last_synced_hp_sig = None
       self.last_synced_spectated_color = None
-    print(f"[HPTracker:{self.stream_id}] HUD recalibrated & locked -> {os.path.basename(save_path)}", flush=True)
+    print(f"[HPTracker:{self.stream_id}] HP HUD recalibrated & locked -> {os.path.basename(save_path)}", flush=True)
     print(f"  badges_roi={badges_norm}", flush=True)
     print(f"  canvas_roi={canvas_roi}", flush=True)
     print(f"  bars_roi={bars_roi}", flush=True)
     print(f"  head_corridor_roi={self.hp_pipeline.get_head_corridor_norm()}", flush=True)
-    print(f"  weapon_primary_roi={self.hp_pipeline.get_weapon_norm('primary')}", flush=True)
-    print(f"  weapon_secondary_roi={self.hp_pipeline.get_weapon_norm('secondary')}", flush=True)
-    print(f"  armor_roi={self.hp_pipeline.config.get('armor_roi')} | helmet={self.hp_pipeline.config.get('helmet_roi')} | vest={self.hp_pipeline.config.get('vest_roi')}", flush=True)
     return True
 
   def _select_gear_rois(
@@ -4840,7 +5434,7 @@ class ThreadedScoreboardDetector:
 
     if self.hp_pipeline is not None:
       if hp_res:
-        preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=True)
+        preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=True, in_place=True)
       self._draw_left_hud_borders(
         preview, spec_col, badge_slots, act_slot, act_box,
         spectator_banner=False,
@@ -4881,8 +5475,9 @@ class ThreadedScoreboardDetector:
     w_col = (0, 215, 255) if w_name else (230, 180, 70)
     cv2.rectangle(preview, (wx1, wy1), (wx2, wy2), w_col, 2 if w_name else 1)
     w_lbl = f"W1:{w_name}" if w_name else "W1"
-    cv2.putText(preview, w_lbl, (wx1, min(h - 4, wy2 + 12)),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.36, w_col, 1, cv2.LINE_AA)
+    w_lbl_y = (wy2 + 13) if (wy2 + 15) < h else max(16, wy1 - 5)
+    cv2.putText(preview, w_lbl, (wx1, w_lbl_y),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.40, w_col, 1, cv2.LINE_AA)
 
     armor_outer = self.hp_pipeline.get_armor_pixel_box(preview)
     if armor_outer is not None:
@@ -5158,6 +5753,89 @@ def _find_obs_camera_index(max_index: int = 6) -> Optional[int]:
   return candidates[0][1]
 
 
+class _AsyncVideoFileReader:
+  """Background video file pre-decoder so H264 decode overlaps with frame feed & GUI rendering."""
+  def __init__(self, cap: cv2.VideoCapture, max_queue: int = 4):
+    self.cap = cap
+    self._queue: deque = deque()
+    self._lock = threading.Lock()
+    self._not_full = threading.Condition(self._lock)
+    self._stop = False
+    self._eof = False
+    self._seek_pending = False
+    self._max_queue = max(2, int(max_queue))
+    self._thread = threading.Thread(target=self._run, daemon=True)
+    self._thread.start()
+
+  def _run(self):
+    while not self._stop:
+      with self._lock:
+        if self._seek_pending:
+          self._queue.clear()
+          self._eof = False
+          self._seek_pending = False
+          self._not_full.notify_all()
+          do_seek = True
+        else:
+          do_seek = False
+      if do_seek:
+        try:
+          self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+        except Exception:
+          pass
+        continue
+
+      with self._lock:
+        while not self._stop and not self._seek_pending and (len(self._queue) >= self._max_queue or self._eof):
+          self._not_full.wait(timeout=0.02)
+        if self._stop:
+          break
+        if self._seek_pending or self._eof:
+          continue
+
+      ok, frame = self.cap.read()
+      with self._lock:
+        if self._seek_pending or self._stop:
+          continue
+        if not ok or frame is None:
+          self._eof = True
+        else:
+          self._queue.append(frame)
+
+  def read(self, wait_timeout: float = 0.0) -> Tuple[bool, Optional[np.ndarray]]:
+    deadline = time.perf_counter() + max(0.0, wait_timeout)
+    while True:
+      with self._lock:
+        if self._queue:
+          frm = self._queue.popleft()
+          self._not_full.notify_all()
+          return True, frm
+        if self._eof:
+          return False, None
+      if time.perf_counter() >= deadline:
+        return True, None
+      time.sleep(0.001)
+
+  def rewind(self):
+    with self._lock:
+      self._queue.clear()
+      self._eof = False
+      self._seek_pending = True
+      self._not_full.notify_all()
+
+  def release(self):
+    self._stop = True
+    with self._lock:
+      self._queue.clear()
+      self._not_full.notify_all()
+    if self._thread.is_alive():
+      self._thread.join(timeout=0.5)
+    try:
+      self.cap.release()
+    except Exception:
+      pass
+
+
 def run_live_scoreboard(
   source: str = "image",
   server_url: str = "http://localhost:3001",
@@ -5214,7 +5892,7 @@ def run_live_scoreboard(
   if source.lower().startswith("window:"):
     is_live = True
     win_title = source.split(":", 1)[1].strip()
-    min_interval_ms = max(8, int(round(1000.0 / max(1.0, target_fps))))
+    min_interval_ms = max(1, int(round(1000.0 / max(1.0, target_fps))))
     try:
       cap = DirectWindowCapture(window_name=win_title, min_interval_ms=min_interval_ms)
       print(f"[VideoSource] Window capture ({cap.backend}) attached to: '{win_title}' (Target FPS: {target_fps:.1f}, min_interval={min_interval_ms}ms)", flush=True)
@@ -5315,7 +5993,7 @@ def run_live_scoreboard(
   )
 
   stream_tag = f" [{stream_id}]" if stream_id != "default" else ""
-  window_name = f"Free Fire Live Scoreboard Tracker{stream_tag} ['q' Quit | 's' Slots | 'b'/'h' HP | 'l' Lock | 't' Timer | 'z' Zone | 'c' Clear]"
+  window_name = f"Free Fire Live Scoreboard Tracker{stream_tag} ['q' Quit | 's' Slots | 'b'/'h' HP | 'g' Gear | 'l' Lock | 't' Timer | 'z' Zone | 'c' Clear]"
   ui_click = {'action': None, 'btns': []}
   if display:
     disp_w, disp_h = 1180, 660
@@ -5351,14 +6029,37 @@ def run_live_scoreboard(
     elif stream_id == "spectator":
       cv2.moveWindow(window_name, 260, 140)
 
+  winmm = None
+  if sys.platform == 'win32':
+    try:
+      import ctypes
+      winmm = ctypes.windll.winmm
+      winmm.timeBeginPeriod(1)
+    except Exception:
+      winmm = None
+
+  video_reader = None
+  last_video_frame = None
+  if not is_image and not is_live and cap is not None:
+    video_reader = _AsyncVideoFileReader(cap, max_queue=4)
+
   print("\n[Tracker Active] Controls: 'l' = Lock Roster | 't' = Topbar Timer | 'z' = Zone Timer | 'w' = Capture Gun | 'g' = Gear Box | 's' = Slots | 'b'/'h' = HUD Calibrate | 'c' = Clear | 'q' = Quit\n")
 
-  frame_interval = 1.0 / target_fps
+  frame_interval = 1.0 / max(1.0, float(target_fps))
   last_frame_time = time.perf_counter()
+  next_frame_t = last_frame_time
   last_preview_time = 0.0
-  preview_interval = 0.05 if is_live else 0.0  # 20 FPS debug window keeps live 60 FPS capture/scrcpy lag-free
+  # Cap OpenCV GUI redraw + waitKey polling at 12-16 Hz for >30 FPS targets so HighGUI never caps --fps
+  preview_interval = (1.0 / 12.0) if target_fps >= 90.0 else ((1.0 / 16.0) if target_fps > 30.0 else 0.0)
   last_seq = -1
-  fps_history = []
+  fps_timestamps: deque = deque(maxlen=32)
+
+  def _record_frame_fps(ts_now: float):
+    fps_timestamps.append(ts_now)
+    if len(fps_timestamps) >= 2:
+      span = fps_timestamps[-1] - fps_timestamps[0]
+      if span > 1e-4:
+        detector.fps_display = float(len(fps_timestamps) - 1) / span
 
   try:
     while True:
@@ -5367,6 +6068,25 @@ def run_live_scoreboard(
       if is_image:
         frame = frame_cache.copy()
         ret = True
+      elif video_reader is not None:
+        read_wait = 0.0 if (last_video_frame is not None and target_fps > 60.0) else min(0.004, frame_interval * 0.4)
+        ret, frm = video_reader.read(wait_timeout=read_wait)
+        if not ret:
+          print("[VideoSource] Reached end of video. Looping stream...")
+          video_reader.rewind()
+          last_video_frame = None
+          detector.reset_kill_tracker()
+          time.sleep(0.05)
+          next_frame_t = time.perf_counter()
+          continue
+        if frm is not None:
+          frame = frm
+          last_video_frame = frm
+        elif last_video_frame is not None:
+          frame = last_video_frame
+        else:
+          time.sleep(0.002)
+          continue
       else:
         ret, frame = cap.read()
         if not ret or frame is None:
@@ -5392,7 +6112,7 @@ def run_live_scoreboard(
                 pass
             time.sleep(0.005)
             continue
-          print("[VideoSource] Reached end of video. Looping stream...")  
+          print("[VideoSource] Reached end of video. Looping stream...")
           cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
           detector.reset_kill_tracker()
           time.sleep(0.1)
@@ -5403,64 +6123,51 @@ def run_live_scoreboard(
         if cur_seq != last_seq:
           last_seq = cur_seq
           detector.feed_frame(frame)
-          elapsed = loop_start - last_frame_time
-          last_frame_time = loop_start
-          if elapsed > 0:
-            fps_history.append(1.0 / elapsed)
-            if len(fps_history) > 15:
-              fps_history.pop(0)
-            detector.fps_display = sum(fps_history) / float(len(fps_history))
+          _record_frame_fps(loop_start)
       else:
         detector.feed_frame(frame)
-        elapsed = loop_start - last_frame_time
-        last_frame_time = loop_start
-        if elapsed > 0:
-          fps_history.append(1.0 / elapsed)
-          if len(fps_history) > 15:
-            fps_history.pop(0)
-          detector.fps_display = sum(fps_history) / float(len(fps_history))
+        _record_frame_fps(loop_start)
 
-      if display:
-        if (loop_start - last_preview_time) >= preview_interval:
-          last_preview_time = loop_start
-          overlay = detector.draw_visual_overlay(frame)
-          oh, ow = overlay.shape[:2]
-          if ow > 1180 or oh > 660:
-            scale = min(1180.0 / float(ow), 660.0 / float(oh))
-            overlay = cv2.resize(overlay, (max(1, int(ow * scale)), max(1, int(oh * scale))), interpolation=cv2.INTER_LINEAR)
-          uh, uw = overlay.shape[:2]
-          btns = []
-          bx_right = uw - 8
-          if detector.hp_pipeline is not None:
-            bx1, bx2 = max(4, bx_right - 96), bx_right
-            cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (18, 80, 110), -1)
-            cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (0, 230, 255), 1)
-            btn_lbl = "[B] LEFT HUD"
-            cv2.putText(overlay, btn_lbl, (bx1 + 6, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
-            btns.append((bx1, 6, bx2, 28, 'b'))
-            bx_right = bx1 - 6
+      if display and ((loop_start - last_preview_time) >= preview_interval):
+        last_preview_time = loop_start
+        overlay = detector.draw_visual_overlay(frame)
+        oh, ow = overlay.shape[:2]
+        if ow > 1180 or oh > 660:
+          scale = min(1180.0 / float(ow), 660.0 / float(oh))
+          overlay = cv2.resize(overlay, (max(1, int(ow * scale)), max(1, int(oh * scale))), interpolation=cv2.INTER_LINEAR)
+        uh, uw = overlay.shape[:2]
+        btns = []
+        bx_right = uw - 8
+        if detector.hp_pipeline is not None:
+          bx1, bx2 = max(4, bx_right - 96), bx_right
+          cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (18, 80, 110), -1)
+          cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (0, 230, 255), 1)
+          btn_lbl = "[B] LEFT HUD"
+          cv2.putText(overlay, btn_lbl, (bx1 + 6, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
+          btns.append((bx1, 6, bx2, 28, 'b'))
+          bx_right = bx1 - 6
 
-            gx1, gx2 = max(4, bx_right - 76), bx_right
-            cv2.rectangle(overlay, (gx1, 6), (gx2, 28), (85, 45, 18), -1)
-            cv2.rectangle(overlay, (gx1, 6), (gx2, 28), (0, 200, 255), 1)
-            cv2.putText(overlay, "[G] GEAR", (gx1 + 6, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
-            btns.append((gx1, 6, gx2, 28, 'g'))
-            bx_right = gx1 - 6
-          if detector.role != "spectator":
-            sx1, sx2 = max(4, bx_right - 88), bx_right
-            cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (20, 90, 45), -1)
-            cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (0, 255, 130), 1)
-            cv2.putText(overlay, "[S] SLOTS", (sx1 + 8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
-            btns.append((sx1, 6, sx2, 28, 's'))
-            bx_right = sx1 - 6
+          gx1, gx2 = max(4, bx_right - 76), bx_right
+          cv2.rectangle(overlay, (gx1, 6), (gx2, 28), (85, 45, 18), -1)
+          cv2.rectangle(overlay, (gx1, 6), (gx2, 28), (0, 200, 255), 1)
+          cv2.putText(overlay, "[G] GEAR", (gx1 + 6, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
+          btns.append((gx1, 6, gx2, 28, 'g'))
+          bx_right = gx1 - 6
+        if detector.role != "spectator":
+          sx1, sx2 = max(4, bx_right - 88), bx_right
+          cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (20, 90, 45), -1)
+          cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (0, 255, 130), 1)
+          cv2.putText(overlay, "[S] SLOTS", (sx1 + 8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
+          btns.append((sx1, 6, sx2, 28, 's'))
+          bx_right = sx1 - 6
 
-          zx1, zx2 = max(4, bx_right - 82), bx_right
-          cv2.rectangle(overlay, (zx1, 6), (zx2, 28), (75, 20, 110), -1)
-          cv2.rectangle(overlay, (zx1, 6), (zx2, 28), (190, 120, 255), 1)
-          cv2.putText(overlay, "[Z] ZONE", (zx1 + 8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
-          btns.append((zx1, 6, zx2, 28, 'z'))
-          ui_click['btns'] = btns
-          cv2.imshow(window_name, overlay)
+        zx1, zx2 = max(4, bx_right - 82), bx_right
+        cv2.rectangle(overlay, (zx1, 6), (zx2, 28), (75, 20, 110), -1)
+        cv2.rectangle(overlay, (zx1, 6), (zx2, 28), (190, 120, 255), 1)
+        cv2.putText(overlay, "[Z] ZONE", (zx1 + 8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
+        btns.append((zx1, 6, zx2, 28, 'z'))
+        ui_click['btns'] = btns
+        cv2.imshow(window_name, overlay)
 
         key = cv2.waitKey(1) & 0xFF
         key_ch = chr(key).lower() if 0 <= key < 128 else ''
@@ -5485,17 +6192,21 @@ def run_live_scoreboard(
         elif act == 'c':
           detector.clear_persistent_teams()
 
-        if display:
-          try:
-            if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
-              break
-          except Exception:
-            pass
+        try:
+          if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
+            break
+        except Exception:
+          pass
 
-      proc_time = time.perf_counter() - loop_start
-      sleep_dur = frame_interval - proc_time
-      if sleep_dur > 0.001:
-        time.sleep(sleep_dur)
+      next_frame_t += frame_interval
+      now_t = time.perf_counter()
+      rem = next_frame_t - now_t
+      if rem > 0.0025:
+        time.sleep(rem - 0.0015)
+      while time.perf_counter() < next_frame_t:
+        pass
+      if (now_t - next_frame_t) > frame_interval:
+        next_frame_t = time.perf_counter()
 
   except KeyboardInterrupt:
     print("\n[Stopped] Interrupted by user.")
@@ -5504,10 +6215,17 @@ def run_live_scoreboard(
     detector.reset_match_timer(sync=True)
     if detector._zone_started_by_me:
       detector.reset_zone_timer(sync=True)
-    if cap is not None:
+    if video_reader is not None:
+      video_reader.release()
+    elif cap is not None:
       cap.release()
     if display:
       cv2.destroyAllWindows()
+    if winmm is not None:
+      try:
+        winmm.timeEndPeriod(1)
+      except Exception:
+        pass
 
 
 if __name__ == '__main__':

@@ -1,0 +1,42 @@
+/* =========================================================
+   THEME 2: ROYAL GOLD — Design Tokens
+   ========================================================= */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@500;700;800&display=swap');
+
+:root {
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-body: 'Inter', 'Segoe UI', sans-serif;
+
+  --bg-panel: linear-gradient(160deg, rgba(16, 10, 12, 0.95) 0%, rgba(44, 9, 20, 0.94) 100%);
+  --bg-panel-alt: linear-gradient(180deg, rgba(24, 12, 16, 0.96), rgba(10, 6, 8, 0.97));
+  --bg-row: rgba(24, 10, 15, 0.86);
+  --bg-row-top: linear-gradient(90deg, rgba(212, 175, 55, 0.24), rgba(44, 9, 20, 0.7));
+  --bg-results: radial-gradient(ellipse at 50% 18%, #3c0c1b 0%, #14060a 52%, #070405 100%);
+
+  --accent-primary: #E5C158;
+  --accent-secondary: #8C1D3A;
+  --accent-highlight: #FFF0B3;
+  --alive-color: #E5C158;
+  --dead-color: rgba(229, 193, 88, 0.15);
+
+  --text-primary: #FDF8EC;
+  --text-secondary: #D4B982;
+  --text-inverse: #14080A;
+
+  --border-primary: 1px solid #D4AF37;
+  --border-secondary: 1px solid rgba(249, 226, 156, 0.45);
+  --border-subtle: 1px solid rgba(212, 175, 55, 0.24);
+  --glow-primary: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 14px rgba(212, 175, 55, 0.28);
+  --glow-secondary: 0 0 18px rgba(140, 29, 58, 0.55);
+
+  --panel-clip: none;
+  --badge-clip: polygon(6px 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 6px 100%, 0 50%);
+  --card-radius: 4px;
+
+  /* Animation Timing & Easings */
+  --ease-in: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.64, 0, 0.78, 0);
+  --dur-in: 1050ms;
+  --dur-out: 520ms;
+  --dur-loop: 5400ms;
+}

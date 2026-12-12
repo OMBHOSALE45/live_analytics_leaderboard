@@ -146,7 +146,7 @@ export default function LeaderboardCard({
                 {/* Rank Parallelogram Badge */}
                 <div
                   className={`rank-badge w-10 flex items-center justify-center font-black italic tracking-tighter text-base skew-badge transition-all duration-300 ${isFirst
-                    ? 'bg-gradient-to-br from-[#ffd84d] to-[#F6C33B] text-[#1b1202] shadow-[0_0_14px_rgba(246,195,59,0.55)] border-t border-amber-200/50'
+                    ? 'is-first bg-gradient-to-br from-[#ffd84d] to-[#F6C33B] text-[#1b1202] shadow-[0_0_14px_rgba(246,195,59,0.55)] border-t border-amber-200/50'
                     : 'bg-gradient-to-br from-[#8d5fed] to-[#7B4BE5] text-white border-t border-purple-300/30'
                     }`}
                 >
@@ -157,7 +157,7 @@ export default function LeaderboardCard({
 
                 {/* Team Main Banner Body */}
                 <div
-                  className="flex-1 ml-1 px-2.5 py-1 bg-gradient-to-r from-[#211438] via-[#1a0e2e] to-[#120824] grid grid-cols-[minmax(0,1fr)_56px_76px] items-center gap-2.5 border-y border-purple-900/60 shadow-md group-hover:border-purple-500/80 group-hover:from-[#2c194a] transition-colors duration-150 relative"
+                  className="obs-row-body flex-1 ml-1 px-2.5 py-1 bg-gradient-to-r from-[#211438] via-[#1a0e2e] to-[#120824] grid grid-cols-[minmax(0,1fr)_56px_76px] items-center gap-2.5 border-y border-purple-900/60 shadow-md group-hover:border-purple-500/80 group-hover:from-[#2c194a] transition-colors duration-150 relative"
                   style={{ borderLeft: `4px solid ${squadColor}` }}
                 >
                   {/* Left Info: Team Color Emblem, Logo & Name */}

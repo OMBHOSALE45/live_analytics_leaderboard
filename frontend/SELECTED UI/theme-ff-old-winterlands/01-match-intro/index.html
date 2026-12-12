@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080" />
+  <title>01 Match Intro — Old Free Fire Winterlands</title>
+  <link rel="stylesheet" href="../tokens.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="snow-layer" id="snow-layer"></div>
+
+    <!-- Top Match / Snowy Bermuda Badge (Ref: image_cd7f00.png) -->
+    <header class="map-badge-wrap anim-item">
+      <div class="flake-crest"><img src="assets/ff-snowflake.svg" alt="Snowflake" /></div>
+      <div class="winter-card map-badge">
+        <div class="snow-cap"></div>
+        <div class="map-game" id="cfg-game">GAME 3</div>
+        <div class="map-name" id="cfg-map">SNOWY BERMUDA</div>
+      </div>
+    </header>
+
+    <!-- Center Winterlands Versus Card -->
+    <section class="versus-banner winter-card anim-item">
+      <div class="snow-cap"></div>
+      <div class="fairy-lights" id="lights-main"></div>
+      <div class="tourney-strip">
+        <span class="winter-ribbon-chip" id="cfg-tourney">FREE FIRE WINTERLANDS • CLASSIC BERMUDA CUP</span>
+      </div>
+      <div class="versus-grid">
+        <div class="vs-side vs-left">
+          <img class="vs-logo" id="vs-logo-a" src="assets/tag.svg" alt="Team A" />
+          <div class="vs-meta">
+            <div class="vs-tag" id="vs-tag-a">TAG</div>
+            <div class="vs-sub" id="vs-sub-a">SEED #1 • 48 PTS</div>
+          </div>
+        </div>
+        <div class="vs-center idle-glow">
+          <div class="vs-badge">VS</div>
+          <div class="vs-format" id="cfg-format">12 SQUADS • CLASSIC WINTERLANDS</div>
+        </div>
+        <div class="vs-side vs-right">
+          <div class="vs-meta right">
+            <div class="vs-tag" id="vs-tag-b">RES</div>
+            <div class="vs-sub" id="vs-sub-b">SEED #2 • 42 PTS</div>
+          </div>
+          <img class="vs-logo" id="vs-logo-b" src="assets/res.svg" alt="Team B" />
+        </div>
+      </div>
+      <div class="festive-trim"></div>
+    </section>
+
+    <!-- Top 4 Win Probability Strip (Ref: image_cd003f.png) -->
+    <section class="winprob-strip" id="winprob-strip"></section>
+
+    <!-- Bottom Official Partner Banner (Ref: image_ccff9c.png) -->
+    <footer class="partner-banner winter-card anim-item">
+      <div class="snow-cap"></div>
+      <img src="assets/partner-logo.svg" class="partner-logo" alt="Partner" />
+      <div class="partner-text">
+        <div class="partner-title" id="cfg-partner-name">F COMMUNITY</div>
+        <div class="partner-sub" id="cfg-partner-sub">OFFICIAL PARTNER • WINTERLANDS</div>
+      </div>
+      <img src="assets/ff-snowman.svg" class="partner-snowman" alt="Snowman" />
+      <div class="partner-dots"><span class="dot active"></span><span class="dot"></span></div>
+    </footer>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

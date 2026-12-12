@@ -219,7 +219,7 @@ function TeamRosterCard({ team, isFavorite }) {
             team?.isSpectated ? 'ring-1 ring-amber-400/70' : ''
           }`}
         >
-          <h2 className="text-white font-extrabold text-[23px] tracking-wider uppercase leading-none truncate">
+          <h2 className="top4-team-name text-white font-extrabold text-[23px] tracking-wider uppercase leading-none truncate">
             {team?.name || 'TEAM'}
           </h2>
         </div>
@@ -237,11 +237,11 @@ function TeamRosterCard({ team, isFavorite }) {
             }`}
             style={{ width: `${winPercent}%` }}
           />
-          <span className="relative z-10 text-[13px] font-bold tracking-widest text-purple-200/95 uppercase leading-none">
+          <span className="top4-win-label relative z-10 text-[13px] font-bold tracking-widest text-purple-200/95 uppercase leading-none">
             WIN
           </span>
           <span
-            className={`relative z-10 text-[22px] font-extrabold tracking-wide leading-none ${
+            className={`top4-win-num relative z-10 text-[22px] font-extrabold tracking-wide leading-none ${
               isFavorite ? 'text-cyan-300 drop-shadow-[0_0_8px_rgba(0,240,255,0.45)]' : 'text-white'
             }`}
           >

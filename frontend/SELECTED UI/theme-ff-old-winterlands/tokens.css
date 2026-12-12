@@ -1,0 +1,48 @@
+/* =========================================================
+   OLD FREE FIRE WINTERLANDS (2018-2019 CLASSIC) — Design Tokens
+   Snowy Bermuda Night, Festive Crimson Ribbons, Warm Fairy Gold, Ice Frost
+   ========================================================= */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap');
+
+:root {
+  --font-display: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-body: 'Montserrat', 'Segoe UI', sans-serif;
+
+  /* Classic Winterlands Night-Snow & Frost Palette */
+  --winter-navy: rgba(12, 28, 48, 0.92);
+  --winter-slate: rgba(18, 43, 72, 0.94);
+  --winter-row: rgba(15, 36, 61, 0.86);
+  --winter-row-top: linear-gradient(90deg, rgba(255, 183, 3, 0.28) 0%, rgba(108, 229, 255, 0.16) 65%, rgba(15, 36, 61, 0.92) 100%);
+  --winter-results-bg:
+    radial-gradient(ellipse at 50% 0%, rgba(108, 229, 255, 0.22) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 20%, rgba(217, 38, 56, 0.16) 0%, transparent 45%),
+    linear-gradient(180deg, #09182B 0%, #102A47 52%, #0A1626 100%);
+
+  --snow-white: #F5FBFF;
+  --ice-cyan: #6CE5FF;
+  --ice-mid: #38BDF8;
+  --festive-red: #D92638;
+  --festive-red-dark: #991624;
+  --warm-gold: #FFB703;
+  --warm-gold-light: #FFE082;
+  --pine-green: #16A34A;
+  --alive-mint: #34D399;
+  --dead-slot: rgba(245, 251, 255, 0.16);
+
+  --text-main: #F5FBFF;
+  --text-muted: #A9CCE3;
+  --text-dark: #0A1929;
+
+  --border-frost: 2px solid rgba(155, 225, 255, 0.55);
+  --border-inner: 1px solid rgba(255, 255, 255, 0.14);
+  --shadow-card: 0 12px 28px rgba(4, 12, 24, 0.58);
+  --glow-ice: 0 0 16px rgba(108, 229, 255, 0.35);
+  --glow-gold: 0 0 16px rgba(255, 183, 3, 0.42);
+
+  /* Animation Timing & Easings */
+  --ease-in: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.64, 0, 0.78, 0);
+  --dur-in: 820ms;
+  --dur-out: 460ms;
+  --dur-loop: 4600ms;
+}

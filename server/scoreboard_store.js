@@ -627,12 +627,13 @@ export class ScoreboardStore {
     const gunsVal = Array.isArray(rawActive.guns)
       ? rawActive.guns
       : ((rawActive.primaryGun || rawActive.secondaryGun) ? [rawActive.primaryGun || null, rawActive.secondaryGun || null] : null);
+    const rawPrimaryWeapon = rawActive.weapons && typeof rawActive.weapons === 'object'
+      ? (rawActive.weapons.primary ? String(rawActive.weapons.primary).trim() : null)
+      : null;
     const weaponsVal = rawActive.weapons && typeof rawActive.weapons === 'object'
-      ? {
-          primary: rawActive.weapons.primary ? String(rawActive.weapons.primary).trim() : null,
-          secondary: null,
-          activeSlot: rawActive.weapons.primary ? 'primary' : null
-        }
+      ? (rawPrimaryWeapon
+          ? { primary: rawPrimaryWeapon, secondary: null, activeSlot: 'primary' }
+          : (rawActive.weapons.clear ? { primary: null, secondary: null, activeSlot: null } : null))
       : null;
     const charVal = rawActive.character ?? rawActive.characterUrl ?? null;
 
