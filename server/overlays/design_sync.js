@@ -348,15 +348,33 @@
 
   fetchCurrentDesign();
   connectStream();
+
+  // Instant same-browser sync fallback via BroadcastChannel + localStorage
+  try {
+    if (typeof BroadcastChannel === 'function') {
+      const bc = new BroadcastChannel('ff_design_theme');
+      bc.onmessage = function (ev) {
+        if (ev && ev.data && ev.data.presetId) applyDesignId(ev.data.presetId);
+      };
+    }
+  } catch (_) {}
+  window.addEventListener('storage', function (evt) {
+    if (evt && evt.key === 'ff_active_design_theme' && evt.newValue) {
+      applyDesignId(evt.newValue);
+    }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) fetchCurrentDesign();
+  });
+
   setInterval(function () {
     if (wsConnected && lastRxMs > 0 && (Date.now() - lastRxMs) > 35000) {
       connectStream();
       return;
     }
-    if (!wsConnected && !sseConnected) {
-      fetchCurrentDesign();
-    }
-  }, 8000);
+    // Always run lightweight backup sync so static/proxy overlays never get stuck on stale theme
+    fetchCurrentDesign();
+  }, 4000);
 
   window.__applyOverlayDesign = applyDesignId;
 })();

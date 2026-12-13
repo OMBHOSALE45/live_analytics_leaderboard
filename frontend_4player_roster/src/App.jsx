@@ -215,11 +215,11 @@ function TeamRosterCard({ team, isFavorite }) {
 
         {/* Middle Bar: Larger Team Name */}
         <div
-          className={`angled-bar-bottom h-[34px] -mt-[2px] pl-9 pr-5 flex items-center justify-center shadow-md ${
+          className={`angled-bar-bottom h-[34px] -mt-[2px] pl-9 pr-5 flex items-center justify-center overflow-hidden shadow-md ${
             team?.isSpectated ? 'ring-1 ring-amber-400/70' : ''
           }`}
         >
-          <h2 className="top4-team-name text-white font-extrabold text-[23px] tracking-wider uppercase leading-none truncate">
+          <h2 className="top4-team-name max-w-full text-white font-extrabold text-[23px] tracking-wider uppercase leading-none truncate">
             {team?.name || 'TEAM'}
           </h2>
         </div>
@@ -379,12 +379,12 @@ export default function App() {
 
   return (
     <main
-      className={`${showStudioBg ? 'studio-backdrop flex items-center justify-center p-6' : 'w-[1300px] h-[120px] flex items-center justify-center overflow-hidden p-0'}`}
+      className={`${showStudioBg ? 'studio-backdrop flex items-center justify-center p-6' : 'w-[1300px] h-[120px] box-border flex items-center justify-center overflow-hidden p-0 m-0'}`}
       data-purpose="squad-roster-container"
     >
       <section
         aria-label="Remaining 4 Teams Squad Roster"
-        className="flex flex-nowrap items-center justify-center gap-6 w-[1300px] h-[120px]"
+        className="flex flex-nowrap items-center justify-center gap-6 w-[1300px] h-[120px] box-border overflow-hidden"
       >
         {displayTeams.map((team) => (
           <TeamRosterCard

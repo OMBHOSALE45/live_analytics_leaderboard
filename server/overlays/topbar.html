@@ -40,13 +40,15 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
+      gap: 7px;
       flex: 1;
+      min-width: 0;
       height: 56px;
-      padding: 0 12px;
+      padding: 0 10px;
+      overflow: hidden;
       border-radius: 10px;
-      background: linear-gradient(180deg, rgba(44, 21, 82, 0.94) 0%, rgba(22, 10, 44, 0.96) 55%, rgba(13, 6, 28, 0.97) 100%);
-      border: 1.5px solid rgba(178, 146, 255, 0.45);
+      background: linear-gradient(180deg, #2c1552 0%, #160a2c 55%, #0d061c 100%);
+      border: 1.5px solid #b292ff;
       box-shadow:
         0 4px 14px rgba(6, 2, 16, 0.7),
         inset 0 1px 0 rgba(226, 209, 255, 0.22),
@@ -58,8 +60,8 @@
     }
 
     .hud-icon {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       flex-shrink: 0;
       color: #ffffff;
       filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
@@ -67,10 +69,11 @@
 
     .hud-value {
       color: #ffffff;
-      font-size: 30px;
+      font-size: 27px;
       font-weight: 800;
       line-height: 1;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
       font-variant-numeric: tabular-nums;
       text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
     }
@@ -225,12 +228,19 @@
 
       async function fetchTimerAndState() {
         try {
-          const [tRes, sRes] = await Promise.all([
+          const [tRes, sRes, dRes] = await Promise.all([
             fetch(streamOrigin + '/api/timer/state' + keyQs, { cache: 'no-store' }),
-            fetch(streamOrigin + '/api/state' + keyQs, { cache: 'no-store' })
+            fetch(streamOrigin + '/api/state' + keyQs, { cache: 'no-store' }),
+            fetch(streamOrigin + '/api/design' + keyQs, { cache: 'no-store' })
           ]);
           if (tRes.ok) applyServerTimer(await tRes.json());
           if (sRes.ok) updateCountsFromPayload(await sRes.json());
+          if (dRes.ok && typeof window.__applyOverlayDesign === 'function') {
+            const dj = await dRes.json();
+            if (dj && dj.designTheme && dj.designTheme.presetId) {
+              window.__applyOverlayDesign(dj.designTheme.presetId);
+            }
+          }
         } catch (_) {}
       }
 
@@ -253,6 +263,10 @@
           clockOffsetMs = Number(msg.data.serverNowMs) - Date.now();
         } else if (msg.type === 'timer:update' && msg.data) {
           applyServerTimer(msg.data);
+        } else if (msg.type === 'design:update' && msg.data && msg.data.presetId) {
+          if (typeof window.__applyOverlayDesign === 'function') window.__applyOverlayDesign(msg.data.presetId);
+        } else if (msg.type === 'tournament:update' && msg.data && msg.data.designTheme && msg.data.designTheme.presetId) {
+          if (typeof window.__applyOverlayDesign === 'function') window.__applyOverlayDesign(msg.data.designTheme.presetId);
         } else {
           updateCountsFromPayload(msg);
         }
@@ -296,6 +310,16 @@
           } catch (_) {
             handleTimerAction('toggle');
           }
+        });
+
+        eventSource.addEventListener('design', function (evt) {
+          lastRxMs = Date.now();
+          try {
+            const d = evt && evt.data ? JSON.parse(evt.data) : null;
+            if (d && d.presetId && typeof window.__applyOverlayDesign === 'function') {
+              window.__applyOverlayDesign(d.presetId);
+            }
+          } catch (_) {}
         });
 
         eventSource.onerror = function () {

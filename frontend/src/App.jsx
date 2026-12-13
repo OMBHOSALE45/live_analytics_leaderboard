@@ -39,14 +39,14 @@ function StandingsBroadcastRoute({ forcedKind = '' }) {
   const { tournament, loading, authRequired } = useTournamentState();
   if (authRequired) {
     return (
-      <div className="min-h-screen ff-bg-mesh flex items-center justify-center p-4 text-amber-300 font-esports text-2xl uppercase">
+      <div className="w-[1085px] h-[610px] ff-bg-mesh flex items-center justify-center p-4 text-amber-300 font-esports text-2xl uppercase overflow-hidden">
         Valid ?key= required to view Tournament Standings
       </div>
     );
   }
   if (loading || !tournament) {
     return (
-      <div className="min-h-screen bg-[#0d0521] flex items-center justify-center text-cyan-300 font-esports text-2xl uppercase">
+      <div className="w-[1085px] h-[610px] bg-[#0d0521] flex items-center justify-center text-cyan-300 font-esports text-2xl uppercase overflow-hidden">
         Loading Standings Stage...
       </div>
     );
@@ -90,14 +90,13 @@ function StandingsBroadcastRoute({ forcedKind = '' }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#0c041d] p-4 md:p-6 flex items-center justify-center">
-      <div className="w-full max-w-7xl">
-        <GameStandingsPoster
-          header={posterHeader}
-          rows={rows}
-          gamesBanked={gamesForBadge}
-        />
-      </div>
+    <div className="w-[1085px] h-[610px] bg-transparent p-0 m-0 overflow-hidden flex items-stretch justify-stretch">
+      <GameStandingsPoster
+        header={posterHeader}
+        rows={rows}
+        gamesBanked={gamesForBadge}
+        obsCompact
+      />
     </div>
   );
 }
@@ -106,14 +105,14 @@ function ScheduleBroadcastRoute() {
   const { tournament, loading, authRequired } = useTournamentState();
   if (authRequired) {
     return (
-      <div className="min-h-screen ff-bg-mesh flex items-center justify-center p-4 text-amber-300 font-esports text-2xl uppercase">
+      <div className="w-[1085px] h-[610px] ff-bg-mesh flex items-center justify-center p-4 text-amber-300 font-esports text-2xl uppercase overflow-hidden">
         Valid ?key= required to view Match Schedule
       </div>
     );
   }
   if (loading || !tournament) {
     return (
-      <div className="min-h-screen bg-[#0d0521] flex items-center justify-center text-cyan-300 font-esports text-2xl uppercase">
+      <div className="w-[1085px] h-[610px] bg-[#0d0521] flex items-center justify-center text-cyan-300 font-esports text-2xl uppercase overflow-hidden">
         Loading Match Schedule...
       </div>
     );
@@ -122,15 +121,13 @@ function ScheduleBroadcastRoute() {
   const isTransparent = sched.highlightConfig?.mode === 'transparent';
 
   return (
-    <div className={`min-h-screen ${isTransparent ? 'bg-transparent' : 'bg-[#0c041d]'} p-4 md:p-6 flex items-center justify-center`}>
-      <div className="w-full max-w-7xl">
-        <GameSchedulePoster
-          header={sched.header}
-          highlightConfig={sched.highlightConfig}
-          fixtures={sched.fixtures}
-          obsMode
-        />
-      </div>
+    <div className={`w-[1085px] h-[610px] ${isTransparent ? 'bg-transparent' : 'bg-[#0c041d]'} p-0 m-0 overflow-hidden flex items-stretch justify-stretch`}>
+      <GameSchedulePoster
+        header={sched.header}
+        highlightConfig={sched.highlightConfig}
+        fixtures={sched.fixtures}
+        obsMode
+      />
     </div>
   );
 }

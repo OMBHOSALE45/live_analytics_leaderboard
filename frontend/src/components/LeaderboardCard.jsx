@@ -37,7 +37,7 @@ export default function LeaderboardCard({
   onSelectSquad,
   onMarkDead
 }) {
-  const ROW_HEIGHT = 55; // 49px row + 6px gap -> all 12 rows (654px) fit cleanly inside 420x750 card
+  const ROW_HEIGHT = 53; // 47px row + 6px gap -> all 12 rows (630px) fit cleanly inside 420x750 card in all themes
   const aliveTeamsCount = teams.filter(isTeamAliveOnBoard).length;
 
   // Authentic Free Fire 4 slanted player survival status bars (////) with Live Health Telemetry
@@ -127,7 +127,7 @@ export default function LeaderboardCard({
                     top: `${rankIndex * ROW_HEIGHT}px`,
                     left: 0,
                     width: '40px',
-                    height: '49px',
+                    height: '47px',
                     zIndex: 30
                   }}
                 >
@@ -164,7 +164,7 @@ export default function LeaderboardCard({
                     top: 0,
                     left: '44px',
                     right: 0,
-                    height: '49px',
+                    height: '47px',
                     transform: `translateY(${rankIndex * ROW_HEIGHT}px)`,
                     transition: 'transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease',
                     zIndex: 20 - rankIndex

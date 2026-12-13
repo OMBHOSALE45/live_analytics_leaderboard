@@ -2308,7 +2308,7 @@ async function startServer() {
     console.log(` Admin Console:   http://localhost:${PORT}/admin`);
     console.log(` Health Bar HUD:  http://localhost:${PORT}/healthbar/${keyQuery}`);
     console.log(` Top-4 HUD:       http://localhost:${PORT}/top4/${keyQuery}`);
-    console.log(` Top-Bar HUD:     http://localhost:${PORT}/overlays/topbar.html`);
+    console.log(` Top-Bar HUD:     http://localhost:${PORT}/overlays/topbar.html${keyQuery}`);
     console.log(` Active Player:   http://localhost:${PORT}/overlays/active_player.html${keyQuery}`);
     console.log(` Under-Map Ad:    http://localhost:${PORT}/overlays/under_map_ad.html${keyQuery}`);
     console.log(` Safe Zone HUD:   http://localhost:${PORT}/overlays/zone_status.html${keyQuery}`);
