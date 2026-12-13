@@ -11,7 +11,8 @@ export default function GameStandingsPoster({
   header = {},
   rows = [],
   gamesBanked = 0,
-  viewLabel = ''
+  viewLabel = '',
+  obsCompact = false
 }) {
   const ordered = Array.isArray(rows) ? rows.slice(0, 12) : [];
   const first = ordered[0] || null;
@@ -20,7 +21,9 @@ export default function GameStandingsPoster({
 
   return (
     <div
-      className="poster-stage relative w-full overflow-hidden rounded-lg border border-purple-500/40 bg-[#100626] text-white shadow-[0_0_60px_rgba(91,33,182,0.45)] select-none"
+      className={`poster-stage relative overflow-hidden rounded-lg border border-purple-500/70 bg-[#100626] text-white shadow-[0_0_60px_rgba(91,33,182,0.45)] select-none box-border ${
+        obsCompact ? 'w-[1085px] h-[610px] flex flex-col' : 'w-full'
+      }`}
       style={{
         backgroundImage:
           'radial-gradient(circle at 22% 52%, rgba(168,85,247,0.34) 0%, transparent 45%), radial-gradient(circle at 82% 20%, rgba(236,72,153,0.16) 0%, transparent 40%), linear-gradient(135deg, #0d0521 0%, #1c0b3e 52%, #0d041d 100%)'
@@ -36,16 +39,16 @@ export default function GameStandingsPoster({
         style={{ transform: 'skewX(-22deg)' }}
       />
 
-      <div className="relative z-10 p-4 md:p-6 space-y-5">
+      <div className={`relative z-10 ${obsCompact ? 'p-3.5 flex-1 flex flex-col justify-between gap-2 min-h-0' : 'p-4 md:p-6 space-y-5'}`}>
         {/* Micro Top Ticker */}
-        <div className="text-center text-[10px] font-mono tracking-[0.45em] text-purple-300/75 uppercase">
+        <div className={`text-center font-mono tracking-[0.45em] text-purple-300/75 uppercase ${obsCompact ? 'text-[9px] leading-none' : 'text-[10px]'}`}>
           FFWS GLOBAL FINALS 2026
         </div>
 
         {/* Poster Header: Emblem | GAME STANDINGS + Pill | GROUP B&C */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-12 h-12 rounded-md bg-gradient-to-br from-[#F6C33B] via-[#f59e0b] to-[#92400e] p-[2px] shadow-[0_0_18px_rgba(246,195,59,0.4)] flex-shrink-0">
+            <div className={`${obsCompact ? 'w-10 h-10' : 'w-12 h-12'} rounded-md bg-gradient-to-br from-[#F6C33B] via-[#f59e0b] to-[#92400e] p-[2px] shadow-[0_0_18px_rgba(246,195,59,0.4)] flex-shrink-0`}>
               <div className="w-full h-full rounded-[4px] bg-[#16082f] flex flex-col items-center justify-center leading-none">
                 <span className="font-esports font-black text-[11px] text-[#F6C33B] tracking-wider">FFWS</span>
                 <span className="font-mono font-bold text-[8px] text-cyan-300">2026</span>
@@ -63,7 +66,9 @@ export default function GameStandingsPoster({
 
           <div className="flex flex-col items-center text-center">
             <h2
-              className="poster-title font-esports font-black italic text-3xl sm:text-4xl md:text-5xl uppercase tracking-wider leading-none drop-shadow-[0_4px_14px_rgba(0,0,0,0.8)]"
+              className={`poster-title font-esports font-black italic uppercase tracking-wider leading-none drop-shadow-[0_4px_14px_rgba(0,0,0,0.8)] ${
+                obsCompact ? 'text-3xl' : 'text-3xl sm:text-4xl md:text-5xl'
+              }`}
               style={{
                 background: 'linear-gradient(180deg, #FFF7CC 0%, #F6C33B 55%, #D97706 100%)',
                 WebkitBackgroundClip: 'text',
@@ -72,7 +77,7 @@ export default function GameStandingsPoster({
             >
               {header.title || 'GAME STANDINGS'}
             </h2>
-            <div className="mt-1.5 flex items-center justify-center gap-1">
+            <div className="mt-1 flex items-center justify-center gap-1">
               <span
                 className="px-3 py-0.5 bg-gradient-to-r from-[#ff2e79] to-[#e11d48] text-white font-esports font-black italic text-xs uppercase tracking-wider shadow"
                 style={{ transform: 'skewX(-16deg)' }}
@@ -93,7 +98,7 @@ export default function GameStandingsPoster({
           </div>
 
           <div className="text-right min-w-[110px]">
-            <div className="font-esports font-black italic text-2xl sm:text-3xl uppercase leading-none text-white drop-shadow">
+            <div className={`font-esports font-black italic uppercase leading-none text-white drop-shadow ${obsCompact ? 'text-2xl' : 'text-2xl sm:text-3xl'}`}>
               {header.groupLabel || 'GROUP B&C'}
             </div>
             {gamesBanked > 0 && (
@@ -105,9 +110,9 @@ export default function GameStandingsPoster({
         </div>
 
         {/* Main 2-Column Body: Left #1 Winner Card | Right 2nd..12th Table */}
-        <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-5 items-stretch">
+        <div className={`grid items-stretch ${obsCompact ? 'grid-cols-[288px_minmax(0,1fr)] gap-3.5 flex-1 min-h-0' : 'grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] gap-5'}`}>
           {/* LEFT: #1 Spotlight Card */}
-          <div className="poster-spotlight relative flex flex-col justify-between rounded-md border-2 border-[#F6C33B]/80 bg-gradient-to-b from-[#6d28d9]/65 via-[#3b0764]/80 to-[#14072b]/95 p-4 shadow-[0_0_32px_rgba(168,85,247,0.4)] overflow-hidden min-h-[390px]">
+          <div className={`poster-spotlight relative flex flex-col justify-between rounded-md border-2 border-[#F6C33B] bg-gradient-to-b from-[#4c1c96] via-[#2c094d] to-[#14072b] shadow-[0_0_32px_rgba(168,85,247,0.4)] overflow-hidden ${obsCompact ? 'p-3.5 h-full min-h-0' : 'p-4 min-h-[390px]'}`}>
             {/* Purple sunbeam streaks */}
             <div
               className="pointer-events-none absolute inset-0 opacity-35"
@@ -132,9 +137,9 @@ export default function GameStandingsPoster({
             </div>
 
             {/* Center Team Crest & Squad */}
-            <div className="relative z-10 my-4 flex flex-col items-center text-center gap-3">
+            <div className={`relative z-10 flex flex-col items-center text-center ${obsCompact ? 'my-2 gap-2' : 'my-4 gap-3'}`}>
               <div
-                className="w-28 h-28 rounded-xl border-2 flex items-center justify-center bg-[#120726]/85 shadow-2xl p-2"
+                className={`${obsCompact ? 'w-24 h-24' : 'w-28 h-28'} rounded-xl border-2 flex items-center justify-center bg-[#120726] shadow-2xl p-2`}
                 style={{
                   borderColor: first?.color || '#F6C33B',
                   boxShadow: `0 0 28px ${(first?.color || '#F6C33B')}55`
@@ -154,13 +159,13 @@ export default function GameStandingsPoster({
                 )}
               </div>
 
-              <div>
-                <div className="flex items-center justify-center gap-2">
+              <div className="max-w-full min-w-0">
+                <div className="flex items-center justify-center gap-2 max-w-full">
                   <span
-                    className="w-3 h-3 rounded-full"
+                    className="w-3 h-3 rounded-full flex-shrink-0"
                     style={{ backgroundColor: first?.color || '#F6C33B' }}
                   />
-                  <span className="font-esports font-black italic text-3xl uppercase tracking-wide text-white drop-shadow">
+                  <span className={`font-esports font-black italic uppercase tracking-wide text-white drop-shadow truncate ${obsCompact ? 'text-2xl' : 'text-3xl'}`}>
                     {first?.name || 'AWAITING TEAM'}
                   </span>
                 </div>
@@ -169,7 +174,7 @@ export default function GameStandingsPoster({
                     {first.players.slice(0, 4).map((p, idx) => (
                       <span
                         key={idx}
-                        className="px-2 py-0.5 rounded bg-black/45 border border-purple-500/40 text-[10px] font-semibold text-purple-100 truncate max-w-[120px]"
+                        className="px-2 py-0.5 rounded bg-[#0c051a] border border-purple-500/60 text-[10px] font-semibold text-purple-100 truncate max-w-[120px]"
                       >
                         {typeof p === 'string' ? p : (p?.name || `P${idx + 1}`)}
                       </span>
@@ -181,7 +186,7 @@ export default function GameStandingsPoster({
 
             {/* Bottom 3 Stat Tiles */}
             <div className="relative z-10 grid grid-cols-3 gap-2 text-center">
-              <div className="bg-[#0e061f]/90 border border-purple-700/60 rounded overflow-hidden">
+              <div className="bg-[#0e061f] border border-purple-700 rounded overflow-hidden">
                 <div className="bg-[#5BE2FF] text-[#092033] font-esports font-black text-[10px] uppercase py-0.5 tracking-wider">
                   ELIMS PTS
                 </div>
@@ -189,7 +194,7 @@ export default function GameStandingsPoster({
                   {first?.elimsPts ?? first?.elims ?? 0}
                 </div>
               </div>
-              <div className="bg-[#0e061f]/90 border border-purple-700/60 rounded overflow-hidden">
+              <div className="bg-[#0e061f] border border-purple-700 rounded overflow-hidden">
                 <div className="bg-[#5BE2FF] text-[#092033] font-esports font-black text-[10px] uppercase py-0.5 tracking-wider">
                   PLACEMENT
                 </div>
@@ -197,7 +202,7 @@ export default function GameStandingsPoster({
                   {first?.placementPts ?? first?.placementPoints ?? 0}
                 </div>
               </div>
-              <div className="bg-[#0e061f]/90 border border-pink-500/70 rounded overflow-hidden">
+              <div className="bg-[#0e061f] border border-pink-500 rounded overflow-hidden">
                 <div className="bg-[#ff2e79] text-white font-esports font-black text-[10px] uppercase py-0.5 tracking-wider">
                   TOTAL PTS
                 </div>
@@ -209,9 +214,9 @@ export default function GameStandingsPoster({
           </div>
 
           {/* RIGHT: 2ND - 12TH Standings Table */}
-          <div className="flex flex-col">
+          <div className={`flex flex-col ${obsCompact ? 'h-full min-h-0' : ''}`}>
             {/* Header Column Tabs */}
-            <div className="grid grid-cols-[56px_minmax(0,1fr)_76px_84px_84px] items-end gap-2 px-2 mb-1.5">
+            <div className={`grid grid-cols-[56px_minmax(0,1fr)_76px_84px_84px] items-end gap-2 px-2 flex-shrink-0 ${obsCompact ? 'mb-1' : 'mb-1.5'}`}>
               <div />
               <div className="text-[11px] font-mono uppercase tracking-wider text-purple-300/75 font-bold">
                 TEAM
@@ -228,9 +233,9 @@ export default function GameStandingsPoster({
             </div>
 
             {/* Ranked Rows 2..12 */}
-            <div className="space-y-1.5">
+            <div className={obsCompact ? 'flex-1 flex flex-col justify-between gap-[3px] min-h-0' : 'space-y-1.5'}>
               {rest.length === 0 ? (
-                <div className="p-8 text-center rounded bg-black/30 border border-purple-900/50 text-purple-300 text-sm">
+                <div className="p-8 text-center rounded bg-[#0c051a] border border-purple-900 text-purple-300 text-sm">
                   No additional teams recorded yet.
                 </div>
               ) : (
@@ -240,12 +245,14 @@ export default function GameStandingsPoster({
                   return (
                     <div
                       key={team.colorName || idx}
-                      className="poster-row grid grid-cols-[56px_minmax(0,1fr)_76px_84px_84px] items-center gap-2 px-2 py-1.5 rounded-xs border border-purple-800/50 bg-gradient-to-r from-[#241145]/90 via-[#1a0b34]/95 to-[#120724]/95 hover:border-purple-500/70 transition"
+                      className={`poster-row grid grid-cols-[56px_minmax(0,1fr)_76px_84px_84px] items-center gap-2 px-2 rounded-xs border border-purple-800/70 bg-gradient-to-r from-[#241145] via-[#1a0b34] to-[#120724] hover:border-purple-500 transition ${
+                        obsCompact ? 'flex-1 min-h-0 max-h-[39px] py-0' : 'py-1.5'
+                      }`}
                     >
                       {/* Rank Badge */}
                       <div className="flex items-center justify-center relative">
                         <span
-                          className="poster-rank-pill w-11 py-0.5 text-center font-esports font-black italic text-base bg-purple-950/90 border border-purple-600/50 text-purple-100"
+                          className={`poster-rank-pill w-11 text-center font-esports font-black italic bg-[#2b0e57] border border-purple-600 text-purple-100 ${obsCompact ? 'py-0 text-sm' : 'py-0.5 text-base'}`}
                           style={{ transform: 'skewX(-14deg)' }}
                         >
                           <span className="inline-block" style={{ transform: 'skewX(14deg)' }}>
@@ -255,7 +262,7 @@ export default function GameStandingsPoster({
                       </div>
 
                       {/* Identity: Color Dot + Logo + Tag + Name */}
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2 min-w-0">
                         <span
                           className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                           style={{ backgroundColor: team.color || '#A49696' }}
@@ -264,18 +271,18 @@ export default function GameStandingsPoster({
                           <img
                             src={logoUrl}
                             alt={team.name}
-                            className="w-7 h-7 rounded object-contain flex-shrink-0 bg-black/35 p-0.5"
+                            className={`${obsCompact ? 'w-6 h-6' : 'w-7 h-7'} rounded object-contain flex-shrink-0 bg-[#0b0417] p-0.5`}
                             onError={(e) => { e.currentTarget.style.display = 'none'; }}
                           />
                         ) : (
-                          <span className="w-7 h-7 rounded bg-purple-950/90 border border-purple-700/50 flex items-center justify-center font-esports font-black text-xs text-cyan-300 flex-shrink-0">
+                          <span className={`${obsCompact ? 'w-6 h-6 text-[10px]' : 'w-7 h-7 text-xs'} rounded bg-[#210c42] border border-purple-700 flex items-center justify-center font-esports font-black text-cyan-300 flex-shrink-0`}>
                             {(team.clanTag || '?').slice(0, 3)}
                           </span>
                         )}
                         <span className="text-xs font-mono font-bold text-purple-300 w-12 truncate flex-shrink-0">
                           {team.clanTag}
                         </span>
-                        <span className="font-esports font-black text-xl uppercase tracking-wide text-white truncate">
+                        <span className={`font-esports font-black uppercase tracking-wide text-white truncate ${obsCompact ? 'text-lg leading-none' : 'text-xl'}`}>
                           {team.name}
                         </span>
                         {Number(team.booyahs || 0) > 0 && (

@@ -321,7 +321,7 @@ export default function App() {
 
   return (
     <div
-      className="hb-card w-[500px] h-[420px] flex flex-col bg-transparent transition-all duration-300 select-none overflow-hidden"
+      className="hb-card w-[500px] h-[420px] box-border flex flex-col bg-transparent transition-all duration-300 select-none overflow-hidden"
       data-purpose="esports-squad-card"
       id="ffws-squad-overlay"
     >
@@ -332,7 +332,7 @@ export default function App() {
           <div className="absolute inset-0 ffws-header-flare pointer-events-none" />
           <div className="absolute top-0 left-[222px] right-0 h-[1.5px] bg-gradient-to-r from-white/75 via-purple-300/50 to-transparent pointer-events-none" />
 
-          <h2 className="hb-team-title relative z-10 font-hud font-semibold text-[34px] tracking-wide text-white uppercase leading-none truncate drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+          <h2 className="hb-team-title relative z-10 font-hud font-semibold text-[34px] tracking-wide text-white uppercase leading-none truncate min-w-0 max-w-full pr-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
             {squad.clanTag}
           </h2>
 
@@ -400,7 +400,7 @@ export default function App() {
                   isDead
                     ? 'bg-[#05020b] text-white/25'
                     : isKnocked
-                      ? 'bg-red-950/95 text-red-200'
+                      ? 'bg-[#450a0a] text-red-200'
                       : 'bg-[#10041e] text-white'
                 }`}
               >
@@ -409,11 +409,11 @@ export default function App() {
                 </span>
               </div>
 
-              {/* Right Translucent Track + Live HP Bar */}
+              {/* Right Solid Track + Live HP Bar */}
               <div
                 className={`flex-1 relative flex items-center justify-between pl-4 pr-5 overflow-hidden ${
                   isDead
-                    ? 'bg-[#080311]/95 border-t border-white/10'
+                    ? 'bg-[#080311] border-t border-white/10'
                     : 'ffws-player-track border-t border-white/25'
                 }`}
               >

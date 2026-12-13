@@ -153,6 +153,14 @@ export default function DesignSelectorTab({
       if (typeof onTournamentUpdated === 'function') {
         onTournamentUpdated(res);
       }
+      try { window.localStorage.setItem('ff_active_design_theme', preset.id); } catch {}
+      try {
+        if (typeof BroadcastChannel === 'function') {
+          const bc = new BroadcastChannel('ff_design_theme');
+          bc.postMessage({ presetId: preset.id });
+          bc.close();
+        }
+      } catch {}
       notify('ok', `Applied "${preset.name}" instantly across all live overlays`);
     } catch (err) {
       notify('err', err?.message || 'Failed to switch overlay design');

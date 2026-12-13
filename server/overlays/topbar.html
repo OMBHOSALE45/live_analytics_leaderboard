@@ -40,13 +40,15 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
+      gap: 7px;
       flex: 1;
+      min-width: 0;
       height: 56px;
-      padding: 0 12px;
+      padding: 0 10px;
+      overflow: hidden;
       border-radius: 10px;
-      background: linear-gradient(180deg, rgba(44, 21, 82, 0.94) 0%, rgba(22, 10, 44, 0.96) 55%, rgba(13, 6, 28, 0.97) 100%);
-      border: 1.5px solid rgba(178, 146, 255, 0.45);
+      background: linear-gradient(180deg, #2c1552 0%, #160a2c 55%, #0d061c 100%);
+      border: 1.5px solid #b292ff;
       box-shadow:
         0 4px 14px rgba(6, 2, 16, 0.7),
         inset 0 1px 0 rgba(226, 209, 255, 0.22),
@@ -58,8 +60,8 @@
     }
 
     .hud-icon {
-      width: 24px;
-      height: 24px;
+      width: 22px;
+      height: 22px;
       flex-shrink: 0;
       color: #ffffff;
       filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
@@ -67,10 +69,11 @@
 
     .hud-value {
       color: #ffffff;
-      font-size: 30px;
+      font-size: 27px;
       font-weight: 800;
       line-height: 1;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
       font-variant-numeric: tabular-nums;
       text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
     }
@@ -113,19 +116,27 @@
         || (window.location.protocol.startsWith('http') ? window.location.origin : 'http://127.0.0.1:3001')
       ).replace(/\/+$/, '');
       const overlayKey = (params.get('key') || '').trim();
-      const STREAM_URL = streamOrigin + '/api/stream' + (overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '');
-      const RECONNECT_MS = 1500;
+      const keyQs = overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '';
+      const STREAM_URL = streamOrigin + '/api/stream' + keyQs;
+      const WS_URL = streamOrigin.replace(/^http/i, 'ws') + '/ws' + keyQs;
+      const RECONNECT_MS = 1000;
 
       const timerEl = document.getElementById('hud-timer');
       const teamsEl = document.getElementById('hud-teams-alive');
       const playersEl = document.getElementById('hud-players-alive');
 
-      // Purely in-memory display stopwatch (never persisted anywhere)
+      // Purely in-memory display stopwatch synced to server timestamps (never persisted anywhere)
       let timerRunning = false;
       let timerStartMs = 0;
+      let clockOffsetMs = 0;
       let timerInterval = null;
+      let socket = null;
       let eventSource = null;
       let reconnectTimer = null;
+      let wsEverOpened = false;
+      let wsConnected = false;
+      let sseConnected = false;
+      let lastRxMs = 0;
 
       function formatMMSS(totalSeconds) {
         const safe = Math.max(0, Math.floor(totalSeconds));
@@ -138,14 +149,28 @@
         timerEl.textContent = formatMMSS(totalSeconds);
       }
 
+      function renderLiveTimer() {
+        if (!timerRunning || !timerStartMs) {
+          renderTimer(0);
+          return;
+        }
+        const nowServerMs = Date.now() + clockOffsetMs;
+        renderTimer(Math.max(0, Math.floor((nowServerMs - timerStartMs) / 1000)));
+      }
+
+      function startTimerAt(startMs) {
+        const targetStart = Number(startMs) > 0 ? Number(startMs) : (Date.now() + clockOffsetMs);
+        timerRunning = true;
+        timerStartMs = targetStart;
+        renderLiveTimer();
+        if (timerInterval === null) {
+          timerInterval = setInterval(renderLiveTimer, 150);
+        }
+      }
+
       function startTimer() {
         if (timerRunning) return;
-        timerRunning = true;
-        timerStartMs = Date.now();
-        renderTimer(0);
-        timerInterval = setInterval(function () {
-          renderTimer(Math.floor((Date.now() - timerStartMs) / 1000));
-        }, 250);
+        startTimerAt(Date.now() + clockOffsetMs);
       }
 
       function resetTimer() {
@@ -163,6 +188,24 @@
         else if (action === 'reset') resetTimer();
         else if (timerRunning) resetTimer();
         else startTimer();
+      }
+
+      function applyServerTimer(payload) {
+        if (!payload || typeof payload !== 'object') return;
+        if (Number.isFinite(Number(payload.serverNowMs))) {
+          clockOffsetMs = Number(payload.serverNowMs) - Date.now();
+        }
+        if (typeof payload.active === 'boolean') {
+          if (payload.active && Number(payload.startedAtMs) > 0) {
+            startTimerAt(Number(payload.startedAtMs));
+          } else {
+            resetTimer();
+          }
+          return;
+        }
+        if (payload.action) {
+          handleTimerAction(payload.action);
+        }
       }
 
       function updateCountsFromPayload(payload) {
@@ -183,50 +226,167 @@
         playersEl.textContent = String(playersAlive);
       }
 
-      function scheduleReconnect() {
-        if (reconnectTimer !== null) return;
-        reconnectTimer = setTimeout(function () {
-          reconnectTimer = null;
-          connectStream();
-        }, RECONNECT_MS);
+      async function fetchTimerAndState() {
+        try {
+          const [tRes, sRes, dRes] = await Promise.all([
+            fetch(streamOrigin + '/api/timer/state' + keyQs, { cache: 'no-store' }),
+            fetch(streamOrigin + '/api/state' + keyQs, { cache: 'no-store' }),
+            fetch(streamOrigin + '/api/design' + keyQs, { cache: 'no-store' })
+          ]);
+          if (tRes.ok) applyServerTimer(await tRes.json());
+          if (sRes.ok) updateCountsFromPayload(await sRes.json());
+          if (dRes.ok && typeof window.__applyOverlayDesign === 'function') {
+            const dj = await dRes.json();
+            if (dj && dj.designTheme && dj.designTheme.presetId) {
+              window.__applyOverlayDesign(dj.designTheme.presetId);
+            }
+          }
+        } catch (_) {}
       }
 
-      function connectStream() {
+      function closeTransports() {
+        if (socket) {
+          try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) {}
+          socket = null;
+        }
         if (eventSource) {
           try { eventSource.close(); } catch (_) {}
           eventSource = null;
         }
+        wsConnected = false;
+        sseConnected = false;
+      }
+
+      function handleStreamPayload(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'ping' && msg.data && Number.isFinite(Number(msg.data.serverNowMs))) {
+          clockOffsetMs = Number(msg.data.serverNowMs) - Date.now();
+        } else if (msg.type === 'timer:update' && msg.data) {
+          applyServerTimer(msg.data);
+        } else if (msg.type === 'design:update' && msg.data && msg.data.presetId) {
+          if (typeof window.__applyOverlayDesign === 'function') window.__applyOverlayDesign(msg.data.presetId);
+        } else if (msg.type === 'tournament:update' && msg.data && msg.data.designTheme && msg.data.designTheme.presetId) {
+          if (typeof window.__applyOverlayDesign === 'function') window.__applyOverlayDesign(msg.data.designTheme.presetId);
+        } else {
+          updateCountsFromPayload(msg);
+        }
+      }
+
+      function scheduleReconnect(delayMs) {
+        if (reconnectTimer !== null) return;
+        reconnectTimer = setTimeout(function () {
+          reconnectTimer = null;
+          connectStream();
+        }, delayMs || RECONNECT_MS);
+      }
+
+      function connectSseFallback() {
+        if (eventSource) return;
         try {
           eventSource = new EventSource(STREAM_URL);
         } catch (_) {
-          scheduleReconnect();
+          scheduleReconnect(1500);
           return;
         }
 
+        eventSource.onopen = function () {
+          sseConnected = true;
+          lastRxMs = Date.now();
+          fetchTimerAndState();
+        };
+
         eventSource.onmessage = function (evt) {
+          lastRxMs = Date.now();
           try {
-            updateCountsFromPayload(JSON.parse(evt.data));
+            handleStreamPayload(JSON.parse(evt.data));
           } catch (_) {}
         };
 
         eventSource.addEventListener('timer', function (evt) {
+          lastRxMs = Date.now();
           try {
             const msg = evt && evt.data ? JSON.parse(evt.data) : null;
-            handleTimerAction(msg && msg.action);
+            applyServerTimer(msg);
           } catch (_) {
             handleTimerAction('toggle');
           }
         });
 
+        eventSource.addEventListener('design', function (evt) {
+          lastRxMs = Date.now();
+          try {
+            const d = evt && evt.data ? JSON.parse(evt.data) : null;
+            if (d && d.presetId && typeof window.__applyOverlayDesign === 'function') {
+              window.__applyOverlayDesign(d.presetId);
+            }
+          } catch (_) {}
+        });
+
         eventSource.onerror = function () {
+          sseConnected = false;
           try { eventSource.close(); } catch (_) {}
           eventSource = null;
-          scheduleReconnect();
+          scheduleReconnect(1500);
         };
       }
 
+      function connectStream() {
+        closeTransports();
+        if (typeof WebSocket === 'function') {
+          try {
+            const ws = new WebSocket(WS_URL);
+            socket = ws;
+            ws.onopen = function () {
+              wsConnected = true;
+              wsEverOpened = true;
+              lastRxMs = Date.now();
+            };
+            ws.onmessage = function (evt) {
+              lastRxMs = Date.now();
+              try {
+                handleStreamPayload(JSON.parse(evt.data));
+              } catch (_) {}
+            };
+            ws.onerror = function () {
+              wsConnected = false;
+            };
+            ws.onclose = function () {
+              if (socket !== ws) return;
+              socket = null;
+              wsConnected = false;
+              if (!wsEverOpened) connectSseFallback();
+              else scheduleReconnect(RECONNECT_MS);
+            };
+            return;
+          } catch (_) {
+            socket = null;
+          }
+        }
+        connectSseFallback();
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) {
+          renderLiveTimer();
+          if (!wsConnected) {
+            fetchTimerAndState();
+            connectStream();
+          }
+        }
+      });
+
       renderTimer(0);
+      fetchTimerAndState();
       connectStream();
+      setInterval(function () {
+        if (wsConnected && lastRxMs > 0 && (Date.now() - lastRxMs) > 35000) {
+          connectStream();
+          return;
+        }
+        if (!wsConnected && !sseConnected) {
+          fetchTimerAndState();
+        }
+      }, 2000);
     })();
   </script>
 </body>

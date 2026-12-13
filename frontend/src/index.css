@@ -50,12 +50,11 @@
   border: 1px solid rgba(255, 240, 150, 0.65);
 }
 
-/* Empty bar: eliminated player hollow dark slot with dim purple outline */
+/* Empty bar: eliminated player solid dark slot */
 .elim-bar.inactive {
-  background: rgba(18, 10, 32, 0.85);
-  border: 1.5px solid rgba(139, 92, 246, 0.4);
+  background: #140b24;
+  border: 1.5px solid #4c2d8a;
   box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.85);
-  opacity: 0.5;
 }
 
 /* Esports Tactical Grid & Ambient Tournament Stage Backdrop */
@@ -84,7 +83,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  height: 49px;
+  height: 47px;
   will-change: transform;
 }
 

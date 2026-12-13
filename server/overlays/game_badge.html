@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=490, height=195, initial-scale=1.0" />
+  <meta name="viewport" content="width=490, height=135, initial-scale=1.0" />
   <title>Game &amp; Map Corner Badge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,19 +12,6 @@
   <link rel="stylesheet" href="/api/design/themes.css" />
   <script src="/api/design/sync.js" defer></script>
   <style>
-    :root {
-      --gb-gold-1: #fde067;
-      --gb-gold-2: #f2be35;
-      --gb-gold-3: #d49317;
-      --gb-purple-1: #4e1696;
-      --gb-purple-2: #2e095e;
-      --gb-purple-3: #180333;
-      --gb-streak: #e0f7ff;
-      --gb-streak-glow: #38bdf8;
-      --gb-game-text: #4b2b10;
-      --gb-map-text: #ffffff;
-    }
-
     *,
     *::before,
     *::after {
@@ -36,7 +23,7 @@
       margin: 0;
       padding: 0;
       width: 490px;
-      height: 195px;
+      height: 135px;
       background: transparent !important;
       overflow: hidden;
       user-select: none;
@@ -46,7 +33,7 @@
     .badge-box {
       position: relative;
       width: 490px;
-      height: 195px;
+      height: 135px;
       display: flex;
       flex-direction: column;
       border-radius: 4px;
@@ -62,11 +49,12 @@
     .top-band {
       position: relative;
       flex: 1 1 auto;
+      min-height: 0;
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0 78px 0 26px;
+      padding: 0 64px 0 22px;
       background: linear-gradient(115deg,
           var(--gb-purple-2, #2e095e) 0%,
           var(--gb-purple-2, #2e095e) 13%,
@@ -87,11 +75,11 @@
 
     .crest-wrap {
       position: absolute;
-      right: 14px;
+      right: 12px;
       top: 50%;
       transform: translateY(-50%);
-      width: 60px;
-      height: 60px;
+      width: 46px;
+      height: 46px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -104,7 +92,7 @@
       z-index: 2;
       width: 100%;
       text-align: center;
-      font-size: 66px;
+      font-size: 46px;
       font-weight: 900;
       font-style: italic;
       line-height: 1;
@@ -121,28 +109,28 @@
     }
 
     .game-text.compact {
-      font-size: 50px;
+      font-size: 34px;
     }
 
     .bottom-band {
-      height: 67px;
-      flex: 0 0 67px;
+      height: 44px;
+      flex: 0 0 44px;
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0 18px;
+      padding: 0 16px;
       background: linear-gradient(90deg, var(--gb-purple-1, #4e1696) 0%, var(--gb-purple-2, #2e095e) 52%, var(--gb-purple-3, #180333) 100%);
     }
 
     .map-text {
       width: 100%;
       text-align: center;
-      font-size: 36px;
+      font-size: 25px;
       font-weight: 800;
       font-style: italic;
       line-height: 1;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--gb-map-text, #ffffff);
       font-family: var(--ds-font-display, 'Barlow Condensed', 'Segoe UI', Arial, sans-serif);
@@ -157,19 +145,19 @@
 <body>
   <div class="badge-box" role="status" aria-label="Current Game and Map">
     <div class="top-band">
-      <svg class="lightning-svg" viewBox="0 0 490 124" preserveAspectRatio="none" fill="none" aria-hidden="true">
-        <polyline points="20,104 72,72 104,84 156,58 212,62 292,26"
-          style="stroke: var(--gb-streak-glow, #38bdf8)" stroke-width="5" stroke-opacity="0.28"
+      <svg class="lightning-svg" viewBox="0 0 490 88" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <polyline points="20,74 72,50 104,59 156,41 212,44 292,18"
+          style="stroke: var(--gb-streak-glow, #38bdf8)" stroke-width="4" stroke-opacity="0.28"
           stroke-linecap="round" stroke-linejoin="round" />
-        <polyline points="20,104 72,72 104,84 156,58 212,62 292,26"
-          style="stroke: var(--gb-streak, #e0f7ff)" stroke-width="2.2" stroke-opacity="0.72"
+        <polyline points="20,74 72,50 104,59 156,41 212,44 292,18"
+          style="stroke: var(--gb-streak, #e0f7ff)" stroke-width="2" stroke-opacity="0.72"
           stroke-linecap="round" stroke-linejoin="round" />
       </svg>
 
       <div id="game-text" class="game-text">GAME 1</div>
 
       <div class="crest-wrap" aria-hidden="true">
-        <svg viewBox="0 0 68 48" width="58" height="44" fill="none">
+        <svg viewBox="0 0 68 48" width="44" height="32" fill="none">
           <polygon points="34,2 42,14 66,10 50,32 34,44 18,32 2,10 26,14"
             style="fill: var(--gb-purple-3, #180333)" stroke="#ffffff"
             stroke-width="2.4" stroke-linejoin="round" />

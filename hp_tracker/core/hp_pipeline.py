@@ -32,8 +32,12 @@ class HPTrackerPipeline:
         self._last_config_mtime: Optional[float] = None
         self._last_config_check: float = 0.0
         if os.path.exists(config_path):
-            with open(config_path, "r", encoding="utf-8") as f:
-                self.config = json.load(f)
+            try:
+                with open(config_path, "r", encoding="utf-8") as f:
+                    self.config = json.load(f)
+            except (json.JSONDecodeError, OSError) as err:
+                print(f"[HPTracker Warning] Could not parse {config_path}: {err}; using fallback defaults.", flush=True)
+                self.config = {}
             try:
                 self._last_config_mtime = os.stat(config_path).st_mtime
             except OSError:
@@ -49,8 +53,12 @@ class HPTrackerPipeline:
     def reload_config(self):
         """Reloads configuration from disk, refreshes dark-mask lock, and flushes temporal buffers."""
         if self.config_path and os.path.exists(self.config_path):
-            with open(self.config_path, "r", encoding="utf-8") as f:
-                self.config = json.load(f)
+            try:
+                with open(self.config_path, "r", encoding="utf-8") as f:
+                    self.config = json.load(f)
+            except (json.JSONDecodeError, OSError) as err:
+                print(f"[HPTracker Warning] Skipping reload of invalid {self.config_path}: {err}", flush=True)
+                return
             try:
                 self._last_config_mtime = os.stat(self.config_path).st_mtime
             except OSError:

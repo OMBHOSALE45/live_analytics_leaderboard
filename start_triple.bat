@@ -17,3 +17,4 @@ pause
 
 @REM scrcpy --no-control --max-size=1024 --max-fps=60 --no-audio --video-codec=h264 --window-title="poco-phone"
 @REM python -u scoreboard_detector.py --source "\Assets\video_10.mp4" --role spectator --stream-id spectator --calibration slot_calibration_spectator.json --hp-config hp_tracker\config\hp_config_spectator.json --fps 30
+@REM python .\launch_triple.py --source1 "window:BlueStacks App Player" --source3 "window:Projector - Preview"

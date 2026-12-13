@@ -14,10 +14,10 @@ def select_roi_fitted(
     win_title: str,
     frame: np.ndarray,
     banner_text: str = "Drag box -> ENTER/SPACE or Right-Click / CONFIRM",
-    max_w: int = 1280,
-    max_h: int = 720
+    max_w=None,
+    max_h=None
 ):
-    """Mouse-drag ROI selector (avoids OpenCV selectROI DPI/scaling bugs)."""
+    """Mouse-drag ROI selector (avoids OpenCV selectROI DPI/scaling bugs; scales cleanly when maximized)."""
     if sys.platform == 'win32':
         try:
             import ctypes
@@ -28,17 +28,26 @@ def select_roi_fitted(
             sw = int(ctypes.windll.user32.GetSystemMetrics(0) or 0)
             sh = int(ctypes.windll.user32.GetSystemMetrics(1) or 0)
             if sw > 300 and sh > 200:
-                max_w = min(max_w, int(sw * 0.85))
-                max_h = min(max_h, int(sh * 0.78))
+                sw_cap = int(sw * 0.88)
+                sh_cap = int(sh * 0.84)
+                max_w = sw_cap if max_w is None else min(max_w, sw_cap)
+                max_h = sh_cap if max_h is None else min(max_h, sh_cap)
         except Exception:
             pass
+    max_w = int(max_w or 1440)
+    max_h = int(max_h or 820)
 
     top_pad = 40
     fh, fw = frame.shape[:2]
-    scale = min(1.0, max_w / float(max(1, fw)), (max_h - top_pad) / float(max(1, fh)))
+    scale = min(2.0, max_w / float(max(1, fw)), (max_h - top_pad) / float(max(1, fh)))
     dw = max(1, int(round(fw * scale)))
     dh = max(1, int(round(fh * scale)))
-    disp = cv2.resize(frame, (dw, dh), interpolation=cv2.INTER_AREA) if scale < 1.0 else frame.copy()
+    if scale < 1.0:
+        disp = cv2.resize(frame, (dw, dh), interpolation=cv2.INTER_AREA)
+    elif scale > 1.0:
+        disp = cv2.resize(frame, (dw, dh), interpolation=cv2.INTER_LINEAR)
+    else:
+        disp = frame.copy()
 
     canvas_w = max(dw, 560)
     canvas_h = top_pad + dh
@@ -77,7 +86,8 @@ def select_roi_fitted(
         elif event in (cv2.EVENT_LBUTTONDBLCLK, cv2.EVENT_RBUTTONDOWN) and _box() is not None:
             st['confirmed'] = True
 
-    cv2.namedWindow(win_title, cv2.WINDOW_AUTOSIZE)
+    cv2.namedWindow(win_title, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
+    cv2.resizeWindow(win_title, canvas_w, canvas_h)
     cv2.moveWindow(win_title, 40, 20)
     cv2.setMouseCallback(win_title, _on_mouse)
     while not st['confirmed'] and not st['canceled']:

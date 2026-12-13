@@ -62,11 +62,13 @@ export default function GameSchedulePoster({
           ? 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-6'
           : 'grid-cols-2 sm:grid-cols-4 xl:grid-cols-6';
 
+  const obsCols = Math.min(6, Math.max(1, slots.length));
+
   return (
     <div
-      className={`sched-stage relative w-full overflow-hidden rounded-lg border border-purple-500/40 text-white shadow-[0_0_55px_rgba(91,33,182,0.45)] select-none ${
-        obsMode && isTransparentCenter ? 'bg-[#120726]/85' : 'bg-[#120628]'
-      }`}
+      className={`sched-stage relative overflow-hidden rounded-lg border border-purple-500/70 text-white shadow-[0_0_55px_rgba(91,33,182,0.45)] select-none box-border ${
+        obsMode ? 'w-[1085px] h-[610px] flex flex-col' : 'w-full'
+      } bg-[#120628]`}
       style={
         obsMode && isTransparentCenter
           ? undefined
@@ -76,21 +78,21 @@ export default function GameSchedulePoster({
             }
       }
     >
-      <div className="relative z-10 p-4 md:p-5 space-y-4">
+      <div className={`relative z-10 ${obsMode ? 'p-3.5 flex-1 flex flex-col justify-between gap-2.5 min-h-0' : 'p-4 md:p-5 space-y-4'}`}>
         {/* Top Broadcast Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-purple-600/40 pb-3 relative">
+        <div className={`flex flex-wrap items-center justify-between gap-4 border-b border-purple-600/40 relative flex-shrink-0 ${obsMode ? 'pb-2' : 'pb-3'}`}>
           <div className="flex items-center gap-3">
             {/* Lightning Crest */}
-            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#F6C33B] to-[#d97706] p-[2px] shadow-[0_0_16px_rgba(246,195,59,0.5)] flex-shrink-0">
+            <div className={`${obsMode ? 'w-9 h-9' : 'w-11 h-11'} rounded-full bg-gradient-to-br from-[#F6C33B] to-[#d97706] p-[2px] shadow-[0_0_16px_rgba(246,195,59,0.5)] flex-shrink-0`}>
               <div className="w-full h-full rounded-full bg-[#190a36] flex items-center justify-center">
-                <svg className="w-6 h-6 text-[#F6C33B]" viewBox="0 0 24 24" fill="currentColor">
+                <svg className={`${obsMode ? 'w-5 h-5' : 'w-6 h-6'} text-[#F6C33B]`} viewBox="0 0 24 24" fill="currentColor">
                   <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
                 </svg>
               </div>
             </div>
             <div>
               <h2
-                className="sched-title font-esports font-black italic text-3xl sm:text-4xl uppercase tracking-wider leading-none"
+                className={`sched-title font-esports font-black italic uppercase tracking-wider leading-none ${obsMode ? 'text-3xl' : 'text-3xl sm:text-4xl'}`}
                 style={{
                   background: 'linear-gradient(180deg, #FFF7CC 0%, #F6C33B 65%, #D97706 100%)',
                   WebkitBackgroundClip: 'text',
@@ -116,10 +118,10 @@ export default function GameSchedulePoster({
 
         {/* Center Highlight Clip Display Stage */}
         <div
-          className={`relative w-full aspect-video max-h-[360px] rounded-md overflow-hidden border ${
+          className={`relative w-full ${obsMode ? 'h-[288px] flex-shrink-0' : 'aspect-video max-h-[360px]'} rounded-md overflow-hidden border ${
             isTransparentCenter
               ? 'border-dashed border-cyan-400/60 bg-transparent'
-              : 'border-purple-600/45 bg-black/55'
+              : 'border-purple-600/70 bg-[#090414]'
           } flex items-center justify-center`}
         >
           {isTransparentCenter ? (
@@ -178,10 +180,13 @@ export default function GameSchedulePoster({
         </div>
 
         {/* Pink Divider Accent */}
-        <div className="sched-divider h-[2px] w-full bg-gradient-to-r from-[#ff2e79] via-purple-500/70 to-transparent" />
+        <div className="sched-divider h-[2px] w-full flex-shrink-0 bg-gradient-to-r from-[#ff2e79] via-purple-500/70 to-transparent" />
 
         {/* Bottom Match Fixtures Row */}
-        <div className={`grid ${gridColsClass} gap-3`}>
+        <div
+          className={`grid ${obsMode ? 'gap-2.5 flex-1 min-h-0' : `${gridColsClass} gap-3`}`}
+          style={obsMode ? { gridTemplateColumns: `repeat(${obsCols}, minmax(0, 1fr))` } : undefined}
+        >
           {slots.map((slot) => {
             const isCompleted = slot.status === 'Completed (Winner)';
             const isNextUp = slot.status === 'Next Up';
@@ -192,7 +197,7 @@ export default function GameSchedulePoster({
             return (
               <div
                 key={slot.id || slot.matchNumber}
-                className={`sched-card relative rounded-sm overflow-hidden flex flex-col justify-between min-h-[205px] border transition ${
+                className={`sched-card relative rounded-sm overflow-hidden flex flex-col justify-between ${obsMode ? 'h-full min-h-0' : 'min-h-[205px]'} border transition ${
                   isNextUp
                     ? 'border-2 border-[#F6C33B] shadow-[0_0_22px_rgba(246,195,59,0.45)]'
                     : isLive
@@ -200,6 +205,7 @@ export default function GameSchedulePoster({
                       : 'border-purple-600/50'
                 }`}
                 style={{
+                  backgroundColor: '#14082c',
                   backgroundImage: isNextUp
                     ? 'linear-gradient(170deg, #0f3f4a 0%, #3b0764 72%, #14062b 100%)'
                     : 'linear-gradient(170deg, #25104b 0%, #14082c 55%, #4c1d95 100%)'
@@ -234,10 +240,10 @@ export default function GameSchedulePoster({
                 </div>
 
                 {/* Card Center Content: Winner Emblem or Scheduled State */}
-                <div className="relative z-10 px-2 py-2 flex-1 flex flex-col items-center justify-center text-center gap-1.5">
+                <div className={`relative z-10 px-2 flex-1 flex flex-col items-center justify-center text-center gap-1 min-h-0 ${obsMode ? 'py-1' : 'py-2'}`}>
                   {isCompleted ? (
                     <>
-                      <div className="w-20 h-20 flex items-center justify-center">
+                      <div className={`${obsMode ? 'w-14 h-14' : 'w-20 h-20'} flex items-center justify-center`}>
                         {winnerLogo ? (
                           <img
                             src={winnerLogo}
@@ -252,7 +258,7 @@ export default function GameSchedulePoster({
                         )}
                       </div>
 
-                      <div className="px-2.5 py-0.5 rounded bg-black/65 font-esports font-black text-base uppercase tracking-wide text-white leading-tight line-clamp-1 drop-shadow">
+                      <div className="px-2.5 py-0.5 rounded bg-[#090414] font-esports font-black text-base uppercase tracking-wide text-white leading-tight line-clamp-1 drop-shadow">
                         {[
                           slot.winnerRegion && slot.winnerRegion.toUpperCase() !== (slot.winnerName || slot.winnerTag || '').toUpperCase()
                             ? slot.winnerRegion
@@ -263,7 +269,7 @@ export default function GameSchedulePoster({
                     </>
                   ) : (
                     <div className="text-center space-y-1">
-                      <span className="inline-block px-2 py-0.5 rounded bg-black/65 border border-purple-600/40 text-[10px] font-mono font-bold text-cyan-200">
+                      <span className="inline-block px-2 py-0.5 rounded bg-[#090414] border border-purple-600/70 text-[10px] font-mono font-bold text-cyan-200">
                         {slot.startTime || 'TBD'}
                       </span>
                     </div>
@@ -276,7 +282,7 @@ export default function GameSchedulePoster({
                     className={`w-full text-center font-esports font-black uppercase tracking-wider text-xs py-0.5 rounded-xs ${
                       isNextUp
                         ? 'bg-[#ff2e79] text-white'
-                        : 'bg-black/45 text-purple-100 border border-purple-700/40'
+                        : 'bg-[#110824] text-purple-100 border border-purple-700/70'
                     }`}
                   >
                     {slot.mapName || 'BERMUDA'}

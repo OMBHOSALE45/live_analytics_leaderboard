@@ -18,13 +18,13 @@ export default function ObsOverlay({ teams, flashTeamId }) {
 
   return (
     <div
-      className="min-h-screen w-full bg-transparent flex items-start justify-end p-5 overflow-hidden select-none"
+      className="w-[420px] h-[750px] bg-transparent flex items-start justify-start p-0 m-0 overflow-hidden select-none"
       data-purpose="obs-transparent-overlay"
     >
       <SvgDefs />
 
-      {/* Main Tournament Stage Card (420x750 fitting all 12 teams) */}
-      <div className="obs-stage-frame w-[420px] h-[750px] bg-[#0a0517] border border-purple-900/60 rounded-xl p-2 shadow-2xl flex flex-col items-center animate-fadeIn">
+      {/* Main Tournament Stage Card (420x750 fitting all 12 teams cleanly across all themes) */}
+      <div className="obs-stage-frame w-[420px] h-[750px] box-border overflow-hidden bg-[#0a0517] border border-purple-900/60 rounded-xl p-2 shadow-2xl flex flex-col items-center">
         {/* Single-Line Tournament Name Header */}
         <div className="obs-banner-header w-full bg-[#14082e] border border-purple-500/50 rounded-lg px-2.5 py-1.5 flex items-center gap-2 shadow-2xl mb-1.5 flex-shrink-0">
           {/* FFWS Golden Crest Emblem */}

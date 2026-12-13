@@ -75,8 +75,7 @@ body,
 }
 
 .status-eliminated {
-  background-color: #7a7a8c;
-  opacity: 0.72;
+  background-color: #606072;
 }
 
 .status-mixed {

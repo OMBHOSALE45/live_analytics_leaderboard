@@ -45,15 +45,15 @@ body,
 }
 
 .ffws-player-track {
-  background: rgba(24, 13, 44, 0.68);
+  background: #180d2c;
 }
 
 .ffws-hp-frosted {
-  background: linear-gradient(90deg, rgba(176, 170, 194, 0.78) 0%, rgba(138, 132, 158, 0.68) 100%);
+  background: linear-gradient(90deg, #b0aac2 0%, #8a849e 100%);
 }
 
 .ffws-hp-knocked {
-  background: linear-gradient(90deg, rgba(220, 38, 38, 0.85) 0%, rgba(239, 68, 68, 0.68) 50%, rgba(220, 38, 38, 0.82) 100%);
+  background: linear-gradient(90deg, #dc2626 0%, #ef4444 50%, #dc2626 100%);
 }
 
 .glow-gold {
