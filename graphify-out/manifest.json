@@ -48,9 +48,9 @@
     "semantic_hash": "c8444374405f8289ed5f8dc7daa9f6d6"
   },
   "frontend/src/components/LeaderboardCard.jsx": {
-    "mtime": 1796978391.8001702,
-    "seen": 1796978479.680817,
-    "ast_hash": "de2971514508982c27191584e6cc4ba3",
+    "mtime": 1797143758.9469068,
+    "seen": 1797143986.0264802,
+    "ast_hash": "6f60c2d80c0393fa8aaf3e21752cf0b4",
     "semantic_hash": ""
   },
   "frontend/src/components/LiveSpectatorHealthCard.jsx": {
@@ -90,9 +90,9 @@
     "semantic_hash": "e13723e2574429d9a6d849727e3ff695"
   },
   "frontend/src/pages/ObsOverlay.jsx": {
-    "mtime": 1796978392.6949346,
-    "seen": 1796978479.6861844,
-    "ast_hash": "32feb0ee9bc8f24eb69defc0945be6dd",
+    "mtime": 1797143758.8986173,
+    "seen": 1797143986.035956,
+    "ast_hash": "f3860d9bbc43e84ce4418675faab7d26",
     "semantic_hash": ""
   },
   "frontend/src/pages/RefereePanel.jsx": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "hp_tracker/config/hp_config.json": {
-    "mtime": 1797085423.528462,
-    "seen": 1797092281.9953418,
-    "ast_hash": "0904c627eacd09976e427338b67f6a31",
+    "mtime": 1797092960.7147472,
+    "seen": 1797143986.0479202,
+    "ast_hash": "80b4068f84ea694b002d41e24325dadc",
     "semantic_hash": ""
   },
   "hp_tracker/core/__init__.py": {
@@ -264,9 +264,9 @@
     "semantic_hash": "e50b3a829eadb217dbcfe35b94b43af0"
   },
   "vision-engine/scoreboard_detector.py": {
-    "mtime": 1797091786.5519452,
-    "seen": 1797092282.0234098,
-    "ast_hash": "217b4cf845442c5a5cdcac461df06a10",
+    "mtime": 1797092889.7430086,
+    "seen": 1797143986.1048737,
+    "ast_hash": "b5baeac6a65ba92d9468fa9363ddcecb",
     "semantic_hash": ""
   },
   "vision-engine/video_generator.py": {
@@ -310,18 +310,6 @@
     "seen": 1795683153.6096344,
     "ast_hash": "571f91b1ca3e5446b6f8cbdf81d2f269",
     "semantic_hash": "571f91b1ca3e5446b6f8cbdf81d2f269"
-  },
-  "Assets/squad_8.jpeg": {
-    "mtime": 1796373251.8056772,
-    "seen": 1796636744.1076224,
-    "ast_hash": "84439bd9bd767cc7c8dd191711970c90",
-    "semantic_hash": "84439bd9bd767cc7c8dd191711970c90"
-  },
-  "Assets/ss.jpeg": {
-    "mtime": 1796373251.8056772,
-    "seen": 1796636744.1076255,
-    "ast_hash": "2bd27f318820ba608e08fe2067f6b2a3",
-    "semantic_hash": "2bd27f318820ba608e08fe2067f6b2a3"
   },
   "frontend/public/vite.svg": {
     "mtime": 1795165202.5692818,
@@ -669,12 +657,6 @@
     "mtime": 1796373256.21665,
     "seen": 1796636744.1088948,
     "ast_hash": "82bfc4bd1f895e97284a53a95ba93336",
-    "semantic_hash": ""
-  },
-  "vision-engine/Assets/video_11.mp4": {
-    "mtime": 1796373254.00722,
-    "seen": 1796636744.110212,
-    "ast_hash": "924413890761101d39478c45d09d2f36",
     "semantic_hash": ""
   },
   "server/db/sync_owner.js": {
@@ -3519,6 +3501,12 @@
     "mtime": 1797061482.2235317,
     "seen": 1797062500.6170688,
     "ast_hash": "a77ae430d7189a22f1fc7b3a8d083655",
+    "semantic_hash": ""
+  },
+  "vision-engine/Assets/smaple.jpeg": {
+    "mtime": 1797143338.9995968,
+    "seen": 1797143986.572796,
+    "ast_hash": "1934a991c08cc767bc7f6f332d200ee0",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {
