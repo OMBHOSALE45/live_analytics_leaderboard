@@ -113,19 +113,27 @@
         || (window.location.protocol.startsWith('http') ? window.location.origin : 'http://127.0.0.1:3001')
       ).replace(/\/+$/, '');
       const overlayKey = (params.get('key') || '').trim();
-      const STREAM_URL = streamOrigin + '/api/stream' + (overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '');
-      const RECONNECT_MS = 1500;
+      const keyQs = overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '';
+      const STREAM_URL = streamOrigin + '/api/stream' + keyQs;
+      const WS_URL = streamOrigin.replace(/^http/i, 'ws') + '/ws' + keyQs;
+      const RECONNECT_MS = 1000;
 
       const timerEl = document.getElementById('hud-timer');
       const teamsEl = document.getElementById('hud-teams-alive');
       const playersEl = document.getElementById('hud-players-alive');
 
-      // Purely in-memory display stopwatch (never persisted anywhere)
+      // Purely in-memory display stopwatch synced to server timestamps (never persisted anywhere)
       let timerRunning = false;
       let timerStartMs = 0;
+      let clockOffsetMs = 0;
       let timerInterval = null;
+      let socket = null;
       let eventSource = null;
       let reconnectTimer = null;
+      let wsEverOpened = false;
+      let wsConnected = false;
+      let sseConnected = false;
+      let lastRxMs = 0;
 
       function formatMMSS(totalSeconds) {
         const safe = Math.max(0, Math.floor(totalSeconds));
@@ -138,14 +146,28 @@
         timerEl.textContent = formatMMSS(totalSeconds);
       }
 
+      function renderLiveTimer() {
+        if (!timerRunning || !timerStartMs) {
+          renderTimer(0);
+          return;
+        }
+        const nowServerMs = Date.now() + clockOffsetMs;
+        renderTimer(Math.max(0, Math.floor((nowServerMs - timerStartMs) / 1000)));
+      }
+
+      function startTimerAt(startMs) {
+        const targetStart = Number(startMs) > 0 ? Number(startMs) : (Date.now() + clockOffsetMs);
+        timerRunning = true;
+        timerStartMs = targetStart;
+        renderLiveTimer();
+        if (timerInterval === null) {
+          timerInterval = setInterval(renderLiveTimer, 150);
+        }
+      }
+
       function startTimer() {
         if (timerRunning) return;
-        timerRunning = true;
-        timerStartMs = Date.now();
-        renderTimer(0);
-        timerInterval = setInterval(function () {
-          renderTimer(Math.floor((Date.now() - timerStartMs) / 1000));
-        }, 250);
+        startTimerAt(Date.now() + clockOffsetMs);
       }
 
       function resetTimer() {
@@ -163,6 +185,24 @@
         else if (action === 'reset') resetTimer();
         else if (timerRunning) resetTimer();
         else startTimer();
+      }
+
+      function applyServerTimer(payload) {
+        if (!payload || typeof payload !== 'object') return;
+        if (Number.isFinite(Number(payload.serverNowMs))) {
+          clockOffsetMs = Number(payload.serverNowMs) - Date.now();
+        }
+        if (typeof payload.active === 'boolean') {
+          if (payload.active && Number(payload.startedAtMs) > 0) {
+            startTimerAt(Number(payload.startedAtMs));
+          } else {
+            resetTimer();
+          }
+          return;
+        }
+        if (payload.action) {
+          handleTimerAction(payload.action);
+        }
       }
 
       function updateCountsFromPayload(payload) {
@@ -183,50 +223,146 @@
         playersEl.textContent = String(playersAlive);
       }
 
-      function scheduleReconnect() {
-        if (reconnectTimer !== null) return;
-        reconnectTimer = setTimeout(function () {
-          reconnectTimer = null;
-          connectStream();
-        }, RECONNECT_MS);
+      async function fetchTimerAndState() {
+        try {
+          const [tRes, sRes] = await Promise.all([
+            fetch(streamOrigin + '/api/timer/state' + keyQs, { cache: 'no-store' }),
+            fetch(streamOrigin + '/api/state' + keyQs, { cache: 'no-store' })
+          ]);
+          if (tRes.ok) applyServerTimer(await tRes.json());
+          if (sRes.ok) updateCountsFromPayload(await sRes.json());
+        } catch (_) {}
       }
 
-      function connectStream() {
+      function closeTransports() {
+        if (socket) {
+          try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) {}
+          socket = null;
+        }
         if (eventSource) {
           try { eventSource.close(); } catch (_) {}
           eventSource = null;
         }
+        wsConnected = false;
+        sseConnected = false;
+      }
+
+      function handleStreamPayload(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'ping' && msg.data && Number.isFinite(Number(msg.data.serverNowMs))) {
+          clockOffsetMs = Number(msg.data.serverNowMs) - Date.now();
+        } else if (msg.type === 'timer:update' && msg.data) {
+          applyServerTimer(msg.data);
+        } else {
+          updateCountsFromPayload(msg);
+        }
+      }
+
+      function scheduleReconnect(delayMs) {
+        if (reconnectTimer !== null) return;
+        reconnectTimer = setTimeout(function () {
+          reconnectTimer = null;
+          connectStream();
+        }, delayMs || RECONNECT_MS);
+      }
+
+      function connectSseFallback() {
+        if (eventSource) return;
         try {
           eventSource = new EventSource(STREAM_URL);
         } catch (_) {
-          scheduleReconnect();
+          scheduleReconnect(1500);
           return;
         }
 
+        eventSource.onopen = function () {
+          sseConnected = true;
+          lastRxMs = Date.now();
+          fetchTimerAndState();
+        };
+
         eventSource.onmessage = function (evt) {
+          lastRxMs = Date.now();
           try {
-            updateCountsFromPayload(JSON.parse(evt.data));
+            handleStreamPayload(JSON.parse(evt.data));
           } catch (_) {}
         };
 
         eventSource.addEventListener('timer', function (evt) {
+          lastRxMs = Date.now();
           try {
             const msg = evt && evt.data ? JSON.parse(evt.data) : null;
-            handleTimerAction(msg && msg.action);
+            applyServerTimer(msg);
           } catch (_) {
             handleTimerAction('toggle');
           }
         });
 
         eventSource.onerror = function () {
+          sseConnected = false;
           try { eventSource.close(); } catch (_) {}
           eventSource = null;
-          scheduleReconnect();
+          scheduleReconnect(1500);
         };
       }
 
+      function connectStream() {
+        closeTransports();
+        if (typeof WebSocket === 'function') {
+          try {
+            const ws = new WebSocket(WS_URL);
+            socket = ws;
+            ws.onopen = function () {
+              wsConnected = true;
+              wsEverOpened = true;
+              lastRxMs = Date.now();
+            };
+            ws.onmessage = function (evt) {
+              lastRxMs = Date.now();
+              try {
+                handleStreamPayload(JSON.parse(evt.data));
+              } catch (_) {}
+            };
+            ws.onerror = function () {
+              wsConnected = false;
+            };
+            ws.onclose = function () {
+              if (socket !== ws) return;
+              socket = null;
+              wsConnected = false;
+              if (!wsEverOpened) connectSseFallback();
+              else scheduleReconnect(RECONNECT_MS);
+            };
+            return;
+          } catch (_) {
+            socket = null;
+          }
+        }
+        connectSseFallback();
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) {
+          renderLiveTimer();
+          if (!wsConnected) {
+            fetchTimerAndState();
+            connectStream();
+          }
+        }
+      });
+
       renderTimer(0);
+      fetchTimerAndState();
       connectStream();
+      setInterval(function () {
+        if (wsConnected && lastRxMs > 0 && (Date.now() - lastRxMs) > 35000) {
+          connectStream();
+          return;
+        }
+        if (!wsConnected && !sseConnected) {
+          fetchTimerAndState();
+        }
+      }, 2000);
     })();
   </script>
 </body>

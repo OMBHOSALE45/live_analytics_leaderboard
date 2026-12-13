@@ -17,6 +17,26 @@ export function formatMMSS(sec) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+export function formatElapsedMMSS(sec) {
+  const safe = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export function computeTimerSnapshot(timerSession, nowMs = Date.now()) {
+  if (!timerSession?.active || !timerSession?.startedAtMs) {
+    return { active: false, elapsedSec: 0, formatted: '00:00' };
+  }
+  const adjNow = nowMs + (Number(timerSession._clockOffsetMs) || 0);
+  const elapsedSec = Math.max(0, (adjNow - Number(timerSession.startedAtMs)) / 1000);
+  return {
+    active: true,
+    elapsedSec,
+    formatted: formatElapsedMMSS(elapsedSec)
+  };
+}
+
 export function computeZoneSnapshot(zoneSession, fallbackZoneConfig = null, nowMs = Date.now()) {
   const phases = Array.isArray(zoneSession?.phases) && zoneSession.phases.length > 0
     ? zoneSession.phases

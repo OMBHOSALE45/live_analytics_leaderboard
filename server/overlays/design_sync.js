@@ -212,8 +212,17 @@
   const overlayKey = (params.get('key') || '').trim();
   const keyQs = overlayKey ? '?key=' + encodeURIComponent(overlayKey) : '';
 
+  const wsOrigin = streamOrigin.replace(/^http/i, 'ws');
+  const wsUrl = wsOrigin + '/ws' + keyQs;
+  const sseUrl = streamOrigin + '/api/stream' + keyQs;
+
+  let socket = null;
   let eventSource = null;
   let reconnectTimer = null;
+  let wsEverOpened = false;
+  let wsConnected = false;
+  let sseConnected = false;
+  let lastRxMs = 0;
 
   async function fetchCurrentDesign() {
     if (isAdminLocation()) {
@@ -238,52 +247,116 @@
     }
   }
 
-  function scheduleReconnect() {
-    if (reconnectTimer !== null) return;
-    reconnectTimer = setTimeout(function () {
-      reconnectTimer = null;
-      connectStream();
-    }, 2000);
-  }
-
-  function connectStream() {
-    if (isAdminLocation()) return;
+  function closeTransport() {
+    if (socket) {
+      try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) {}
+      socket = null;
+    }
     if (eventSource) {
       try { eventSource.close(); } catch (_) {}
       eventSource = null;
     }
+    wsConnected = false;
+    sseConnected = false;
+  }
+
+  function handleStreamPayload(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'design:update' && msg.data && msg.data.presetId) {
+      applyDesignId(msg.data.presetId);
+    } else if (msg.type === 'tournament:update' && msg.data && msg.data.designTheme && msg.data.designTheme.presetId) {
+      applyDesignId(msg.data.designTheme.presetId);
+    }
+  }
+
+  function scheduleReconnect(delayMs) {
+    if (reconnectTimer !== null) return;
+    reconnectTimer = setTimeout(function () {
+      reconnectTimer = null;
+      connectStream();
+    }, delayMs || 1500);
+  }
+
+  function connectSseFallback() {
+    if (isAdminLocation() || eventSource) return;
     try {
-      eventSource = new EventSource(streamOrigin + '/api/stream' + keyQs);
+      eventSource = new EventSource(sseUrl);
     } catch (_) {
-      scheduleReconnect();
+      scheduleReconnect(2000);
       return;
     }
+    eventSource.onopen = function () {
+      sseConnected = true;
+      lastRxMs = Date.now();
+    };
     eventSource.addEventListener('design', function (evt) {
+      lastRxMs = Date.now();
       try {
         const d = JSON.parse(evt.data);
         if (d && d.presetId) applyDesignId(d.presetId);
       } catch (_) {}
     });
     eventSource.onmessage = function (evt) {
+      lastRxMs = Date.now();
       try {
-        const msg = JSON.parse(evt.data);
-        if (msg?.type === 'design:update' && msg.data?.presetId) {
-          applyDesignId(msg.data.presetId);
-        } else if (msg?.type === 'tournament:update' && msg.data?.designTheme?.presetId) {
-          applyDesignId(msg.data.designTheme.presetId);
-        }
+        handleStreamPayload(JSON.parse(evt.data));
       } catch (_) {}
     };
     eventSource.onerror = function () {
+      sseConnected = false;
       try { eventSource.close(); } catch (_) {}
       eventSource = null;
-      scheduleReconnect();
+      scheduleReconnect(2000);
     };
+  }
+
+  function connectStream() {
+    if (isAdminLocation()) return;
+    closeTransport();
+    if (typeof WebSocket === 'function') {
+      try {
+        const ws = new WebSocket(wsUrl);
+        socket = ws;
+        ws.onopen = function () {
+          wsConnected = true;
+          wsEverOpened = true;
+          lastRxMs = Date.now();
+        };
+        ws.onmessage = function (evt) {
+          lastRxMs = Date.now();
+          try {
+            handleStreamPayload(JSON.parse(evt.data));
+          } catch (_) {}
+        };
+        ws.onerror = function () {
+          wsConnected = false;
+        };
+        ws.onclose = function () {
+          if (socket !== ws) return;
+          socket = null;
+          wsConnected = false;
+          if (!wsEverOpened) connectSseFallback();
+          else scheduleReconnect(1500);
+        };
+        return;
+      } catch (_) {
+        socket = null;
+      }
+    }
+    connectSseFallback();
   }
 
   fetchCurrentDesign();
   connectStream();
-  setInterval(fetchCurrentDesign, 8000);
+  setInterval(function () {
+    if (wsConnected && lastRxMs > 0 && (Date.now() - lastRxMs) > 35000) {
+      connectStream();
+      return;
+    }
+    if (!wsConnected && !sseConnected) {
+      fetchCurrentDesign();
+    }
+  }, 8000);
 
   window.__applyOverlayDesign = applyDesignId;
 })();

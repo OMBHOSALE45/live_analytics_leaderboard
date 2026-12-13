@@ -5,7 +5,7 @@ import MatchScheduleTab from '../components/MatchScheduleTab';
 import OverlayBrandingTab from '../components/OverlayBrandingTab';
 import DesignSelectorTab from '../components/DesignSelectorTab';
 import { adminApiFetch, getOverlayKeyFromLocation } from '../utils/authApi';
-import { computeZoneSnapshot, formatMMSS } from '../utils/zoneTimer';
+import { computeTimerSnapshot, computeZoneSnapshot, formatMMSS } from '../utils/zoneTimer';
 
 const CANONICAL_COLOR_ORDER = [
   'GRAY', 'COBALT BLUE', 'RED', 'PINK', 'PURPLE', 'BLUE',
@@ -45,9 +45,11 @@ export default function AdminDashboard({
   const {
     tournament,
     zoneSession,
+    timerSession,
     availableLogos,
     applyTournamentPayload,
     applyZonePayload,
+    applyTimerPayload,
     refreshTournament
   } = tournamentState || {};
   const [zoneNowMs, setZoneNowMs] = useState(() => Date.now());
@@ -210,10 +212,56 @@ export default function AdminDashboard({
   };
 
   useEffect(() => {
-    if (!zoneSession?.active) return;
+    if (!zoneSession?.active && !timerSession?.active) return;
     const id = setInterval(() => setZoneNowMs(Date.now()), 250);
     return () => clearInterval(id);
-  }, [zoneSession?.active]);
+  }, [zoneSession?.active, timerSession?.active]);
+
+  const handleTimerAction = async (action) => {
+    setActionBusy(`timer-${action}`);
+    try {
+      const res = await adminApiFetch(
+        `/api/timer/${action}`,
+        { method: 'POST', body: '{}' },
+        onLogout
+      );
+      if (res?.timer && typeof applyTimerPayload === 'function') {
+        applyTimerPayload(res.timer);
+      }
+      notify('ok', res?.action === 'start' ? 'Top-Bar Match Timer started' : 'Top-Bar Match Timer stopped & reset');
+    } catch (err) {
+      notify('err', err?.message || `Timer ${action} failed`);
+    } finally {
+      setActionBusy('');
+    }
+  };
+
+  const handleHudAction = async (action) => {
+    setActionBusy(`hud-${action}`);
+    try {
+      const res = await adminApiFetch(
+        `/api/hud/${action}`,
+        { method: 'POST', body: '{}' },
+        onLogout
+      );
+      if (res?.timer && typeof applyTimerPayload === 'function') {
+        applyTimerPayload(res.timer);
+      }
+      if (res?.zone && typeof applyZonePayload === 'function') {
+        applyZonePayload(res.zone);
+      }
+      notify(
+        'ok',
+        res?.action === 'start'
+          ? 'Top-Bar Timer & Safe Zone HUD started together'
+          : 'Top-Bar Timer & Safe Zone HUD stopped and reset'
+      );
+    } catch (err) {
+      notify('err', err?.message || `HUD ${action} failed`);
+    } finally {
+      setActionBusy('');
+    }
+  };
 
   const handleZoneAction = async (action) => {
     setActionBusy(`zone-${action}`);
@@ -563,55 +611,101 @@ export default function AdminDashboard({
               </div>
             </div>
 
-            {/* Live Safe Zone Countdown & Shrinking Controls */}
+            {/* Live Top-Bar Match Timer & Safe Zone HUD Controls */}
             {(() => {
+              const tSnap = computeTimerSnapshot(timerSession, zoneNowMs);
               const zSnap = computeZoneSnapshot(zoneSession, tournament?.zoneConfig, zoneNowMs);
+              const bothIdle = !tSnap.active && (!zoneSession?.active || zSnap.phase === 'complete');
               return (
-                <div className="flex flex-wrap items-center justify-between gap-3 bg-[#170933]/95 border border-purple-600/50 rounded-md px-3.5 py-2.5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="px-2.5 py-1 rounded bg-[#230e48] border border-purple-400/50 font-esports font-black text-base text-white">
-                      ZONE {zSnap.currentZone} / {zSnap.totalZones}
-                    </span>
-                    <div className="text-xs leading-tight">
-                      <div className={`font-bold uppercase tracking-wider ${zSnap.phase === 'shrinking' ? 'text-rose-400' : zSnap.phase === 'delay' ? 'text-amber-300' : 'text-purple-200'}`}>
-                        {zSnap.phase === 'shrinking'
-                          ? `Safe Zone is now shrinking (${formatMMSS(zSnap.phaseRemainingSec)})`
-                          : zSnap.phase === 'delay'
-                            ? `Safe Zone will shrink in ${formatMMSS(zSnap.phaseRemainingSec)}`
-                            : zSnap.phase === 'complete'
-                              ? 'Final Safe Zone Closed'
-                              : 'Safe Zone Standby (Press Z in OpenCV or Start)'}
+                <div className="bg-[#170933]/95 border border-purple-600/50 rounded-md px-3.5 py-3 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="flex items-center gap-2 bg-black/40 border border-purple-500/50 rounded px-2.5 py-1">
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-purple-300">Match Timer</span>
+                        <span className={`font-mono font-black text-base tabular-nums ${tSnap.active ? 'text-emerald-300' : 'text-purple-200'}`}>
+                          {tSnap.formatted}
+                        </span>
                       </div>
-                      <div className="text-[11px] text-purple-300/80 font-mono">
-                        Zones Remaining: <strong className="text-cyan-300">{zSnap.remainingZones}</strong> • Hotkey: <strong className="text-amber-300">[Z]</strong>
+                      <span className="px-2.5 py-1 rounded bg-[#230e48] border border-purple-400/50 font-esports font-black text-base text-white">
+                        ZONE {zSnap.currentZone} / {zSnap.totalZones}
+                      </span>
+                      <div className="text-xs leading-tight">
+                        <div className={`font-bold uppercase tracking-wider ${zSnap.phase === 'shrinking' ? 'text-rose-400' : zSnap.phase === 'delay' ? 'text-amber-300' : 'text-purple-200'}`}>
+                          {zSnap.phase === 'shrinking'
+                            ? `Safe Zone is now shrinking (${formatMMSS(zSnap.phaseRemainingSec)})`
+                            : zSnap.phase === 'delay'
+                              ? `Safe Zone will shrink in ${formatMMSS(zSnap.phaseRemainingSec)}`
+                              : zSnap.phase === 'complete'
+                                ? 'Final Safe Zone Closed'
+                                : 'Timer & Safe Zone Standby'}
+                        </div>
+                        <div className="text-[11px] text-purple-300/80 font-mono">
+                          Zones Remaining: <strong className="text-cyan-300">{zSnap.remainingZones}</strong> • Top-Bar: <strong className={tSnap.active ? 'text-emerald-300' : 'text-slate-300'}>{tSnap.active ? 'RUNNING' : 'STOPPED'}</strong>
+                        </div>
                       </div>
                     </div>
+
+                    <button
+                      type="button"
+                      disabled={Boolean(actionBusy)}
+                      onClick={() => handleHudAction(bothIdle ? 'start' : 'reset')}
+                      className={`px-4 py-1.5 rounded font-black text-xs uppercase tracking-wider transition disabled:opacity-50 ${
+                        bothIdle
+                          ? 'bg-emerald-500 text-black hover:bg-emerald-400 shadow-lg shadow-emerald-900/40'
+                          : 'bg-rose-600 text-white hover:bg-rose-500 shadow-lg shadow-rose-950/50'
+                      }`}
+                    >
+                      {bothIdle ? 'Start Timer & Safe Zone' : 'Stop & Reset Both'}
+                    </button>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <button
-                      type="button"
-                      disabled={Boolean(actionBusy)}
-                      onClick={() => handleZoneAction('start')}
-                      className="px-3 py-1 rounded font-black uppercase tracking-wider bg-emerald-500 text-black hover:bg-emerald-400 transition disabled:opacity-50"
-                    >
-                      Start Zone [Z]
-                    </button>
-                    <button
-                      type="button"
-                      disabled={Boolean(actionBusy)}
-                      onClick={() => handleZoneAction('next')}
-                      className="px-3 py-1 rounded font-bold uppercase tracking-wider bg-indigo-900/90 border border-indigo-500/60 text-indigo-100 hover:bg-indigo-800 transition disabled:opacity-50"
-                    >
-                      Next Phase
-                    </button>
-                    <button
-                      type="button"
-                      disabled={Boolean(actionBusy)}
-                      onClick={() => handleZoneAction('reset')}
-                      className="px-3 py-1 rounded font-bold uppercase tracking-wider bg-red-950/80 border border-red-600/60 text-red-200 hover:bg-red-900 transition disabled:opacity-50"
-                    >
-                      Reset Zones
-                    </button>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-purple-900/60 text-xs">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-purple-300/80 uppercase font-bold mr-1">Top-Bar Timer:</span>
+                      <button
+                        type="button"
+                        disabled={Boolean(actionBusy)}
+                        onClick={() => handleTimerAction('start')}
+                        className="px-2.5 py-1 rounded font-bold uppercase bg-emerald-900/70 border border-emerald-500/60 text-emerald-100 hover:bg-emerald-800 transition disabled:opacity-50"
+                      >
+                        Start Timer
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(actionBusy)}
+                        onClick={() => handleTimerAction('reset')}
+                        className="px-2.5 py-1 rounded font-bold uppercase bg-red-950/80 border border-red-600/60 text-red-200 hover:bg-red-900 transition disabled:opacity-50"
+                      >
+                        Stop / Reset Timer
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-purple-300/80 uppercase font-bold mr-1">Safe Zone:</span>
+                      <button
+                        type="button"
+                        disabled={Boolean(actionBusy)}
+                        onClick={() => handleZoneAction('start')}
+                        className="px-2.5 py-1 rounded font-bold uppercase bg-emerald-900/70 border border-emerald-500/60 text-emerald-100 hover:bg-emerald-800 transition disabled:opacity-50"
+                      >
+                        Start Zone
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(actionBusy)}
+                        onClick={() => handleZoneAction('next')}
+                        className="px-2.5 py-1 rounded font-bold uppercase bg-indigo-900/90 border border-indigo-500/60 text-indigo-100 hover:bg-indigo-800 transition disabled:opacity-50"
+                      >
+                        Next Phase
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(actionBusy)}
+                        onClick={() => handleZoneAction('reset')}
+                        className="px-2.5 py-1 rounded font-bold uppercase bg-red-950/80 border border-red-600/60 text-red-200 hover:bg-red-900 transition disabled:opacity-50"
+                      >
+                        Stop / Reset Zone
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -847,9 +941,12 @@ export default function AdminDashboard({
           <OverlayBrandingTab
             tournament={tournament}
             zoneSession={zoneSession}
+            timerSession={timerSession}
             onUnauthorized={onLogout}
             onTournamentUpdated={applyTournamentPayload}
             onZoneAction={handleZoneAction}
+            onTimerAction={handleTimerAction}
+            onHudAction={handleHudAction}
             notify={notify}
           />
         )}

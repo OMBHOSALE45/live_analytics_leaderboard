@@ -4,6 +4,7 @@ import { appendAuthParams, getApiBaseUrls, getOverlayKeyFromLocation } from '../
 export function useTournamentState({ token = '' } = {}) {
   const [tournament, setTournament] = useState(null);
   const [zoneSession, setZoneSession] = useState(null);
+  const [timerSession, setTimerSession] = useState(null);
   const [availableLogos, setAvailableLogos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [authRequired, setAuthRequired] = useState(false);
@@ -11,6 +12,14 @@ export function useTournamentState({ token = '' } = {}) {
   const lastLogosSigRef = useRef('');
 
   const overlayKey = getOverlayKeyFromLocation();
+
+  const applyTimerPayload = useCallback((tData) => {
+    if (!tData || typeof tData !== 'object') return;
+    const offset = Number.isFinite(Number(tData.serverNowMs))
+      ? Number(tData.serverNowMs) - Date.now()
+      : 0;
+    setTimerSession({ ...tData, _clockOffsetMs: offset });
+  }, []);
 
   const applyZonePayload = useCallback((zData) => {
     if (!zData || typeof zData !== 'object') return;
@@ -42,6 +51,9 @@ export function useTournamentState({ token = '' } = {}) {
     if (data.zone && typeof data.zone === 'object') {
       applyZonePayload(data.zone);
     }
+    if (data.timer && typeof data.timer === 'object') {
+      applyTimerPayload(data.timer);
+    }
     if (Array.isArray(data.availableLogos)) {
       const logosSig = JSON.stringify(data.availableLogos);
       if (logosSig !== lastLogosSigRef.current) {
@@ -51,7 +63,24 @@ export function useTournamentState({ token = '' } = {}) {
     }
     setAuthRequired(false);
     setLoading(false);
-  }, [applyZonePayload]);
+  }, [applyTimerPayload, applyZonePayload]);
+
+  const fetchTimerState = useCallback(async () => {
+    const reqPath = appendAuthParams('/api/timer/state', { overlayKey });
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    for (const url of getApiBaseUrls(reqPath)) {
+      try {
+        const res = await fetch(url, { headers });
+        if (res.ok) {
+          applyTimerPayload(await res.json());
+          return true;
+        }
+      } catch {
+        // try next URL
+      }
+    }
+    return false;
+  }, [applyTimerPayload, overlayKey, token]);
 
   const fetchZoneState = useCallback(async () => {
     const reqPath = appendAuthParams('/api/zone/state', { overlayKey });
@@ -102,6 +131,7 @@ export function useTournamentState({ token = '' } = {}) {
 
     fetchTournamentState();
     fetchZoneState();
+    fetchTimerState();
 
     const authSuffixParams = { overlayKey, token };
     const handleEvent = (raw) => {
@@ -117,6 +147,8 @@ export function useTournamentState({ token = '' } = {}) {
           }
         } else if (msg?.type === 'zone:update' && msg.data) {
           applyZonePayload(msg.data);
+        } else if (msg?.type === 'timer:update' && msg.data) {
+          applyTimerPayload(msg.data);
         }
       } catch {
         // ignore bad frame
@@ -130,6 +162,14 @@ export function useTournamentState({ token = '' } = {}) {
         if (cancelled) return;
         try {
           applyZonePayload(JSON.parse(ev.data));
+        } catch {
+          // ignore bad frame
+        }
+      });
+      sse.addEventListener('timer', (ev) => {
+        if (cancelled) return;
+        try {
+          applyTimerPayload(JSON.parse(ev.data));
         } catch {
           // ignore bad frame
         }
@@ -157,17 +197,20 @@ export function useTournamentState({ token = '' } = {}) {
       try { sse?.close(); } catch { /* noop */ }
       try { ws?.close(); } catch { /* noop */ }
     };
-  }, [applyPayload, applyZonePayload, fetchTournamentState, fetchZoneState, overlayKey, token]);
+  }, [applyPayload, applyTimerPayload, applyZonePayload, fetchTimerState, fetchTournamentState, fetchZoneState, overlayKey, token]);
 
   return {
     tournament,
     zoneSession,
+    timerSession,
     availableLogos,
     loading,
     authRequired,
     applyTournamentPayload: applyPayload,
     applyZonePayload,
+    applyTimerPayload,
     refreshTournament: fetchTournamentState,
-    refreshZoneState: fetchZoneState
+    refreshZoneState: fetchZoneState,
+    refreshTimerState: fetchTimerState
   };
 }

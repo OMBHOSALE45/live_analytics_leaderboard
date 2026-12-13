@@ -55,23 +55,6 @@ def _reset_barrier(opener: urllib.request.OpenerDirector, server_url: str, api_k
     pass
 
 
-def _reset_timer(opener: urllib.request.OpenerDirector, server_url: str, api_key: str = ''):
-  try:
-    headers = {'Content-Type': 'application/json'}
-    if api_key:
-      headers['X-Vision-Key'] = api_key
-    req = urllib.request.Request(
-      f"{server_url}/api/timer/reset",
-      data=b'{}',
-      headers=headers,
-      method='POST'
-    )
-    with opener.open(req, timeout=0.6):
-      pass
-  except Exception:
-    pass
-
-
 def _build_worker_cmd(
   detector_script: str,
   source: str,
@@ -180,7 +163,6 @@ def main():
         proc.wait(timeout=3.0)
       except Exception:
         proc.kill()
-    _reset_timer(opener, server_url, vision_api_key)
 
   def _handle_stop(*_):
     raise KeyboardInterrupt()

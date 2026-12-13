@@ -371,6 +371,21 @@ function writeLiveStateFiles(state, immediate = false) {
   }
 }
 
+function broadcastWsMessage(type, data) {
+  const payload = JSON.stringify({
+    type,
+    timestamp: new Date().toISOString(),
+    data
+  });
+  for (const client of Array.from(wsClients)) {
+    if (!client.destroyed && client.writable) {
+      sendWsFrame(client, payload);
+    } else {
+      wsClients.delete(client);
+    }
+  }
+}
+
 function broadcastSseEvent(eventName, payload) {
   const data = typeof payload === 'string' ? payload : JSON.stringify(payload);
   const frame = `event: ${eventName}\ndata: ${data}\n\n`;
@@ -381,6 +396,29 @@ function broadcastSseEvent(eventName, payload) {
       sseClients.delete(res);
     }
   }
+}
+
+// Volatile in-memory stopwatch state for Top-Bar HUD sync (never persisted to disk/DB)
+const timerSession = {
+  active: false,
+  startedAtMs: 0
+};
+
+function computeTimerState(nowMs = Date.now()) {
+  const active = Boolean(timerSession.active && timerSession.startedAtMs > 0);
+  return {
+    active,
+    startedAtMs: active ? timerSession.startedAtMs : 0,
+    elapsedSec: active ? Math.max(0, (nowMs - timerSession.startedAtMs) / 1000) : 0,
+    serverNowMs: nowMs
+  };
+}
+
+function broadcastTimerState(extra = {}) {
+  const snap = { ...computeTimerState(), ...extra };
+  broadcastWsMessage('timer:update', snap);
+  broadcastSseEvent('timer', snap);
+  return snap;
 }
 
 function broadcastState(state) {
@@ -724,13 +762,28 @@ function handleWsUpgrade(req, socket, head) {
   socket.write(responseHeaders);
   wsClients.add(socket);
 
-  // Send initial state immediately
-  const initState = JSON.stringify({
+  // Send initial state immediately (avoid redundant HTTP fetches from OBS overlays)
+  const nowIso = new Date().toISOString();
+  sendWsFrame(socket, JSON.stringify({
     type: 'init',
-    timestamp: new Date().toISOString(),
+    timestamp: nowIso,
     data: store.getState()
-  });
-  sendWsFrame(socket, initState);
+  }));
+  sendWsFrame(socket, JSON.stringify({
+    type: 'timer:update',
+    timestamp: nowIso,
+    data: computeTimerState()
+  }));
+  sendWsFrame(socket, JSON.stringify({
+    type: 'zone:update',
+    timestamp: nowIso,
+    data: computeZoneState()
+  }));
+  sendWsFrame(socket, JSON.stringify({
+    type: 'design:update',
+    timestamp: nowIso,
+    data: tournamentStore.getState(store.teamNameMap).designTheme
+  }));
 
   socket.on('data', (buf) => {
     try {
@@ -851,13 +904,20 @@ const server = http.createServer(async (req, res) => {
     if (!(await checkReadAccess(req, url))) {
       return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
     }
+    req.socket?.setNoDelay?.(true);
+    res.socket?.setNoDelay?.(true);
     res.writeHead(200, {
-      'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
       'Connection': 'keep-alive',
+      'Content-Encoding': 'identity',
       'X-Accel-Buffering': 'no'
     });
+    res.flushHeaders?.();
+    // 2KB comment pad flushes reverse-proxy response buffers (Tailscale/Nginx) immediately
+    res.write(`:${' '.repeat(2048)}\n\n`);
     res.write(`data: ${JSON.stringify({ type: 'init', data: store.getState() })}\n\n`);
+    res.write(`event: timer\ndata: ${JSON.stringify(computeTimerState())}\n\n`);
     res.write(`event: zone\ndata: ${JSON.stringify(computeZoneState())}\n\n`);
     res.write(`event: design\ndata: ${JSON.stringify(tournamentStore.getState(store.teamNameMap).designTheme)}\n\n`);
     sseClients.add(res);
@@ -1051,6 +1111,8 @@ const server = http.createServer(async (req, res) => {
     if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
     const newState = store.reset();
     streamBarriers.clear();
+    applyTimerAction('reset');
+    broadcastTimerState({ action: 'reset' });
     resetZoneSessionAndBroadcast();
     broadcastState(newState);
     writeLiveStateFiles(newState, true);
@@ -1380,6 +1442,8 @@ const server = http.createServer(async (req, res) => {
     }
     const newState = store.reset();
     streamBarriers.clear();
+    applyTimerAction('reset');
+    broadcastTimerState({ action: 'reset' });
     resetZoneSessionAndBroadcast();
     broadcastState(newState);
     writeLiveStateFiles(newState, true);
@@ -1395,16 +1459,123 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { success: true, message: 'Match reset', resetEpoch: store.resetEpoch, state: newState });
   }
 
-  // API: Display-only Top-Bar Timer control (requires Admin JWT)
+  function applyTimerAction(action, nowMs = Date.now()) {
+    if (action === 'start') {
+      if (!timerSession.active || !timerSession.startedAtMs) {
+        timerSession.active = true;
+        timerSession.startedAtMs = nowMs;
+      }
+      return 'start';
+    }
+    if (action === 'reset' || timerSession.active) {
+      timerSession.active = false;
+      timerSession.startedAtMs = 0;
+      return 'reset';
+    }
+    timerSession.active = true;
+    timerSession.startedAtMs = nowMs;
+    return 'start';
+  }
+
+  function applyZoneAction(action, nowMs = Date.now()) {
+    const curSnap = computeZoneState(nowMs);
+    if (action === 'start') {
+      if (!zoneSession.active || curSnap.phase === 'complete') {
+        zoneSession.active = true;
+        zoneSession.startedAtMs = nowMs;
+        zoneSession.offsetSec = 0;
+      }
+      return 'start';
+    }
+    if (action === 'restart') {
+      zoneSession.active = true;
+      zoneSession.startedAtMs = nowMs;
+      zoneSession.offsetSec = 0;
+      return 'restart';
+    }
+    if (action === 'next') {
+      if (!zoneSession.active) {
+        zoneSession.active = true;
+        zoneSession.startedAtMs = nowMs;
+        zoneSession.offsetSec = 0;
+      } else if (curSnap.phase !== 'complete') {
+        zoneSession.offsetSec = (zoneSession.offsetSec || 0) + curSnap.phaseRemainingSec + 0.05;
+      }
+      return 'next';
+    }
+    zoneSession.active = false;
+    zoneSession.startedAtMs = 0;
+    zoneSession.offsetSec = 0;
+    return 'reset';
+  }
+
+  // API: Display-only Top-Bar Timer control & volatile state catch-up
+  if (url.pathname === '/api/timer/state' && req.method === 'GET') {
+    if (!(await checkReadAccess(req, url))) {
+      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+    }
+    return sendJson(res, 200, computeTimerState());
+  }
+
   if ((url.pathname === '/api/timer/start' || url.pathname === '/api/timer/reset' || url.pathname === '/api/timer/toggle') && req.method === 'POST') {
     const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
+    let adminUser = null;
     if (!hasVision) {
       const auth = await authenticateAdminRequest(req);
       if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      adminUser = auth.user;
     }
-    const action = url.pathname.split('/').pop();
-    broadcastSseEvent('timer', { action });
-    return sendJson(res, 200, { ok: true, action, clients: sseClients.size });
+    const action = applyTimerAction(url.pathname.split('/').pop());
+    const snap = broadcastTimerState({ action });
+    if (adminUser) {
+      await db.logAdminAudit({
+        userId: adminUser.id,
+        username: adminUser.username,
+        action: `TIMER_${action.toUpperCase()}`,
+        targetTeam: null,
+        payload: { active: snap.active, startedAtMs: snap.startedAtMs }
+      });
+    }
+    return sendJson(res, 200, { ok: true, action, timer: snap, clients: sseClients.size + wsClients.size });
+  }
+
+  // API: Unified Top-Bar Match Timer + Safe Zone HUD synchronized start/stop/toggle
+  if ((url.pathname === '/api/hud/start' || url.pathname === '/api/hud/reset' || url.pathname === '/api/hud/stop' || url.pathname === '/api/hud/toggle') && req.method === 'POST') {
+    const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
+    let adminUser = null;
+    if (!hasVision) {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      adminUser = auth.user;
+    }
+    const now = Date.now();
+    const rawAction = url.pathname.split('/').pop();
+    const curZone = computeZoneState(now);
+    const eitherRunning = Boolean(timerSession.active || (zoneSession.active && curZone.phase !== 'complete'));
+    const targetAction = (rawAction === 'reset' || rawAction === 'stop')
+      ? 'reset'
+      : (rawAction === 'start' ? 'start' : (eitherRunning ? 'reset' : 'start'));
+
+    applyTimerAction(targetAction, now);
+    applyZoneAction(targetAction, now);
+    const timerSnap = broadcastTimerState({ action: targetAction });
+    const zoneSnap = broadcastZoneState({ action: targetAction });
+    if (adminUser) {
+      await db.logAdminAudit({
+        userId: adminUser.id,
+        username: adminUser.username,
+        action: `HUD_${targetAction.toUpperCase()}`,
+        targetTeam: null,
+        payload: { timerActive: timerSnap.active, zoneActive: zoneSnap.active, phase: zoneSnap.phase }
+      });
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      action: targetAction,
+      timer: timerSnap,
+      zone: zoneSnap,
+      clients: sseClients.size + wsClients.size
+    });
   }
 
   // API: Safe Zone Phase & Shrinking Alert (GET state + POST start/restart/next/reset)
@@ -1423,31 +1594,7 @@ const server = http.createServer(async (req, res) => {
       if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
       adminUser = auth.user;
     }
-    const action = url.pathname.split('/').pop();
-    const curSnap = computeZoneState();
-    if (action === 'start') {
-      if (!zoneSession.active || curSnap.phase === 'complete') {
-        zoneSession.active = true;
-        zoneSession.startedAtMs = Date.now();
-        zoneSession.offsetSec = 0;
-      }
-    } else if (action === 'restart') {
-      zoneSession.active = true;
-      zoneSession.startedAtMs = Date.now();
-      zoneSession.offsetSec = 0;
-    } else if (action === 'next') {
-      if (!zoneSession.active) {
-        zoneSession.active = true;
-        zoneSession.startedAtMs = Date.now();
-        zoneSession.offsetSec = 0;
-      } else if (curSnap.phase !== 'complete') {
-        zoneSession.offsetSec = (zoneSession.offsetSec || 0) + curSnap.phaseRemainingSec + 0.05;
-      }
-    } else if (action === 'reset') {
-      zoneSession.active = false;
-      zoneSession.startedAtMs = 0;
-      zoneSession.offsetSec = 0;
-    }
+    const action = applyZoneAction(url.pathname.split('/').pop());
     const snap = broadcastZoneState({ action });
     if (adminUser) {
       await db.logAdminAudit({
@@ -1458,7 +1605,7 @@ const server = http.createServer(async (req, res) => {
         payload: { phase: snap.phase, currentZone: snap.currentZone, totalZones: snap.totalZones }
       });
     }
-    return sendJson(res, 200, { ok: true, action, zone: snap, clients: sseClients.size });
+    return sendJson(res, 200, { ok: true, action, zone: snap, clients: sseClients.size + wsClients.size });
   }
 
   if (url.pathname === '/api/admin/zone/config' && req.method === 'POST') {
@@ -2067,6 +2214,19 @@ const teamNamesWatchTimer = setInterval(() => {
   syncPointsFormatIfChanged(false);
 }, 1500);
 if (typeof teamNamesWatchTimer.unref === 'function') teamNamesWatchTimer.unref();
+
+// Keep WS/SSE connections alive across Tailscale proxies & NAT idle timeouts
+const streamHeartbeatTimer = setInterval(() => {
+  for (const res of Array.from(sseClients)) {
+    try {
+      res.write(': ping\n\n');
+    } catch {
+      sseClients.delete(res);
+    }
+  }
+  broadcastWsMessage('ping', { serverNowMs: Date.now() });
+}, 15000);
+if (typeof streamHeartbeatTimer.unref === 'function') streamHeartbeatTimer.unref();
 
 function getNewestMtimeMs(targetPath) {
   let maxMs = 0;

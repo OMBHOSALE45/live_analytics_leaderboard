@@ -1806,7 +1806,6 @@ class ThreadedScoreboardDetector:
     self.last_synced_hp_sig = None
     self.last_synced_spectator_sig = None
     self.server_reset_epoch: Optional[int] = None
-    self._zone_started_by_me: bool = False
 
     parsed_srv = urllib.parse.urlparse(self.server_url)
     self._server_host = parsed_srv.hostname or '127.0.0.1'
@@ -1850,51 +1849,6 @@ class ThreadedScoreboardDetector:
       self.roster_locked = not self.roster_locked
       state = "MATCH LOCKED" if self.roster_locked else "LOBBY REGISTRATION"
       print(f"[Leaderboard] Mode -> {state} ({len(self.persistent_teams)} teams registered)", flush=True)
-
-  def _send_control_action(self, route_prefix: str, tag: str, action: str, sync: bool = False):
-    """Sends a display/HUD trigger ('start', 'reset', etc.) to the backend server."""
-    base_url = (self.server_url or 'http://127.0.0.1:3001').rstrip('/')
-    target_url = f"{base_url}{route_prefix}/{action}"
-
-    def _send():
-      try:
-        req_headers = {'Content-Type': 'application/json'}
-        if self.api_key:
-          req_headers['X-Vision-Key'] = self.api_key
-        req = urllib.request.Request(
-          target_url,
-          data=b'{}',
-          headers=req_headers,
-          method='POST'
-        )
-        with self.http_opener.open(req, timeout=0.6) as resp:
-          resp.read()
-        print(f"[{tag}:{self.stream_id}] {action.upper()} via POST {target_url}", flush=True)
-      except Exception as e:
-        print(f"[{tag}:{self.stream_id}] {action.upper()} failed ({target_url}): {e}", flush=True)
-
-    if sync:
-      _send()
-    else:
-      threading.Thread(target=_send, daemon=True).start()
-
-  def start_match_timer(self):
-    """Starts the display-only match stopwatch from 00:00 (press 't')."""
-    self._send_control_action('/api/timer', 'Timer', 'start', sync=False)
-
-  def reset_match_timer(self, sync: bool = True):
-    """Resets the display-only match stopwatch back to 00:00 on OpenCV close."""
-    self._send_control_action('/api/timer', 'Timer', 'reset', sync=sync)
-
-  def start_zone_timer(self):
-    """Starts the Safe Zone phase/shrinking countdown timer from Zone 1 (press 'z')."""
-    self._zone_started_by_me = True
-    self._send_control_action('/api/zone', 'Zone', 'start', sync=False)
-
-  def reset_zone_timer(self, sync: bool = True):
-    """Resets the Safe Zone phase/shrinking countdown timer back to standby."""
-    self._zone_started_by_me = False
-    self._send_control_action('/api/zone', 'Zone', 'reset', sync=sync)
 
   def _resolve_hp_config_path(self, for_save: bool = False) -> str:
     if self.hp_config_file:
@@ -4206,14 +4160,15 @@ class ThreadedScoreboardDetector:
     win_title: str,
     frame: np.ndarray,
     banner_text: Optional[str] = None,
-    max_w: int = 1280,
-    max_h: int = 720
+    max_w: Optional[int] = None,
+    max_h: Optional[int] = None
   ) -> Tuple[int, int, int, int]:
     """
     Custom foreground OpenCV mouse-drag ROI selector (replaces cv2.selectROI which fails/zooms
-    with HighGUI DPI scaling & WINDOW_NORMAL on Windows OpenCV 5).
-    Left-drag to draw box; ENTER / SPACE / Right-Click / Double-Click / [CONFIRM] confirms;
-    ESC / C / [CANCEL] / [X] cancels. Returns (x, y, w, h) in native frame coordinates.
+    with HighGUI DPI scaling on Windows OpenCV 5).
+    Resizable & maximizable cleanly; left-drag to draw box; ENTER / SPACE / Right-Click /
+    Double-Click / [CONFIRM] confirms; ESC / C / [CANCEL] / [X] cancels.
+    Returns (x, y, w, h) in native frame coordinates.
     """
     if sys.platform == 'win32':
       try:
@@ -4225,17 +4180,26 @@ class ThreadedScoreboardDetector:
         sw = int(ctypes.windll.user32.GetSystemMetrics(0) or 0)
         sh = int(ctypes.windll.user32.GetSystemMetrics(1) or 0)
         if sw > 300 and sh > 200:
-          max_w = min(max_w, int(sw * 0.85))
-          max_h = min(max_h, int(sh * 0.78))
+          sw_cap = int(sw * 0.88)
+          sh_cap = int(sh * 0.84)
+          max_w = sw_cap if max_w is None else min(max_w, sw_cap)
+          max_h = sh_cap if max_h is None else min(max_h, sh_cap)
       except Exception:
         pass
+    max_w = int(max_w or 1440)
+    max_h = int(max_h or 820)
 
     top_pad = 40
     fh, fw = frame.shape[:2]
-    scale = min(1.0, max_w / float(max(1, fw)), (max_h - top_pad) / float(max(1, fh)))
+    scale = min(2.0, max_w / float(max(1, fw)), (max_h - top_pad) / float(max(1, fh)))
     dw = max(1, int(round(fw * scale)))
     dh = max(1, int(round(fh * scale)))
-    disp = cv2.resize(frame, (dw, dh), interpolation=cv2.INTER_AREA) if scale < 1.0 else frame.copy()
+    if scale < 1.0:
+      disp = cv2.resize(frame, (dw, dh), interpolation=cv2.INTER_AREA)
+    elif scale > 1.0:
+      disp = cv2.resize(frame, (dw, dh), interpolation=cv2.INTER_LINEAR)
+    else:
+      disp = frame.copy()
 
     canvas_w = max(dw, 560)
     canvas_h = top_pad + dh
@@ -4296,7 +4260,8 @@ class ThreadedScoreboardDetector:
         if _current_box() is not None:
           state['confirmed'] = True
 
-    cv2.namedWindow(win_title, cv2.WINDOW_AUTOSIZE)
+    cv2.namedWindow(win_title, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
+    cv2.resizeWindow(win_title, canvas_w, canvas_h)
     cv2.moveWindow(win_title, 40, 20)
     cv2.setMouseCallback(win_title, _on_mouse)
     try:
@@ -5656,7 +5621,7 @@ class ThreadedScoreboardDetector:
 
     if self.role == "spectator":
       if hp_res is not None and self.hp_pipeline is not None:
-        preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=True)
+        preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=False)
         self._draw_left_hud_borders(preview, spec_col, badge_slots, act_slot, act_box, spectator_banner=True)
       else:
         cv2.putText(preview, "MAIN STREAM: WAITING FOR LEFT HUD...", (30, 50),
@@ -5668,7 +5633,7 @@ class ThreadedScoreboardDetector:
                   cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 230, 255), 2)
       if self.hp_pipeline is not None:
         if hp_res is not None:
-          preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=True)
+          preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=False)
         self._draw_left_hud_borders(preview, spec_col, badge_slots, act_slot, act_box, spectator_banner=False)
       return preview
 
@@ -5769,7 +5734,7 @@ class ThreadedScoreboardDetector:
 
     if self.hp_pipeline is not None:
       if hp_res:
-        preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=True, in_place=True)
+        preview = self.hp_pipeline.draw_debug_overlay(preview, hp_res, show_canvas_preview=False, in_place=True)
       self._draw_left_hud_borders(
         preview, spec_col, badge_slots, act_slot, act_box,
         spectator_banner=False,
@@ -6328,7 +6293,7 @@ def run_live_scoreboard(
   )
 
   stream_tag = f" [{stream_id}]" if stream_id != "default" else ""
-  window_name = f"Free Fire Live Scoreboard Tracker{stream_tag} ['q' Quit | 's' Slots | 'b'/'h' HP | 'g' Gear | 'l' Lock | 't' Timer | 'z' Zone | 'c' Clear]"
+  window_name = f"Free Fire Live Scoreboard Tracker{stream_tag} ['q' Quit | 's' Slots | 'b'/'h' HP | 'g' Gear | 'l' Lock | 'c' Clear]"
   ui_click = {'action': None, 'btns': []}
   if display:
     disp_w, disp_h = 1180, 660
@@ -6378,7 +6343,7 @@ def run_live_scoreboard(
   if not is_image and not is_live and cap is not None:
     video_reader = _AsyncVideoFileReader(cap, max_queue=4)
 
-  print("\n[Tracker Active] Controls: 'l' = Lock Roster | 't' = Topbar Timer | 'z' = Zone Timer | 'w' = Capture Gun | 'g' = Gear Box | 's' = Slots | 'b'/'h' = HUD Calibrate | 'c' = Clear | 'q' = Quit\n")
+  print("\n[Tracker Active] Controls: 'l' = Lock Roster | 'w' = Capture Gun | 'g' = Gear Box | 's' = Slots | 'b'/'h' = HUD Calibrate | 'c' = Clear | 'q' = Quit\n")
 
   frame_interval = 1.0 / max(1.0, float(target_fps))
   last_frame_time = time.perf_counter()
@@ -6436,10 +6401,6 @@ def run_live_scoreboard(
               wait_key = cv2.waitKey(1) & 0xFF
               if wait_key == ord('q'):
                 break
-              elif wait_key in (ord('t'), ord('T')):
-                detector.start_match_timer()
-              elif wait_key in (ord('z'), ord('Z')):
-                detector.start_zone_timer()
               try:
                 if cv2.getWindowProperty(window_name, cv2.WND_PROP_VISIBLE) < 1:
                   break
@@ -6496,11 +6457,6 @@ def run_live_scoreboard(
           btns.append((sx1, 6, sx2, 28, 's'))
           bx_right = sx1 - 6
 
-        zx1, zx2 = max(4, bx_right - 82), bx_right
-        cv2.rectangle(overlay, (zx1, 6), (zx2, 28), (75, 20, 110), -1)
-        cv2.rectangle(overlay, (zx1, 6), (zx2, 28), (190, 120, 255), 1)
-        cv2.putText(overlay, "[Z] ZONE", (zx1 + 8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
-        btns.append((zx1, 6, zx2, 28, 'z'))
         ui_click['btns'] = btns
         cv2.imshow(window_name, overlay)
 
@@ -6518,10 +6474,6 @@ def run_live_scoreboard(
           detector.interactive_calibrate_gear_border(frame)
         elif act == 'l':
           detector.toggle_roster_lock()
-        elif act == 't':
-          detector.start_match_timer()
-        elif act == 'z':
-          detector.start_zone_timer()
         elif act == 'w':
           detector.capture_weapon_template(frame)
         elif act == 'c':
@@ -6547,9 +6499,6 @@ def run_live_scoreboard(
     print("\n[Stopped] Interrupted by user.")
   finally:
     detector.running = False
-    detector.reset_match_timer(sync=True)
-    if detector._zone_started_by_me:
-      detector.reset_zone_timer(sync=True)
     if video_reader is not None:
       video_reader.release()
     elif cap is not None:

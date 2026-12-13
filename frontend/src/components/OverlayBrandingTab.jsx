@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { adminApiFetch, adminMediaUpload, getOverlayKeyFromLocation } from '../utils/authApi';
-import { buildDefaultZonePhases, computeZoneSnapshot, formatMMSS } from '../utils/zoneTimer';
+import { buildDefaultZonePhases, computeTimerSnapshot, computeZoneSnapshot, formatMMSS } from '../utils/zoneTimer';
 
 export default function OverlayBrandingTab({
   tournament,
   zoneSession,
+  timerSession,
   onUnauthorized,
   onTournamentUpdated,
   onZoneAction,
+  onTimerAction,
+  onHudAction,
   notify
 }) {
   const adData = tournament?.underMapAd || {};
@@ -194,6 +197,8 @@ export default function OverlayBrandingTab({
   };
 
   const snap = computeZoneSnapshot(zoneSession, tournament?.zoneConfig, tickNow);
+  const timerSnap = computeTimerSnapshot(timerSession, tickNow);
+  const bothHudIdle = !timerSnap.active && (!zoneSession?.active || snap.phase === 'complete');
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
@@ -522,70 +527,121 @@ export default function OverlayBrandingTab({
         </div>
       </form>
 
-      {/* RIGHT CARD: SAFE ZONE COUNTER & SHRINKING ALERT */}
+      {/* RIGHT CARD: TOP-BAR TIMER & SAFE ZONE COUNTER HUD */}
       <div className="bg-[#140a28]/95 border border-purple-700/60 rounded-md p-4 space-y-4 shadow-xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-purple-900/60 pb-3">
           <div>
             <h2 className="font-esports font-black text-xl uppercase tracking-wide text-cyan-300">
-              Safe Zone HUD &amp; Phase Timings
+              Top-Bar Timer &amp; Safe Zone HUD
             </h2>
             <p className="text-xs text-purple-300/80">
-              OBS overlay at <code className="text-cyan-300">/overlays/zone_status.html</code> (360x64). Press <strong className="text-amber-300">[Z]</strong> in Leaderboard OpenCV or trigger below.
+              Top-Bar <code className="text-cyan-300">/overlays/topbar.html</code> &amp; Safe Zone <code className="text-cyan-300">/overlays/zone_status.html</code> (360×60). Control both below.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => handleCopyLink('Safe Zone HUD', '/overlays/zone_status.html')}
-            className="px-3 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-purple-950 border border-purple-600/60 text-cyan-300 hover:border-cyan-400 transition"
-          >
-            Copy OBS Link
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleCopyLink('Spectator Top-Bar', '/overlays/topbar.html')}
+              className="px-2.5 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-purple-950 border border-purple-600/60 text-cyan-300 hover:border-cyan-400 transition"
+            >
+              Copy Top-Bar Link
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCopyLink('Safe Zone HUD', '/overlays/zone_status.html')}
+              className="px-2.5 py-1.5 rounded text-xs font-bold uppercase tracking-wider bg-purple-950 border border-purple-600/60 text-cyan-300 hover:border-cyan-400 transition"
+            >
+              Copy Zone Link
+            </button>
+          </div>
         </div>
 
-        {/* Live Status Banner + Trigger Buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-black/45 border border-purple-800/70 rounded p-3">
-          <div className="flex items-center gap-3">
-            <div className="px-3 py-1.5 rounded bg-[#1e0a3c] border border-purple-500/70 font-esports font-black text-xl text-white">
-              {snap.currentZone} / {snap.totalZones}
-            </div>
-            <div className="text-xs leading-tight">
-              <div className="font-bold uppercase tracking-wider text-purple-200">
-                {snap.phase === 'shrinking'
-                  ? 'Safe Zone is now shrinking'
-                  : snap.phase === 'delay'
-                    ? `Safe Zone will shrink in ${formatMMSS(snap.phaseRemainingSec)}`
-                    : snap.phase === 'complete'
-                      ? 'Final Safe Zone Closed'
-                      : 'Standby (Ready for Zone 1)'}
+        {/* Live Status Banner + Unified & Individual Controls */}
+        <div className="bg-black/45 border border-purple-800/70 rounded p-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="px-3 py-1.5 rounded bg-[#1e0a3c] border border-purple-500/70 font-mono font-black text-xl tabular-nums text-emerald-300">
+                {timerSnap.formatted}
               </div>
-              <div className="text-purple-300/80 font-mono">
-                Remaining Zones: <strong className="text-amber-300">{snap.remainingZones}</strong>
+              <div className="px-3 py-1.5 rounded bg-[#1e0a3c] border border-purple-500/70 font-esports font-black text-xl text-white">
+                {snap.currentZone} / {snap.totalZones}
+              </div>
+              <div className="text-xs leading-tight">
+                <div className="font-bold uppercase tracking-wider text-purple-200">
+                  {snap.phase === 'shrinking'
+                    ? 'Safe Zone is now shrinking'
+                    : snap.phase === 'delay'
+                      ? `Safe Zone will shrink in ${formatMMSS(snap.phaseRemainingSec)}`
+                      : snap.phase === 'complete'
+                        ? 'Final Safe Zone Closed'
+                        : 'Standby (Ready for Timer & Zone 1)'}
+                </div>
+                <div className="text-purple-300/80 font-mono">
+                  Timer: <strong className={timerSnap.active ? 'text-emerald-300' : 'text-slate-300'}>{timerSnap.active ? 'RUNNING' : 'STOPPED'}</strong> • Remaining Zones: <strong className="text-amber-300">{snap.remainingZones}</strong>
+                </div>
               </div>
             </div>
+
+            {typeof onHudAction === 'function' && (
+              <button
+                type="button"
+                onClick={() => onHudAction(bothHudIdle ? 'start' : 'reset')}
+                className={`px-3.5 py-1.5 rounded text-xs font-black uppercase tracking-wider transition ${
+                  bothHudIdle
+                    ? 'bg-emerald-500 hover:bg-emerald-400 text-black'
+                    : 'bg-rose-600 hover:bg-rose-500 text-white'
+                }`}
+              >
+                {bothHudIdle ? 'Start Timer & Safe Zone' : 'Stop & Reset Both'}
+              </button>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <button
-              type="button"
-              onClick={() => onZoneAction('start')}
-              className="px-2.5 py-1.5 rounded font-black uppercase bg-emerald-600 hover:bg-emerald-500 text-black"
-            >
-              Start [Z]
-            </button>
-            <button
-              type="button"
-              onClick={() => onZoneAction('next')}
-              className="px-2.5 py-1.5 rounded font-bold uppercase bg-indigo-900 hover:bg-indigo-800 border border-indigo-500/60 text-indigo-100"
-            >
-              Next Phase
-            </button>
-            <button
-              type="button"
-              onClick={() => onZoneAction('reset')}
-              className="px-2.5 py-1.5 rounded font-bold uppercase bg-red-950 hover:bg-red-900 border border-red-600/60 text-red-200"
-            >
-              Reset
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-purple-900/60 text-xs">
+            {typeof onTimerAction === 'function' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold uppercase text-purple-300/80">Timer:</span>
+                <button
+                  type="button"
+                  onClick={() => onTimerAction('start')}
+                  className="px-2.5 py-1 rounded font-bold uppercase bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-500/60 text-emerald-100"
+                >
+                  Start Timer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onTimerAction('reset')}
+                  className="px-2.5 py-1 rounded font-bold uppercase bg-red-950 hover:bg-red-900 border border-red-600/60 text-red-200"
+                >
+                  Reset Timer
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-bold uppercase text-purple-300/80">Zone:</span>
+              <button
+                type="button"
+                onClick={() => onZoneAction('start')}
+                className="px-2.5 py-1 rounded font-bold uppercase bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-500/60 text-emerald-100"
+              >
+                Start Zone
+              </button>
+              <button
+                type="button"
+                onClick={() => onZoneAction('next')}
+                className="px-2.5 py-1 rounded font-bold uppercase bg-indigo-900 hover:bg-indigo-800 border border-indigo-500/60 text-indigo-100"
+              >
+                Next Phase
+              </button>
+              <button
+                type="button"
+                onClick={() => onZoneAction('reset')}
+                className="px-2.5 py-1 rounded font-bold uppercase bg-red-950 hover:bg-red-900 border border-red-600/60 text-red-200"
+              >
+                Reset Zone
+              </button>
+            </div>
           </div>
         </div>
 
