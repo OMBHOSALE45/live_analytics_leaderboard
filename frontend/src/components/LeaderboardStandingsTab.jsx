@@ -1,26 +1,30 @@
 import React, { useEffect, useRef, useState } from 'react';
 import GameStandingsPoster from './GameStandingsPoster';
-import { adminApiFetch, getOverlayKeyFromLocation } from '../utils/authApi';
+import { adminApiFetch, buildOverlayShareUrl, copyTextToClipboard } from '../utils/authApi';
 
 function toStandingsRowsFromLive(liveTeams = []) {
-  return [...liveTeams]
-    .sort((a, b) => {
-      const aPts = a.points ?? a.elims ?? 0;
-      const bPts = b.points ?? b.elims ?? 0;
-      if (bPts !== aPts) return bPts - aPts;
-      const aEl = a.elims ?? a.kills ?? 0;
-      const bEl = b.elims ?? b.kills ?? 0;
-      if (bEl !== aEl) return bEl - aEl;
-      return (b.alive ?? 0) - (a.alive ?? 0);
-    })
-    .map((t, idx) => ({
-      ...t,
-      rank: idx + 1,
-      elimsPts: t.elims ?? t.kills ?? 0,
-      placementPts: t.placementPoints ?? 0,
-      totalPts: t.points ?? ((t.killPoints ?? t.elims ?? 0) + (t.placementPoints ?? 0)),
-      booyahs: idx === 0 ? 1 : 0
-    }));
+  const sorted = [...liveTeams].sort((a, b) => {
+    const aPts = a.points ?? a.elims ?? 0;
+    const bPts = b.points ?? b.elims ?? 0;
+    if (bPts !== aPts) return bPts - aPts;
+    const aEl = a.elims ?? a.kills ?? 0;
+    const bEl = b.elims ?? b.kills ?? 0;
+    if (bEl !== aEl) return bEl - aEl;
+    return (b.alive ?? 0) - (a.alive ?? 0);
+  });
+  const booyahTeam =
+    sorted.find((t) => Number(t?.placementPoints ?? t?.placementPts ?? 0) === 12)
+    || sorted.find((t) => Number(t?.placement) === 1 || Number(t?.booyahs || 0) > 0)
+    || sorted[0]
+    || null;
+  return sorted.map((t, idx) => ({
+    ...t,
+    rank: idx + 1,
+    elimsPts: t.elims ?? t.kills ?? 0,
+    placementPts: t.placementPoints ?? 0,
+    totalPts: t.points ?? ((t.killPoints ?? t.elims ?? 0) + (t.placementPoints ?? 0)),
+    booyahs: booyahTeam && t.colorName === booyahTeam.colorName ? 1 : 0
+  }));
 }
 
 function toEmptyRosterRows(templateRows = []) {
@@ -262,15 +266,15 @@ export default function LeaderboardStandingsTab({
   };
 
   const handleCopyStandingUrl = async (kind, gameNumber = null) => {
-    const key = getOverlayKeyFromLocation();
     const viewQuery = kind === 'final' ? 'view=final' : 'view=game';
     const gameParam = kind === 'game' && gameNumber ? `&game=${encodeURIComponent(String(gameNumber))}` : '';
-    const url = `${window.location.origin}/?${viewQuery}${gameParam}${key ? `&key=${encodeURIComponent(key)}` : ''}`;
-    try {
-      await navigator.clipboard.writeText(url);
+    const url = buildOverlayShareUrl(`/?${viewQuery}${gameParam}`);
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
       setCopiedObs(kind);
       setTimeout(() => setCopiedObs(false), 2000);
-    } catch {
+      notify('ok', `Copied ${kind === 'final' ? 'Final' : `Game ${gameNumber || ''}`} Standing: ${url}`);
+    } else {
       notify('ok', `${kind === 'final' ? 'Final' : `Game ${gameNumber || ''}`} Standing URL: ${url}`);
     }
   };
@@ -389,7 +393,7 @@ export default function LeaderboardStandingsTab({
                 onChange={(e) => setApplyWinnerToSchedule(e.target.checked)}
                 className="rounded border-purple-600 bg-black text-cyan-400"
               />
-              Auto-set #1 Winner in Match Schedule
+              Auto-set Booyah / 12-Pt Winner (or #1) in Match Schedule
             </label>
 
             <label className="flex items-center gap-1.5 text-xs text-purple-200 cursor-pointer">

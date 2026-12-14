@@ -4,7 +4,7 @@ import LeaderboardStandingsTab from '../components/LeaderboardStandingsTab';
 import MatchScheduleTab from '../components/MatchScheduleTab';
 import OverlayBrandingTab from '../components/OverlayBrandingTab';
 import DesignSelectorTab from '../components/DesignSelectorTab';
-import { adminApiFetch, getOverlayKeyFromLocation } from '../utils/authApi';
+import { adminApiFetch, buildOverlayShareUrl, copyTextToClipboard, getOverlayKeyFromLocation, setShareOriginConfig } from '../utils/authApi';
 import { computeTimerSnapshot, computeZoneSnapshot, formatMMSS } from '../utils/zoneTimer';
 
 const CANONICAL_COLOR_ORDER = [
@@ -61,6 +61,8 @@ export default function AdminDashboard({
   // Share Links helper state
   const [shareKey, setShareKey] = useState(() => getOverlayKeyFromLocation());
   const [copiedLabel, setCopiedLabel] = useState('');
+  const [networkInfo, setNetworkInfo] = useState(null);
+  const [shareBaseMode, setShareBaseMode] = useState('auto'); // 'auto' (Tailscale WAN if HTTP) | 'tailscale' | 'lan' | 'current'
 
   // Super Admin Users state
   const [users, setUsers] = useState([]);
@@ -154,20 +156,40 @@ export default function AdminDashboard({
   }, [activeTab, isSuperAdmin, loadUsers, loadAudit]);
 
   useEffect(() => {
-    if (!isSuperAdmin) return;
     let mounted = true;
     (async () => {
-      try {
-        const res = await adminApiFetch('/api/admin/overlay-key', {}, onLogout);
-        if (mounted && typeof res?.overlayKey === 'string') {
-          setShareKey(res.overlayKey);
-        }
-      } catch {
-        // Keep query key fallback if request fails
+      const [netRes, keyRes] = await Promise.allSettled([
+        adminApiFetch('/api/network-info', {}, onLogout),
+        isSuperAdmin ? adminApiFetch('/api/admin/overlay-key', {}, onLogout) : Promise.resolve(null)
+      ]);
+      if (!mounted) return;
+      if (netRes.status === 'fulfilled' && netRes.value && typeof netRes.value === 'object') {
+        setNetworkInfo(netRes.value);
+      }
+      if (keyRes.status === 'fulfilled' && typeof keyRes.value?.overlayKey === 'string') {
+        setShareKey(keyRes.value.overlayKey);
       }
     })();
     return () => { mounted = false; };
   }, [isSuperAdmin, onLogout]);
+
+  const currentOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:3001';
+  const currentPort = (typeof window !== 'undefined' && window.location.port) ? window.location.port : String(networkInfo?.port || 3001);
+  const tailscaleOrigin = networkInfo?.tailscaleIp ? `http://${networkInfo.tailscaleIp}:${currentPort}` : '';
+  const tailscaleOnline = Boolean(networkInfo?.tailscaleOnline);
+  const lanOrigin = networkInfo?.lanIps?.[0] ? `http://${networkInfo.lanIps[0]}:${currentPort}` : '';
+  const isHttpsPage = typeof window !== 'undefined' && window.location.protocol === 'https:';
+  const resolvedShareOrigin = shareBaseMode === 'current'
+    ? currentOrigin
+    : shareBaseMode === 'lan'
+      ? (lanOrigin || currentOrigin)
+      : shareBaseMode === 'tailscale'
+        ? (tailscaleOrigin || currentOrigin)
+        : (isHttpsPage ? currentOrigin : ((tailscaleOnline && tailscaleOrigin) || lanOrigin || tailscaleOrigin || currentOrigin));
+
+  useEffect(() => {
+    setShareOriginConfig({ origin: resolvedShareOrigin, overlayKey: shareKey });
+  }, [resolvedShareOrigin, shareKey]);
 
   const handleSaveOverlayKey = async (e) => {
     e.preventDefault();
@@ -197,11 +219,14 @@ export default function AdminDashboard({
   const runLiveAction = async (busyKey, path, body, okMsg) => {
     setActionBusy(busyKey);
     try {
-      await adminApiFetch(
+      const res = await adminApiFetch(
         path,
         { method: 'POST', body: JSON.stringify(body || {}) },
         onLogout
       );
+      if (res?.tournament && typeof applyTournamentPayload === 'function') {
+        applyTournamentPayload(res.tournament);
+      }
       await refreshState();
       notify('ok', okMsg);
     } catch (err) {
@@ -370,20 +395,17 @@ export default function AdminDashboard({
   };
 
   const buildShareUrl = (pathSuffix) => {
-    if (typeof window === 'undefined') return pathSuffix;
-    const base = window.location.origin;
-    const key = shareKey.trim();
-    if (!key) return `${base}${pathSuffix}`;
-    return `${base}${pathSuffix}${pathSuffix.includes('?') ? '&' : '?'}key=${encodeURIComponent(key)}`;
+    return buildOverlayShareUrl(pathSuffix, shareKey);
   };
 
   const copyShareLink = async (label, pathSuffix) => {
     const url = buildShareUrl(pathSuffix);
-    try {
-      await navigator.clipboard.writeText(url);
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
       setCopiedLabel(label);
       setTimeout(() => setCopiedLabel(''), 2000);
-    } catch {
+      notify('ok', `Copied ${label}: ${url}`);
+    } else {
       notify('ok', `Share URL: ${url}`);
     }
   };
@@ -483,6 +505,21 @@ export default function AdminDashboard({
             <span className="uppercase tracking-wider text-purple-300 font-bold mr-1">
               Quick Overlay Links:
             </span>
+            {networkInfo && (tailscaleOrigin || lanOrigin) && (
+              <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-500/40 text-[11px] font-mono text-emerald-200 mr-1">
+                <span>Host:</span>
+                <select
+                  aria-label="Share URL Host"
+                  value={shareBaseMode}
+                  onChange={(e) => setShareBaseMode(e.target.value)}
+                  className="bg-transparent text-emerald-300 font-bold focus:outline-none cursor-pointer"
+                >
+                  {tailscaleOrigin && <option value={tailscaleOnline ? 'auto' : 'tailscale'} className="bg-[#120824]">Tailscale ({networkInfo.tailscaleIp}:{currentPort}{tailscaleOnline ? '' : ' - offline'})</option>}
+                  {lanOrigin && <option value={!tailscaleOnline ? 'auto' : 'lan'} className="bg-[#120824]">LAN ({networkInfo.lanIps[0]}:{currentPort})</option>}
+                  <option value="current" className="bg-[#120824]">Current ({currentOrigin.replace(/^https?:\/\//, '')})</option>
+                </select>
+              </div>
+            )}
             {[
               { label: 'In-Game Kill Leaderboard', path: '/?obs=1' },
               { label: 'Final Standing', path: '/?view=final' },
@@ -771,6 +808,11 @@ export default function AdminDashboard({
                                 <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-black/40 text-purple-300">
                                   {team.colorName}
                                 </span>
+                                {Number(team.placementPoints ?? 0) === 12 && (
+                                  <span className="text-[10px] font-esports font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-400/20 border border-[#F6C33B] text-[#F6C33B]">
+                                    BOOYAH WINNER
+                                  </span>
+                                )}
                               </div>
                               <div className="text-[11px] text-purple-300/80 font-mono">
                                 Rank #{team.rank ?? idx + 1} • Vision: {team.visionKills ?? team.elims} kills • {team.visionAlive ?? team.alive}/4 alive

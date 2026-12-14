@@ -941,6 +941,7 @@ export class ScoreboardStore {
       const totalPts = Math.round((killPts + placementPts + bonusPts) * 100) / 100;
       t.placement = placement;
       t.placementPoints = placementPts;
+      t.booyahs = (placementPts === 12 || placement === 1) ? 1 : 0;
       t.killPoints = killPts;
       t.points = totalPts;
     });

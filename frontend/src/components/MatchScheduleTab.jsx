@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import GameSchedulePoster from './GameSchedulePoster';
-import { adminApiFetch, adminMediaUpload, getOverlayKeyFromLocation } from '../utils/authApi';
+import { adminApiFetch, adminMediaUpload, buildOverlayShareUrl, copyTextToClipboard } from '../utils/authApi';
 
 const MAP_OPTIONS = ['NEXTERRA', 'KALAHARI', 'PURGATORY', 'SOLARA', 'BERMUDA', 'ALPINE'];
 const STATUS_OPTIONS = ['Upcoming', 'Next Up', 'Live', 'Completed (Winner)'];
@@ -215,7 +215,10 @@ export default function MatchScheduleTab({
   };
 
   const handleApplyLiveLeader = async (matchNumber) => {
-    const topTeam = liveTeams[0];
+    const topTeam =
+      liveTeams.find((t) => Number(t?.placementPoints ?? t?.placementPts ?? 0) === 12)
+      || liveTeams.find((t) => Number(t?.placement) === 1 || Number(t?.booyahs || 0) > 0)
+      || liveTeams[0];
     if (!topTeam) {
       notify('err', 'No live leaderboard team available yet');
       return;
@@ -301,13 +304,13 @@ export default function MatchScheduleTab({
   };
 
   const handleCopyObsUrl = async () => {
-    const key = getOverlayKeyFromLocation();
-    const url = `${window.location.origin}/?view=schedule${key ? `&key=${encodeURIComponent(key)}` : ''}`;
-    try {
-      await navigator.clipboard.writeText(url);
+    const url = buildOverlayShareUrl('/?view=schedule');
+    const ok = await copyTextToClipboard(url);
+    if (ok) {
       setCopiedObs(true);
       setTimeout(() => setCopiedObs(false), 2000);
-    } catch {
+      notify('ok', `Copied OBS Schedule: ${url}`);
+    } else {
       notify('ok', `OBS Schedule URL: ${url}`);
     }
   };
@@ -530,10 +533,10 @@ export default function MatchScheduleTab({
                     <button
                       type="button"
                       onClick={() => handleApplyLiveLeader(slot.matchNumber)}
-                      title="Fill with current #1 Live Leaderboard team"
+                      title="Fill with current Booyah / 12-Pt Winner team (or #1 Live)"
                       className="px-2 py-1 rounded bg-purple-900/80 border border-purple-600/60 text-[10px] font-bold uppercase text-amber-300 hover:border-amber-400"
                     >
-                      Use Live #1
+                      Use Winner
                     </button>
                   </div>
                 </div>
@@ -681,8 +684,7 @@ export default function MatchScheduleTab({
           const dispMap = gameBadge.mode === 'manual'
             ? (gameBadge.mapName || 'BERMUDA')
             : (activeFix?.mapName || 'BERMUDA');
-          const key = getOverlayKeyFromLocation();
-          const badgeObsUrl = `${window.location.origin}/overlays/game_badge.html${key ? `?key=${encodeURIComponent(key)}` : ''}`;
+          const badgeObsUrl = buildOverlayShareUrl('/overlays/game_badge.html');
           return (
             <div className="bg-[#140a28]/95 border border-amber-500/40 rounded-md p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -697,12 +699,12 @@ export default function MatchScheduleTab({
                 <button
                   type="button"
                   onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(badgeObsUrl);
+                    const ok = await copyTextToClipboard(badgeObsUrl);
+                    if (ok) {
                       setCopiedBadgeObs(true);
                       setTimeout(() => setCopiedBadgeObs(false), 1800);
-                      notify('ok', 'Game & Map Badge link copied');
-                    } catch {
+                      notify('ok', `Copied Game & Map Badge: ${badgeObsUrl}`);
+                    } else {
                       notify('ok', badgeObsUrl);
                     }
                   }}

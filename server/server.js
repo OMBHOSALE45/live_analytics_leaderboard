@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFile, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
@@ -41,6 +41,98 @@ const OVERLAYS_DIR = path.join(__dirname, 'overlays');
 const WEAPONS_LOGOS_DIR = path.join(__dirname, '..', 'vision-engine', 'roster_input', 'LOGOS', 'Wepones');
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
 const LOBBY_BGM_PATH = path.join(__dirname, '..', 'vision-engine', 'Assets', '03. Free Fire Lobby - Winterlands I.mp3');
+
+let _cachedTailscaleCliIp = '';
+let _cachedTailscaleOnline = false;
+let _cachedTailscaleCheckMs = 0;
+
+function stripHostSpec(raw) {
+  return String(raw || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/.*$/, '')
+    .replace(/:\d+$/, '');
+}
+
+function isTailscaleCgnatIp(ip) {
+  const m = /^100\.(\d+)\.\d+\.\d+$/.exec(String(ip || '').trim());
+  if (!m) return false;
+  const second = Number(m[1]);
+  return second >= 64 && second <= 127;
+}
+
+function detectNetworkInfo() {
+  const explicitHost = stripHostSpec(process.env.PUBLIC_HOST || process.env.TAILSCALE_IP || process.env.VITE_PUBLIC_HOST || '');
+  let tailscaleIp = isTailscaleCgnatIp(explicitHost) ? explicitHost : '';
+  let tailscaleOnline = Boolean(tailscaleIp);
+  const lanIps = [];
+
+  for (const [ifName, ifaces] of Object.entries(os.networkInterfaces())) {
+    for (const iface of ifaces || []) {
+      if (iface.family !== 'IPv4' || iface.internal) continue;
+      const addr = String(iface.address || '').trim();
+      if (!addr || addr.startsWith('169.254.')) continue; // Skip Windows APIPA link-local addresses
+      if (isTailscaleCgnatIp(addr)) {
+        if (!tailscaleIp) tailscaleIp = addr;
+        tailscaleOnline = true;
+      } else if (!ifName.toLowerCase().includes('tailscale')) {
+        lanIps.push(addr);
+      }
+    }
+  }
+
+  // Check tailscale CLI only every 15s; distinguish running daemon vs stopped cached IP
+  const now = Date.now();
+  if (!tailscaleOnline && (now - _cachedTailscaleCheckMs > 15000)) {
+    _cachedTailscaleCheckMs = now;
+    _cachedTailscaleOnline = false;
+    _cachedTailscaleCliIp = '';
+    try {
+      const statusOut = execFileSync('tailscale', ['status'], { timeout: 1500, encoding: 'utf8', windowsHide: true });
+      const statusLower = String(statusOut || '').toLowerCase();
+      _cachedTailscaleOnline = Boolean(statusOut) && !statusLower.includes('stopped') && !statusLower.includes('logged out');
+    } catch {
+      _cachedTailscaleOnline = false;
+    }
+    try {
+      const ipOut = execFileSync('tailscale', ['ip', '-4'], { timeout: 1500, encoding: 'utf8', windowsHide: true });
+      const candidate = String(ipOut || '').split(/\r?\n/).map((s) => s.trim()).find((s) => /^\d+\.\d+\.\d+\.\d+$/.test(s));
+      _cachedTailscaleCliIp = candidate || '';
+    } catch {
+      _cachedTailscaleCliIp = '';
+    }
+  }
+  if (!tailscaleIp && _cachedTailscaleCliIp) {
+    tailscaleIp = _cachedTailscaleCliIp;
+  }
+  if (!tailscaleOnline && _cachedTailscaleOnline && tailscaleIp) {
+    tailscaleOnline = true;
+  }
+
+  const resolvedPublicHost = explicitHost || (tailscaleOnline ? tailscaleIp : '') || lanIps[0] || '';
+  const wanOrigin = resolvedPublicHost ? `http://${resolvedPublicHost}:${PORT}` : '';
+  return {
+    port: Number(PORT),
+    publicHost: resolvedPublicHost,
+    tailscaleIp,
+    tailscaleOnline,
+    lanIps,
+    wanOrigin
+  };
+}
+
+function isAllowedCorsOrigin(origin) {
+  if (!origin) return true;
+  try {
+    const parsed = new URL(origin);
+    const h = parsed.hostname.toLowerCase();
+    if (h === 'localhost' || h === '127.0.0.1' || h === '[::1]') return true;
+    if (/^100\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true; // Tailscale range 100.*.*.*
+    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return true; // LAN RFC1918
+    if (h.endsWith('.ts.net')) return true;
+  } catch {}
+  return false;
+}
 
 const weaponPngBufferCache = new Map();
 
@@ -841,10 +933,16 @@ const server = http.createServer(async (req, res) => {
       url.pathname = '/';
     }
 
-  // CORS headers (supports Admin Auth Bearer, Vision X-Vision-Key, and Tailscale Funnel)
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  // CORS headers (supports localhost, 127.0.0.1, Tailscale 100.*.*.*, LAN, and OBS Chromium Browser Source)
+  const reqOrigin = String(req.headers.origin || '').trim();
+  const allowOrigin = reqOrigin && isAllowedCorsOrigin(reqOrigin) ? reqOrigin : '*';
+  res.setHeader('Access-Control-Allow-Origin', allowOrigin);
+  if (allowOrigin !== '*') {
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Vision-Key, X-Overlay-Key, X-File-Name');
+  res.setHeader('Access-Control-Allow-Private-Network', 'true');
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -1043,6 +1141,10 @@ const server = http.createServer(async (req, res) => {
         const result = store.setPlacementOverride(body.teamKey, body.placementRank);
         broadcastState(result.state);
         writeLiveStateFiles(result.state, true);
+        const scheduleSync = await tournamentStore.syncLiveWinnerFromTeams(result.state.leaderboard, store.teamNameMap);
+        if (scheduleSync?.changed) {
+          broadcastTournament(scheduleSync.state);
+        }
         await db.logAdminAudit({
           userId: auth.user.id,
           username: auth.user.username,
@@ -1050,7 +1152,13 @@ const server = http.createServer(async (req, res) => {
           targetTeam: result.teamKey,
           payload: { placementRank: body.placementRank ?? null, override: result.override }
         });
-        return sendJson(res, 200, { ok: true, teamKey: result.teamKey, override: result.override, state: result.state });
+        return sendJson(res, 200, {
+          ok: true,
+          teamKey: result.teamKey,
+          override: result.override,
+          state: result.state,
+          ...(scheduleSync?.changed ? { tournament: scheduleSync.state, updatedFixture: scheduleSync.updatedFixture } : {})
+        });
       }
       const { teamKey, delta } = body;
       const result = store.applyPointsDelta(teamKey, delta);
@@ -1096,6 +1204,10 @@ const server = http.createServer(async (req, res) => {
     const newState = store.clearAdminOverrides();
     broadcastState(newState);
     writeLiveStateFiles(newState, true);
+    const scheduleSync = await tournamentStore.syncLiveWinnerFromTeams(newState.leaderboard, store.teamNameMap);
+    if (scheduleSync?.changed) {
+      broadcastTournament(scheduleSync.state);
+    }
     await db.logAdminAudit({
       userId: auth.user.id,
       username: auth.user.username,
@@ -1103,13 +1215,18 @@ const server = http.createServer(async (req, res) => {
       targetTeam: null,
       payload: {}
     });
-    return sendJson(res, 200, { ok: true, state: newState });
+    return sendJson(res, 200, {
+      ok: true,
+      state: newState,
+      ...(scheduleSync?.changed ? { tournament: scheduleSync.state } : {})
+    });
   }
 
   if (url.pathname === '/api/admin/reset-match' && req.method === 'POST') {
     const auth = await authenticateAdminRequest(req);
     if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
     const newState = store.reset();
+    tournamentStore.clearLiveAutoWinner();
     streamBarriers.clear();
     applyTimerAction('reset');
     broadcastTimerState({ action: 'reset' });
@@ -1441,6 +1558,7 @@ const server = http.createServer(async (req, res) => {
       adminUser = auth.user;
     }
     const newState = store.reset();
+    tournamentStore.clearLiveAutoWinner();
     streamBarriers.clear();
     applyTimerAction('reset');
     broadcastTimerState({ action: 'reset' });
@@ -2126,9 +2244,17 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 404, { error: 'Lobby audio asset not found' });
   }
 
-  // Health endpoint
+  // Health & Network Discovery endpoints
   if (url.pathname === '/health') {
-    return sendJson(res, 200, { status: 'ONLINE', port: PORT, dbMode: db.mode });
+    const netInfo = detectNetworkInfo();
+    return sendJson(res, 200, { status: 'ONLINE', port: PORT, dbMode: db.mode, ...netInfo });
+  }
+
+  if (url.pathname === '/api/network-info' && req.method === 'GET') {
+    if (!(await checkReadAccess(req, url))) {
+      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+    }
+    return sendJson(res, 200, detectNetworkInfo());
   }
 
   // Serve static HTML overlays (e.g. /overlays/topbar.html for OBS Browser Source)
@@ -2315,15 +2441,22 @@ async function startServer() {
     console.log(` Game Badge:      http://localhost:${PORT}/overlays/game_badge.html${keyQuery}`);
     console.log(` Scoreboard Sync: POST http://localhost:${PORT}/api/scoreboard/sync (X-Vision-Key)`);
     console.log(` WebSocket:       ws://localhost:${PORT}${keyQuery}`);
-    for (const [ifName, ifaces] of Object.entries(os.networkInterfaces())) {
-      for (const iface of ifaces || []) {
-        if (iface.family === 'IPv4' && !iface.internal) {
-          const tag = ifName.toLowerCase().includes('tailscale') || iface.address.startsWith('100.')
-            ? 'TAILSCALE'
-            : 'LAN';
-          console.log(` [${tag}] Share Base:  http://${iface.address}:${PORT}`);
-        }
-      }
+    const netInfo = detectNetworkInfo();
+    if (netInfo.tailscaleIp) {
+      const wanBase = `http://${netInfo.tailscaleIp}:${PORT}`;
+      console.log(` [TAILSCALE] Share Base:  ${wanBase}${netInfo.tailscaleOnline ? ' (ONLINE)' : ' (STOPPED - open Tailscale app to connect)'}`);
+      console.log(`   Admin WAN:     ${wanBase}/admin`);
+      console.log(`   Leaderboard:   ${wanBase}/?obs=1${keySuffix}`);
+      console.log(`   Final/Game:    ${wanBase}/?view=final${keySuffix}  |  ${wanBase}/?view=game${keySuffix}`);
+      console.log(`   OBS Schedule:  ${wanBase}/?view=schedule${keySuffix}`);
+      console.log(`   Health / Top4: ${wanBase}/healthbar/${keyQuery}  |  ${wanBase}/top4/${keyQuery}`);
+      console.log(`   Top-Bar/Zone:  ${wanBase}/overlays/topbar.html${keyQuery}  |  ${wanBase}/overlays/zone_status.html${keyQuery}`);
+      console.log(`   Player/Ad/G7:  ${wanBase}/overlays/active_player.html${keyQuery}  |  ${wanBase}/overlays/under_map_ad.html${keyQuery}  |  ${wanBase}/overlays/game_badge.html${keyQuery}`);
+    } else if (netInfo.publicHost) {
+      console.log(` [PUBLIC] Share Base:     http://${netInfo.publicHost}:${PORT}`);
+    }
+    for (const lanIp of netInfo.lanIps) {
+      console.log(` [LAN] Share Base:        http://${lanIp}:${PORT}`);
     }
     console.log(`====================================================`);
   });

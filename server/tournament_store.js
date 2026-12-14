@@ -241,10 +241,23 @@ function sortStandingsRows(rows) {
     .map((row, idx) => ({ ...row, rank: idx + 1 }));
 }
 
+export function pickMatchWinnerRow(rows = []) {
+  const list = Array.isArray(rows) ? rows : [];
+  if (list.length === 0) return null;
+  return (
+    list.find((r) => Number(r?.placementPts ?? r?.placementPoints ?? 0) === 12)
+    || list.find((r) => Number(r?.placement) === 1 || Number(r?.booyahs || 0) > 0)
+    || list[0]
+    || null
+  );
+}
+
 export class TournamentStore {
   constructor() {
     this.data = buildDefaultState();
     this.db = null;
+    this._liveAutoMatchNum = null;
+    this._liveAutoPrevState = null;
   }
 
   async init(db, teamNameMap = {}) {
@@ -524,11 +537,10 @@ export class TournamentStore {
       const live = liveByColor.get(colorName);
 
       const elims = Number(live?.elims ?? live?.kills ?? 0);
-      const placementPts = Number(live?.placementPoints ?? 0);
+      const placementPts = Number(live?.placementPoints ?? live?.placementPts ?? 0);
       const killPts = Number(live?.killPoints ?? elims);
       const bonusPts = Number(live?.adminOverrides?.pointsDelta ?? live?.bonusPoints ?? 0);
       const matchTotal = Math.round(Number(live?.points ?? (killPts + placementPts + bonusPts)) * 100) / 100;
-      const isWinner = Number(live?.rank) === 1 || Number(live?.placement) === 1;
 
       matchRows.push({
         colorName,
@@ -541,13 +553,22 @@ export class TournamentStore {
         elimsPts: elims,
         placementPts,
         totalPts: matchTotal,
-        booyahs: isWinner ? 1 : 0,
+        placement: live?.placement ?? null,
+        booyahs: 0,
         alive: Number(live?.alive ?? 0)
       });
     }
 
     const sortedMatch = sortStandingsRows(matchRows);
-    const winner = sortedMatch[0] || null;
+    const explicitPlacementWinner =
+      sortedMatch.find((r) => Number(r.placementPts) === 12)
+      || sortedMatch.find((r) => Number(r.placement) === 1)
+      || null;
+    const winner = explicitPlacementWinner || sortedMatch[0] || null;
+    for (const row of sortedMatch) {
+      row.booyahs = winner && row.colorName === winner.colorName ? 1 : 0;
+      delete row.placement;
+    }
     const nowIso = new Date().toISOString();
 
     const matchRecord = {
@@ -580,6 +601,8 @@ export class TournamentStore {
         winnerLogo: winner.logo
       });
     }
+    this._liveAutoMatchNum = null;
+    this._liveAutoPrevState = null;
 
     await this._persist();
     return {
@@ -729,6 +752,8 @@ export class TournamentStore {
 
     this.data.schedule.totalMatches = nextCount;
     this.data.schedule.fixtures = rebuilt;
+    this._liveAutoMatchNum = null;
+    this._liveAutoPrevState = null;
     if (gameBadge && typeof gameBadge === 'object') {
       const prevGb = this.data.schedule.gameBadge || { mode: 'auto', gameLabel: 'GAME 1', mapName: 'BERMUDA' };
       this.data.schedule.gameBadge = {
@@ -816,6 +841,80 @@ export class TournamentStore {
     };
     await this._persist();
     return this.getState(teamNameMap);
+  }
+
+  clearLiveAutoWinner() {
+    this._liveAutoMatchNum = null;
+    this._liveAutoPrevState = null;
+  }
+
+  async syncLiveWinnerFromTeams(liveTeams = [], teamNameMap = {}) {
+    const list = Array.isArray(liveTeams) ? liveTeams : [];
+    const booyahTeam = list.find((t) => Number(t?.placementPoints ?? t?.placementPts ?? 0) === 12)
+      || list.find((t) => Number(t?.placement) === 1)
+      || null;
+    const fixtures = this.data.schedule?.fixtures || [];
+
+    if (!booyahTeam) {
+      if (!this._liveAutoMatchNum || !this._liveAutoPrevState) {
+        return { changed: false, updatedFixture: null, state: this.getState(teamNameMap) };
+      }
+      const prev = this._liveAutoPrevState;
+      const fix = fixtures[this._liveAutoMatchNum - 1];
+      if (fix && prev) {
+        fix.status = prev.status;
+        fix.winnerTeamKey = prev.winnerTeamKey;
+        fix.winnerName = prev.winnerName;
+        fix.winnerTag = prev.winnerTag;
+        fix.winnerRegion = prev.winnerRegion;
+        fix.winnerLogo = prev.winnerLogo;
+        if (prev.promotedMatchNum) {
+          const prom = fixtures[prev.promotedMatchNum - 1];
+          if (prom && prom.status === 'Next Up') prom.status = 'Upcoming';
+        }
+      }
+      this._liveAutoMatchNum = null;
+      this._liveAutoPrevState = null;
+      await this._persist();
+      return { changed: true, updatedFixture: fix || null, state: this.getState(teamNameMap) };
+    }
+
+    let targetNum = this._liveAutoMatchNum;
+    if (!targetNum) {
+      const active = fixtures.find((f) => f.status === 'Live')
+        || fixtures.find((f) => f.status === 'Next Up')
+        || fixtures.find((f) => f.status !== 'Completed (Winner)');
+      if (!active) {
+        return { changed: false, updatedFixture: null, state: this.getState(teamNameMap) };
+      }
+      targetNum = active.matchNumber;
+      const hadActiveNext = fixtures.some((f) => f.status === 'Next Up' || f.status === 'Live');
+      const wouldPromote = !hadActiveNext
+        ? null
+        : fixtures.find((f) => f.matchNumber > targetNum && f.status === 'Upcoming');
+      this._liveAutoMatchNum = targetNum;
+      this._liveAutoPrevState = {
+        status: active.status,
+        winnerTeamKey: active.winnerTeamKey || '',
+        winnerName: active.winnerName || '',
+        winnerTag: active.winnerTag || '',
+        winnerRegion: active.winnerRegion || '',
+        winnerLogo: active.winnerLogo || '',
+        promotedMatchNum: !fixtures.some((f) => f.matchNumber !== targetNum && (f.status === 'Next Up' || f.status === 'Live'))
+          ? (wouldPromote?.matchNumber || null)
+          : null
+      };
+    }
+
+    const cfg = teamNameMap[booyahTeam.colorName] || {};
+    const updatedFixture = this._applyWinnerInternal(targetNum, {
+      winnerTeamKey: booyahTeam.colorName,
+      winnerName: cfg.name || booyahTeam.name || booyahTeam.colorName,
+      winnerTag: cfg.tag || booyahTeam.clanTag || '',
+      winnerLogo: cfg.logo !== undefined ? cfg.logo : (booyahTeam.logo || booyahTeam.logoFile || '')
+    });
+    await this._persist();
+    return { changed: true, updatedFixture, state: this.getState(teamNameMap) };
   }
 
   async applyWinnerToFixture({ matchNumber, winnerTeamKey = '', winnerName = '', winnerTag = '', winnerRegion = '', winnerLogo = '' }, teamNameMap = {}) {

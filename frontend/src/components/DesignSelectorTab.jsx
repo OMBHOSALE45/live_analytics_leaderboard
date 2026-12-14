@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { adminApiFetch, appendAuthParams, getApiBaseUrls, getOverlayKeyFromLocation } from '../utils/authApi';
+import { adminApiFetch, appendAuthParams, buildOverlayShareUrl, copyTextToClipboard, getApiBaseUrls, getOverlayKeyFromLocation } from '../utils/authApi';
 
 const FALLBACK_DESIGN_PRESETS = [
   {
@@ -106,6 +106,7 @@ export default function DesignSelectorTab({
 }) {
   const [presets, setPresets] = useState(FALLBACK_DESIGN_PRESETS);
   const [savingId, setSavingId] = useState('');
+  const [copiedPath, setCopiedPath] = useState('');
   const activePresetId = tournament?.designTheme?.presetId || 'ffws-default';
 
   useEffect(() => {
@@ -169,11 +170,7 @@ export default function DesignSelectorTab({
     }
   };
 
-  const buildOverlayUrl = (path) => {
-    if (typeof window === 'undefined') return path;
-    const key = getOverlayKeyFromLocation();
-    return `${window.location.origin}${path}${key ? `${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(key)}` : ''}`;
-  };
+  const buildOverlayUrl = (path) => buildOverlayShareUrl(path);
 
   const activePreset = presets.find((p) => p.id === activePresetId) || presets[0];
 
@@ -362,23 +359,45 @@ export default function DesignSelectorTab({
         })}
       </div>
 
-      {/* Quick Open Links to Preview Any Overlay With the Active Theme */}
+      {/* Quick Copy Links for Every Overlay With the Active Theme */}
       <div className="bg-[#140a28]/95 border border-purple-800/60 rounded-md p-3.5 space-y-2">
         <div className="text-xs font-bold uppercase tracking-wider text-purple-200">
-          Open Overlay to Inspect Active Design ({activePreset?.name}):
+          Copy Overlay Links (Active Design: {activePreset?.name}):
         </div>
         <div className="flex flex-wrap gap-2">
-          {TARGET_OVERLAYS.map((ov) => (
-            <a
-              key={ov.path}
-              href={buildOverlayUrl(ov.path)}
-              target="_blank"
-              rel="noreferrer"
-              className="px-2.5 py-1 rounded bg-purple-950/80 border border-purple-700/50 hover:border-cyan-400 text-xs font-semibold text-cyan-200 transition"
-            >
-              Open {ov.label} ↗
-            </a>
-          ))}
+          {TARGET_OVERLAYS.map((ov) => {
+            const url = buildOverlayUrl(ov.path);
+            return (
+              <div key={ov.path} className="inline-flex items-center rounded bg-purple-950/80 border border-purple-700/50 hover:border-cyan-400 transition overflow-hidden">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = await copyTextToClipboard(url);
+                    if (ok) {
+                      setCopiedPath(ov.path);
+                      setTimeout(() => setCopiedPath(''), 2000);
+                      notify('ok', `Copied ${ov.label}: ${url}`);
+                    } else {
+                      notify('ok', `${ov.label}: ${url}`);
+                    }
+                  }}
+                  title={`Click to copy: ${url}`}
+                  className="px-2.5 py-1 text-xs font-semibold text-cyan-200 hover:text-white cursor-pointer transition"
+                >
+                  {copiedPath === ov.path ? `Copied ${ov.label}!` : `Copy ${ov.label}`}
+                </button>
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`Open ${ov.label} in new tab`}
+                  className="px-1.5 py-1 border-l border-purple-700/50 text-xs text-purple-300 hover:text-cyan-300 transition"
+                >
+                  ↗
+                </a>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>
