@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { adminApiFetch, adminMediaUpload, getOverlayKeyFromLocation } from '../utils/authApi';
+import { adminApiFetch, adminMediaUpload, buildOverlayShareUrl, copyTextToClipboard } from '../utils/authApi';
 import { buildDefaultZonePhases, computeTimerSnapshot, computeZoneSnapshot, formatMMSS } from '../utils/zoneTimer';
 
 export default function OverlayBrandingTab({
@@ -85,20 +85,12 @@ export default function OverlayBrandingTab({
     return () => clearInterval(id);
   }, []);
 
-  const buildOverlayUrl = (path) => {
-    if (typeof window === 'undefined') return path;
-    const key = getOverlayKeyFromLocation();
-    return `${window.location.origin}${path}${key ? `?key=${encodeURIComponent(key)}` : ''}`;
-  };
+  const buildOverlayUrl = (path) => buildOverlayShareUrl(path);
 
   const handleCopyLink = async (label, path) => {
     const url = buildOverlayUrl(path);
-    try {
-      await navigator.clipboard.writeText(url);
-      notify('ok', `${label} link copied to clipboard`);
-    } catch {
-      notify('ok', `${label}: ${url}`);
-    }
+    const ok = await copyTextToClipboard(url);
+    notify('ok', ok ? `${label} link copied: ${url}` : `${label}: ${url}`);
   };
 
   const handleLogoUpload = async (field, e) => {

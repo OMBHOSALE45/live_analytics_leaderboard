@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/api/design/themes.css" />
-  <script src="/api/design/sync.js" defer></script>
+  <script src="/api/design/sync.js"></script>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -466,10 +466,11 @@
       }
 
       const overlayKey = (params.get('key') || '').trim();
-      const baseStreamUrl = window.location.protocol.startsWith('http')
-        ? '/api/stream'
-        : 'http://127.0.0.1:3001/api/stream';
-      const STREAM_URL = baseStreamUrl + (overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '');
+      const streamOrigin = (
+        params.get('server')
+        || (window.location.protocol.startsWith('http') ? window.location.origin : 'http://127.0.0.1:3001')
+      ).replace(/\/+$/, '');
+      const STREAM_URL = streamOrigin + '/api/stream' + (overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '');
       const RECONNECT_MS = 1500;
 
       const nameEl = document.getElementById('player-name');
@@ -489,7 +490,7 @@
       const charContentEl = document.getElementById('char-content');
 
       const DEFAULT_CHAR_HTML = charContentEl.innerHTML;
-      const ORIGIN_PREFIX = window.location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:3001';
+      const ORIGIN_PREFIX = params.get('server') || (window.location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:3001');
       const weaponUrlByKey = new Map();
       const preloadedWeaponImgs = new Map();
       let pendingPrimaryLabel = '';

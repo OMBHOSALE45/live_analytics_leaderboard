@@ -188,7 +188,9 @@ export function useLeaderboard({ token = '' } = {}) {
       try {
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const host = window.location.host;
-        const wsTarget = appendAuthParams(`${proto}//${host}/ws`, authSuffixParams);
+        const isDevHttpPort = window.location.protocol === 'http:' && ['5173', '5174', '5175', '4173'].includes(window.location.port);
+        const wsHost = isDevHttpPort ? `${window.location.hostname}:3001` : host;
+        const wsTarget = appendAuthParams(`${proto}//${wsHost}/ws`, authSuffixParams);
         ws = new WebSocket(wsTarget);
         ws.onopen = () => {
           if (!cancelled) setConnected(true);
