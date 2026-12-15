@@ -1429,6 +1429,7 @@ const server = http.createServer(async (req, res) => {
       const newState = store.setRosterPlayers(payload);
       saveTeamNamesConfig();
       broadcastState(newState);
+      await tournamentStore.markRosterUpdated(store.teamNameMap);
       broadcastTournament(tournamentStore.getState(store.teamNameMap));
       writeLiveStateFiles(newState, true);
       if (adminUser) {
@@ -1492,6 +1493,7 @@ const server = http.createServer(async (req, res) => {
       } catch {}
       const newState = store.setTeamNameMap(rawNames);
       broadcastState(newState);
+      await tournamentStore.markRosterUpdated(store.teamNameMap);
       broadcastTournament(tournamentStore.getState(store.teamNameMap));
       writeLiveStateFiles(newState, true);
 
@@ -1898,6 +1900,63 @@ const server = http.createServer(async (req, res) => {
       });
       return sendJson(res, 200, {
         success: true,
+        matchRecord: result.matchRecord,
+        updatedFixture: result.updatedFixture,
+        ...result.state,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+function resolveLogoForStandingsRow(teamName, teamTag, cfg = {}) {
+  const candidates = [];
+  if (teamTag) {
+    candidates.push(`./logos/${teamTag}.png`, `./logos/${teamTag}.webp`, `./logos/${teamTag}.jpg`);
+  }
+  if (teamName) {
+    candidates.push(`./logos/${teamName}.png`, `./logos/${teamName}.webp`, `./logos/${teamName}.jpg`);
+  }
+  for (const rel of candidates) {
+    const abs = resolveRosterLogoPath(rel);
+    if (abs) {
+      return `./logos/${path.basename(abs)}`;
+    }
+  }
+  return cfg?.logo || '';
+}
+
+  if (url.pathname === '/api/admin/leaderboard/import-game' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const result = await tournamentStore.importGameStandingsCsv({
+        matchNumber: body.matchNumber,
+        csvText: body.content,
+        filename: body.filename,
+        teamNameMap: store.teamNameMap,
+        resolveLogoFn: resolveLogoForStandingsRow,
+        applyWinnerToSchedule: body.applyWinnerToSchedule !== false
+      });
+
+      broadcastTournament(result.state);
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'IMPORT_GAME_STANDINGS',
+        targetTeam: result.matchRecord?.winnerColorName || null,
+        payload: {
+          matchNumber: result.matchRecord?.matchNumber,
+          filename: body.filename || '',
+          importedRows: result.importedRows,
+          winnerName: result.matchRecord?.winnerName
+        }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        importedRows: result.importedRows,
         matchRecord: result.matchRecord,
         updatedFixture: result.updatedFixture,
         ...result.state,

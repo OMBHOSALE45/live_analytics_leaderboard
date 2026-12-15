@@ -1,0 +1,123 @@
+# Free Fire (FF) Tournament In-Game Names — 12 Teams
+
+All 48 players organized into 12 squads of 4 players each with their exact official tournament In-Game Names (IGNs), team logos, Hex color codes, and RGB values.
+
+## Team 1: <img src="./LOGOS/TAG.png" alt="TAG Logo" width="24" height="24" align="absmiddle" /> TAG
+
+* **Color Code:** `#a49696`
+* **RGB:** `rgb(164, 150, 150)`
+
+1. `TAG.KDGOD`
+2. `TAG.LOUIS`
+3. `TAG.SHOTO17`
+4. `TAG.SAHIL7`
+
+## Team 2: <img src="./LOGOS/RNTX.png" alt="RNTX Logo" width="24" height="24" align="absmiddle" /> RNTX
+
+* **Color Code:** `#7a2ac3`
+* **RGB:** `rgb(122, 42, 195)`
+
+1. `RNTX.VINCENT`
+2. `RNTX.BLACK01`
+3. `RNTX.SOHAN`
+4. `RNTX.AZTEC`
+
+## Team 3: <img src="./LOGOS/RES.png" alt="RES Logo" width="24" height="24" align="absmiddle" /> RES
+
+* **Color Code:** `#214997`
+* **RGB:** `rgb(33, 73, 151)`
+
+1. `RES.DAAFIQ20`
+2. `RES.SIDAK07`
+3. `RES.UJJWAL`
+4. `RES.ZIYAN21`
+
+## Team 4: <img src="./LOGOS/TG.png" alt="TG Logo" width="24" height="24" align="absmiddle" /> TG
+
+* **Color Code:** `#fd01ad`
+* **RGB:** `rgb(253, 1, 173)`
+
+1. `TG.FOZYAJAY`
+2. `TG.MAFIA`
+3. `TG.DELETE`
+4. `TG.DRACO`
+
+## Team 5: <img src="./LOGOS/BRU.png" alt="BRU Logo" width="24" height="24" align="absmiddle" /> BRU
+
+* **Color Code:** `#946401`
+* **RGB:** `rgb(148, 100, 1)`
+
+1. `BRU.GETNA777`
+2. `BRU.JOENA`
+3. `BRU.MOSHI`
+4. `BRU.WASSANA`
+
+## Team 6: <img src="./LOGOS/RRQ.png" alt="RRQ Logo" width="24" height="24" align="absmiddle" /> RRQ
+
+* **Color Code:** `#009d00`
+* **RGB:** `rgb(0, 157, 0)`
+
+1. `RRQ.ABAY`
+2. `RRQ.DUTZZ`
+3. `RRQ.MAAL77`
+4. `RRQ.RANZ`
+
+## Team 7: <img src="./LOGOS/FL.png" alt="FL Logo" width="24" height="24" align="absmiddle" /> FL
+
+* **Color Code:** `#fd6000`
+* **RGB:** `rgb(253, 96, 0)`
+
+1. `FLCN.ONFIRE`
+2. `FLCN.KERORO`
+3. `FLCN.LIMITX7`
+4. `FLCN.PEENA`
+
+## Team 8: <img src="./LOGOS/FX.png" alt="FX Logo" width="24" height="24" align="absmiddle" /> FX
+
+* **Color Code:** `#d6d602`
+* **RGB:** `rgb(214, 214, 2)`
+
+1. `FX.MT7`
+2. `FX.BOPS`
+3. `FX.BUTZIN`
+4. `FX.GIUH`
+
+## Team 9: <img src="./LOGOS/LOS.jpeg" alt="LOS Logo" width="24" height="24" align="absmiddle" /> LOS
+
+* **Color Code:** `#ff5500`
+* **RGB:** `rgb(255, 85, 0)`
+
+1. `LOS.GENERAL`
+2. `LOS.MTSEXY`
+3. `LOS.RIGBY245`
+4. `LOS.RAONE7`
+
+## Team 10: <img src="./LOGOS/LOUD.jpeg" alt="LOUD Logo" width="24" height="24" align="absmiddle" /> LOUD
+
+* **Color Code:** `#00ff00`
+* **RGB:** `rgb(0, 255, 0)`
+
+1. `LOUD.BZP`
+2. `LOUD.GUAXA`
+3. `LOUD.HAK`
+4. `LOUD.NICKZ`
+
+## Team 11: <img src="./LOGOS/S8UL.jpeg" alt="S8UL Logo" width="24" height="24" align="absmiddle" /> S8UL
+
+* **Color Code:** `#e11d48`
+* **RGB:** `rgb(225, 29, 72)`
+
+1. `S8UL.PR1NXZZ`
+2. `S8UL.JACK07`
+3. `S8UL.NOOR18`
+4. `S8UL.TROLL`
+
+## Team 12: <img src="./LOGOS/GODL.jpeg" alt="GODL Logo" width="24" height="24" align="absmiddle" /> GODL
+
+* **Color Code:** `#eab308`
+* **RGB:** `rgb(234, 179, 8)`
+
+1. `GODL.ARJUN`
+2. `GODL.BLOOD14`
+3. `GODL.SOMI17`
+4. `GODL.STRUGGLE`

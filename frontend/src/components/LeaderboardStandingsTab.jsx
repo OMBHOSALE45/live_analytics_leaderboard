@@ -106,6 +106,8 @@ export default function LeaderboardStandingsTab({
   const [extractConfirmToggle, setExtractConfirmToggle] = useState(false);
   const [copiedObs, setCopiedObs] = useState(false);
   const [metaDirty, setMetaDirty] = useState(false);
+  const [importingGameNum, setImportingGameNum] = useState(null);
+  const gameCsvInputRef = useRef(null);
   const lastHeaderSigRef = useRef('');
 
   useEffect(() => {
@@ -184,6 +186,38 @@ export default function LeaderboardStandingsTab({
       notify('err', err?.message || `Failed to clear GAME ${gameNum}`);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleImportGameCsv = async (targetGameNum, file) => {
+    if (!file) return;
+    setImportingGameNum(targetGameNum);
+    try {
+      const content = await file.text();
+      const res = await adminApiFetch(
+        '/api/admin/leaderboard/import-game',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            matchNumber: targetGameNum,
+            filename: file.name,
+            content,
+            applyWinnerToSchedule
+          })
+        },
+        onUnauthorized
+      );
+      if (typeof onTournamentUpdated === 'function') onTournamentUpdated(res);
+      setViewMode(`game-${targetGameNum}`);
+      notify(
+        'ok',
+        `Imported '${file.name}' (${res?.importedRows || 12} teams) into GAME ${targetGameNum} & updated Final Standings (saved for restarts).`
+      );
+    } catch (err) {
+      notify('err', err?.message || `Failed to import GAME ${targetGameNum} CSV`);
+    } finally {
+      setImportingGameNum(null);
+      if (gameCsvInputRef.current) gameCsvInputRef.current.value = '';
     }
   };
 
@@ -463,16 +497,14 @@ export default function LeaderboardStandingsTab({
                 role="switch"
                 aria-checked={extractConfirmToggle}
                 onClick={() => setExtractConfirmToggle((v) => !v)}
-                className={`flex items-center gap-2.5 px-3 py-1.5 rounded-full border text-xs font-black uppercase transition ${
-                  extractConfirmToggle
+                className={`flex items-center gap-2.5 px-3 py-1.5 rounded-full border text-xs font-black uppercase transition ${extractConfirmToggle
                     ? 'bg-emerald-950 border-emerald-400 text-emerald-300'
                     : 'bg-black/60 border-purple-700 text-purple-300'
-                }`}
+                  }`}
               >
                 <span
-                  className={`w-9 h-5 rounded-full p-0.5 flex items-center transition ${
-                    extractConfirmToggle ? 'bg-emerald-500 justify-end' : 'bg-purple-900 justify-start'
-                  }`}
+                  className={`w-9 h-5 rounded-full p-0.5 flex items-center transition ${extractConfirmToggle ? 'bg-emerald-500 justify-end' : 'bg-purple-900 justify-start'
+                    }`}
                 >
                   <span className="w-4 h-4 rounded-full bg-white shadow" />
                 </span>
@@ -551,16 +583,14 @@ export default function LeaderboardStandingsTab({
                   key={id}
                   type="button"
                   onClick={() => handleSelectView(id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded font-bold uppercase tracking-wider border transition ${
-                    isSelected
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded font-bold uppercase tracking-wider border transition ${isSelected
                       ? 'bg-[#5BE2FF] text-[#092033] border-cyan-300 shadow'
                       : 'bg-black/40 text-purple-200 border-purple-800/70 hover:border-purple-500'
-                  }`}
+                    }`}
                 >
                   <span
-                    className={`w-2 h-2 rounded-full ${
-                      hasSaved ? 'bg-emerald-400' : 'bg-purple-700/60'
-                    }`}
+                    className={`w-2 h-2 rounded-full ${hasSaved ? 'bg-emerald-400' : 'bg-purple-700/60'
+                      }`}
                   />
                   <span>GAME {n}</span>
                 </button>
@@ -570,11 +600,10 @@ export default function LeaderboardStandingsTab({
             <button
               type="button"
               onClick={() => handleSelectView('final')}
-              className={`px-3.5 py-1.5 rounded font-esports font-black text-sm uppercase tracking-wider border transition ${
-                viewMode === 'final'
+              className={`px-3.5 py-1.5 rounded font-esports font-black text-sm uppercase tracking-wider border transition ${viewMode === 'final'
                   ? 'bg-gradient-to-r from-[#ffd84d] to-[#F6C33B] text-[#1b1202] border-amber-300 shadow'
                   : 'bg-[#2a1504]/80 text-[#F6C33B] border-[#F6C33B]/50 hover:border-amber-300'
-              }`}
+                }`}
             >
               FINAL STANDINGS ({gamesBanked}G SUM)
             </button>
@@ -582,29 +611,79 @@ export default function LeaderboardStandingsTab({
             <button
               type="button"
               onClick={() => handleSelectView('live')}
-              className={`px-3 py-1.5 rounded font-bold uppercase tracking-wider border transition ${
-                viewMode === 'live'
+              className={`px-3 py-1.5 rounded font-bold uppercase tracking-wider border transition ${viewMode === 'live'
                   ? 'bg-emerald-400 text-[#042312] border-emerald-300'
                   : 'bg-black/40 text-emerald-300 border-emerald-800/70 hover:border-emerald-500'
-              }`}
+                }`}
             >
               LIVE UNBANKED
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() =>
-              exportStandingsCsv({
-                subtitle: `${metaForm.subtitle}_${viewMode}`,
-                leaderboard: displayedRows
-              })
-            }
-            className="px-3 py-1.5 rounded bg-emerald-950/80 border border-emerald-600/60 text-emerald-300 font-bold uppercase hover:bg-emerald-900/70 transition"
-          >
-            Export View CSV
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {activeGameNumber && (
+              <label className="cursor-pointer px-3 py-1.5 rounded bg-cyan-950/90 border border-cyan-500/70 text-cyan-200 font-bold uppercase hover:bg-cyan-900/70 transition flex items-center gap-1.5">
+                <span>
+                  {importingGameNum === activeGameNumber
+                    ? `IMPORTING GAME ${activeGameNumber}...`
+                    : `Import GAME ${activeGameNumber} CSV`}
+                </span>
+                <input
+                  ref={gameCsvInputRef}
+                  type="file"
+                  accept=".csv,.tsv,.txt"
+                  disabled={busy || importingGameNum !== null}
+                  onChange={(e) => handleImportGameCsv(activeGameNumber, e.target.files?.[0])}
+                  className="hidden"
+                />
+              </label>
+            )}
+
+            <button
+              type="button"
+              onClick={() =>
+                exportStandingsCsv({
+                  subtitle: `${metaForm.subtitle}_${viewMode}`,
+                  leaderboard: displayedRows
+                })
+              }
+              className="px-3 py-1.5 rounded bg-emerald-950/80 border border-emerald-600/60 text-emerald-300 font-bold uppercase hover:bg-emerald-900/70 transition"
+            >
+              Export View CSV
+            </button>
+          </div>
         </div>
+
+        {/* Dedicated File Import Slot Inside Each Individual Game Standing */}
+        {activeGameNumber && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded bg-[#0c1428]/90 border border-cyan-500/40">
+            <div className="text-xs">
+              <div className="font-esports font-black text-base uppercase tracking-wide text-cyan-300">
+                GAME {activeGameNumber} Standings CSV Import Slot
+              </div>
+              <div className="text-[11px] text-purple-200/85">
+                Upload an extracted CSV (<code className="text-amber-300">Rank, ColorSlot, TeamTag, TeamName, Booyahs, ElimsPts, PlacementPts, TotalPts</code>) to restore all GAME {activeGameNumber} standings, recalculate Final Standings, and persist across server restarts.
+                {activeGameRecord?.importedFile && (
+                  <span className="ml-2 text-emerald-300 font-mono">
+                    Last imported: {activeGameRecord.importedFile}
+                  </span>
+                )}
+              </div>
+            </div>
+            <label className="cursor-pointer px-4 py-2 rounded font-esports font-black text-sm uppercase tracking-wider bg-gradient-to-r from-[#5BE2FF] to-[#1aa3d8] text-[#061829] hover:brightness-110 transition shadow shrink-0">
+              {importingGameNum === activeGameNumber
+                ? `Uploading GAME ${activeGameNumber}...`
+                : `Upload CSV → GAME ${activeGameNumber}`}
+              <input
+                type="file"
+                accept=".csv,.tsv,.txt"
+                disabled={busy || importingGameNum !== null}
+                onChange={(e) => handleImportGameCsv(activeGameNumber, e.target.files?.[0])}
+                className="hidden"
+              />
+            </label>
+          </div>
+        )}
       </div>
 
       {/* Image-1 Styled Broadcast Poster */}

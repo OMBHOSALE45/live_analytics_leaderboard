@@ -252,6 +252,124 @@ export function pickMatchWinnerRow(rows = []) {
   );
 }
 
+function _resolveSnapshotRecencyScore(snap) {
+  if (!snap || typeof snap !== 'object') return -1;
+  const explicitTs = Number(snap.updatedAtMs || 0);
+  if (explicitTs > 0) return explicitTs;
+  let latestRecTs = 0;
+  const gMap = snap.leaderboard?.gamesByNumber || {};
+  for (const rec of Object.values(gMap)) {
+    const t = Date.parse(rec?.recordedAt || '');
+    if (Number.isFinite(t) && t > latestRecTs) latestRecTs = t;
+  }
+  const gameCount = Object.keys(gMap).length;
+  const finCount = Array.isArray(snap.leaderboard?.extractedFinals) ? snap.leaderboard.extractedFinals.length : 0;
+  return latestRecTs > 0 ? latestRecTs : (gameCount * 100 + finCount);
+}
+
+const STANDINGS_COLOR_ALIASES = {
+  ...Object.fromEntries(CANONICAL_SLOTS.map((s) => [s.colorName, s.colorName])),
+  ...Object.fromEntries(CANONICAL_SLOTS.map((s) => [s.colorName.replace(/\s+/g, ''), s.colorName])),
+  GREY: 'GRAY',
+  COBALT: 'COBALT BLUE',
+  DARKBLUE: 'COBALT BLUE',
+  MINT: 'MINT GREEN',
+  TEAL: 'CYAN',
+  VIOLET: 'PURPLE',
+  MAGENTA: 'PINK'
+};
+
+function _parseDelimitedCsvRow(line, delimiter = ',') {
+  const cells = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      cells.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function _parseStandingsCsvText(rawText) {
+  const cleaned = String(rawText || '').replace(/^\uFEFF/, '');
+  const lines = cleaned.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length < 2) {
+    throw new Error('Standings CSV must include a header row and at least one team row');
+  }
+  const delimiter = lines[0].includes('\t') && !lines[0].includes(',') ? '\t' : ',';
+  const rawHeader = _parseDelimitedCsvRow(lines[0], delimiter);
+  const normHeader = rawHeader.map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+
+  const findCol = (aliases) => normHeader.findIndex((h) => aliases.includes(h));
+  const idxRank = findCol(['rank', 'pos', 'position', 'place']);
+  const idxColor = findCol(['colorslot', 'color', 'slotcolor', 'slot']);
+  const idxTag = findCol(['teamtag', 'tag', 'clantag', 'clan']);
+  const idxName = findCol(['teamname', 'team', 'name', 'squad', 'squadname']);
+  const idxBooyahs = findCol(['booyahs', 'booyah', 'wins', 'win']);
+  const idxElims = findCol(['elimspts', 'elims', 'kills', 'killpts', 'killpoints']);
+  const idxPlacePts = findCol(['placementpts', 'placement', 'placepts', 'placementpoints', 'rankpts']);
+  const idxTotal = findCol(['totalpts', 'total', 'points', 'pts']);
+
+  if (idxName < 0 && idxColor < 0 && idxTag < 0) {
+    throw new Error('CSV header must include TeamName, ColorSlot, or TeamTag columns');
+  }
+  if (idxElims < 0 && idxPlacePts < 0 && idxTotal < 0) {
+    throw new Error('CSV header must include ElimsPts, PlacementPts, or TotalPts columns');
+  }
+
+  const parsedRows = [];
+  for (let i = 1; i < lines.length; i += 1) {
+    const cols = _parseDelimitedCsvRow(lines[i], delimiter);
+    if (cols.every((c) => !c)) continue;
+    const rawColor = idxColor >= 0 ? (cols[idxColor] || '') : '';
+    const rawName = idxName >= 0 ? (cols[idxName] || '') : '';
+    const rawTag = idxTag >= 0 ? (cols[idxTag] || '') : '';
+    if (!rawColor && !rawName && !rawTag) continue;
+
+    const toNum = (idx) => {
+      if (idx < 0) return NaN;
+      const num = Number(String(cols[idx] || '').replace(/[^\d.-]/g, ''));
+      return Number.isFinite(num) ? num : NaN;
+    };
+
+    const elimsPts = Math.max(0, Number.isFinite(toNum(idxElims)) ? toNum(idxElims) : 0);
+    const placementPts = Math.max(0, Number.isFinite(toNum(idxPlacePts)) ? toNum(idxPlacePts) : 0);
+    const rawTotal = toNum(idxTotal);
+    const totalPts = Math.max(0, Number.isFinite(rawTotal) ? rawTotal : Math.round((elimsPts + placementPts) * 100) / 100);
+    const booyahs = Math.max(0, Math.round(Number.isFinite(toNum(idxBooyahs)) ? toNum(idxBooyahs) : 0));
+    const rankNum = Number.isFinite(toNum(idxRank)) ? Math.max(1, Math.round(toNum(idxRank))) : parsedRows.length + 1;
+
+    parsedRows.push({
+      rank: rankNum,
+      rawColor: rawColor.trim(),
+      clanTag: rawTag.trim().toUpperCase(),
+      name: rawName.trim(),
+      booyahs,
+      elimsPts: Math.round(elimsPts * 100) / 100,
+      placementPts: Math.round(placementPts * 100) / 100,
+      totalPts: Math.round(totalPts * 100) / 100
+    });
+  }
+
+  if (parsedRows.length === 0) {
+    throw new Error('No valid team rows found in uploaded CSV');
+  }
+  return parsedRows;
+}
+
 export class TournamentStore {
   constructor() {
     this.data = buildDefaultState();
@@ -262,21 +380,39 @@ export class TournamentStore {
 
   async init(db, teamNameMap = {}) {
     this.db = db || null;
-    let loaded = null;
+    let dbLoaded = null;
+    let fileLoaded = null;
 
     if (this.db) {
-      loaded = await this.db.getTournamentState('main');
+      dbLoaded = await this.db.getTournamentState('main');
     }
-    if (!loaded && fs.existsSync(LOCAL_TOURNAMENT_FILE)) {
+    if (fs.existsSync(LOCAL_TOURNAMENT_FILE)) {
       try {
-        loaded = JSON.parse(fs.readFileSync(LOCAL_TOURNAMENT_FILE, 'utf8'));
+        fileLoaded = JSON.parse(fs.readFileSync(LOCAL_TOURNAMENT_FILE, 'utf8'));
       } catch {
-        loaded = null;
+        fileLoaded = null;
+      }
+    }
+
+    let loaded = dbLoaded || fileLoaded;
+    let fileWasNewer = false;
+    if (dbLoaded && fileLoaded) {
+      const dbScore = _resolveSnapshotRecencyScore(dbLoaded);
+      const fileScore = _resolveSnapshotRecencyScore(fileLoaded);
+      if (fileScore > dbScore) {
+        loaded = fileLoaded;
+        fileWasNewer = true;
       }
     }
 
     const base = buildDefaultState(teamNameMap);
     if (loaded && typeof loaded === 'object') {
+      if (loaded.updatedAtMs) {
+        this.data.updatedAtMs = Number(loaded.updatedAtMs) || 0;
+      }
+      if (loaded.teamNameMapUpdatedAtMs) {
+        this.data.teamNameMapUpdatedAtMs = Number(loaded.teamNameMapUpdatedAtMs) || 0;
+      }
       if (loaded.leaderboard) {
         const rawGamesByNum = loaded.leaderboard.gamesByNumber && typeof loaded.leaderboard.gamesByNumber === 'object'
           ? loaded.leaderboard.gamesByNumber
@@ -372,30 +508,52 @@ export class TournamentStore {
       this.data = base;
     }
 
+    if (fileWasNewer && this.db) {
+      this.db.saveTournamentState('main', this.data).catch(() => {});
+    }
+
+    this._syncCumulativeMetadata(teamNameMap);
+    await this._persist();
+  }
+
+  async markRosterUpdated(teamNameMap = {}) {
+    this.data.teamNameMapUpdatedAtMs = Date.now();
     this._syncCumulativeMetadata(teamNameMap);
     await this._persist();
   }
 
   _syncCumulativeMetadata(teamNameMap = {}) {
     const cumMap = this.data.leaderboard.cumulativeByColor || {};
+    const rosterEditTs = Number(this.data.teamNameMapUpdatedAtMs || 0);
     CANONICAL_SLOTS.forEach((slot, idx) => {
       const cfg = teamNameMap[slot.colorName] || {};
       const existing = cumMap[slot.colorName] || {};
+      const csvIdentityWins = Boolean(existing.preserveIdentity) && Number(existing.importedAtMs || 0) >= rosterEditTs;
+      const chosenName = csvIdentityWins
+        ? (existing.name || cfg.name || slot.defaultName)
+        : (cfg.name || existing.name || slot.defaultName);
+      const chosenTag = csvIdentityWins
+        ? (existing.clanTag || cfg.tag || slot.defaultTag)
+        : (cfg.tag || existing.clanTag || slot.defaultTag);
+      const chosenLogo = csvIdentityWins
+        ? (existing.logo || cfg.logo || '')
+        : (cfg.logo !== undefined ? cfg.logo : (existing.logo || ''));
       cumMap[slot.colorName] = {
         colorName: slot.colorName,
         slotIndex: idx,
         color: slot.color,
-        name: cfg.name || existing.name || slot.defaultName,
-        clanTag: cfg.tag || existing.clanTag || slot.defaultTag,
-        logo: cfg.logo !== undefined ? cfg.logo : (existing.logo || ''),
-        players: Array.isArray(cfg.players) && cfg.players.length > 0
+        name: chosenName,
+        clanTag: chosenTag,
+        logo: chosenLogo,
+        players: Array.isArray(cfg.players) && cfg.players.length > 0 && (!csvIdentityWins || !Array.isArray(existing.players) || existing.players.length === 0)
           ? cfg.players.slice(0, 4)
           : (Array.isArray(existing.players) ? existing.players : []),
         elimsPts: Number(existing.elimsPts || 0),
         placementPts: Number(existing.placementPts || 0),
         totalPts: Number(existing.totalPts || 0),
         booyahs: Number(existing.booyahs || 0),
-        matchesPlayed: Number(existing.matchesPlayed || 0)
+        matchesPlayed: Number(existing.matchesPlayed || 0),
+        ...(csvIdentityWins ? { preserveIdentity: true, importedAtMs: existing.importedAtMs } : {})
       };
     });
     this.data.leaderboard.cumulativeByColor = cumMap;
@@ -407,6 +565,7 @@ export class TournamentStore {
     const orderedGames = Object.values(gamesByNum).sort(
       (a, b) => (Number(a?.matchNumber) || 0) - (Number(b?.matchNumber) || 0)
     );
+    const rosterEditTs = Number(this.data.teamNameMapUpdatedAtMs || 0);
 
     for (const game of orderedGames) {
       const teams = Array.isArray(game?.teams) ? game.teams : [];
@@ -419,6 +578,13 @@ export class TournamentStore {
         cum.totalPts = Math.round((cum.totalPts + Number(row.totalPts || 0)) * 100) / 100;
         cum.booyahs += Number(row.booyahs || 0);
         cum.matchesPlayed += 1;
+        if (row.preserveIdentity && Number(row.importedAtMs || 0) >= rosterEditTs) {
+          if (row.name) cum.name = row.name;
+          if (row.clanTag) cum.clanTag = row.clanTag;
+          if (row.logo) cum.logo = row.logo;
+          cum.preserveIdentity = true;
+          cum.importedAtMs = Number(row.importedAtMs || Date.now());
+        }
       }
     }
 
@@ -436,6 +602,7 @@ export class TournamentStore {
   }
 
   async _persist() {
+    this.data.updatedAtMs = Date.now();
     try {
       fs.writeFileSync(LOCAL_TOURNAMENT_FILE, JSON.stringify(this.data, null, 2), 'utf8');
     } catch (err) {
@@ -449,6 +616,7 @@ export class TournamentStore {
   getState(teamNameMap = {}) {
     this._syncCumulativeMetadata(teamNameMap);
     const cumulativeStandings = sortStandingsRows(Object.values(this.data.leaderboard.cumulativeByColor));
+    const rosterEditTs = Number(this.data.teamNameMapUpdatedAtMs || 0);
     const gamesByNum = {};
     for (const [k, rec] of Object.entries(this.data.leaderboard.gamesByNumber || {})) {
       if (!rec) continue;
@@ -457,12 +625,15 @@ export class TournamentStore {
         teams: Array.isArray(rec.teams)
           ? rec.teams.map((row) => {
               const cfg = teamNameMap[row.colorName] || {};
+              const keepCsvIdentity = Boolean(row.preserveIdentity) && Number(row.importedAtMs || 0) >= rosterEditTs;
               return {
                 ...row,
-                name: cfg.name || row.name,
-                clanTag: cfg.tag || row.clanTag,
-                logo: cfg.logo !== undefined ? cfg.logo : row.logo,
-                players: Array.isArray(cfg.players) && cfg.players.length > 0 ? cfg.players.slice(0, 4) : row.players
+                name: keepCsvIdentity ? (row.name || cfg.name) : (cfg.name || row.name),
+                clanTag: keepCsvIdentity ? (row.clanTag || cfg.tag) : (cfg.tag || row.clanTag),
+                logo: keepCsvIdentity ? (row.logo || cfg.logo || '') : (cfg.logo !== undefined ? cfg.logo : row.logo),
+                players: Array.isArray(cfg.players) && cfg.players.length > 0 && !keepCsvIdentity
+                  ? cfg.players.slice(0, 4)
+                  : row.players
               };
             })
           : []
@@ -608,6 +779,149 @@ export class TournamentStore {
     return {
       matchRecord,
       updatedFixture,
+      state: this.getState(teamNameMap)
+    };
+  }
+
+  async importGameStandingsCsv({
+    matchNumber = 1,
+    csvText = '',
+    filename = '',
+    teamNameMap = {},
+    resolveLogoFn = null,
+    applyWinnerToSchedule = true
+  }) {
+    const parsedRows = _parseStandingsCsvText(csvText);
+    const targetGameNum = Math.max(1, Math.min(12, Math.round(Number(matchNumber) || 1)));
+    const resolvedLabel = `GAME ${targetGameNum}`;
+    const importedAtMs = Date.now();
+
+    const slotByColor = new Map();
+    CANONICAL_SLOTS.forEach((slot, idx) => slotByColor.set(slot.colorName, { slot, idx }));
+
+    const usedColors = new Set();
+    const rowByColor = new Map();
+
+    const claimCanonicalColor = (parsedRow) => {
+      const normCol = parsedRow.rawColor.toUpperCase().replace(/[^A-Z0-9\s]/g, '').trim();
+      const aliasCol = STANDINGS_COLOR_ALIASES[normCol] || STANDINGS_COLOR_ALIASES[normCol.replace(/\s+/g, '')];
+      if (aliasCol && !usedColors.has(aliasCol)) return aliasCol;
+      const slotNumMatch = normCol.match(/^(?:TEAM|SLOT)?\s*(\d{1,2})$/);
+      if (slotNumMatch) {
+        const sIdx = Number(slotNumMatch[1]) - 1;
+        if (sIdx >= 0 && sIdx < CANONICAL_SLOTS.length && !usedColors.has(CANONICAL_SLOTS[sIdx].colorName)) {
+          return CANONICAL_SLOTS[sIdx].colorName;
+        }
+      }
+      const nLow = parsedRow.name.toLowerCase();
+      const tLow = parsedRow.clanTag.toLowerCase();
+      for (const slot of CANONICAL_SLOTS) {
+        if (usedColors.has(slot.colorName)) continue;
+        const cfg = teamNameMap[slot.colorName] || {};
+        if (
+          (nLow && String(cfg.name || '').trim().toLowerCase() === nLow)
+          || (tLow && String(cfg.tag || '').trim().toLowerCase() === tLow)
+        ) {
+          return slot.colorName;
+        }
+      }
+      const nextFree = CANONICAL_SLOTS.find((s) => !usedColors.has(s.colorName));
+      return nextFree ? nextFree.colorName : null;
+    };
+
+    for (const r of parsedRows) {
+      const colName = claimCanonicalColor(r);
+      if (!colName) continue;
+      usedColors.add(colName);
+      rowByColor.set(colName, r);
+    }
+
+    this._syncCumulativeMetadata(teamNameMap);
+    const matchRows = [];
+    for (const [colorName, meta] of slotByColor.entries()) {
+      const cfg = teamNameMap[colorName] || {};
+      const cum = this.data.leaderboard.cumulativeByColor[colorName] || {};
+      const csvRow = rowByColor.get(colorName);
+
+      const finalName = csvRow?.name || cfg.name || cum.name || meta.slot.defaultName;
+      const finalTag = csvRow?.clanTag || cfg.tag || cum.clanTag || meta.slot.defaultTag;
+      const sameAsCfg =
+        String(cfg.name || '').trim().toLowerCase() === String(finalName).trim().toLowerCase()
+        || String(cfg.tag || '').trim().toUpperCase() === String(finalTag).trim().toUpperCase();
+
+      let finalLogo = (sameAsCfg && cfg.logo) ? cfg.logo : '';
+      if (!finalLogo && typeof resolveLogoFn === 'function') {
+        finalLogo = resolveLogoFn(finalName, finalTag, cfg) || '';
+      }
+      if (!finalLogo && sameAsCfg) {
+        finalLogo = cum.logo || '';
+      }
+
+      matchRows.push({
+        colorName,
+        slotIndex: meta.idx,
+        color: meta.slot.color,
+        name: finalName,
+        clanTag: finalTag,
+        logo: finalLogo,
+        players: sameAsCfg && Array.isArray(cfg.players) && cfg.players.length > 0 ? cfg.players.slice(0, 4) : (Array.isArray(cum.players) ? cum.players : []),
+        elimsPts: csvRow ? csvRow.elimsPts : 0,
+        placementPts: csvRow ? csvRow.placementPts : 0,
+        totalPts: csvRow ? csvRow.totalPts : 0,
+        booyahs: csvRow ? csvRow.booyahs : 0,
+        alive: 0,
+        preserveIdentity: Boolean(csvRow && (csvRow.name || csvRow.clanTag)),
+        importedAtMs
+      });
+    }
+
+    const sortedMatch = sortStandingsRows(matchRows);
+    const explicitBooyahWinner =
+      sortedMatch.find((r) => Number(r.booyahs) > 0)
+      || sortedMatch.find((r) => Number(r.placementPts) === 12)
+      || sortedMatch[0]
+      || null;
+    if (explicitBooyahWinner && !sortedMatch.some((r) => Number(r.booyahs) > 0) && Number(explicitBooyahWinner.totalPts) > 0) {
+      explicitBooyahWinner.booyahs = 1;
+    }
+
+    const nowIso = new Date(importedAtMs).toISOString();
+    const matchRecord = {
+      id: `game-${targetGameNum}-${importedAtMs}`,
+      matchNumber: targetGameNum,
+      matchLabel: resolvedLabel,
+      recordedAt: nowIso,
+      source: 'csv-import',
+      importedFile: String(filename || '').slice(0, 120),
+      winnerColorName: explicitBooyahWinner?.colorName || '',
+      winnerName: explicitBooyahWinner?.name || '',
+      winnerTag: explicitBooyahWinner?.clanTag || '',
+      winnerLogo: explicitBooyahWinner?.logo || '',
+      teams: sortedMatch
+    };
+
+    if (!this.data.leaderboard.gamesByNumber || typeof this.data.leaderboard.gamesByNumber !== 'object') {
+      this.data.leaderboard.gamesByNumber = {};
+    }
+    this.data.leaderboard.gamesByNumber[String(targetGameNum)] = matchRecord;
+    this.data.leaderboard.header.matchLabel = resolvedLabel;
+    this._recomputeCumulativeFromGames(teamNameMap);
+
+    let updatedFixture = null;
+    if (applyWinnerToSchedule && explicitBooyahWinner && Number(explicitBooyahWinner.totalPts) > 0) {
+      updatedFixture = this._applyWinnerInternal(targetGameNum, {
+        winnerTeamKey: explicitBooyahWinner.colorName,
+        winnerName: explicitBooyahWinner.name,
+        winnerTag: explicitBooyahWinner.clanTag,
+        winnerLogo: explicitBooyahWinner.logo
+      });
+    }
+
+    await this._persist();
+    return {
+      matchRecord,
+      updatedFixture,
+      importedRows: rowByColor.size,
       state: this.getState(teamNameMap)
     };
   }
