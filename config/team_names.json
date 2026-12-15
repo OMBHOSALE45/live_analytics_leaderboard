@@ -2,133 +2,133 @@
   "GRAY": {
     "name": "TAG",
     "tag": "TAG",
+    "logo": "./LOGOS/TAG.png",
     "players": [
       "TAG.KDGOD",
       "TAG.LOUIS",
       "TAG.SHOTO17",
       "TAG.SAHIL7"
-    ],
-    "logo": "./LOGOS/TAG.png"
+    ]
   },
   "PURPLE": {
     "name": "RNTX",
     "tag": "RNTX",
+    "logo": "./LOGOS/RNTX.png",
     "players": [
       "RNTX.VINCENT",
       "RNTX.BLACK01",
       "RNTX.SOHAN",
       "RNTX.AZTEC"
-    ],
-    "logo": "./LOGOS/RNTX.png"
+    ]
   },
   "COBALT BLUE": {
     "name": "RES",
     "tag": "RES",
+    "logo": "./LOGOS/RES.png",
     "players": [
       "RES.DAAFIQ20",
       "RES.SIDAK07",
       "RES.UJJWAL",
       "RES.ZIYAN21"
-    ],
-    "logo": "./LOGOS/RES.png"
+    ]
   },
   "PINK": {
     "name": "TG",
     "tag": "TG",
+    "logo": "./LOGOS/TG.png",
     "players": [
       "TG.FOZYAJAY",
       "TG.MAFIA",
       "TG.DELETE",
       "TG.DRACO"
-    ],
-    "logo": "./LOGOS/TG.png"
+    ]
   },
   "BROWN": {
     "name": "BRU",
     "tag": "BRU",
+    "logo": "./LOGOS/BRU.png",
     "players": [
       "BRU.GETNA777",
       "BRU.JOENA",
       "BRU.MOSHI",
       "BRU.WASSANA"
-    ],
-    "logo": "./LOGOS/BRU.png"
+    ]
   },
   "GREEN": {
     "name": "RRQ",
     "tag": "RRQ",
+    "logo": "./LOGOS/RRQ.png",
     "players": [
       "RRQ.ABAY",
       "RRQ.DUTZZ",
       "RRQ.MAAL77",
       "RRQ.RANZ"
-    ],
-    "logo": "./LOGOS/RRQ.png"
+    ]
   },
   "ORANGE": {
     "name": "FL",
     "tag": "FL",
+    "logo": "./LOGOS/FL.png",
     "players": [
       "FLCN.ONFIRE",
       "FLCN.KERORO",
       "FLCN.LIMITX7",
       "FLCN.PEENA"
-    ],
-    "logo": "./LOGOS/FL.png"
+    ]
   },
   "YELLOW": {
     "name": "FX",
     "tag": "FX",
+    "logo": "./LOGOS/FX.png",
     "players": [
       "FX.MT7",
       "FX.BOPS",
       "FX.BUTZIN",
       "FX.GIUH"
-    ],
-    "logo": "./LOGOS/FX.png"
+    ]
   },
   "BLUE": {
     "name": "LOS",
     "tag": "LOS",
+    "logo": "./LOGOS/LOS.jpeg",
     "players": [
       "LOS.GENERAL",
       "LOS.MTSEXY",
       "LOS.RIGBY245",
       "LOS.RAONE7"
-    ],
-    "logo": "./LOGOS/LOS.jpeg"
+    ]
   },
   "MINT GREEN": {
     "name": "LOUD",
     "tag": "LOUD",
+    "logo": "./LOGOS/LOUD.jpeg",
     "players": [
       "LOUD.BZP",
       "LOUD.GUAXA",
       "LOUD.HAK",
       "LOUD.NICKZ"
-    ],
-    "logo": "./LOGOS/LOUD.jpeg"
+    ]
   },
   "RED": {
     "name": "S8UL",
     "tag": "S8UL",
+    "logo": "./LOGOS/S8UL.jpeg",
     "players": [
       "S8UL.PR1NXZZ",
       "S8UL.JACK07",
       "S8UL.NOOR18",
       "S8UL.TROLL"
-    ],
-    "logo": "./LOGOS/S8UL.jpeg"
+    ]
   },
   "CYAN": {
     "name": "GODL",
     "tag": "GODL",
+    "logo": "./LOGOS/GODL.jpeg",
     "players": [
       "GODL.ARJUN",
       "GODL.BLOOD14",
       "GODL.SOMI17",
       "GODL.STRUGGLE"
-    ],
-    "logo": "./LOGOS/GODL.jpeg"
+    ]
   }
 }
