@@ -776,6 +776,7 @@ export default function MatchScheduleTab({
           header={header}
           highlightConfig={highlightConfig}
           fixtures={fixtures}
+          designPresetId={tournament?.designTheme?.presetId || ''}
         />
       </div>
     </div>

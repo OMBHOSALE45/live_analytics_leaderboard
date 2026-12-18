@@ -1,5 +1,11 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import CelestialAmethystFinalPoster from './CelestialAmethystFinalPoster';
+import FrostFinalPoster from './FrostFinalPoster';
+import ValkyrieAeroFinalPoster from './ValkyrieAeroFinalPoster';
+import HyperStreetFinalPoster from './HyperStreetFinalPoster';
+import SamuraiFinalPoster from './SamuraiFinalPoster';
+import JollyRogerFinalPoster from './JollyRogerFinalPoster';
 
 function getOrdinal(n) {
   const s = ['TH', 'ST', 'ND', 'RD'];
@@ -12,8 +18,88 @@ export default function GameStandingsPoster({
   rows = [],
   gamesBanked = 0,
   viewLabel = '',
-  obsCompact = false
+  obsCompact = false,
+  showBooyahs,
+  designPresetId = ''
 }) {
+  const showBooyahsCol = typeof showBooyahs === 'boolean'
+    ? showBooyahs
+    : /final/i.test(`${header?.title || ''} ${viewLabel || ''}`);
+  const docDesign = typeof document !== 'undefined' ? (document.documentElement?.getAttribute('data-design') || '') : '';
+  const activeDesign = String(designPresetId || docDesign || '').trim();
+  if (activeDesign === 'jolly-roger') {
+    return (
+      <JollyRogerFinalPoster
+        header={header}
+        rows={rows}
+        gamesBanked={gamesBanked}
+        viewLabel={viewLabel}
+        obsCompact={obsCompact}
+        showBooyahsCol={showBooyahsCol}
+      />
+    );
+  }
+  if (activeDesign === 'samurai') {
+    return (
+      <SamuraiFinalPoster
+        header={header}
+        rows={rows}
+        gamesBanked={gamesBanked}
+        viewLabel={viewLabel}
+        obsCompact={obsCompact}
+        showBooyahsCol={showBooyahsCol}
+      />
+    );
+  }
+  if (showBooyahsCol && activeDesign === 'theme-8-celestial-amethyst') {
+    return (
+      <CelestialAmethystFinalPoster
+        header={header}
+        rows={rows}
+        gamesBanked={gamesBanked}
+        viewLabel={viewLabel}
+        obsCompact={obsCompact}
+      />
+    );
+  }
+  if (showBooyahsCol && activeDesign === 'theme-4-frost') {
+    return (
+      <FrostFinalPoster
+        header={header}
+        rows={rows}
+        gamesBanked={gamesBanked}
+        viewLabel={viewLabel}
+        obsCompact={obsCompact}
+      />
+    );
+  }
+  if (showBooyahsCol && activeDesign === 'valkyrie-aero') {
+    return (
+      <ValkyrieAeroFinalPoster
+        header={header}
+        rows={rows}
+        gamesBanked={gamesBanked}
+        viewLabel={viewLabel}
+        obsCompact={obsCompact}
+      />
+    );
+  }
+  if (showBooyahsCol && activeDesign === 'hyper-street') {
+    return (
+      <HyperStreetFinalPoster
+        header={header}
+        rows={rows}
+        gamesBanked={gamesBanked}
+        viewLabel={viewLabel}
+        obsCompact={obsCompact}
+      />
+    );
+  }
+  const tableGridClass = showBooyahsCol
+    ? (obsCompact
+        ? 'grid-cols-[54px_minmax(0,1fr)_104px_68px_72px_74px] gap-1.5'
+        : 'grid-cols-[56px_minmax(0,1fr)_112px_72px_78px_80px] gap-1.5')
+    : 'grid-cols-[56px_minmax(0,1fr)_76px_84px_84px] gap-2';
   const ordered = Array.isArray(rows) ? rows.slice(0, 12) : [];
   const first = ordered[0] || null;
   const rest = ordered.slice(1);
@@ -130,7 +216,10 @@ export default function GameStandingsPoster({
                 <span className="inline-block" style={{ transform: 'skewX(14deg)' }}>1ST</span>
               </span>
               {Number(first?.booyahs || 0) > 0 && (
-                <span className="px-2.5 py-0.5 rounded bg-amber-400/20 border border-[#F6C33B]/70 text-[#F6C33B] font-esports font-black text-xs uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-amber-400/20 border border-[#F6C33B]/70 text-[#F6C33B] font-esports font-black text-xs uppercase tracking-wider">
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true">
+                    <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
+                  </svg>
                   BOOYAH ×{first.booyahs}
                 </span>
               )}
@@ -216,18 +305,23 @@ export default function GameStandingsPoster({
           {/* RIGHT: 2ND - 12TH Standings Table */}
           <div className={`flex flex-col ${obsCompact ? 'h-full min-h-0' : ''}`}>
             {/* Header Column Tabs */}
-            <div className={`grid grid-cols-[56px_minmax(0,1fr)_76px_84px_84px] items-end gap-2 px-2 flex-shrink-0 ${obsCompact ? 'mb-1' : 'mb-1.5'}`}>
+            <div className={`grid ${tableGridClass} items-end px-2 flex-shrink-0 ${obsCompact ? 'mb-1' : 'mb-1.5'}`}>
               <div />
               <div className="text-[11px] font-mono uppercase tracking-wider text-purple-300/75 font-bold">
                 TEAM
               </div>
-              <div className="poster-col-elim bg-[#5BE2FF] text-[#092033] font-esports font-black italic text-[11px] uppercase text-center py-0.5 rounded-xs shadow">
+              {showBooyahsCol && (
+                <div className="poster-col-booyah h-[20px] flex items-center justify-center bg-[#F6C33B] text-[#1f1200] font-esports font-black italic text-[10px] leading-none uppercase text-center px-1 rounded-xs shadow whitespace-nowrap">
+                  TOTAL BOOYAHS
+                </div>
+              )}
+              <div className="poster-col-elim h-[20px] flex items-center justify-center bg-[#5BE2FF] text-[#092033] font-esports font-black italic text-[11px] leading-none uppercase text-center rounded-xs shadow">
                 ELIMS
               </div>
-              <div className="poster-col-place bg-[#5BE2FF] text-[#092033] font-esports font-black italic text-[11px] uppercase text-center py-0.5 rounded-xs shadow">
+              <div className="poster-col-place h-[20px] flex items-center justify-center bg-[#5BE2FF] text-[#092033] font-esports font-black italic text-[11px] leading-none uppercase text-center rounded-xs shadow">
                 PLACE
               </div>
-              <div className="poster-col-total bg-[#ff2e79] text-white font-esports font-black italic text-[11px] uppercase text-center py-0.5 rounded-xs shadow">
+              <div className="poster-col-total h-[20px] flex items-center justify-center bg-[#ff2e79] text-white font-esports font-black italic text-[11px] leading-none uppercase text-center rounded-xs shadow">
                 TOTAL
               </div>
             </div>
@@ -242,10 +336,11 @@ export default function GameStandingsPoster({
                 rest.map((team, idx) => {
                   const rankNum = team.rank || idx + 2;
                   const logoUrl = resolveStandingsLogo(team.logo || team.logoFile);
+                  const booyahCount = Number(team.booyahs || 0);
                   return (
                     <div
                       key={team.colorName || idx}
-                      className={`poster-row grid grid-cols-[56px_minmax(0,1fr)_76px_84px_84px] items-center gap-2 px-2 rounded-xs border border-purple-800/70 bg-gradient-to-r from-[#241145] via-[#1a0b34] to-[#120724] hover:border-purple-500 transition ${
+                      className={`poster-row grid ${tableGridClass} items-center px-2 rounded-xs border border-purple-800/70 bg-gradient-to-r from-[#241145] via-[#1a0b34] to-[#120724] hover:border-purple-500 transition ${
                         obsCompact ? 'flex-1 min-h-0 max-h-[39px] py-0' : 'py-1.5'
                       }`}
                     >
@@ -285,12 +380,34 @@ export default function GameStandingsPoster({
                         <span className={`font-esports font-black uppercase tracking-wide text-white truncate ${obsCompact ? 'text-lg leading-none' : 'text-xl'}`}>
                           {team.name}
                         </span>
-                        {Number(team.booyahs || 0) > 0 && (
+                        {!showBooyahsCol && booyahCount > 0 && (
                           <span className="px-1.5 py-0.5 rounded bg-amber-400/15 border border-[#F6C33B]/50 text-[#F6C33B] font-esports font-bold text-[10px] uppercase flex-shrink-0">
-                            {team.booyahs}W
+                            {booyahCount}W
                           </span>
                         )}
                       </div>
+
+                      {/* Total Booyahs (Final Standing only - show wins if team has won) */}
+                      {showBooyahsCol && (
+                        <div className="flex items-center justify-center border-l border-purple-800/60 min-h-[22px]">
+                          {booyahCount > 0 ? (
+                            <span
+                              className="poster-booyah-badge inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded bg-amber-400/20 border border-[#F6C33B]/70 text-[#F6C33B] font-esports font-black text-base leading-none tabular-nums shadow-sm"
+                              title={`${booyahCount} Booyah Win${booyahCount === 1 ? '' : 's'}`}
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                                className="w-3.5 h-3.5 flex-shrink-0"
+                                aria-hidden="true"
+                              >
+                                <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
+                              </svg>
+                              <span>{booyahCount}</span>
+                            </span>
+                          ) : null}
+                        </div>
+                      )}
 
                       {/* Elims */}
                       <div className="font-esports font-black text-xl text-center text-white tabular-nums border-l border-purple-800/60">

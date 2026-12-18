@@ -498,8 +498,8 @@ export default function LeaderboardStandingsTab({
                 aria-checked={extractConfirmToggle}
                 onClick={() => setExtractConfirmToggle((v) => !v)}
                 className={`flex items-center gap-2.5 px-3 py-1.5 rounded-full border text-xs font-black uppercase transition ${extractConfirmToggle
-                    ? 'bg-emerald-950 border-emerald-400 text-emerald-300'
-                    : 'bg-black/60 border-purple-700 text-purple-300'
+                  ? 'bg-emerald-950 border-emerald-400 text-emerald-300'
+                  : 'bg-black/60 border-purple-700 text-purple-300'
                   }`}
               >
                 <span
@@ -584,8 +584,8 @@ export default function LeaderboardStandingsTab({
                   type="button"
                   onClick={() => handleSelectView(id)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded font-bold uppercase tracking-wider border transition ${isSelected
-                      ? 'bg-[#5BE2FF] text-[#092033] border-cyan-300 shadow'
-                      : 'bg-black/40 text-purple-200 border-purple-800/70 hover:border-purple-500'
+                    ? 'bg-[#5BE2FF] text-[#092033] border-cyan-300 shadow'
+                    : 'bg-black/40 text-purple-200 border-purple-800/70 hover:border-purple-500'
                     }`}
                 >
                   <span
@@ -601,8 +601,8 @@ export default function LeaderboardStandingsTab({
               type="button"
               onClick={() => handleSelectView('final')}
               className={`px-3.5 py-1.5 rounded font-esports font-black text-sm uppercase tracking-wider border transition ${viewMode === 'final'
-                  ? 'bg-gradient-to-r from-[#ffd84d] to-[#F6C33B] text-[#1b1202] border-amber-300 shadow'
-                  : 'bg-[#2a1504]/80 text-[#F6C33B] border-[#F6C33B]/50 hover:border-amber-300'
+                ? 'bg-gradient-to-r from-[#ffd84d] to-[#F6C33B] text-[#1b1202] border-amber-300 shadow'
+                : 'bg-[#2a1504]/80 text-[#F6C33B] border-[#F6C33B]/50 hover:border-amber-300'
                 }`}
             >
               FINAL STANDINGS ({gamesBanked}G SUM)
@@ -612,8 +612,8 @@ export default function LeaderboardStandingsTab({
               type="button"
               onClick={() => handleSelectView('live')}
               className={`px-3 py-1.5 rounded font-bold uppercase tracking-wider border transition ${viewMode === 'live'
-                  ? 'bg-emerald-400 text-[#042312] border-emerald-300'
-                  : 'bg-black/40 text-emerald-300 border-emerald-800/70 hover:border-emerald-500'
+                ? 'bg-emerald-400 text-[#042312] border-emerald-300'
+                : 'bg-black/40 text-emerald-300 border-emerald-800/70 hover:border-emerald-500'
                 }`}
             >
               LIVE UNBANKED
@@ -692,6 +692,8 @@ export default function LeaderboardStandingsTab({
         rows={displayedRows}
         gamesBanked={viewMode === 'final' ? gamesBanked : (activeGameRecord ? 1 : 0)}
         viewLabel={viewBadgeLabel}
+        showBooyahs={viewMode === 'final'}
+        designPresetId={tournament?.designTheme?.presetId || ''}
       />
 
       {/* Extracted Final Standings Archive */}

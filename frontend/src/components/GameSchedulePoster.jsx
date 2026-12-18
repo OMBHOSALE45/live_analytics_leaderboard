@@ -1,5 +1,8 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import HyperStreetSchedulePoster from './HyperStreetSchedulePoster';
+import SamuraiSchedulePoster from './SamuraiSchedulePoster';
+import JollyRogerSchedulePoster from './JollyRogerSchedulePoster';
 
 function resolveYoutubeEmbed(rawUrl) {
   if (!rawUrl) return '';
@@ -38,8 +41,41 @@ export default function GameSchedulePoster({
   header = {},
   highlightConfig = {},
   fixtures = [],
-  obsMode = false
+  obsMode = false,
+  designPresetId = ''
 }) {
+  const docDesign = typeof document !== 'undefined' ? (document.documentElement?.getAttribute('data-design') || '') : '';
+  const activeDesign = String(designPresetId || docDesign || '').trim();
+  if (activeDesign === 'jolly-roger') {
+    return (
+      <JollyRogerSchedulePoster
+        header={header}
+        highlightConfig={highlightConfig}
+        fixtures={fixtures}
+        obsMode={obsMode}
+      />
+    );
+  }
+  if (activeDesign === 'hyper-street') {
+    return (
+      <HyperStreetSchedulePoster
+        header={header}
+        highlightConfig={highlightConfig}
+        fixtures={fixtures}
+        obsMode={obsMode}
+      />
+    );
+  }
+  if (activeDesign === 'samurai') {
+    return (
+      <SamuraiSchedulePoster
+        header={header}
+        highlightConfig={highlightConfig}
+        fixtures={fixtures}
+        obsMode={obsMode}
+      />
+    );
+  }
   const mode = highlightConfig.mode || 'url';
   const isTransparentCenter = mode === 'transparent';
   const youtubeEmbed = mode === 'youtube'

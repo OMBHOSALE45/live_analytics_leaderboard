@@ -16,7 +16,7 @@
       return;
     }
     root.removeAttribute('data-admin-route');
-    const clean = String(rawId || 'ffws-default').trim() || 'ffws-default';
+    const clean = String(rawId || 'jolly-roger').trim() || 'jolly-roger';
     if (root.getAttribute('data-design') !== clean) {
       root.setAttribute('data-design', clean);
     }
@@ -207,7 +207,7 @@
     return;
   }
 
-  applyDesignId('ffws-default');
+  applyDesignId('jolly-roger');
 
   const overlayKey = (params.get('key') || '').trim();
   const keyQs = overlayKey ? '?key=' + encodeURIComponent(overlayKey) : '';

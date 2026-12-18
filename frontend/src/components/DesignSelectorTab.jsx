@@ -3,20 +3,20 @@ import { adminApiFetch, appendAuthParams, buildOverlayShareUrl, copyTextToClipbo
 
 const FALLBACK_DESIGN_PRESETS = [
   {
-    id: 'ffws-default',
-    name: 'Classic FFWS Broadcast',
-    tagline: 'Royal Violet & Tournament Gold (Default)',
-    palette: ['#150B28', '#7B4BE5', '#5BE2FF', '#F6C33B'],
-    fonts: 'Barlow Condensed / Rajdhani',
-    folder: 'Built-in Default'
+    id: 'jolly-roger',
+    name: 'Jolly Roger',
+    tagline: 'Weathered Ship Planks, Riveted Steel, Crimson Flags & Pirate Crests',
+    palette: ['#181412', '#9E1B1B', '#7C756D', '#F5F2EC'],
+    fonts: 'Cinzel / Barlow Condensed',
+    folder: 'Built-in Jolly Roger'
   },
   {
-    id: 'theme-2-royal-gold',
-    name: 'Royal Gold',
-    tagline: 'Velvet Crimson, Filigree Gold & Cinzel Serif',
-    palette: ['#2C0914', '#8C1D3A', '#E5C158', '#FFF0B3'],
-    fonts: 'Cinzel / Inter',
-    folder: 'Selected ui/theme-2-royal-gold'
+    id: 'samurai',
+    name: 'Samurai Shogunate',
+    tagline: 'Torii Crimson, Washi Parchment, Sumi-e Ink & Antique Brass',
+    palette: ['#F5EBD5', '#9E1B1B', '#1B1412', '#D4AB4E'],
+    fonts: 'Permanent Marker / Barlow Condensed',
+    folder: 'Built-in Samurai Shogunate'
   },
   {
     id: 'theme-4-frost',
@@ -107,7 +107,7 @@ export default function DesignSelectorTab({
   const [presets, setPresets] = useState(FALLBACK_DESIGN_PRESETS);
   const [savingId, setSavingId] = useState('');
   const [copiedPath, setCopiedPath] = useState('');
-  const activePresetId = tournament?.designTheme?.presetId || 'ffws-default';
+  const activePresetId = tournament?.designTheme?.presetId || 'jolly-roger';
 
   useEffect(() => {
     let mounted = true;
