@@ -50,10 +50,13 @@ export class ScoreboardStore {
     this.eliminationPlacementByColor = new Map();
     this.manualEliminatedColors = new Set();
     this.manualEliminatedIds = new Set();
+    this.notifiedEliminatedColors = new Set();
+    this.pendingEliminations = [];
     this.adminOverrides = this._loadAdminOverrides(); // colorName -> { killDelta, pointsDelta, forceDead }
     for (const [colKey, ov] of Object.entries(this.adminOverrides)) {
       if (ov && ov.forceDead === true) {
         this.manualEliminatedColors.add(colKey);
+        this.notifiedEliminatedColors.add(colKey);
       }
     }
     this.resetEpoch = 0;
@@ -143,6 +146,8 @@ export class ScoreboardStore {
     this.eliminationPlacementByColor.clear();
     this.manualEliminatedColors.clear();
     this.manualEliminatedIds.clear();
+    this.notifiedEliminatedColors.clear();
+    this.pendingEliminations = [];
     this.adminOverrides = {};
     this._saveAdminOverrides();
     this.history = [];
@@ -169,7 +174,11 @@ export class ScoreboardStore {
     const next = { ...cur, killDelta: (Number(cur.killDelta) || 0) + numDelta };
     this.adminOverrides[colKey] = next;
     this._saveAdminOverrides();
-    return { teamKey: colKey, override: next, state: this._recomputeStandings(this.teams) };
+    return { teamKey: colKey, override: next, state: this._recomputeStandings(this.teams, { detectEliminations: Boolean(forceDead) }) };
+  }
+
+  consumeNewlyEliminated() {
+    return this.pendingEliminations.splice(0);
   }
 
   applyPointsDelta(teamKey, delta) {
@@ -180,7 +189,11 @@ export class ScoreboardStore {
     const next = { ...cur, pointsDelta: Math.round(((Number(cur.pointsDelta) || 0) + numDelta) * 100) / 100 };
     this.adminOverrides[colKey] = next;
     this._saveAdminOverrides();
-    return { teamKey: colKey, override: next, state: this._recomputeStandings(this.teams) };
+    return { teamKey: colKey, override: next, state: this._recomputeStandings(this.teams, { detectEliminations: Boolean(forceDead) }) };
+  }
+
+  consumeNewlyEliminated() {
+    return this.pendingEliminations.splice(0);
   }
 
   setPlacementOverride(teamKey, placementRank) {
@@ -217,7 +230,11 @@ export class ScoreboardStore {
     }
     this.adminOverrides[colKey] = next;
     this._saveAdminOverrides();
-    return { teamKey: colKey, override: next, state: this._recomputeStandings(this.teams) };
+    return { teamKey: colKey, override: next, state: this._recomputeStandings(this.teams, { detectEliminations: Boolean(forceDead) }) };
+  }
+
+  consumeNewlyEliminated() {
+    return this.pendingEliminations.splice(0);
   }
 
   clearAdminOverrides() {
@@ -830,10 +847,10 @@ export class ScoreboardStore {
         }
       }
     }
-    return this._recomputeStandings(Array.from(mergedByKey.values()));
+    return this._recomputeStandings(Array.from(mergedByKey.values()), { detectEliminations: true });
   }
 
-  _recomputeStandings(teamsList) {
+  _recomputeStandings(teamsList, { detectEliminations = false } = {}) {
     const spectatedColor = this.spectatorTeam?.colorName || null;
     const updatedTeams = teamsList.map((t) => {
       const colKey = String(t.colorName || '').trim().toUpperCase();
@@ -1004,6 +1021,34 @@ export class ScoreboardStore {
     this.totalKills = this.teams.reduce((sum, t) => sum + t.kills, 0);
     this.squadsAlive = this.teams.filter(t => t.alive > 0 && !t.eliminated).length;
     this.totalPlayersAlive = this.teams.reduce((sum, t) => sum + t.alive, 0);
+
+    if (detectEliminations) {
+      const newlyNotifiable = this.teams.filter((t) => {
+        const colKey = String(t.colorName || '').trim().toUpperCase();
+        return colKey && (t.eliminated || t.alive <= 0) && !this.notifiedEliminatedColors.has(colKey);
+      });
+      if (newlyNotifiable.length > 0) {
+        newlyNotifiable.sort((a, b) => (a.kills || 0) - (b.kills || 0));
+        const nowTs = Date.now();
+        for (const t of newlyNotifiable) {
+          const colKey = String(t.colorName || '').trim().toUpperCase();
+          this.notifiedEliminatedColors.add(colKey);
+          this.pendingEliminations.push({
+            id: `${this.resetEpoch}:${colKey}:${nowTs}`,
+            resetEpoch: this.resetEpoch,
+            colorName: colKey,
+            color: t.color,
+            name: t.name,
+            clanTag: t.clanTag,
+            logo: t.logo || '',
+            kills: t.kills || 0,
+            alive: 0,
+            eliminatedAtMs: nowTs
+          });
+        }
+      }
+    }
+
     if (this.activePlayer) {
       this.activePlayer = this._resolveActivePlayer(this.activePlayer);
     }
@@ -1064,7 +1109,7 @@ export class ScoreboardStore {
       this.spectatorTeam = markDead(this.spectatorTeam);
     }
 
-    return this._recomputeStandings(updated);
+    return this._recomputeStandings(updated, { detectEliminations: true });
   }
 
   getState() {

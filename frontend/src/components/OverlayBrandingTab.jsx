@@ -2,6 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import { adminApiFetch, adminMediaUpload, buildOverlayShareUrl, copyTextToClipboard } from '../utils/authApi';
 import { buildDefaultZonePhases, computeTimerSnapshot, computeZoneSnapshot, formatMMSS } from '../utils/zoneTimer';
 
+function normalizeEditablePhases(phases, totalZones = 7) {
+  const count = Math.max(1, Math.min(12, Number(totalZones) || 7));
+  const defaults = buildDefaultZonePhases(count);
+  const list = Array.isArray(phases) ? phases : [];
+  return Array.from({ length: count }, (_, i) => ({
+    zone: i + 1,
+    delaySec: list[i]?.delaySec != null && list[i]?.delaySec !== '' ? String(list[i].delaySec) : String(defaults[i].delaySec),
+    shrinkSec: list[i]?.shrinkSec != null && list[i]?.shrinkSec !== '' ? String(list[i].shrinkSec) : String(defaults[i].shrinkSec)
+  }));
+}
+
 export default function OverlayBrandingTab({
   tournament,
   zoneSession,
@@ -31,10 +42,9 @@ export default function OverlayBrandingTab({
     customBannerUrl: adData.customBannerUrl || ''
   });
 
-  const [zoneTotal, setZoneTotal] = useState(Number(zCfg.totalZones || 7));
-  const [zonePhases, setZonePhases] = useState(
-    Array.isArray(zCfg.phases) && zCfg.phases.length > 0 ? zCfg.phases : buildDefaultZonePhases(7)
-  );
+  const initialZoneTotal = Math.max(1, Math.min(12, Number(zCfg.totalZones || 7)));
+  const [zoneTotal, setZoneTotal] = useState(String(initialZoneTotal));
+  const [zonePhases, setZonePhases] = useState(() => normalizeEditablePhases(zCfg.phases, initialZoneTotal));
   const [savingAd, setSavingAd] = useState(false);
   const [savingZone, setSavingZone] = useState(false);
   const [uploadingSlot, setUploadingSlot] = useState('');
@@ -45,6 +55,7 @@ export default function OverlayBrandingTab({
   const customBannerFileRef = useRef(null);
   const adDirtyRef = useRef(false);
   const zoneDirtyRef = useRef(false);
+  const lastValidTotalRef = useRef(initialZoneTotal);
 
   useEffect(() => {
     if (!tournament?.underMapAd || adDirtyRef.current) return;
@@ -66,12 +77,10 @@ export default function OverlayBrandingTab({
 
   useEffect(() => {
     if (!tournament?.zoneConfig || zoneDirtyRef.current) return;
-    setZoneTotal(Number(tournament.zoneConfig.totalZones || 7));
-    setZonePhases(
-      Array.isArray(tournament.zoneConfig.phases) && tournament.zoneConfig.phases.length > 0
-        ? tournament.zoneConfig.phases
-        : buildDefaultZonePhases(Number(tournament.zoneConfig.totalZones || 7))
-    );
+    const nextTotal = Math.max(1, Math.min(12, Number(tournament.zoneConfig.totalZones || 7)));
+    lastValidTotalRef.current = nextTotal;
+    setZoneTotal(String(nextTotal));
+    setZonePhases(normalizeEditablePhases(tournament.zoneConfig.phases, nextTotal));
   }, [tournament?.zoneConfig]);
 
   useEffect(() => {
@@ -147,40 +156,78 @@ export default function OverlayBrandingTab({
   };
 
   const handleZoneTotalChange = (nextCountRaw) => {
-    const nextCount = Math.max(1, Math.min(12, Number(nextCountRaw) || 7));
+    const cleaned = String(nextCountRaw ?? '').replace(/[^\d]/g, '');
     zoneDirtyRef.current = true;
-    const defaults = buildDefaultZonePhases(nextCount);
-    setZoneTotal(nextCount);
+    setZoneTotal(cleaned);
+    if (cleaned === '') return;
+    const parsed = Number.parseInt(cleaned, 10);
+    if (!Number.isFinite(parsed) || parsed < 1) return;
+    const clampedCount = Math.min(12, parsed);
+    lastValidTotalRef.current = clampedCount;
+    const defaults = buildDefaultZonePhases(clampedCount);
     setZonePhases((prev) =>
-      Array.from({ length: nextCount }, (_, i) => ({
+      Array.from({ length: Math.max(prev.length, clampedCount) }, (_, i) => ({
         zone: i + 1,
-        delaySec: prev[i]?.delaySec ?? defaults[i].delaySec,
-        shrinkSec: prev[i]?.shrinkSec ?? defaults[i].shrinkSec
+        delaySec: prev[i]?.delaySec !== undefined ? prev[i].delaySec : String(defaults[i]?.delaySec ?? 90),
+        shrinkSec: prev[i]?.shrinkSec !== undefined ? prev[i].shrinkSec : String(defaults[i]?.shrinkSec ?? 30)
       }))
     );
   };
 
   const handlePhaseFieldChange = (idx, field, value) => {
+    const cleaned = String(value ?? '').replace(/[^\d]/g, '');
     zoneDirtyRef.current = true;
     setZonePhases((prev) =>
-      prev.map((row, i) => (i === idx ? { ...row, [field]: Math.max(5, Math.min(600, Number(value) || 0)) } : row))
+      prev.map((row, i) => (i === idx ? { ...row, [field]: cleaned } : row))
     );
   };
 
   const handleSaveZoneConfig = async () => {
+    const parsedTotal = Number.parseInt(zoneTotal, 10);
+    if (zoneTotal === '' || !Number.isFinite(parsedTotal) || parsedTotal < 1 || parsedTotal > 12) {
+      notify('err', 'Enter Total Zones between 1 and 12 before saving');
+      return;
+    }
+    const activeRows = zonePhases.slice(0, parsedTotal);
+    const validatedPhases = [];
+    for (const row of activeRows) {
+      const delayStr = String(row.delaySec ?? '').trim();
+      const shrinkStr = String(row.shrinkSec ?? '').trim();
+      const delayVal = Number.parseInt(delayStr, 10);
+      const shrinkVal = Number.parseInt(shrinkStr, 10);
+      if (
+        delayStr === '' || shrinkStr === ''
+        || !Number.isFinite(delayVal) || !Number.isFinite(shrinkVal)
+        || delayVal < 1 || delayVal > 3600
+        || shrinkVal < 1 || shrinkVal > 3600
+      ) {
+        notify('err', `Enter valid Delay & Shrink timing (1-3600 sec) for Zone ${row.zone} before saving`);
+        return;
+      }
+      validatedPhases.push({
+        zone: row.zone,
+        delaySec: delayVal,
+        shrinkSec: shrinkVal
+      });
+    }
+
     setSavingZone(true);
     try {
       const res = await adminApiFetch(
         '/api/admin/zone/config',
         {
           method: 'POST',
-          body: JSON.stringify({ totalZones: zoneTotal, phases: zonePhases })
+          body: JSON.stringify({ totalZones: parsedTotal, phases: validatedPhases })
         },
         onUnauthorized
       );
       zoneDirtyRef.current = false;
+      const savedTotal = Math.max(1, Math.min(12, Number(res?.zoneConfig?.totalZones || parsedTotal)));
+      lastValidTotalRef.current = savedTotal;
+      setZoneTotal(String(savedTotal));
+      setZonePhases(normalizeEditablePhases(res?.zoneConfig?.phases || validatedPhases, savedTotal));
       if (typeof onTournamentUpdated === 'function') onTournamentUpdated(res);
-      notify('ok', `Safe Zone schedule saved (${zoneTotal} zones)`);
+      notify('ok', `Safe Zone schedule saved (${savedTotal} zones)`);
     } catch (err) {
       notify('err', err?.message || 'Failed to save zone configuration');
     } finally {
@@ -188,6 +235,11 @@ export default function OverlayBrandingTab({
     }
   };
 
+  const parsedZoneTotal = Number.parseInt(zoneTotal, 10);
+  const activeZoneCount = zoneTotal !== '' && Number.isFinite(parsedZoneTotal) && parsedZoneTotal >= 1
+    ? Math.min(12, parsedZoneTotal)
+    : lastValidTotalRef.current;
+  const visibleZonePhases = zonePhases.slice(0, activeZoneCount);
   const snap = computeZoneSnapshot(zoneSession, tournament?.zoneConfig, tickNow);
   const timerSnap = computeTimerSnapshot(timerSession, tickNow);
   const bothHudIdle = !timerSnap.active && (!zoneSession?.active || snap.phase === 'complete');
@@ -643,12 +695,12 @@ export default function OverlayBrandingTab({
             <label className="flex items-center gap-2 text-purple-200 font-bold">
               <span>Total Zones in Match:</span>
               <input
-                type="number"
-                min="1"
-                max="12"
+                type="text"
+                inputMode="numeric"
+                placeholder="1-12"
                 value={zoneTotal}
                 onChange={(e) => handleZoneTotalChange(e.target.value)}
-                className="w-16 px-2 py-1 rounded bg-[#0c051a] border border-purple-700/70 text-amber-300 font-mono font-bold"
+                className="w-16 px-2 py-1 rounded bg-[#0c051a] border border-purple-700/70 text-amber-300 font-mono font-bold placeholder:text-purple-500/60"
               />
             </label>
 
@@ -656,7 +708,9 @@ export default function OverlayBrandingTab({
               type="button"
               onClick={() => {
                 zoneDirtyRef.current = true;
-                setZonePhases(buildDefaultZonePhases(zoneTotal));
+                lastValidTotalRef.current = activeZoneCount;
+                setZoneTotal(String(activeZoneCount));
+                setZonePhases(normalizeEditablePhases(buildDefaultZonePhases(activeZoneCount), activeZoneCount));
               }}
               className="px-2.5 py-1 rounded bg-purple-900/70 border border-purple-700/60 text-purple-200 hover:border-cyan-400 font-bold"
             >
@@ -674,30 +728,34 @@ export default function OverlayBrandingTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-purple-950/70">
-                {zonePhases.map((row, idx) => (
+                {visibleZonePhases.map((row, idx) => (
                   <tr key={row.zone} className="hover:bg-purple-950/35">
                     <td className="px-3 py-1.5 font-bold text-cyan-300">Zone {row.zone}</td>
                     <td className="px-3 py-1.5">
                       <input
-                        type="number"
-                        min="5"
-                        max="600"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="sec"
                         value={row.delaySec}
                         onChange={(e) => handlePhaseFieldChange(idx, 'delaySec', e.target.value)}
-                        className="w-20 px-2 py-0.5 rounded bg-[#0c051a] border border-purple-800/70 text-amber-300"
+                        className="w-20 px-2 py-0.5 rounded bg-[#0c051a] border border-purple-800/70 text-amber-300 placeholder:text-purple-500/60"
                       />
-                      <span className="ml-2 text-purple-300/75">({formatMMSS(row.delaySec)})</span>
+                      <span className="ml-2 text-purple-300/75">
+                        ({row.delaySec === '' ? '--:--' : formatMMSS(row.delaySec)})
+                      </span>
                     </td>
                     <td className="px-3 py-1.5">
                       <input
-                        type="number"
-                        min="5"
-                        max="600"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="sec"
                         value={row.shrinkSec}
                         onChange={(e) => handlePhaseFieldChange(idx, 'shrinkSec', e.target.value)}
-                        className="w-20 px-2 py-0.5 rounded bg-[#0c051a] border border-purple-800/70 text-rose-300"
+                        className="w-20 px-2 py-0.5 rounded bg-[#0c051a] border border-purple-800/70 text-rose-300 placeholder:text-purple-500/60"
                       />
-                      <span className="ml-2 text-purple-300/75">({formatMMSS(row.shrinkSec)})</span>
+                      <span className="ml-2 text-purple-300/75">
+                        ({row.shrinkSec === '' ? '--:--' : formatMMSS(row.shrinkSec)})
+                      </span>
                     </td>
                   </tr>
                 ))}

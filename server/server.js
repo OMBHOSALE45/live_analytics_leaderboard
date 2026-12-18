@@ -678,6 +678,120 @@ function resetZoneSessionAndBroadcast() {
   return broadcastZoneState({ action: 'reset' });
 }
 
+function resolveLogoForStandingsRow(teamName, teamTag, cfg = {}) {
+  const candidates = [];
+  if (teamTag) {
+    candidates.push(`./logos/${teamTag}.png`, `./logos/${teamTag}.webp`, `./logos/${teamTag}.jpg`);
+  }
+  if (teamName) {
+    candidates.push(`./logos/${teamName}.png`, `./logos/${teamName}.webp`, `./logos/${teamName}.jpg`);
+  }
+  for (const rel of candidates) {
+    const abs = resolveRosterLogoPath(rel);
+    if (abs) {
+      return `./logos/${path.basename(abs)}`;
+    }
+  }
+  return cfg?.logo || '';
+}
+
+const ELIM_DISPATCH_GAP_MS = 3500;
+const ELIM_DISPLAY_MS = 3100;
+const elimSession = {
+  queue: [],
+  timer: null,
+  lastDispatchedAtMs: 0,
+  current: null
+};
+
+function getActiveEliminationState(nowMs = Date.now()) {
+  const cur = elimSession.current;
+  const isLive = Boolean(cur && cur.resetEpoch === store.resetEpoch && nowMs < cur.expiresAtMs);
+  if (!isLive && elimSession.current) {
+    elimSession.current = null;
+  }
+  return {
+    active: isLive ? cur : null,
+    resetEpoch: store.resetEpoch,
+    queuedCount: elimSession.queue.length,
+    serverNowMs: nowMs
+  };
+}
+
+function pumpEliminationQueue() {
+  if (elimSession.timer) {
+    clearTimeout(elimSession.timer);
+    elimSession.timer = null;
+  }
+  while (elimSession.queue.length > 0 && elimSession.queue[0].resetEpoch !== store.resetEpoch) {
+    elimSession.queue.shift();
+  }
+  if (elimSession.queue.length === 0) return;
+
+  const now = Date.now();
+  const nextAt = elimSession.lastDispatchedAtMs > 0
+    ? elimSession.lastDispatchedAtMs + ELIM_DISPATCH_GAP_MS
+    : now;
+  const waitMs = Math.max(0, nextAt - now);
+  if (waitMs > 0) {
+    elimSession.timer = setTimeout(pumpEliminationQueue, waitMs);
+    if (typeof elimSession.timer.unref === 'function') elimSession.timer.unref();
+    return;
+  }
+
+  const item = elimSession.queue.shift();
+  elimSession.lastDispatchedAtMs = now;
+  const payload = {
+    ...item,
+    displayMs: ELIM_DISPLAY_MS,
+    gapMs: ELIM_DISPATCH_GAP_MS,
+    dispatchedAtMs: now,
+    expiresAtMs: now + ELIM_DISPLAY_MS,
+    serverNowMs: now
+  };
+  elimSession.current = payload;
+  broadcastWsMessage('elimination:notify', payload);
+  broadcastSseEvent('elimination', payload);
+
+  if (elimSession.queue.length > 0) {
+    elimSession.timer = setTimeout(pumpEliminationQueue, ELIM_DISPATCH_GAP_MS);
+    if (typeof elimSession.timer.unref === 'function') elimSession.timer.unref();
+  }
+}
+
+function enqueueTeamEliminations(items = []) {
+  if (!Array.isArray(items) || items.length === 0) return;
+  let added = false;
+  for (const item of items) {
+    if (!item || item.resetEpoch !== store.resetEpoch) continue;
+    const colKey = String(item.colorName || '').trim().toUpperCase();
+    if (!colKey) continue;
+    const alreadyQueued = elimSession.queue.some((q) => q.colorName === colKey && q.resetEpoch === item.resetEpoch);
+    const currentlyShown = elimSession.current?.colorName === colKey && elimSession.current?.resetEpoch === item.resetEpoch;
+    if (alreadyQueued || currentlyShown) continue;
+    const resolvedLogo = item.logo || resolveLogoForStandingsRow(item.name, item.clanTag, item);
+    elimSession.queue.push({
+      ...item,
+      colorName: colKey,
+      logo: resolvedLogo || ''
+    });
+    added = true;
+  }
+  if (added) pumpEliminationQueue();
+}
+
+function resetEliminationSession() {
+  if (elimSession.timer) {
+    clearTimeout(elimSession.timer);
+    elimSession.timer = null;
+  }
+  elimSession.queue = [];
+  elimSession.current = null;
+  elimSession.lastDispatchedAtMs = 0;
+  broadcastWsMessage('elimination:reset', { resetEpoch: store.resetEpoch });
+  broadcastSseEvent('elimination_reset', { resetEpoch: store.resetEpoch });
+}
+
 function listAvailableLogos() {
   const results = [];
   const seen = new Set();
@@ -1018,6 +1132,10 @@ const server = http.createServer(async (req, res) => {
     res.write(`event: timer\ndata: ${JSON.stringify(computeTimerState())}\n\n`);
     res.write(`event: zone\ndata: ${JSON.stringify(computeZoneState())}\n\n`);
     res.write(`event: design\ndata: ${JSON.stringify(tournamentStore.getState(store.teamNameMap).designTheme)}\n\n`);
+    const activeElim = getActiveEliminationState();
+    if (activeElim.active) {
+      res.write(`event: elimination\ndata: ${JSON.stringify(activeElim.active)}\n\n`);
+    }
     sseClients.add(res);
     req.on('close', () => sseClients.delete(res));
     return;
@@ -1028,6 +1146,13 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
     }
     return sendJson(res, 200, store.getState());
+  }
+
+  if (url.pathname === '/api/elimination/state' && req.method === 'GET') {
+    if (!(await checkReadAccess(req, url))) {
+      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+    }
+    return sendJson(res, 200, getActiveEliminationState());
   }
 
   if (url.pathname === '/api/leaderboard' && req.method === 'GET') {
@@ -1056,6 +1181,7 @@ const server = http.createServer(async (req, res) => {
       }
       const newState = store.syncScoreboard(payload);
       broadcastState(newState);
+      enqueueTeamEliminations(store.consumeNewlyEliminated());
 
       sendJson(res, 200, {
         status: 'SYNCED',
@@ -1184,6 +1310,7 @@ const server = http.createServer(async (req, res) => {
       const { teamKey, forceDead } = await readJsonBody(req);
       const result = store.setTeamStatusOverride(teamKey, Boolean(forceDead));
       broadcastState(result.state);
+      enqueueTeamEliminations(store.consumeNewlyEliminated());
       writeLiveStateFiles(result.state, true);
       await db.logAdminAudit({
         userId: auth.user.id,
@@ -1231,6 +1358,7 @@ const server = http.createServer(async (req, res) => {
     applyTimerAction('reset');
     broadcastTimerState({ action: 'reset' });
     resetZoneSessionAndBroadcast();
+    resetEliminationSession();
     broadcastState(newState);
     writeLiveStateFiles(newState, true);
     await db.logAdminAudit({
@@ -1534,6 +1662,7 @@ const server = http.createServer(async (req, res) => {
       const payload = await readJsonBody(req);
       const newState = store.eliminateTeam(payload);
       broadcastState(newState);
+      enqueueTeamEliminations(store.consumeNewlyEliminated());
       writeLiveStateFiles(newState, true);
       if (adminUser) {
         await db.logAdminAudit({
@@ -1565,6 +1694,7 @@ const server = http.createServer(async (req, res) => {
     applyTimerAction('reset');
     broadcastTimerState({ action: 'reset' });
     resetZoneSessionAndBroadcast();
+    resetEliminationSession();
     broadcastState(newState);
     writeLiveStateFiles(newState, true);
     if (adminUser) {
@@ -1909,23 +2039,6 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 400, { error: err.message });
     }
   }
-
-function resolveLogoForStandingsRow(teamName, teamTag, cfg = {}) {
-  const candidates = [];
-  if (teamTag) {
-    candidates.push(`./logos/${teamTag}.png`, `./logos/${teamTag}.webp`, `./logos/${teamTag}.jpg`);
-  }
-  if (teamName) {
-    candidates.push(`./logos/${teamName}.png`, `./logos/${teamName}.webp`, `./logos/${teamName}.jpg`);
-  }
-  for (const rel of candidates) {
-    const abs = resolveRosterLogoPath(rel);
-    if (abs) {
-      return `./logos/${path.basename(abs)}`;
-    }
-  }
-  return cfg?.logo || '';
-}
 
   if (url.pathname === '/api/admin/leaderboard/import-game' && req.method === 'POST') {
     const auth = await authenticateAdminRequest(req);
@@ -2498,6 +2611,7 @@ async function startServer() {
     console.log(` Under-Map Ad:    http://localhost:${PORT}/overlays/under_map_ad.html${keyQuery}`);
     console.log(` Safe Zone HUD:   http://localhost:${PORT}/overlays/zone_status.html${keyQuery}`);
     console.log(` Game Badge:      http://localhost:${PORT}/overlays/game_badge.html${keyQuery}`);
+    console.log(` Team Eliminated: http://localhost:${PORT}/overlays/team_eliminated.html${keyQuery}`);
     console.log(` Scoreboard Sync: POST http://localhost:${PORT}/api/scoreboard/sync (X-Vision-Key)`);
     console.log(` WebSocket:       ws://localhost:${PORT}${keyQuery}`);
     const netInfo = detectNetworkInfo();
@@ -2511,6 +2625,7 @@ async function startServer() {
       console.log(`   Health / Top4: ${wanBase}/healthbar/${keyQuery}  |  ${wanBase}/top4/${keyQuery}`);
       console.log(`   Top-Bar/Zone:  ${wanBase}/overlays/topbar.html${keyQuery}  |  ${wanBase}/overlays/zone_status.html${keyQuery}`);
       console.log(`   Player/Ad/G7:  ${wanBase}/overlays/active_player.html${keyQuery}  |  ${wanBase}/overlays/under_map_ad.html${keyQuery}  |  ${wanBase}/overlays/game_badge.html${keyQuery}`);
+      console.log(`   Eliminated:    ${wanBase}/overlays/team_eliminated.html${keyQuery}`);
     } else if (netInfo.publicHost) {
       console.log(` [PUBLIC] Share Base:     http://${netInfo.publicHost}:${PORT}`);
     }
