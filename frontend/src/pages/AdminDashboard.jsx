@@ -532,6 +532,7 @@ export default function AdminDashboard({
               { label: 'Under-Map Ad', path: '/overlays/under_map_ad.html' },
               { label: 'Safe Zone HUD', path: '/overlays/zone_status.html' },
               { label: 'Game & Map Badge', path: '/overlays/game_badge.html' },
+              { label: 'Team Eliminated', path: '/overlays/team_eliminated.html' },
               { label: 'Public Viewer', path: '/' }
             ].map((item) => (
               <button
