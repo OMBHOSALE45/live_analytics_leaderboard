@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "frontend/src/App.jsx": {
-    "mtime": 1797262918.817552,
-    "seen": 1797265414.3185513,
-    "ast_hash": "8504287ce6fdd7b14490a6a6a9fa1272",
+    "mtime": 1797524310.1796308,
+    "seen": 1797582937.8634741,
+    "ast_hash": "08d29dbebd3fd4bbffe9652e40d5116e",
     "semantic_hash": ""
   },
   "frontend/src/components/BroadcastFooter.jsx": {
@@ -204,8 +204,8 @@
     "semantic_hash": ""
   },
   "server/server.js": {
-    "mtime": 1797265085.6205473,
-    "seen": 1797265414.3307555,
+    "mtime": 1797265656.0634031,
+    "seen": 1797504686.559023,
     "ast_hash": "5bc0b3a731b48975dbe6159982e9f2bb",
     "semantic_hash": ""
   },
@@ -323,12 +323,6 @@
     "ast_hash": "f0402b67b6ce880f65666bb49e841696",
     "semantic_hash": "f0402b67b6ce880f65666bb49e841696"
   },
-  "vision-engine/Assets/health_bug.png": {
-    "mtime": 1796373252.820098,
-    "seen": 1796636744.1088583,
-    "ast_hash": "2f72db8cd1b857dea7c6da61a79dab0a",
-    "semantic_hash": "2f72db8cd1b857dea7c6da61a79dab0a"
-  },
   "vision-engine/Assets/video_1.mp4": {
     "mtime": 1795624483.9192114,
     "seen": 1795683153.609647,
@@ -426,9 +420,9 @@
     "semantic_hash": ""
   },
   "config/team_names.json": {
-    "mtime": 1797264015.9498813,
-    "seen": 1797265414.3091302,
-    "ast_hash": "c7e36209d248a7034795527d30a7f9b6",
+    "mtime": 1797266236.5992844,
+    "seen": 1797504686.4817772,
+    "ast_hash": "e7fc92a65e219925e34f345a21cc7187",
     "semantic_hash": ""
   },
   "vision-engine/launch_triple.py": {
@@ -522,8 +516,8 @@
     "semantic_hash": ""
   },
   "vision-engine/import_roster.py": {
-    "mtime": 1797264863.6956017,
-    "seen": 1797265414.3319407,
+    "mtime": 1797265656.630059,
+    "seen": 1797504686.5631082,
     "ast_hash": "425b5658db6d0e74a44995f206ef38ef",
     "semantic_hash": ""
   },
@@ -666,27 +660,27 @@
     "semantic_hash": ""
   },
   "frontend/src/components/GameSchedulePoster.jsx": {
-    "mtime": 1797262918.821622,
-    "seen": 1797265414.3201056,
-    "ast_hash": "704a0e61493226db8342be31aa468362",
+    "mtime": 1797585066.450819,
+    "seen": 1797585597.1207263,
+    "ast_hash": "c57ff98e3e4e620883641cf2b9a41c07",
     "semantic_hash": ""
   },
   "frontend/src/components/GameStandingsPoster.jsx": {
-    "mtime": 1797262918.8241496,
-    "seen": 1797265414.3201087,
-    "ast_hash": "00d6aed2c37e8ab4044ba3e1b8cd92ba",
+    "mtime": 1797585066.3224368,
+    "seen": 1797585597.1207283,
+    "ast_hash": "9877d3706cb9f0839f5f29449f5d7ccc",
     "semantic_hash": ""
   },
   "frontend/src/components/LeaderboardStandingsTab.jsx": {
-    "mtime": 1797264990.85306,
-    "seen": 1797265414.3205116,
-    "ast_hash": "065690f8e7354d2a86f504111e665ef6",
+    "mtime": 1797523006.5915983,
+    "seen": 1797523185.681361,
+    "ast_hash": "a5e8264ec7a4b4701610dde87e0b05fd",
     "semantic_hash": ""
   },
   "frontend/src/components/MatchScheduleTab.jsx": {
-    "mtime": 1797262918.8275552,
-    "seen": 1797265414.3220425,
-    "ast_hash": "768246e1dca7820352decdf2c542b5cb",
+    "mtime": 1797524311.3257418,
+    "seen": 1797582937.8679724,
+    "ast_hash": "ce4b5c47aaed954d55701619efd0b2bb",
     "semantic_hash": ""
   },
   "frontend/src/hooks/useTournamentState.js": {
@@ -696,9 +690,9 @@
     "semantic_hash": ""
   },
   "server/tournament_store.js": {
-    "mtime": 1797265039.4558103,
-    "seen": 1797265414.3310468,
-    "ast_hash": "ecb58bdb891cc917cf5101c4638a73f0",
+    "mtime": 1797584958.0734115,
+    "seen": 1797585597.1414669,
+    "ast_hash": "ef0a1a9da20d117cfef6025499de003c",
     "semantic_hash": ""
   },
   "server/overlays/active_player.html": {
@@ -1079,36 +1073,6 @@
     "ast_hash": "1d8707d59d054a55f9145a547dc22daa",
     "semantic_hash": ""
   },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/script.js": {
-    "mtime": 1796970292.3764653,
-    "seen": 1796978479.6755812,
-    "ast_hash": "e425ba5f84a03faf61c8499d4b510bd4",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/script.js": {
-    "mtime": 1796970292.0825768,
-    "seen": 1796978479.6755853,
-    "ast_hash": "21fa812c8c76973496a8219f8c8adf15",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/script.js": {
-    "mtime": 1796970291.7824345,
-    "seen": 1796978479.6755886,
-    "ast_hash": "10d9ed1cfbff6761faa4fd8c7431d4be",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/script.js": {
-    "mtime": 1796970291.4686937,
-    "seen": 1796978479.6755922,
-    "ast_hash": "534705695553859c3993d02cd1f2ec6d",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/script.js": {
-    "mtime": 1796970291.182873,
-    "seen": 1796978479.6755955,
-    "ast_hash": "8a0690b78081bd20d4206fdf8539bd81",
-    "semantic_hash": ""
-  },
   "frontend/SELECTED UI/theme-4-frost/01-match-intro/script.js": {
     "mtime": 1796970289.4401844,
     "seen": 1796978479.6755986,
@@ -1200,45 +1164,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/DesignSelectorTab.jsx": {
-    "mtime": 1797262918.821622,
-    "seen": 1797265414.3201008,
-    "ast_hash": "ce6dcce29d03eb6983db498c79e02430",
+    "mtime": 1797584958.205787,
+    "seen": 1797585597.1203911,
+    "ast_hash": "477472d74dd951ee491d749fda51a3dc",
     "semantic_hash": ""
   },
   "server/overlays/design_sync.js": {
-    "mtime": 1797262918.8605099,
-    "seen": 1797265414.3298335,
-    "ast_hash": "326269af3f51c6617b5c1a0344d09ddc",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/index.html": {
-    "mtime": 1796970292.369611,
-    "seen": 1796978479.7077835,
-    "ast_hash": "37b3484c4abe9e98eebfcef2fc37ade8",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/index.html": {
-    "mtime": 1796970292.0707688,
-    "seen": 1796978479.707787,
-    "ast_hash": "1b5a8c48d8dff4b1a1bd39901e6e3265",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/index.html": {
-    "mtime": 1796970291.7711678,
-    "seen": 1796978479.7077894,
-    "ast_hash": "2fa7b76268a10765bfbf858720153a0b",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/index.html": {
-    "mtime": 1796970291.4582107,
-    "seen": 1796978479.7077916,
-    "ast_hash": "9ca2f825cd1d020dcbbeabc53ee91173",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/index.html": {
-    "mtime": 1796970291.170217,
-    "seen": 1796978479.7077944,
-    "ast_hash": "d74660d7e1e7cb37f71df536ba975715",
+    "mtime": 1797584958.2848213,
+    "seen": 1797585597.137181,
+    "ast_hash": "a868b80c7ac56941aac20ce01a9c1630",
     "semantic_hash": ""
   },
   "frontend/SELECTED UI/theme-4-frost/01-match-intro/index.html": {
@@ -1329,516 +1263,6 @@
     "mtime": 1796975421.045271,
     "seen": 1796978479.7078366,
     "ast_hash": "b53c979c68fea2c7b9c3d1a859a735f6",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/avatar-placeholder.svg": {
-    "mtime": 1796970292.414274,
-    "seen": 1796978479.7133293,
-    "ast_hash": "b895f54e66672f7d603955ce2cc69789",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/bru.svg": {
-    "mtime": 1796970292.4259472,
-    "seen": 1796978479.713333,
-    "ast_hash": "a5d00208f12f9fc2e153056bb2a294e7",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/fl.svg": {
-    "mtime": 1796970292.4378278,
-    "seen": 1796978479.7133348,
-    "ast_hash": "17a940cf195b99d37f8c3d708c28644f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/fx.svg": {
-    "mtime": 1796970292.4488323,
-    "seen": 1796978479.7133365,
-    "ast_hash": "0db6811e8c767f7daf37676203c2ce23",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/neb.svg": {
-    "mtime": 1796970292.4598148,
-    "seen": 1796978479.7133396,
-    "ast_hash": "77c4f6261ca03a00dcc0f41535f3db8f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/ngp.svg": {
-    "mtime": 1796970292.47278,
-    "seen": 1796978479.713342,
-    "ast_hash": "3ec26759c0e24a99c58317c5c5dd2340",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/ns.svg": {
-    "mtime": 1796970292.4894876,
-    "seen": 1796978479.7133434,
-    "ast_hash": "7d1e0b7b1d68de91850e637acbbed026",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/partner-logo.svg": {
-    "mtime": 1796970292.500798,
-    "seen": 1796978479.713345,
-    "ast_hash": "81a7adb40c1135c7f22bda0f441bb756",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/res.svg": {
-    "mtime": 1796970292.5096629,
-    "seen": 1796978479.713347,
-    "ast_hash": "b5e46cef2f378dc6d34f4ec8c50bc90e",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/rntx.svg": {
-    "mtime": 1796970292.5266535,
-    "seen": 1796978479.713349,
-    "ast_hash": "45e87a572679ed643ea1237c45b85923",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/rrq.svg": {
-    "mtime": 1796970292.5323737,
-    "seen": 1796978479.7133508,
-    "ast_hash": "a24784859fe556960764ad45dfa2cfc6",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/tag.svg": {
-    "mtime": 1796970292.5481677,
-    "seen": 1796978479.7133522,
-    "ast_hash": "c581a855067c733aa4bd6ba00c781f03",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/tg.svg": {
-    "mtime": 1796970292.5638974,
-    "seen": 1796978479.7133539,
-    "ast_hash": "8e783d89e886ab4584a33c2816b82dad",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/tsg.svg": {
-    "mtime": 1796970292.565911,
-    "seen": 1796978479.7133555,
-    "ast_hash": "c90f4fbe22dc612e669a04932c8986a0",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/weapon-ar.svg": {
-    "mtime": 1796970292.5850854,
-    "seen": 1796978479.7133567,
-    "ast_hash": "c07ad1d1e401af4c4449f7e0c0d50e47",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/weapon-smg.svg": {
-    "mtime": 1796970292.6035793,
-    "seen": 1796978479.7133586,
-    "ast_hash": "6f2f1d70e80b6acb35bc7be3562e647f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/01-match-intro/assets/weapon-sniper.svg": {
-    "mtime": 1796970292.61538,
-    "seen": 1796978479.7133603,
-    "ast_hash": "c92dd1dc25d2e9a65f775c6bdbe08b35",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/avatar-placeholder.svg": {
-    "mtime": 1796970292.1258075,
-    "seen": 1796978479.713362,
-    "ast_hash": "b895f54e66672f7d603955ce2cc69789",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/bru.svg": {
-    "mtime": 1796970292.139509,
-    "seen": 1796978479.7133634,
-    "ast_hash": "a5d00208f12f9fc2e153056bb2a294e7",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/fl.svg": {
-    "mtime": 1796970292.1552181,
-    "seen": 1796978479.713365,
-    "ast_hash": "17a940cf195b99d37f8c3d708c28644f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/fx.svg": {
-    "mtime": 1796970292.1690347,
-    "seen": 1796978479.7133667,
-    "ast_hash": "0db6811e8c767f7daf37676203c2ce23",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/neb.svg": {
-    "mtime": 1796970292.1817465,
-    "seen": 1796978479.71338,
-    "ast_hash": "77c4f6261ca03a00dcc0f41535f3db8f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/ngp.svg": {
-    "mtime": 1796970292.1908035,
-    "seen": 1796978479.7133815,
-    "ast_hash": "3ec26759c0e24a99c58317c5c5dd2340",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/ns.svg": {
-    "mtime": 1796970292.2068453,
-    "seen": 1796978479.7133832,
-    "ast_hash": "7d1e0b7b1d68de91850e637acbbed026",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/partner-logo.svg": {
-    "mtime": 1796970292.218957,
-    "seen": 1796978479.7133846,
-    "ast_hash": "81a7adb40c1135c7f22bda0f441bb756",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/res.svg": {
-    "mtime": 1796970292.2345858,
-    "seen": 1796978479.7133865,
-    "ast_hash": "b5e46cef2f378dc6d34f4ec8c50bc90e",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/rntx.svg": {
-    "mtime": 1796970292.246446,
-    "seen": 1796978479.713388,
-    "ast_hash": "45e87a572679ed643ea1237c45b85923",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/rrq.svg": {
-    "mtime": 1796970292.261832,
-    "seen": 1796978479.71339,
-    "ast_hash": "a24784859fe556960764ad45dfa2cfc6",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/tag.svg": {
-    "mtime": 1796970292.273393,
-    "seen": 1796978479.7133915,
-    "ast_hash": "c581a855067c733aa4bd6ba00c781f03",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/tg.svg": {
-    "mtime": 1796970292.2874718,
-    "seen": 1796978479.7133934,
-    "ast_hash": "8e783d89e886ab4584a33c2816b82dad",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/tsg.svg": {
-    "mtime": 1796970292.3033059,
-    "seen": 1796978479.713395,
-    "ast_hash": "c90f4fbe22dc612e669a04932c8986a0",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/weapon-ar.svg": {
-    "mtime": 1796970292.319167,
-    "seen": 1796978479.713397,
-    "ast_hash": "c07ad1d1e401af4c4449f7e0c0d50e47",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/weapon-smg.svg": {
-    "mtime": 1796970292.330995,
-    "seen": 1796978479.7133985,
-    "ast_hash": "6f2f1d70e80b6acb35bc7be3562e647f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/02-scoreboard/assets/weapon-sniper.svg": {
-    "mtime": 1796970292.3446813,
-    "seen": 1796978479.7134004,
-    "ast_hash": "c92dd1dc25d2e9a65f775c6bdbe08b35",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/avatar-placeholder.svg": {
-    "mtime": 1796970291.8302493,
-    "seen": 1796978479.7134016,
-    "ast_hash": "b895f54e66672f7d603955ce2cc69789",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/bru.svg": {
-    "mtime": 1796970291.8460774,
-    "seen": 1796978479.7134042,
-    "ast_hash": "a5d00208f12f9fc2e153056bb2a294e7",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/fl.svg": {
-    "mtime": 1796970291.8613455,
-    "seen": 1796978479.7134058,
-    "ast_hash": "17a940cf195b99d37f8c3d708c28644f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/fx.svg": {
-    "mtime": 1796970291.8751595,
-    "seen": 1796978479.7134075,
-    "ast_hash": "0db6811e8c767f7daf37676203c2ce23",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/neb.svg": {
-    "mtime": 1796970291.8910675,
-    "seen": 1796978479.713409,
-    "ast_hash": "77c4f6261ca03a00dcc0f41535f3db8f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/ngp.svg": {
-    "mtime": 1796970291.908976,
-    "seen": 1796978479.713411,
-    "ast_hash": "3ec26759c0e24a99c58317c5c5dd2340",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/ns.svg": {
-    "mtime": 1796970291.9208164,
-    "seen": 1796978479.7134123,
-    "ast_hash": "7d1e0b7b1d68de91850e637acbbed026",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/partner-logo.svg": {
-    "mtime": 1796970291.9407732,
-    "seen": 1796978479.7134142,
-    "ast_hash": "81a7adb40c1135c7f22bda0f441bb756",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/res.svg": {
-    "mtime": 1796970291.9528067,
-    "seen": 1796978479.7134156,
-    "ast_hash": "b5e46cef2f378dc6d34f4ec8c50bc90e",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/rntx.svg": {
-    "mtime": 1796970291.9645991,
-    "seen": 1796978479.7134173,
-    "ast_hash": "45e87a572679ed643ea1237c45b85923",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/rrq.svg": {
-    "mtime": 1796970291.9786253,
-    "seen": 1796978479.7134187,
-    "ast_hash": "a24784859fe556960764ad45dfa2cfc6",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/tag.svg": {
-    "mtime": 1796970291.9902363,
-    "seen": 1796978479.71342,
-    "ast_hash": "c581a855067c733aa4bd6ba00c781f03",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/tg.svg": {
-    "mtime": 1796970292.002933,
-    "seen": 1796978479.7134218,
-    "ast_hash": "8e783d89e886ab4584a33c2816b82dad",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/tsg.svg": {
-    "mtime": 1796970292.0158935,
-    "seen": 1796978479.713423,
-    "ast_hash": "c90f4fbe22dc612e669a04932c8986a0",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/weapon-ar.svg": {
-    "mtime": 1796970292.0253205,
-    "seen": 1796978479.7134247,
-    "ast_hash": "c07ad1d1e401af4c4449f7e0c0d50e47",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/weapon-smg.svg": {
-    "mtime": 1796970292.0362413,
-    "seen": 1796978479.7134268,
-    "ast_hash": "6f2f1d70e80b6acb35bc7be3562e647f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/03-player-card/assets/weapon-sniper.svg": {
-    "mtime": 1796970292.0490239,
-    "seen": 1796978479.7134287,
-    "ast_hash": "c92dd1dc25d2e9a65f775c6bdbe08b35",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/avatar-placeholder.svg": {
-    "mtime": 1796970291.5126379,
-    "seen": 1796978479.713431,
-    "ast_hash": "b895f54e66672f7d603955ce2cc69789",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/bru.svg": {
-    "mtime": 1796970291.525467,
-    "seen": 1796978479.7134323,
-    "ast_hash": "a5d00208f12f9fc2e153056bb2a294e7",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/fl.svg": {
-    "mtime": 1796970291.5355158,
-    "seen": 1796978479.7134485,
-    "ast_hash": "17a940cf195b99d37f8c3d708c28644f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/fx.svg": {
-    "mtime": 1796970291.5488386,
-    "seen": 1796978479.71345,
-    "ast_hash": "0db6811e8c767f7daf37676203c2ce23",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/neb.svg": {
-    "mtime": 1796970291.5649483,
-    "seen": 1796978479.7134519,
-    "ast_hash": "77c4f6261ca03a00dcc0f41535f3db8f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/ngp.svg": {
-    "mtime": 1796970291.577346,
-    "seen": 1796978479.7134533,
-    "ast_hash": "3ec26759c0e24a99c58317c5c5dd2340",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/ns.svg": {
-    "mtime": 1796970291.5925305,
-    "seen": 1796978479.713455,
-    "ast_hash": "7d1e0b7b1d68de91850e637acbbed026",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/partner-logo.svg": {
-    "mtime": 1796970291.6066186,
-    "seen": 1796978479.7134562,
-    "ast_hash": "81a7adb40c1135c7f22bda0f441bb756",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/res.svg": {
-    "mtime": 1796970291.6224701,
-    "seen": 1796978479.7134576,
-    "ast_hash": "b5e46cef2f378dc6d34f4ec8c50bc90e",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/rntx.svg": {
-    "mtime": 1796970291.6382914,
-    "seen": 1796978479.7134593,
-    "ast_hash": "45e87a572679ed643ea1237c45b85923",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/rrq.svg": {
-    "mtime": 1796970291.6523507,
-    "seen": 1796978479.7134607,
-    "ast_hash": "a24784859fe556960764ad45dfa2cfc6",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/tag.svg": {
-    "mtime": 1796970291.6681826,
-    "seen": 1796978479.7134624,
-    "ast_hash": "c581a855067c733aa4bd6ba00c781f03",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/tg.svg": {
-    "mtime": 1796970291.6820078,
-    "seen": 1796978479.7134638,
-    "ast_hash": "8e783d89e886ab4584a33c2816b82dad",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/tsg.svg": {
-    "mtime": 1796970291.6958241,
-    "seen": 1796978479.713465,
-    "ast_hash": "c90f4fbe22dc612e669a04932c8986a0",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/weapon-ar.svg": {
-    "mtime": 1796970291.7132187,
-    "seen": 1796978479.7134666,
-    "ast_hash": "c07ad1d1e401af4c4449f7e0c0d50e47",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/weapon-smg.svg": {
-    "mtime": 1796970291.7289505,
-    "seen": 1796978479.7134678,
-    "ast_hash": "6f2f1d70e80b6acb35bc7be3562e647f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/04-killfeed-highlight/assets/weapon-sniper.svg": {
-    "mtime": 1796970291.742953,
-    "seen": 1796978479.7134695,
-    "ast_hash": "c92dd1dc25d2e9a65f775c6bdbe08b35",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/avatar-placeholder.svg": {
-    "mtime": 1796970291.2225187,
-    "seen": 1796978479.713471,
-    "ast_hash": "b895f54e66672f7d603955ce2cc69789",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/bru.svg": {
-    "mtime": 1796970291.2285533,
-    "seen": 1796978479.7134726,
-    "ast_hash": "a5d00208f12f9fc2e153056bb2a294e7",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/fl.svg": {
-    "mtime": 1796970291.2477226,
-    "seen": 1796978479.7134743,
-    "ast_hash": "17a940cf195b99d37f8c3d708c28644f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/fx.svg": {
-    "mtime": 1796970291.2619305,
-    "seen": 1796978479.7134762,
-    "ast_hash": "0db6811e8c767f7daf37676203c2ce23",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/neb.svg": {
-    "mtime": 1796970291.2757351,
-    "seen": 1796978479.7134774,
-    "ast_hash": "77c4f6261ca03a00dcc0f41535f3db8f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/ngp.svg": {
-    "mtime": 1796970291.2893982,
-    "seen": 1796978479.7134793,
-    "ast_hash": "3ec26759c0e24a99c58317c5c5dd2340",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/ns.svg": {
-    "mtime": 1796970291.3051116,
-    "seen": 1796978479.7134805,
-    "ast_hash": "7d1e0b7b1d68de91850e637acbbed026",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/partner-logo.svg": {
-    "mtime": 1796970291.3192048,
-    "seen": 1796978479.7134821,
-    "ast_hash": "81a7adb40c1135c7f22bda0f441bb756",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/res.svg": {
-    "mtime": 1796970291.330186,
-    "seen": 1796978479.7134836,
-    "ast_hash": "b5e46cef2f378dc6d34f4ec8c50bc90e",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/rntx.svg": {
-    "mtime": 1796970291.3456151,
-    "seen": 1796978479.7134852,
-    "ast_hash": "45e87a572679ed643ea1237c45b85923",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/rrq.svg": {
-    "mtime": 1796970291.3582964,
-    "seen": 1796978479.7134867,
-    "ast_hash": "a24784859fe556960764ad45dfa2cfc6",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/tag.svg": {
-    "mtime": 1796970291.3731728,
-    "seen": 1796978479.7134883,
-    "ast_hash": "c581a855067c733aa4bd6ba00c781f03",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/tg.svg": {
-    "mtime": 1796970291.379842,
-    "seen": 1796978479.7134898,
-    "ast_hash": "8e783d89e886ab4584a33c2816b82dad",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/tsg.svg": {
-    "mtime": 1796970291.395258,
-    "seen": 1796978479.7134912,
-    "ast_hash": "c90f4fbe22dc612e669a04932c8986a0",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/weapon-ar.svg": {
-    "mtime": 1796970291.4109528,
-    "seen": 1796978479.7134924,
-    "ast_hash": "c07ad1d1e401af4c4449f7e0c0d50e47",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/weapon-smg.svg": {
-    "mtime": 1796970291.4235394,
-    "seen": 1796978479.713494,
-    "ast_hash": "6f2f1d70e80b6acb35bc7be3562e647f",
-    "semantic_hash": ""
-  },
-  "frontend/SELECTED UI/theme-2-royal-gold/05-results-mvp/assets/weapon-sniper.svg": {
-    "mtime": 1796970291.4352505,
-    "seen": 1796978479.7134955,
-    "ast_hash": "c92dd1dc25d2e9a65f775c6bdbe08b35",
     "semantic_hash": ""
   },
   "frontend/SELECTED UI/theme-4-frost/01-match-intro/assets/avatar-placeholder.svg": {
@@ -3503,34 +2927,10 @@
     "ast_hash": "a77ae430d7189a22f1fc7b3a8d083655",
     "semantic_hash": ""
   },
-  "vision-engine/Assets/smaple.jpeg": {
-    "mtime": 1797143338.9995968,
-    "seen": 1797143986.572796,
-    "ast_hash": "1934a991c08cc767bc7f6f332d200ee0",
-    "semantic_hash": ""
-  },
   "vision-engine/calibrate_window.py": {
     "mtime": 1797262918.874961,
     "seen": 1797265414.3310518,
     "ast_hash": "3154964d1e500cd398f9890cdfefbb76",
-    "semantic_hash": ""
-  },
-  "vision-engine/roster_input/1797263606240_48_difficult_free_fire_names__2_.md": {
-    "mtime": 1797263606.2409377,
-    "seen": 1797265414.3484795,
-    "ast_hash": "2c6f368652a02d5cd35effd00a8895ea",
-    "semantic_hash": ""
-  },
-  "vision-engine/roster_input/1797263970190_Free_Fire_Tournament_IGNs___12_Teams_md.txt": {
-    "mtime": 1797263970.1921816,
-    "seen": 1797265414.3484817,
-    "ast_hash": "5901e5bcb8a9568234307111e348413a",
-    "semantic_hash": ""
-  },
-  "vision-engine/roster_input/1797264015623_Free_Fire_Tournament_IGNs___12_Teams_md.txt": {
-    "mtime": 1797264015.62394,
-    "seen": 1797265414.3484833,
-    "ast_hash": "5901e5bcb8a9568234307111e348413a",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/Nextera.jpg": {
@@ -3555,6 +2955,138 @@
     "mtime": 1797262918.9089663,
     "seen": 1797265414.5255175,
     "ast_hash": "10b2fc6223ae5f37b14ef50e9dfe6ce1",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/Free Fire Tournament IGNs \u2014 12 Teams.md.txt": {
+    "mtime": 1797266226.6947029,
+    "seen": 1797504686.6094556,
+    "ast_hash": "814e4248ac464964a8610b51ecb00615",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/LOGOS/GODL.jpeg": {
+    "mtime": 1797265734.3103905,
+    "seen": 1797504686.9888868,
+    "ast_hash": "1baec05078f89084a395bea6974b7377",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/LOGOS/LOS.jpeg": {
+    "mtime": 1797265746.5060625,
+    "seen": 1797504686.9888911,
+    "ast_hash": "1529da6917748dc3d2eb4ff871336ba2",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/LOGOS/LOUD.jpeg": {
+    "mtime": 1797265755.4988153,
+    "seen": 1797504686.9888942,
+    "ast_hash": "6d38a292c132f4f2209d351d686cae85",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/LOGOS/S8UL.jpeg": {
+    "mtime": 1797265727.073347,
+    "seen": 1797504686.9930649,
+    "ast_hash": "cd43456abbb2510ee6edda900b7b7b7c",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/CelestialAmethystFinalPoster.jsx": {
+    "mtime": 1797523006.2233856,
+    "seen": 1797523185.672658,
+    "ast_hash": "66331930ac99f49682fd702aba210a83",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/FrostFinalPoster.jsx": {
+    "mtime": 1797523286.0356221,
+    "seen": 1797523439.2577791,
+    "ast_hash": "e2c28168662f5644d521098bf0ea2da8",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ValkyrieAeroFinalPoster.jsx": {
+    "mtime": 1797523479.65205,
+    "seen": 1797524264.0978448,
+    "ast_hash": "c0494f822ae87fe92f314fa2f382e5b5",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/HyperStreetFinalPoster.jsx": {
+    "mtime": 1797524310.8660147,
+    "seen": 1797582937.8661358,
+    "ast_hash": "0a4f15c0621631a2860f5bc5dc12c55a",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/HyperStreetSchedulePoster.jsx": {
+    "mtime": 1797524311.177626,
+    "seen": 1797582937.8661387,
+    "ast_hash": "e1b60b90425fa6a324cef476d945894f",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/SamuraiArt.jsx": {
+    "mtime": 1797583817.2275114,
+    "seen": 1797584211.9643269,
+    "ast_hash": "df8dcf529f61e62f09f739e444e4c41d",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/SamuraiFinalPoster.jsx": {
+    "mtime": 1797584307.892064,
+    "seen": 1797585597.124466,
+    "ast_hash": "7c33436217d6e26ed0b640ca9a6e8dd4",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/SamuraiSchedulePoster.jsx": {
+    "mtime": 1797583818.3373566,
+    "seen": 1797584211.964334,
+    "ast_hash": "b4234a6c1837bbaf18b7fe70cb66fca3",
+    "semantic_hash": ""
+  },
+  "frontend/public/samurai/schedule_bg.jpg": {
+    "mtime": 1797583395.291844,
+    "seen": 1797583697.4205983,
+    "ast_hash": "9e8882f00f3be506a5f34ee20a0e96b0",
+    "semantic_hash": ""
+  },
+  "frontend/public/samurai/spotlight_shrine.jpg": {
+    "mtime": 1797583396.942207,
+    "seen": 1797583697.420602,
+    "ast_hash": "cddcdfd7bfdc765ac075b35b2fc644a5",
+    "semantic_hash": ""
+  },
+  "frontend/public/samurai/standings_bg.jpg": {
+    "mtime": 1797583393.2728882,
+    "seen": 1797583697.420604,
+    "ast_hash": "149c7e50cdca5f39379847595eee7868",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/JollyRogerArt.jsx": {
+    "mtime": 1797585268.0075781,
+    "seen": 1797585597.12148,
+    "ast_hash": "3f4c7a4efc15dd7fdfec0193c26e6831",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/JollyRogerFinalPoster.jsx": {
+    "mtime": 1797585065.949913,
+    "seen": 1797585597.1214826,
+    "ast_hash": "5ad6ccaf74e0747f64548ffa9f494ea3",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/JollyRogerSchedulePoster.jsx": {
+    "mtime": 1797585066.1937675,
+    "seen": 1797585597.1214843,
+    "ast_hash": "3f409414ff20d50d0d1b7cab1498aa2a",
+    "semantic_hash": ""
+  },
+  "frontend/public/jolly-roger/banner_bg.jpg": {
+    "mtime": 1797584798.326799,
+    "seen": 1797585597.2552125,
+    "ast_hash": "f22d4efb23df14c13497ce01da1cbaec",
+    "semantic_hash": ""
+  },
+  "frontend/public/jolly-roger/deck_bg.jpg": {
+    "mtime": 1797584858.4929748,
+    "seen": 1797585597.2552152,
+    "ast_hash": "301191c744d5ac3169462b3f88683e9b",
+    "semantic_hash": ""
+  },
+  "frontend/public/jolly-roger/header_skull.png": {
+    "mtime": 1797585239.1184292,
+    "seen": 1797585597.2552168,
+    "ast_hash": "29a38b385c6455fc590b20937edfe305",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {

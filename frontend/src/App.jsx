@@ -96,6 +96,8 @@ function StandingsBroadcastRoute({ forcedKind = '' }) {
         rows={rows}
         gamesBanked={gamesForBadge}
         obsCompact
+        showBooyahs={!selectedKey.startsWith('game-')}
+        designPresetId={tournament?.designTheme?.presetId || ''}
       />
     </div>
   );
@@ -127,6 +129,7 @@ function ScheduleBroadcastRoute() {
         highlightConfig={sched.highlightConfig}
         fixtures={sched.fixtures}
         obsMode
+        designPresetId={tournament?.designTheme?.presetId || ''}
       />
     </div>
   );

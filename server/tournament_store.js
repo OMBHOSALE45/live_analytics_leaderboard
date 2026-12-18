@@ -25,18 +25,18 @@ const DEFAULT_MAPS = ['NEXTERRA', 'KALAHARI', 'PURGATORY', 'SOLARA', 'BERMUDA', 
 
 export const DESIGN_PRESETS = [
   {
-    id: 'ffws-default',
-    name: 'Classic FFWS Broadcast',
-    tagline: 'Royal Violet & Tournament Gold (Default)',
-    palette: ['#150B28', '#7B4BE5', '#5BE2FF', '#F6C33B'],
-    fonts: 'Barlow Condensed / Rajdhani'
+    id: 'jolly-roger',
+    name: 'Jolly Roger',
+    tagline: 'Weathered Ship Planks, Riveted Steel, Crimson Flags & Pirate Crests',
+    palette: ['#181412', '#9E1B1B', '#7C756D', '#F5F2EC'],
+    fonts: 'Cinzel / Barlow Condensed'
   },
   {
-    id: 'theme-2-royal-gold',
-    name: 'Royal Gold',
-    tagline: 'Velvet Crimson, Filigree Gold & Cinzel Serif',
-    palette: ['#2C0914', '#8C1D3A', '#E5C158', '#FFF0B3'],
-    fonts: 'Cinzel / Inter'
+    id: 'samurai',
+    name: 'Samurai Shogunate',
+    tagline: 'Torii Crimson, Washi Parchment, Sumi-e Ink & Antique Brass',
+    palette: ['#F5EBD5', '#9E1B1B', '#1B1412', '#D4AB4E'],
+    fonts: 'Permanent Marker / Barlow Condensed'
   },
   {
     id: 'theme-4-frost',
@@ -244,7 +244,7 @@ function buildDefaultState(teamNameMap = {}) {
       phases: buildDefaultZonePhases(7)
     },
     designTheme: {
-      presetId: 'ffws-default',
+      presetId: 'jolly-roger',
       updatedAt: null
     }
   };
@@ -506,7 +506,7 @@ export class TournamentStore {
       if (loaded.designTheme && typeof loaded.designTheme === 'object') {
         const pid = String(loaded.designTheme.presetId || '').trim();
         this.data.designTheme = {
-          presetId: VALID_DESIGN_IDS.has(pid) ? pid : 'ffws-default',
+          presetId: VALID_DESIGN_IDS.has(pid) ? pid : 'jolly-roger',
           updatedAt: loaded.designTheme.updatedAt || null
         };
       }
@@ -679,7 +679,7 @@ export class TournamentStore {
       designTheme: {
         presetId: VALID_DESIGN_IDS.has(this.data.designTheme?.presetId)
           ? this.data.designTheme.presetId
-          : 'ffws-default',
+          : 'jolly-roger',
         updatedAt: this.data.designTheme?.updatedAt || null
       }
     };
