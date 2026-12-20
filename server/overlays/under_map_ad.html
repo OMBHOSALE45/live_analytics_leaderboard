@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=400, height=112, initial-scale=1.0" />
+  <meta name="viewport" content="width=405, height=112, initial-scale=1.0" />
   <title>Under-Map Sponsor &amp; Tournament Ad Banner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -11,7 +11,7 @@
   <script src="/api/design/sync.js"></script>
   <style>
     :root {
-      --ad-w: 400px;
+      --ad-w: 405px;
       --ad-h: 112px;
       --ad-bg: #8b1811;
       --ad-accent: #ffc680;
@@ -338,7 +338,7 @@
         tournamentName: tournamentOverride || 'FFWS GF2026',
         tournamentLogo: '',
         switchIntervalMs: intervalOverride >= 500 ? intervalOverride : 1500,
-        widthPx: widthOverride >= 180 ? widthOverride : 400,
+        widthPx: widthOverride >= 180 ? widthOverride : 405,
         heightPx: heightOverride >= 40 ? heightOverride : 112,
         bgColor: '#8b1811',
         accentColor: '#ffc680',
@@ -384,7 +384,7 @@
 
       function fitSlideText(slideEl, nameEl, subtagEl) {
         if (!slideEl || !nameEl || !plaqueEl) return;
-        const plaqueW = plaqueEl.clientWidth || Math.max(140, (adConfig.widthPx || 400) - 34);
+        const plaqueW = plaqueEl.clientWidth || Math.max(140, (adConfig.widthPx || 405) - 34);
         const plaqueH = plaqueEl.clientHeight || Math.max(30, (adConfig.heightPx || 112) - 24);
         const cs = window.getComputedStyle(slideEl);
         const padX = (parseFloat(cs.paddingLeft) || 12) + (parseFloat(cs.paddingRight) || 12);
@@ -483,8 +483,8 @@
           widthPx: widthOverride >= 180
             ? widthOverride
             : ((Number(nextCfg.widthPx) === 320 && Number(nextCfg.heightPx) === 68)
-              ? 400
-              : Math.max(180, Math.min(900, Number(nextCfg.widthPx) || 400))),
+              ? 405
+              : Math.max(180, Math.min(900, Number(nextCfg.widthPx) || 405))),
           heightPx: heightOverride >= 40
             ? heightOverride
             : ((Number(nextCfg.widthPx) === 320 && Number(nextCfg.heightPx) === 68)

@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=490, height=135, initial-scale=1.0" />
+  <meta name="viewport" content="width=500, height=135, initial-scale=1.0" />
   <title>Game &amp; Map Corner Badge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,7 +22,7 @@
     body {
       margin: 0;
       padding: 0;
-      width: 490px;
+      width: 500px;
       height: 135px;
       background: transparent !important;
       overflow: hidden;
@@ -32,7 +32,7 @@
 
     .badge-box {
       position: relative;
-      width: 490px;
+      width: 500px;
       height: 135px;
       display: flex;
       flex-direction: column;
@@ -145,7 +145,7 @@
 <body>
   <div class="badge-box" role="status" aria-label="Current Game and Map">
     <div class="top-band">
-      <svg class="lightning-svg" viewBox="0 0 490 88" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <svg class="lightning-svg" viewBox="0 0 500 88" preserveAspectRatio="none" fill="none" aria-hidden="true">
         <polyline points="20,74 72,50 104,59 156,41 212,44 292,18"
           style="stroke: var(--gb-streak-glow, #38bdf8)" stroke-width="4" stroke-opacity="0.28"
           stroke-linecap="round" stroke-linejoin="round" />
@@ -192,12 +192,42 @@
       let eventSource = null;
       let reconnectTimer = null;
 
+      function fitElementText(el, minPx) {
+        if (!el) return;
+        el.style.removeProperty('font-size');
+        const parent = el.parentElement;
+        const maxH = parent ? Math.max(16, parent.clientHeight - 6) : el.clientHeight;
+        let size = parseFloat(window.getComputedStyle(el).fontSize) || 24;
+        while (size > minPx && (el.scrollWidth > el.clientWidth || (maxH > 0 && el.scrollHeight > maxH))) {
+          size -= 1;
+          el.style.setProperty('font-size', size + 'px', 'important');
+        }
+      }
+
+      function refitBadgeText() {
+        fitElementText(gameEl, 16);
+        fitElementText(mapEl, 12);
+      }
+
       function applyBadge(gameLabel, mapName) {
         const g = String(gameOverride || gameLabel || 'GAME 1').trim().toUpperCase();
         const m = String(mapOverride || mapName || 'BERMUDA').trim().toUpperCase();
         gameEl.textContent = g;
         gameEl.classList.toggle('compact', g.length > 9);
         mapEl.textContent = m;
+        refitBadgeText();
+      }
+
+      if (typeof MutationObserver === 'function' && document.documentElement) {
+        new MutationObserver(function () {
+          requestAnimationFrame(refitBadgeText);
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-design'] });
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(refitBadgeText).catch(function () {});
+        if (typeof document.fonts.addEventListener === 'function') {
+          document.fonts.addEventListener('loadingdone', refitBadgeText);
+        }
       }
 
       function resolveFromTournament(t) {

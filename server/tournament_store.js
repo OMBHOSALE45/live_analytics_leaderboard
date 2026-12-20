@@ -138,7 +138,7 @@ function buildDefaultUnderMapAd(tournamentTitle = 'FFWS GF2026') {
     tournamentName: tournamentTitle || 'FFWS GF2026',
     tournamentLogo: '',
     switchIntervalMs: 1500,
-    widthPx: 400,
+    widthPx: 405,
     heightPx: 112,
     bgColor: '#8b1811',
     accentColor: '#ffc680',
@@ -1114,7 +1114,7 @@ export class TournamentStore {
       switchIntervalMs: Number.isFinite(intervalNum) && intervalNum >= 500
         ? Math.min(15000, Math.round(intervalNum))
         : (prev.switchIntervalMs || 1500),
-      widthPx: Number.isFinite(wNum) ? Math.max(180, Math.min(900, Math.round(wNum))) : (prev.widthPx || 400),
+      widthPx: Number.isFinite(wNum) ? Math.max(180, Math.min(900, Math.round(wNum))) : (prev.widthPx || 405),
       heightPx: Number.isFinite(hNum) ? Math.max(40, Math.min(300, Math.round(hNum))) : (prev.heightPx || 112),
       bgColor: bgColor !== undefined ? String(bgColor).trim() : (prev.bgColor || '#8b1811'),
       accentColor: accentColor !== undefined ? String(accentColor).trim() : (prev.accentColor || '#ffc680'),

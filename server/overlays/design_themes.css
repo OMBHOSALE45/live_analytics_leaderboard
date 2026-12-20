@@ -2122,9 +2122,9 @@
   box-sizing: border-box !important;
 }
 
-/* Game Badge per-theme crisp accents & 490x135 bounds */
+/* Game Badge per-theme crisp accents & 500x135 bounds */
 [data-design] .badge-box {
-  width: 490px !important;
+  width: 500px !important;
   height: 135px !important;
   overflow: hidden !important;
 }
@@ -2269,4 +2269,392 @@
 [data-design="hyper-street"] .sched-title {
   font-size: 28px !important;
 }
+
+/* ============================================================================
+   TEAM ELIMINATED NOTIFICATION OVERLAY (/overlays/team_eliminated.html)
+   Adapts chassis, crest shield, ELIMINATED banner, rail highlights & fonts
+   ============================================================================ */
+
+[data-design="samurai"] {
+  --el-card-bg: linear-gradient(155deg, #2b1715 0%, #181110 56%, #0f0a09 100%);
+  --el-card-glow: radial-gradient(circle at 23% 52%, rgba(158, 27, 27, 0.42) 0%, transparent 62%), radial-gradient(circle at 92% 48%, rgba(212, 171, 78, 0.2) 0%, transparent 45%);
+  --el-card-stripe: rgba(250, 240, 216, 0.025);
+  --el-card-border: 1.5px solid #D4AB4E;
+  --el-card-shadow: 0 12px 28px rgba(10, 6, 5, 0.85), inset 0 1px 0 rgba(250, 240, 216, 0.3);
+  --el-rail: #c92626;
+  --el-rail-core: #FAF0D8;
+  --el-rail-glow: rgba(212, 171, 78, 0.72);
+  --el-top-bar: linear-gradient(90deg, #681010 0%, #9E1B1B 35%, #F3C852 50%, #9E1B1B 65%, #681010 100%);
+  --el-sweep: linear-gradient(110deg, transparent 25%, rgba(212, 171, 78, 0.24) 48%, rgba(250, 240, 216, 0.16) 51%, transparent 72%);
+  --el-mark: rgba(212, 171, 78, 0.45);
+  --el-mark-star: #F3C852;
+  --el-spark: #F3C852;
+  --el-shield-bg-1: #681010;
+  --el-shield-bg-2: #2b0b0b;
+  --el-shield-bg-3: #140908;
+  --el-shield-rim-1: #FAF0D8;
+  --el-shield-rim-2: #D4AB4E;
+  --el-shield-rim-3: #9E1B1B;
+  --el-shield-inner: rgba(212, 171, 78, 0.55);
+  --el-banner-fill-1: #a82020;
+  --el-banner-fill-2: #520d0d;
+  --el-banner-fill-3: #8c1717;
+  --el-banner-stroke: #D4AB4E;
+  --el-banner-inner: rgba(250, 240, 216, 0.48);
+  --el-banner-bracket: #F3C852;
+  --el-label-bg: linear-gradient(180deg, #FAF0D8 25%, #F3C852 95%);
+  --el-label-glow: rgba(158, 27, 27, 0.8);
+  --el-name-color: #FAF0D8;
+  --el-name-glow: rgba(212, 171, 78, 0.45);
+  --el-fallback-color: #F3C852;
+  --el-crest-glow: rgba(158, 27, 27, 0.48);
+}
+
+[data-design="jolly-roger"] {
+  --el-card-bg: linear-gradient(155deg, #27221f 0%, #171412 52%, #0e0c0b 100%);
+  --el-card-glow: radial-gradient(circle at 23% 52%, rgba(158, 27, 27, 0.36) 0%, transparent 62%), radial-gradient(circle at 92% 48%, rgba(212, 175, 55, 0.16) 0%, transparent 45%);
+  --el-card-stripe: rgba(245, 242, 236, 0.02);
+  --el-card-border: 1.5px solid #7D746B;
+  --el-card-shadow: 0 12px 28px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 0 rgba(158, 27, 27, 0.65);
+  --el-rail: #E8433A;
+  --el-rail-core: #F5F2EC;
+  --el-rail-glow: rgba(158, 27, 27, 0.85);
+  --el-top-bar: linear-gradient(90deg, #4D0A0A 0%, #9E1B1B 35%, #D4AF37 50%, #9E1B1B 65%, #4D0A0A 100%);
+  --el-sweep: linear-gradient(110deg, transparent 25%, rgba(232, 67, 58, 0.24) 48%, rgba(245, 242, 236, 0.14) 51%, transparent 72%);
+  --el-mark: rgba(212, 175, 55, 0.36);
+  --el-mark-star: #D4AF37;
+  --el-spark: #E8433A;
+  --el-shield-bg-1: #4D0A0A;
+  --el-shield-bg-2: #221c19;
+  --el-shield-bg-3: #0e0c0b;
+  --el-shield-rim-1: #D4AF37;
+  --el-shield-rim-2: #C82B2B;
+  --el-shield-rim-3: #7D746B;
+  --el-shield-inner: rgba(212, 175, 55, 0.45);
+  --el-banner-fill-1: #A31E1E;
+  --el-banner-fill-2: #4D0A0A;
+  --el-banner-fill-3: #7B1212;
+  --el-banner-stroke: #E8433A;
+  --el-banner-inner: rgba(245, 242, 236, 0.42);
+  --el-banner-bracket: #D4AF37;
+  --el-label-bg: linear-gradient(180deg, #F5F2EC 25%, #e5dcd0 72%, #D4AF37 100%);
+  --el-label-glow: rgba(158, 27, 27, 0.85);
+  --el-name-color: #F5F2EC;
+  --el-name-glow: rgba(232, 67, 58, 0.4);
+  --el-fallback-color: #D4AF37;
+  --el-crest-glow: rgba(158, 27, 27, 0.44);
+}
+
+[data-design="theme-4-frost"] {
+  --el-card-bg: linear-gradient(145deg, #ebf8ff 0%, #c8eafc 52%, #a2dbf8 100%);
+  --el-card-glow: radial-gradient(circle at 23% 52%, rgba(255, 255, 255, 0.72) 0%, transparent 60%), radial-gradient(circle at 92% 48%, rgba(0, 150, 199, 0.22) 0%, transparent 48%);
+  --el-card-stripe: rgba(2, 62, 138, 0.035);
+  --el-card-border: 2px solid #ffffff;
+  --el-card-shadow: 0 12px 28px rgba(10, 62, 110, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --el-rail: #0096C7;
+  --el-rail-core: #ffffff;
+  --el-rail-glow: rgba(0, 150, 199, 0.7);
+  --el-top-bar: linear-gradient(90deg, #023E8A 0%, #0096C7 35%, #ffffff 50%, #0096C7 65%, #023E8A 100%);
+  --el-sweep: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.55) 48%, rgba(72, 202, 228, 0.38) 51%, transparent 72%);
+  --el-mark: rgba(2, 62, 138, 0.32);
+  --el-mark-star: #0077B6;
+  --el-spark: #0096C7;
+  --el-shield-bg-1: #025ea8;
+  --el-shield-bg-2: #023E8A;
+  --el-shield-bg-3: #062147;
+  --el-shield-rim-1: #ffffff;
+  --el-shield-rim-2: #48CAE4;
+  --el-shield-rim-3: #0077B6;
+  --el-shield-inner: rgba(255, 255, 255, 0.6);
+  --el-banner-fill-1: #0077B6;
+  --el-banner-fill-2: #023E8A;
+  --el-banner-fill-3: #035397;
+  --el-banner-stroke: #48CAE4;
+  --el-banner-inner: rgba(255, 255, 255, 0.55);
+  --el-banner-bracket: #ffffff;
+  --el-label-bg: linear-gradient(180deg, #ffffff 30%, #caf0f8 95%);
+  --el-label-glow: rgba(2, 62, 138, 0.55);
+  --el-name-color: #0A2540;
+  --el-name-glow: rgba(255, 255, 255, 0.7);
+  --el-text-shadow: rgba(255, 255, 255, 0.85);
+  --el-fallback-color: #90E0EF;
+  --el-crest-glow: rgba(0, 150, 199, 0.35);
+}
+
+[data-design="theme-8-celestial-amethyst"] {
+  --el-card-bg: linear-gradient(155deg, #27134d 0%, #140929 54%, #090414 100%);
+  --el-card-glow: radial-gradient(circle at 23% 52%, rgba(179, 102, 255, 0.34) 0%, transparent 62%), radial-gradient(circle at 92% 48%, rgba(247, 178, 103, 0.22) 0%, transparent 45%);
+  --el-card-stripe: rgba(233, 213, 255, 0.02);
+  --el-card-border: 1.5px solid #F7B267;
+  --el-card-shadow: 0 12px 28px rgba(0, 0, 0, 0.82), 0 0 22px rgba(179, 102, 255, 0.32), inset 0 1px 0 rgba(253, 230, 138, 0.36);
+  --el-rail: #B366FF;
+  --el-rail-core: #FDE68A;
+  --el-rail-glow: rgba(179, 102, 255, 0.82);
+  --el-top-bar: linear-gradient(90deg, #6B21A8 0%, #B366FF 35%, #FDE68A 50%, #F7B267 65%, #6B21A8 100%);
+  --el-sweep: linear-gradient(110deg, transparent 25%, rgba(247, 178, 103, 0.26) 48%, rgba(255, 255, 255, 0.16) 51%, transparent 72%);
+  --el-mark: rgba(247, 178, 103, 0.42);
+  --el-mark-star: #FDE68A;
+  --el-spark: #F7B267;
+  --el-shield-bg-1: #4c1d95;
+  --el-shield-bg-2: #240c4a;
+  --el-shield-bg-3: #0c041c;
+  --el-shield-rim-1: #FDE68A;
+  --el-shield-rim-2: #F7B267;
+  --el-shield-rim-3: #B366FF;
+  --el-shield-inner: rgba(233, 213, 255, 0.5);
+  --el-banner-fill-1: #7e22ce;
+  --el-banner-fill-2: #3b0764;
+  --el-banner-fill-3: #581c87;
+  --el-banner-stroke: #F7B267;
+  --el-banner-inner: rgba(253, 230, 138, 0.52);
+  --el-banner-bracket: #FDE68A;
+  --el-label-bg: linear-gradient(180deg, #FAF5FF 20%, #FDE68A 85%);
+  --el-label-glow: rgba(179, 102, 255, 0.85);
+  --el-name-color: #FAF5FF;
+  --el-name-glow: rgba(247, 178, 103, 0.55);
+  --el-fallback-color: #FDE68A;
+  --el-crest-glow: rgba(179, 102, 255, 0.42);
+}
+
+[data-design="theme-ff-old-winterlands"] {
+  --el-card-bg: linear-gradient(165deg, #163356 0%, #0c1c30 56%, #07111f 100%);
+  --el-card-glow: radial-gradient(circle at 23% 52%, rgba(217, 38, 56, 0.34) 0%, transparent 62%), radial-gradient(circle at 92% 48%, rgba(108, 229, 255, 0.22) 0%, transparent 45%);
+  --el-card-stripe: rgba(155, 225, 255, 0.025);
+  --el-card-border: 2px solid #9be1ff;
+  --el-card-shadow: 0 12px 28px rgba(4, 12, 24, 0.84), 0 0 18px rgba(108, 229, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --el-rail: #D92638;
+  --el-rail-core: #FFE082;
+  --el-rail-glow: rgba(108, 229, 255, 0.78);
+  --el-top-bar: linear-gradient(90deg, #881337 0%, #D92638 35%, #6CE5FF 50%, #D92638 65%, #881337 100%);
+  --el-sweep: linear-gradient(110deg, transparent 25%, rgba(108, 229, 255, 0.28) 48%, rgba(255, 255, 255, 0.2) 51%, transparent 72%);
+  --el-mark: rgba(155, 225, 255, 0.42);
+  --el-mark-star: #FFB703;
+  --el-spark: #6CE5FF;
+  --el-shield-bg-1: #1E446E;
+  --el-shield-bg-2: #122B4A;
+  --el-shield-bg-3: #09182B;
+  --el-shield-rim-1: #FFE082;
+  --el-shield-rim-2: #D92638;
+  --el-shield-rim-3: #6CE5FF;
+  --el-shield-inner: rgba(155, 225, 255, 0.55);
+  --el-banner-fill-1: #D92638;
+  --el-banner-fill-2: #7f1122;
+  --el-banner-fill-3: #991624;
+  --el-banner-stroke: #6CE5FF;
+  --el-banner-inner: rgba(255, 224, 130, 0.52);
+  --el-banner-bracket: #FFE082;
+  --el-label-bg: linear-gradient(180deg, #FFFFFF 22%, #FFE082 95%);
+  --el-label-glow: rgba(217, 38, 56, 0.82);
+  --el-name-color: #FFFFFF;
+  --el-name-glow: rgba(108, 229, 255, 0.5);
+  --el-fallback-color: #FFE082;
+  --el-crest-glow: rgba(108, 229, 255, 0.38);
+}
+
+[data-design="vice-city"] {
+  --el-card-bg: linear-gradient(160deg, #2d0b4f 0%, #170530 56%, #0b021a 100%);
+  --el-card-glow: radial-gradient(circle at 23% 52%, rgba(255, 46, 151, 0.36) 0%, transparent 62%), radial-gradient(circle at 92% 48%, rgba(0, 245, 212, 0.22) 0%, transparent 45%);
+  --el-card-stripe: rgba(0, 245, 212, 0.024);
+  --el-card-border: 1.5px solid #FF2E97;
+  --el-card-shadow: 0 12px 28px rgba(0, 0, 0, 0.86), 0 0 22px rgba(255, 46, 151, 0.32), inset 0 1px 0 rgba(255, 220, 160, 0.36);
+  --el-rail: #FF2E97;
+  --el-rail-core: #00F5D4;
+  --el-rail-glow: rgba(255, 46, 151, 0.88);
+  --el-top-bar: linear-gradient(90deg, #B5179E 0%, #FF2E97 35%, #FFE066 50%, #00F5D4 68%, #B5179E 100%);
+  --el-sweep: linear-gradient(110deg, transparent 25%, rgba(0, 245, 212, 0.28) 48%, rgba(255, 224, 102, 0.2) 51%, transparent 72%);
+  --el-mark: rgba(0, 245, 212, 0.45);
+  --el-mark-star: #FFE066;
+  --el-spark: #00F5D4;
+  --el-shield-bg-1: #58115F;
+  --el-shield-bg-2: #2B094E;
+  --el-shield-bg-3: #120426;
+  --el-shield-rim-1: #FFE066;
+  --el-shield-rim-2: #FF2E97;
+  --el-shield-rim-3: #00F5D4;
+  --el-shield-inner: rgba(0, 245, 212, 0.55);
+  --el-banner-fill-1: #c81d77;
+  --el-banner-fill-2: #5b093b;
+  --el-banner-fill-3: #961257;
+  --el-banner-stroke: #00F5D4;
+  --el-banner-inner: rgba(255, 224, 102, 0.56);
+  --el-banner-bracket: #FFE066;
+  --el-label-bg: linear-gradient(180deg, #FFFFFF 22%, #FFE066 85%);
+  --el-label-glow: rgba(255, 46, 151, 0.85);
+  --el-name-color: #FFFFFF;
+  --el-name-glow: rgba(0, 245, 212, 0.48);
+  --el-fallback-color: #FFE066;
+  --el-crest-glow: rgba(255, 46, 151, 0.42);
+}
+
+[data-design="arctic-titanium"] {
+  --el-card-bg: linear-gradient(155deg, #152e4f 0%, #0b1628 56%, #060d19 100%);
+  --el-card-glow: radial-gradient(circle at 23% 52%, rgba(56, 189, 248, 0.34) 0%, transparent 62%), radial-gradient(circle at 92% 48%, rgba(224, 242, 254, 0.16) 0%, transparent 45%);
+  --el-card-stripe: rgba(186, 230, 253, 0.025);
+  --el-card-border: 1.5px solid #38bdf8;
+  --el-card-shadow: 0 12px 28px rgba(2, 132, 199, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  --el-rail: #38bdf8;
+  --el-rail-core: #e0f2fe;
+  --el-rail-glow: rgba(56, 189, 248, 0.85);
+  --el-top-bar: linear-gradient(90deg, #0284c7 0%, #38bdf8 35%, #ffffff 50%, #38bdf8 65%, #0284c7 100%);
+  --el-sweep: linear-gradient(110deg, transparent 25%, rgba(56, 189, 248, 0.28) 48%, rgba(255, 255, 255, 0.2) 51%, transparent 72%);
+  --el-mark: rgba(186, 230, 253, 0.4);
+  --el-mark-star: #e0f2fe;
+  --el-spark: #38bdf8;
+  --el-shield-bg-1: #162e4d;
+  --el-shield-bg-2: #0b1628;
+  --el-shield-bg-3: #060d19;
+  --el-shield-rim-1: #e0f2fe;
+  --el-shield-rim-2: #38bdf8;
+  --el-shield-rim-3: #0284c7;
+  --el-shield-inner: rgba(125, 211, 252, 0.55);
+  --el-banner-fill-1: #0284c7;
+  --el-banner-fill-2: #082f49;
+  --el-banner-fill-3: #0369a1;
+  --el-banner-stroke: #7dd3fc;
+  --el-banner-inner: rgba(224, 242, 254, 0.55);
+  --el-banner-bracket: #e0f2fe;
+  --el-label-bg: linear-gradient(180deg, #ffffff 25%, #bae6fd 95%);
+  --el-label-glow: rgba(56, 189, 248, 0.8);
+  --el-name-color: #f0f9ff;
+  --el-name-glow: rgba(56, 189, 248, 0.45);
+  --el-fallback-color: #bae6fd;
+  --el-crest-glow: rgba(56, 189, 248, 0.4);
+}
+
+[data-design="hyper-street"] {
+  --el-card-bg: linear-gradient(155deg, #221247 0%, #140c29 58%, #0d071c 100%);
+  --el-card-glow: radial-gradient(circle at 23% 52%, rgba(255, 46, 99, 0.34) 0%, transparent 62%), radial-gradient(circle at 92% 48%, rgba(0, 245, 212, 0.22) 0%, transparent 45%);
+  --el-card-stripe: rgba(255, 230, 0, 0.03);
+  --el-card-border: 2px solid #ffe600;
+  --el-card-shadow: 5px 5px 0px #ff2e63, 0 12px 26px rgba(0, 0, 0, 0.8);
+  --el-rail: #ffe600;
+  --el-rail-core: #00f5d4;
+  --el-rail-glow: rgba(255, 230, 0, 0.82);
+  --el-top-bar: linear-gradient(90deg, #ff2e63 0%, #ffe600 40%, #00f5d4 65%, #ff2e63 100%);
+  --el-sweep: linear-gradient(110deg, transparent 25%, rgba(255, 230, 0, 0.28) 48%, rgba(0, 245, 212, 0.2) 51%, transparent 72%);
+  --el-mark: rgba(0, 245, 212, 0.55);
+  --el-mark-star: #ffe600;
+  --el-spark: #00f5d4;
+  --el-shield-bg-1: #271552;
+  --el-shield-bg-2: #1B0F38;
+  --el-shield-bg-3: #100822;
+  --el-shield-rim-1: #ffe600;
+  --el-shield-rim-2: #ff2e63;
+  --el-shield-rim-3: #00f5d4;
+  --el-shield-inner: rgba(255, 230, 0, 0.6);
+  --el-banner-fill-1: #e11d48;
+  --el-banner-fill-2: #881337;
+  --el-banner-fill-3: #be123c;
+  --el-banner-stroke: #ffe600;
+  --el-banner-inner: rgba(0, 245, 212, 0.55);
+  --el-banner-bracket: #00f5d4;
+  --el-label-bg: linear-gradient(180deg, #ffffff 20%, #ffe600 95%);
+  --el-label-glow: rgba(255, 46, 99, 0.85);
+  --el-name-color: #ffffff;
+  --el-name-glow: rgba(0, 245, 212, 0.48);
+  --el-fallback-color: #ffe600;
+  --el-crest-glow: rgba(255, 46, 99, 0.45);
+}
+
+[data-design="obsidian-gold"] {
+  --el-card-bg: linear-gradient(155deg, #21190e 0%, #0c0a08 56%, #060504 100%);
+  --el-card-glow: radial-gradient(circle at 23% 52%, rgba(245, 158, 11, 0.34) 0%, transparent 62%), radial-gradient(circle at 92% 48%, rgba(254, 240, 138, 0.16) 0%, transparent 45%);
+  --el-card-stripe: rgba(254, 240, 138, 0.022);
+  --el-card-border: 1.5px solid #f59e0b;
+  --el-card-shadow: 0 12px 28px rgba(0, 0, 0, 0.88), 0 0 22px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(254, 240, 138, 0.32);
+  --el-rail: #f59e0b;
+  --el-rail-core: #fef08a;
+  --el-rail-glow: rgba(245, 158, 11, 0.85);
+  --el-top-bar: linear-gradient(90deg, #92400e 0%, #f59e0b 35%, #fef08a 50%, #f59e0b 65%, #92400e 100%);
+  --el-sweep: linear-gradient(110deg, transparent 25%, rgba(245, 158, 11, 0.28) 48%, rgba(254, 240, 138, 0.22) 51%, transparent 72%);
+  --el-mark: rgba(245, 158, 11, 0.45);
+  --el-mark-star: #fef08a;
+  --el-spark: #fef08a;
+  --el-shield-bg-1: #2a1f10;
+  --el-shield-bg-2: #14100b;
+  --el-shield-bg-3: #090705;
+  --el-shield-rim-1: #fef08a;
+  --el-shield-rim-2: #f59e0b;
+  --el-shield-rim-3: #b45309;
+  --el-shield-inner: rgba(254, 240, 138, 0.48);
+  --el-banner-fill-1: #b45309;
+  --el-banner-fill-2: #451a03;
+  --el-banner-fill-3: #92400e;
+  --el-banner-stroke: #fef08a;
+  --el-banner-inner: rgba(254, 240, 138, 0.5);
+  --el-banner-bracket: #fef08a;
+  --el-label-bg: linear-gradient(180deg, #fefce8 22%, #fef08a 92%);
+  --el-label-glow: rgba(245, 158, 11, 0.8);
+  --el-name-color: #fefce8;
+  --el-name-glow: rgba(245, 158, 11, 0.45);
+  --el-fallback-color: #fef08a;
+  --el-crest-glow: rgba(245, 158, 11, 0.38);
+}
+
+[data-design="valkyrie-aero"] {
+  --el-card-bg: linear-gradient(155deg, #181c28 0%, #0a0c12 56%, #06080d 100%);
+  --el-card-glow: radial-gradient(circle at 23% 52%, rgba(255, 42, 75, 0.34) 0%, transparent 62%), radial-gradient(circle at 92% 48%, rgba(248, 250, 252, 0.12) 0%, transparent 45%);
+  --el-card-stripe: rgba(248, 250, 252, 0.02);
+  --el-card-border: 1.5px solid #ff2a4b;
+  --el-card-shadow: 0 12px 28px rgba(0, 0, 0, 0.88), 0 0 22px rgba(255, 42, 75, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  --el-rail: #ff2a4b;
+  --el-rail-core: #f8fafc;
+  --el-rail-glow: rgba(255, 42, 75, 0.88);
+  --el-top-bar: linear-gradient(90deg, #9f1239 0%, #ff2a4b 35%, #f8fafc 50%, #ff2a4b 65%, #9f1239 100%);
+  --el-sweep: linear-gradient(110deg, transparent 25%, rgba(255, 42, 75, 0.26) 48%, rgba(248, 250, 252, 0.18) 51%, transparent 72%);
+  --el-mark: rgba(248, 250, 252, 0.28);
+  --el-mark-star: #ff2a4b;
+  --el-spark: #ff2a4b;
+  --el-shield-bg-1: #1f2533;
+  --el-shield-bg-2: #111520;
+  --el-shield-bg-3: #080a0f;
+  --el-shield-rim-1: #f8fafc;
+  --el-shield-rim-2: #ff2a4b;
+  --el-shield-rim-3: #9f1239;
+  --el-shield-inner: rgba(255, 42, 75, 0.55);
+  --el-banner-fill-1: #e11d48;
+  --el-banner-fill-2: #4c0519;
+  --el-banner-fill-3: #9f1239;
+  --el-banner-stroke: #ff2a4b;
+  --el-banner-inner: rgba(248, 250, 252, 0.45);
+  --el-banner-bracket: #f8fafc;
+  --el-label-bg: linear-gradient(180deg, #ffffff 22%, #ffe4e6 95%);
+  --el-label-glow: rgba(255, 42, 75, 0.85);
+  --el-name-color: #f8fafc;
+  --el-name-glow: rgba(255, 42, 75, 0.5);
+  --el-fallback-color: #f8fafc;
+  --el-crest-glow: rgba(255, 42, 75, 0.42);
+}
+
+/* Safe font sizing on wide theme display fonts for Team Eliminated Overlay */
+[data-design="samurai"] .elim-notif-label,
+[data-design="theme-8-celestial-amethyst"] .elim-notif-label,
+[data-design="obsidian-gold"] .elim-notif-label,
+[data-design="hyper-street"] .elim-notif-label,
+[data-design="jolly-roger"] .elim-notif-label {
+  font-size: 46px !important;
+  letter-spacing: 0.08em !important;
+}
+[data-design="samurai"] .elim-notif-name,
+[data-design="theme-8-celestial-amethyst"] .elim-notif-name,
+[data-design="obsidian-gold"] .elim-notif-name,
+[data-design="hyper-street"] .elim-notif-name,
+[data-design="jolly-roger"] .elim-notif-name {
+  font-size: 52px !important;
+}
+[data-design="samurai"] .elim-notif-name.medium,
+[data-design="theme-8-celestial-amethyst"] .elim-notif-name.medium,
+[data-design="obsidian-gold"] .elim-notif-name.medium,
+[data-design="hyper-street"] .elim-notif-name.medium,
+[data-design="jolly-roger"] .elim-notif-name.medium {
+  font-size: 43px !important;
+}
+[data-design="samurai"] .elim-notif-name.compact,
+[data-design="theme-8-celestial-amethyst"] .elim-notif-name.compact,
+[data-design="obsidian-gold"] .elim-notif-name.compact,
+[data-design="hyper-street"] .elim-notif-name.compact,
+[data-design="jolly-roger"] .elim-notif-name.compact {
+  font-size: 36px !important;
+}
+
 
