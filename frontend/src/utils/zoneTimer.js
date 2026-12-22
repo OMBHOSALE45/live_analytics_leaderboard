@@ -43,6 +43,10 @@ export function computeZoneSnapshot(zoneSession, fallbackZoneConfig = null, nowM
     : (Array.isArray(fallbackZoneConfig?.phases) && fallbackZoneConfig.phases.length > 0
       ? fallbackZoneConfig.phases
       : buildDefaultZonePhases(fallbackZoneConfig?.totalZones || 7));
+  const rawAppear = zoneSession?.firstZoneAppearSec !== undefined
+    ? zoneSession.firstZoneAppearSec
+    : fallbackZoneConfig?.firstZoneAppearSec;
+  const firstZoneAppearSec = Math.max(0, Math.min(3600, Math.round(Number(rawAppear) || 0)));
 
   const totalZones = phases.length;
   if (!zoneSession?.active || !zoneSession?.startedAtMs) {
@@ -52,6 +56,7 @@ export function computeZoneSnapshot(zoneSession, fallbackZoneConfig = null, nowM
       currentZone: 0,
       remainingZones: totalZones,
       totalZones,
+      firstZoneAppearSec,
       phaseRemainingSec: 0,
       phaseDurationSec: 0,
       progress: 0,
@@ -61,6 +66,24 @@ export function computeZoneSnapshot(zoneSession, fallbackZoneConfig = null, nowM
 
   const adjNow = nowMs + (Number(zoneSession._clockOffsetMs) || 0);
   let elapsed = Math.max(0, (adjNow - Number(zoneSession.startedAtMs)) / 1000 + (Number(zoneSession.offsetSec) || 0));
+
+  if (firstZoneAppearSec > 0) {
+    if (elapsed < firstZoneAppearSec) {
+      return {
+        active: true,
+        phase: 'appear',
+        currentZone: 0,
+        remainingZones: totalZones,
+        totalZones,
+        firstZoneAppearSec,
+        phaseRemainingSec: Math.max(0, firstZoneAppearSec - elapsed),
+        phaseDurationSec: firstZoneAppearSec,
+        progress: Math.max(0, Math.min(1, elapsed / firstZoneAppearSec)),
+        phases
+      };
+    }
+    elapsed -= firstZoneAppearSec;
+  }
 
   for (let i = 0; i < phases.length; i += 1) {
     const p = phases[i];
@@ -75,6 +98,7 @@ export function computeZoneSnapshot(zoneSession, fallbackZoneConfig = null, nowM
         currentZone: zNum,
         remainingZones: Math.max(0, totalZones - zNum),
         totalZones,
+        firstZoneAppearSec,
         phaseRemainingSec: Math.max(0, delaySec - elapsed),
         phaseDurationSec: delaySec,
         progress: Math.max(0, Math.min(1, elapsed / delaySec)),
@@ -90,6 +114,7 @@ export function computeZoneSnapshot(zoneSession, fallbackZoneConfig = null, nowM
         currentZone: zNum,
         remainingZones: Math.max(0, totalZones - zNum),
         totalZones,
+        firstZoneAppearSec,
         phaseRemainingSec: Math.max(0, shrinkSec - elapsed),
         phaseDurationSec: shrinkSec,
         progress: Math.max(0, Math.min(1, elapsed / shrinkSec)),
@@ -105,6 +130,7 @@ export function computeZoneSnapshot(zoneSession, fallbackZoneConfig = null, nowM
     currentZone: totalZones,
     remainingZones: 0,
     totalZones,
+    firstZoneAppearSec,
     phaseRemainingSec: 0,
     phaseDurationSec: 0,
     progress: 1,

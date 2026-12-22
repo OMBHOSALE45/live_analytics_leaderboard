@@ -2,14 +2,49 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=640, height=260, initial-scale=1.0" />
+  <meta name="viewport" content="width=1200, height=400, initial-scale=1.0" />
   <title>Team Eliminated Notification Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/api/design/themes.css" />
-  <script src="/api/design/sync.js"></script>
   <style>
+    html {
+      /* Default FFWS Purple & Magenta Broadcast Palette (overridden dynamically per [data-design] in themes.css) */
+      --el-card-bg: linear-gradient(155deg, #2c1154 0%, #170831 54%, #0d041e 100%);
+      --el-card-glow: radial-gradient(circle at 23% 52%, rgba(224, 36, 114, 0.34) 0%, rgba(124, 58, 237, 0.16) 40%, transparent 64%), radial-gradient(circle at 92% 48%, rgba(164, 114, 255, 0.24) 0%, transparent 45%);
+      --el-card-stripe: rgba(255, 255, 255, 0.02);
+      --el-card-border: 1.5px solid #a472ff;
+      --el-card-shadow: 0 12px 30px rgba(5, 1, 16, 0.85), 0 0 24px rgba(124, 58, 237, 0.35), inset 0 1px 0 rgba(235, 216, 255, 0.24);
+      --el-rail: #e02472;
+      --el-rail-core: #ffc4df;
+      --el-rail-glow: rgba(224, 36, 114, 0.88);
+      --el-top-bar: linear-gradient(90deg, #9d174d 0%, #e02472 35%, #fbcfe8 50%, #e02472 65%, #9d174d 100%);
+      --el-sweep: linear-gradient(110deg, transparent 25%, rgba(224, 36, 114, 0.24) 48%, rgba(255, 255, 255, 0.16) 51%, transparent 72%);
+      --el-mark: rgba(235, 216, 255, 0.28);
+      --el-mark-star: #fde68a;
+      --el-spark: #fbbf24;
+      --el-shield-bg-1: #3b1469;
+      --el-shield-bg-2: #1c0836;
+      --el-shield-bg-3: #0b0317;
+      --el-shield-rim-1: #fef08a;
+      --el-shield-rim-2: #e02472;
+      --el-shield-rim-3: #a472ff;
+      --el-shield-inner: rgba(164, 114, 255, 0.55);
+      --el-banner-fill-1: #c81d66;
+      --el-banner-fill-2: #750d3a;
+      --el-banner-fill-3: #a0144f;
+      --el-banner-stroke: #f472b6;
+      --el-banner-inner: rgba(255, 230, 244, 0.52);
+      --el-banner-bracket: #fbbf24;
+      --el-label-bg: linear-gradient(180deg, #ffffff 20%, #fbcfe8 75%, #f9a8d4 100%);
+      --el-label-glow: rgba(224, 36, 114, 0.78);
+      --el-name-color: #ffffff;
+      --el-name-glow: rgba(164, 114, 255, 0.55);
+      --el-fallback-color: #fde68a;
+      --el-text-shadow: rgba(0, 0, 0, 0.9);
+      --el-crest-glow: rgba(224, 36, 114, 0.38);
+    }
+
     *, *::before, *::after {
       box-sizing: border-box;
     }
@@ -17,40 +52,40 @@
     html, body {
       margin: 0;
       padding: 0;
-      width: 640px;
-      height: 260px;
+      width: 1200px;
+      height: 400px;
       background: transparent !important;
       overflow: hidden;
       user-select: none;
-      font-family: 'Barlow Condensed', 'Segoe UI', Arial, sans-serif;
+      font-family: var(--ds-font-body, 'Barlow Condensed', 'Segoe UI', Arial, sans-serif);
     }
 
     .elim-stage {
-      width: 640px;
-      height: 260px;
-      padding: 16px 18px;
+      width: 1200px;
+      height: 400px;
+      padding: 20px 24px;
       display: flex;
       align-items: center;
       justify-content: center;
       pointer-events: none;
     }
 
-    .elim-shell {
+    .elim-notif-shell {
       position: relative;
-      width: 604px;
-      height: 224px;
+      width: 1152px;
+      height: 356px;
       opacity: 0;
       transform: translateY(16px) scale(0.92);
       transition: opacity 280ms ease, transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
       will-change: opacity, transform;
     }
 
-    .elim-shell.is-visible {
+    .elim-notif-shell.is-visible {
       opacity: 1;
       transform: translateY(0) scale(1);
     }
 
-    .elim-shell.is-exiting {
+    .elim-notif-shell.is-exiting {
       opacity: 0;
       transform: translateY(-10px) scale(0.96);
       transition: opacity 280ms ease, transform 280ms ease;
@@ -59,57 +94,63 @@
     /* Outer HUD brackets framing the main panel */
     .outer-hud {
       position: absolute;
-      inset: -7px;
+      inset: -10px;
       pointer-events: none;
     }
 
     .bracket {
       position: absolute;
-      width: 24px;
-      height: 24px;
-      border-color: rgba(235, 42, 48, 0.85);
+      width: 36px;
+      height: 36px;
+      border-color: var(--el-rail);
       border-style: solid;
-      filter: drop-shadow(0 0 6px rgba(255, 38, 46, 0.55));
+      filter: drop-shadow(0 0 6px var(--el-rail-glow));
     }
-    .bracket.tl { top: 0; left: 0; border-width: 2px 0 0 2px; border-top-left-radius: 3px; }
-    .bracket.tr { top: 0; right: 0; border-width: 2px 2px 0 0; border-top-right-radius: 3px; }
-    .bracket.bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; border-bottom-left-radius: 3px; }
-    .bracket.br { bottom: 0; right: 0; border-width: 0 2px 2px 0; border-bottom-right-radius: 3px; }
+    .bracket.tl { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 4px; }
+    .bracket.tr { top: 0; right: 0; border-width: 3px 3px 0 0; border-top-right-radius: 4px; }
+    .bracket.bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; border-bottom-left-radius: 4px; }
+    .bracket.br { bottom: 0; right: 0; border-width: 0 3px 3px 0; border-bottom-right-radius: 4px; }
 
-    /* Main obsidian-crimson cyber card */
-    .elim-card {
+    /* Main themed cyber card */
+    .elim-notif-card {
       position: relative;
       width: 100%;
       height: 100%;
       display: flex;
       align-items: center;
-      gap: 22px;
-      padding: 20px 28px 18px 26px;
-      border-radius: 6px;
-      background:
-        radial-gradient(circle at 23% 52%, rgba(220, 26, 36, 0.34) 0%, rgba(120, 12, 18, 0.14) 38%, transparent 62%),
-        radial-gradient(circle at 92% 48%, rgba(210, 20, 32, 0.24) 0%, transparent 45%),
-        repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 7px),
-        linear-gradient(180deg, #160a0d 0%, #0b0c10 48%, #15080b 100%);
-      border: 1.5px solid rgba(255, 52, 60, 0.56);
-      box-shadow:
-        0 12px 30px rgba(0, 0, 0, 0.85),
-        0 0 26px rgba(220, 20, 30, 0.34),
-        inset 0 0 28px rgba(180, 16, 26, 0.24);
+      gap: 44px;
+      padding: 28px 48px 26px 44px;
+      border-radius: 8px;
+      background: var(--el-card-bg);
+      border: var(--el-card-border);
+      box-shadow: var(--el-card-shadow);
       overflow: hidden;
     }
 
-    /* Animated diagonal light sweep on reveal */
-    .elim-card::after {
+    /* Ambient glow + micro diagonal texture layer */
+    .elim-notif-card::before {
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(110deg, transparent 25%, rgba(255, 95, 100, 0.22) 48%, rgba(255, 255, 255, 0.14) 51%, transparent 72%);
-      transform: translateX(-115%);
+      background:
+        var(--el-card-glow),
+        repeating-linear-gradient(135deg, var(--el-card-stripe) 0 1px, transparent 1px 7px);
       pointer-events: none;
+      z-index: 0;
     }
 
-    .elim-shell.is-visible .elim-card::after {
+    /* Animated diagonal light sweep on reveal */
+    .elim-notif-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--el-sweep);
+      transform: translateX(-115%);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .elim-notif-shell.is-visible .elim-notif-card::after {
       animation: elimSweep 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
@@ -118,14 +159,15 @@
       to { transform: translateX(120%); }
     }
 
-    /* Top glowing red notched header + shoulder diagonal hazard ticks */
+    /* Top glowing notched header + shoulder diagonal hazard ticks */
     .top-rail {
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      height: 14px;
+      height: 20px;
       pointer-events: none;
+      z-index: 2;
     }
 
     .top-center-bar {
@@ -133,86 +175,89 @@
       top: 0;
       left: 50%;
       transform: translateX(-50%);
-      width: 156px;
-      height: 5px;
-      background: linear-gradient(90deg, #b81018 0%, #ff3b44 35%, #ff8e94 50%, #ff3b44 65%, #b81018 100%);
-      clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 6px 100%);
-      box-shadow: 0 0 14px rgba(255, 46, 56, 0.95);
+      width: 280px;
+      height: 7px;
+      background: var(--el-top-bar);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 8px 100%);
+      box-shadow: 0 0 14px var(--el-rail-glow);
     }
 
     .hazard-ticks {
       position: absolute;
-      top: 2px;
-      width: 96px;
-      height: 9px;
-      opacity: 0.78;
+      top: 3px;
+      width: 170px;
+      height: 12px;
+      opacity: 0.82;
     }
     .hazard-ticks.left {
-      left: 24px;
+      left: 36px;
       background: repeating-linear-gradient(
         -55deg,
-        #e1262f 0 5px,
-        transparent 5px 10px
+        var(--el-rail) 0 7px,
+        transparent 7px 14px
       );
-      clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
     }
     .hazard-ticks.right {
-      right: 24px;
+      right: 36px;
       background: repeating-linear-gradient(
         55deg,
-        #e1262f 0 5px,
-        transparent 5px 10px
+        var(--el-rail) 0 7px,
+        transparent 7px 14px
       );
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 6px 100%);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 8px 100%);
     }
 
-    /* Side vertical neon crimson accents */
+    /* Side vertical accent bars */
     .side-glow {
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
-      width: 4px;
-      height: 76px;
-      background: linear-gradient(180deg, transparent 0%, #ff2d37 22%, #ff9ea2 50%, #ff2d37 78%, transparent 100%);
-      box-shadow: 0 0 12px rgba(255, 40, 48, 0.92);
-      border-radius: 2px;
+      width: 6px;
+      height: 128px;
+      background: linear-gradient(180deg, transparent 0%, var(--el-rail) 22%, var(--el-rail-core) 50%, var(--el-rail) 78%, transparent 100%);
+      box-shadow: 0 0 12px var(--el-rail-glow);
+      border-radius: 3px;
+      z-index: 2;
     }
-    .side-glow.left { left: 4px; }
-    .side-glow.right { right: 4px; }
+    .side-glow.left { left: 6px; }
+    .side-glow.right { right: 6px; }
 
-    /* Inner registration L-ticks + upper-right HUD icon + bottom-right diamond glint */
+    /* Inner registration L-ticks + bottom-right diamond glint */
     .inner-mark-tl, .inner-mark-tr, .inner-mark-bl {
       position: absolute;
-      width: 11px;
-      height: 11px;
-      border-color: rgba(255, 255, 255, 0.2);
+      width: 16px;
+      height: 16px;
+      border-color: var(--el-mark);
       border-style: solid;
       pointer-events: none;
+      z-index: 2;
     }
-    .inner-mark-tl { top: 14px; left: 14px; border-width: 1.5px 0 0 1.5px; }
-    .inner-mark-tr { top: 14px; right: 14px; border-width: 1.5px 1.5px 0 0; }
-    .inner-mark-bl { bottom: 12px; left: 14px; border-width: 0 0 1.5px 1.5px; }
+    .inner-mark-tl { top: 18px; left: 20px; border-width: 2px 0 0 2px; }
+    .inner-mark-tr { top: 18px; right: 20px; border-width: 2px 2px 0 0; }
+    .inner-mark-bl { bottom: 18px; left: 20px; border-width: 0 0 2px 2px; }
 
     .glint-star {
       position: absolute;
-      bottom: 10px;
-      right: 12px;
-      width: 16px;
-      height: 16px;
-      opacity: 0.65;
+      bottom: 14px;
+      right: 18px;
+      width: 24px;
+      height: 24px;
+      opacity: 0.72;
       pointer-events: none;
+      z-index: 2;
     }
 
-    /* Left Shield Crest wrapping Team Logo */
-    .crest-wrap {
+    /* Left Team Crest Shield & Logo */
+    .elim-notif-crest {
       position: relative;
-      width: 156px;
-      height: 156px;
-      flex: 0 0 156px;
+      width: 256px;
+      height: 256px;
+      flex: 0 0 256px;
       display: flex;
       align-items: center;
       justify-content: center;
-      filter: drop-shadow(0 0 16px rgba(255, 42, 48, 0.42));
+      filter: drop-shadow(0 0 18px var(--el-crest-glow));
       z-index: 2;
     }
 
@@ -227,11 +272,11 @@
     .team-logo-img {
       position: relative;
       z-index: 2;
-      width: 96px;
-      height: 96px;
+      width: 158px;
+      height: 158px;
       object-fit: contain;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.9));
-      transform: translateY(-2px);
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.85));
+      transform: translateY(-3px);
     }
 
     .team-logo-fallback {
@@ -240,15 +285,16 @@
       display: none;
       align-items: center;
       justify-content: center;
-      width: 96px;
-      height: 96px;
-      font-size: 38px;
+      width: 158px;
+      height: 158px;
+      font-family: var(--ds-font-display, 'Barlow Condensed', 'Segoe UI', Arial, sans-serif);
+      font-size: 62px;
       font-weight: 900;
       font-style: italic;
       letter-spacing: 0.04em;
-      color: #fde8b0;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 12px rgba(255, 58, 66, 0.65);
-      transform: translateY(-2px);
+      color: var(--el-fallback-color);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 14px var(--el-crest-glow);
+      transform: translateY(-3px);
     }
 
     /* Right Elimination Text Stack */
@@ -261,21 +307,21 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      padding-right: 4px;
+      gap: 20px;
+      padding-right: 8px;
     }
 
-    /* Chamfered Red ELIMINATED Banner matching reference */
-    .elim-banner {
+    /* Chamfered ELIMINATED Banner matching reference silhouette & themed palette */
+    .elim-notif-banner {
       position: relative;
       width: 100%;
-      max-width: 358px;
-      height: 54px;
+      max-width: 720px;
+      height: 88px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0 24px;
-      filter: drop-shadow(0 0 12px rgba(255, 36, 46, 0.55));
+      padding: 0 40px;
+      filter: drop-shadow(0 0 14px var(--el-label-glow));
     }
 
     .elim-banner-svg {
@@ -286,27 +332,27 @@
       pointer-events: none;
     }
 
-    .elim-label {
+    .elim-notif-label {
       position: relative;
       z-index: 2;
       font-family: var(--ds-font-display, 'Barlow Condensed', 'Segoe UI', Arial, sans-serif);
-      font-size: 35px;
+      font-size: 56px;
       font-weight: 900;
       font-style: italic;
       line-height: 1;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      background: linear-gradient(180deg, #ffffff 15%, #ffd6d8 65%, #ff8f96 100%);
+      background: var(--el-label-bg);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 8px rgba(255, 56, 66, 0.85)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.9));
+      filter: drop-shadow(0 0 8px var(--el-label-glow)) drop-shadow(0 2px 4px var(--el-text-shadow));
       white-space: nowrap;
-      padding-right: 4px;
+      padding-right: 6px;
     }
 
     .team-name-block {
       width: 100%;
-      min-height: 62px;
+      min-height: 100px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -314,18 +360,18 @@
       text-align: center;
     }
 
-    .team-name-text {
+    .elim-notif-name {
       font-family: var(--ds-font-display, 'Barlow Condensed', 'Segoe UI', Arial, sans-serif);
-      font-size: 38px;
+      font-size: 64px;
       font-weight: 900;
       font-style: italic;
-      line-height: 0.98;
+      line-height: 1.02;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: #fff2f2;
+      color: var(--el-name-color);
       text-shadow:
-        0 2px 8px rgba(0, 0, 0, 0.95),
-        0 0 14px rgba(255, 54, 66, 0.55);
+        0 2px 10px var(--el-text-shadow),
+        0 0 16px var(--el-name-glow);
       max-width: 100%;
       overflow: hidden;
       display: -webkit-box;
@@ -333,48 +379,51 @@
       -webkit-box-orient: vertical;
       text-wrap: balance;
       word-break: break-word;
-      padding: 0 4px;
+      padding: 0 8px;
     }
 
-    .team-name-text.medium {
-      font-size: 32px;
+    .elim-notif-name.medium {
+      font-size: 52px;
     }
 
-    .team-name-text.compact {
-      font-size: 26px;
+    .elim-notif-name.compact {
+      font-size: 42px;
     }
 
-    /* Subtle animated crimson ember sparks */
+    /* Subtle animated accent sparks */
     .spark {
       position: absolute;
-      width: 4px;
-      height: 4px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
-      background: #ff7a45;
-      box-shadow: 0 0 8px #ff3b2e;
+      background: var(--el-spark);
+      box-shadow: 0 0 8px var(--el-rail-glow);
       opacity: 0;
       pointer-events: none;
+      z-index: 2;
     }
 
-    .elim-shell.is-visible .spark {
+    .elim-notif-shell.is-visible .spark {
       animation: emberFloat 2.4s ease-out infinite;
     }
 
-    .spark.s1 { left: 16%; bottom: 6px; animation-delay: 0s; }
-    .spark.s2 { left: 52%; bottom: 4px; animation-delay: 0.6s; }
-    .spark.s3 { right: 14%; bottom: 8px; animation-delay: 1.1s; }
+    .spark.s1 { left: 16%; bottom: 8px; animation-delay: 0s; }
+    .spark.s2 { left: 52%; bottom: 6px; animation-delay: 0.6s; }
+    .spark.s3 { right: 14%; bottom: 10px; animation-delay: 1.1s; }
 
     @keyframes emberFloat {
       0% { opacity: 0; transform: translateY(0) scale(0.7); }
       25% { opacity: 0.85; }
-      100% { opacity: 0; transform: translateY(-48px) scale(0.25); }
+      100% { opacity: 0; transform: translateY(-76px) scale(0.25); }
     }
   </style>
+  <link rel="stylesheet" href="/api/design/themes.css" />
+  <script src="/api/design/sync.js"></script>
 </head>
 
 <body>
   <div class="elim-stage" aria-live="polite">
-    <div id="elim-shell" class="elim-shell" role="status" aria-label="Team Eliminated Notification">
+    <div id="elim-shell" class="elim-notif-shell" role="status" aria-label="Team Eliminated Notification">
       <div class="outer-hud" aria-hidden="true">
         <span class="bracket tl"></span>
         <span class="bracket tr"></span>
@@ -382,7 +431,7 @@
         <span class="bracket br"></span>
       </div>
 
-      <div class="elim-card">
+      <div class="elim-notif-card">
         <div class="top-rail" aria-hidden="true">
           <div class="hazard-ticks left"></div>
           <div class="top-center-bar"></div>
@@ -395,7 +444,7 @@
         <span class="inner-mark-bl" aria-hidden="true"></span>
 
         <svg class="glint-star" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="#ffd9dc" fill-opacity="0.72" />
+          <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" style="fill: var(--el-mark-star, #fde68a)" fill-opacity="0.78" />
         </svg>
 
         <span class="spark s1" aria-hidden="true"></span>
@@ -403,35 +452,35 @@
         <span class="spark s3" aria-hidden="true"></span>
 
         <!-- Left Team Crest Shield & Logo -->
-        <div class="crest-wrap">
+        <div class="elim-notif-crest">
           <svg class="shield-svg" viewBox="0 0 160 160" fill="none" aria-hidden="true">
             <defs>
               <linearGradient id="shieldBg" x1="80" y1="12" x2="80" y2="148" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#4e0c12" />
-                <stop offset="55%" stop-color="#220509" />
-                <stop offset="100%" stop-color="#0d0305" />
+                <stop offset="0%" style="stop-color: var(--el-shield-bg-1)" />
+                <stop offset="55%" style="stop-color: var(--el-shield-bg-2)" />
+                <stop offset="100%" style="stop-color: var(--el-shield-bg-3)" />
               </linearGradient>
               <linearGradient id="shieldRim" x1="20" y1="16" x2="140" y2="144" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#fde8aa" />
-                <stop offset="38%" stop-color="#e89468" />
-                <stop offset="72%" stop-color="#ff333b" />
-                <stop offset="100%" stop-color="#ffa987" />
+                <stop offset="0%" style="stop-color: var(--el-shield-rim-1)" />
+                <stop offset="38%" style="stop-color: var(--el-shield-rim-2)" />
+                <stop offset="72%" style="stop-color: var(--el-shield-rim-3)" />
+                <stop offset="100%" style="stop-color: var(--el-shield-rim-2)" />
               </linearGradient>
               <linearGradient id="wingGold" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#fff0c2" />
-                <stop offset="100%" stop-color="#d4724a" />
+                <stop offset="0%" style="stop-color: var(--el-shield-rim-1)" />
+                <stop offset="100%" style="stop-color: var(--el-shield-rim-3)" />
               </linearGradient>
             </defs>
             <!-- Shield body -->
             <path d="M26 20 L134 20 L146 34 L141 102 L80 146 L19 102 L14 34 Z" fill="url(#shieldBg)" stroke="url(#shieldRim)" stroke-width="3" />
-            <!-- Inner red tech frame -->
-            <path d="M31 27 L129 27 L138 38 L134 98 L80 137 L26 98 L22 38 Z" fill="none" stroke="rgba(255, 68, 74, 0.55)" stroke-width="1.2" />
-            <!-- Left & Right beveled gold shoulder armor wings matching reference -->
+            <!-- Inner tech frame -->
+            <path d="M31 27 L129 27 L138 38 L134 98 L80 137 L26 98 L22 38 Z" fill="none" style="stroke: var(--el-shield-inner)" stroke-width="1.2" />
+            <!-- Left & Right beveled shoulder armor wings -->
             <path d="M24 17 L64 17 L59 23 L29 23 L20 35 L22 68 L13 62 L11 33 Z" fill="url(#wingGold)" />
             <path d="M136 17 L96 17 L101 23 L131 23 L140 35 L138 68 L147 62 L149 33 Z" fill="url(#wingGold)" />
             <!-- Bottom chevron highlights -->
-            <path d="M30 112 L72 142 L68 147 L25 117 Z" fill="#f27a66" opacity="0.82" />
-            <path d="M130 112 L88 142 L92 147 L135 117 Z" fill="#f27a66" opacity="0.82" />
+            <path d="M30 112 L72 142 L68 147 L25 117 Z" style="fill: var(--el-shield-rim-2)" opacity="0.86" />
+            <path d="M130 112 L88 142 L92 147 L135 117 Z" style="fill: var(--el-shield-rim-2)" opacity="0.86" />
           </svg>
 
           <img id="team-logo-img" class="team-logo-img" alt="Eliminated Team Logo" style="display: none;" />
@@ -440,27 +489,27 @@
 
         <!-- Right Eliminated Header + Team Name -->
         <div class="info-col">
-          <div class="elim-banner">
-            <svg class="elim-banner-svg" viewBox="0 0 360 54" preserveAspectRatio="none" fill="none" aria-hidden="true">
+          <div class="elim-notif-banner">
+            <svg class="elim-banner-svg" viewBox="0 0 720 88" preserveAspectRatio="none" fill="none" aria-hidden="true">
               <defs>
-                <linearGradient id="bannerFill" x1="0" y1="0" x2="0" y2="54" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#8f0d16" stop-opacity="0.72" />
-                  <stop offset="50%" stop-color="#3c060b" stop-opacity="0.88" />
-                  <stop offset="100%" stop-color="#6b0a12" stop-opacity="0.76" />
+                <linearGradient id="bannerFill" x1="0" y1="0" x2="0" y2="88" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" style="stop-color: var(--el-banner-fill-1)" stop-opacity="0.86" />
+                  <stop offset="50%" style="stop-color: var(--el-banner-fill-2)" stop-opacity="0.95" />
+                  <stop offset="100%" style="stop-color: var(--el-banner-fill-3)" stop-opacity="0.9" />
                 </linearGradient>
               </defs>
-              <polygon points="18,4 342,4 355,27 342,50 18,50 5,27" fill="url(#bannerFill)" stroke="#ff323b" stroke-width="2" />
-              <polyline points="22,9 338,9" stroke="rgba(255, 190, 190, 0.55)" stroke-width="1" />
-              <polyline points="22,45 338,45" stroke="rgba(255, 190, 190, 0.45)" stroke-width="1" />
+              <polygon points="28,5 692,5 712,44 692,83 28,83 8,44" fill="url(#bannerFill)" style="stroke: var(--el-banner-stroke)" stroke-width="2.5" />
+              <polyline points="34,12 686,12" style="stroke: var(--el-banner-inner)" stroke-width="1.2" />
+              <polyline points="34,76 686,76" style="stroke: var(--el-banner-inner)" stroke-width="1.2" />
               <!-- Bright angled left/right hex brackets -->
-              <polyline points="17,4 5,27 17,50" stroke="#ff5e66" stroke-width="3.2" stroke-linecap="square" />
-              <polyline points="343,4 355,27 343,50" stroke="#ff5e66" stroke-width="3.2" stroke-linecap="square" />
+              <polyline points="27,5 8,44 27,83" style="stroke: var(--el-banner-bracket)" stroke-width="4" stroke-linecap="square" />
+              <polyline points="693,5 712,44 693,83" style="stroke: var(--el-banner-bracket)" stroke-width="4" stroke-linecap="square" />
             </svg>
-            <div class="elim-label">ELIMINATED</div>
+            <div class="elim-notif-label">ELIMINATED</div>
           </div>
 
           <div class="team-name-block">
-            <div id="team-name-text" class="team-name-text">TEAM NAME</div>
+            <div id="team-name-text" class="elim-notif-name">TEAM NAME</div>
           </div>
         </div>
       </div>

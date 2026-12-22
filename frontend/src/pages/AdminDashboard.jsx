@@ -668,14 +668,16 @@ export default function AdminDashboard({
                         ZONE {zSnap.currentZone} / {zSnap.totalZones}
                       </span>
                       <div className="text-xs leading-tight">
-                        <div className={`font-bold uppercase tracking-wider ${zSnap.phase === 'shrinking' ? 'text-rose-400' : zSnap.phase === 'delay' ? 'text-amber-300' : 'text-purple-200'}`}>
+                        <div className={`font-bold uppercase tracking-wider ${zSnap.phase === 'shrinking' ? 'text-rose-400' : (zSnap.phase === 'delay' || zSnap.phase === 'appear') ? 'text-amber-300' : 'text-purple-200'}`}>
                           {zSnap.phase === 'shrinking'
                             ? `Safe Zone is now shrinking (${formatMMSS(zSnap.phaseRemainingSec)})`
-                            : zSnap.phase === 'delay'
-                              ? `Safe Zone will shrink in ${formatMMSS(zSnap.phaseRemainingSec)}`
-                              : zSnap.phase === 'complete'
-                                ? 'Final Safe Zone Closed'
-                                : 'Timer & Safe Zone Standby'}
+                            : zSnap.phase === 'appear'
+                              ? `1st Safe Zone appears in ${formatMMSS(zSnap.phaseRemainingSec)}`
+                              : zSnap.phase === 'delay'
+                                ? `Safe Zone will shrink in ${formatMMSS(zSnap.phaseRemainingSec)}`
+                                : zSnap.phase === 'complete'
+                                  ? 'Final Safe Zone Closed'
+                                  : 'Timer & Safe Zone Standby'}
                         </div>
                         <div className="text-[11px] text-purple-300/80 font-mono">
                           Zones Remaining: <strong className="text-cyan-300">{zSnap.remainingZones}</strong> • Top-Bar: <strong className={tSnap.active ? 'text-emerald-300' : 'text-slate-300'}>{tSnap.active ? 'RUNNING' : 'STOPPED'}</strong>
