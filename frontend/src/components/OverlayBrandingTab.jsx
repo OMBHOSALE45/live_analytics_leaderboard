@@ -44,6 +44,7 @@ export default function OverlayBrandingTab({
 
   const initialZoneTotal = Math.max(1, Math.min(12, Number(zCfg.totalZones || 7)));
   const [zoneTotal, setZoneTotal] = useState(String(initialZoneTotal));
+  const [firstZoneAppearSec, setFirstZoneAppearSec] = useState(String(Math.max(0, Number(zCfg.firstZoneAppearSec) || 0)));
   const [zonePhases, setZonePhases] = useState(() => normalizeEditablePhases(zCfg.phases, initialZoneTotal));
   const [savingAd, setSavingAd] = useState(false);
   const [savingZone, setSavingZone] = useState(false);
@@ -80,6 +81,7 @@ export default function OverlayBrandingTab({
     const nextTotal = Math.max(1, Math.min(12, Number(tournament.zoneConfig.totalZones || 7)));
     lastValidTotalRef.current = nextTotal;
     setZoneTotal(String(nextTotal));
+    setFirstZoneAppearSec(String(Math.max(0, Number(tournament.zoneConfig.firstZoneAppearSec) || 0)));
     setZonePhases(normalizeEditablePhases(tournament.zoneConfig.phases, nextTotal));
   }, [tournament?.zoneConfig]);
 
@@ -188,6 +190,12 @@ export default function OverlayBrandingTab({
       notify('err', 'Enter Total Zones between 1 and 12 before saving');
       return;
     }
+    const appearStr = String(firstZoneAppearSec ?? '').trim();
+    const appearVal = appearStr === '' ? 0 : Number.parseInt(appearStr, 10);
+    if (!Number.isFinite(appearVal) || appearVal < 0 || appearVal > 3600) {
+      notify('err', 'Enter valid 1st Zone Appear time (0-3600 sec) before saving');
+      return;
+    }
     const activeRows = zonePhases.slice(0, parsedTotal);
     const validatedPhases = [];
     for (const row of activeRows) {
@@ -217,7 +225,7 @@ export default function OverlayBrandingTab({
         '/api/admin/zone/config',
         {
           method: 'POST',
-          body: JSON.stringify({ totalZones: parsedTotal, phases: validatedPhases })
+          body: JSON.stringify({ totalZones: parsedTotal, firstZoneAppearSec: appearVal, phases: validatedPhases })
         },
         onUnauthorized
       );
@@ -225,6 +233,7 @@ export default function OverlayBrandingTab({
       const savedTotal = Math.max(1, Math.min(12, Number(res?.zoneConfig?.totalZones || parsedTotal)));
       lastValidTotalRef.current = savedTotal;
       setZoneTotal(String(savedTotal));
+      setFirstZoneAppearSec(String(Math.max(0, Number(res?.zoneConfig?.firstZoneAppearSec ?? appearVal) || 0)));
       setZonePhases(normalizeEditablePhases(res?.zoneConfig?.phases || validatedPhases, savedTotal));
       if (typeof onTournamentUpdated === 'function') onTournamentUpdated(res);
       notify('ok', `Safe Zone schedule saved (${savedTotal} zones)`);
@@ -614,11 +623,13 @@ export default function OverlayBrandingTab({
                 <div className="font-bold uppercase tracking-wider text-purple-200">
                   {snap.phase === 'shrinking'
                     ? 'Safe Zone is now shrinking'
-                    : snap.phase === 'delay'
-                      ? `Safe Zone will shrink in ${formatMMSS(snap.phaseRemainingSec)}`
-                      : snap.phase === 'complete'
-                        ? 'Final Safe Zone Closed'
-                        : 'Standby (Ready for Timer & Zone 1)'}
+                    : snap.phase === 'appear'
+                      ? `1st Safe Zone appears in ${formatMMSS(snap.phaseRemainingSec)}`
+                      : snap.phase === 'delay'
+                        ? `Safe Zone will shrink in ${formatMMSS(snap.phaseRemainingSec)}`
+                        : snap.phase === 'complete'
+                          ? 'Final Safe Zone Closed'
+                          : 'Standby (Ready for Timer & Zone 1)'}
                 </div>
                 <div className="text-purple-300/80 font-mono">
                   Timer: <strong className={timerSnap.active ? 'text-emerald-300' : 'text-slate-300'}>{timerSnap.active ? 'RUNNING' : 'STOPPED'}</strong> • Remaining Zones: <strong className="text-amber-300">{snap.remainingZones}</strong>
@@ -710,6 +721,7 @@ export default function OverlayBrandingTab({
                 zoneDirtyRef.current = true;
                 lastValidTotalRef.current = activeZoneCount;
                 setZoneTotal(String(activeZoneCount));
+                setFirstZoneAppearSec('0');
                 setZonePhases(normalizeEditablePhases(buildDefaultZonePhases(activeZoneCount), activeZoneCount));
               }}
               className="px-2.5 py-1 rounded bg-purple-900/70 border border-purple-700/60 text-purple-200 hover:border-cyan-400 font-bold"
@@ -728,6 +740,29 @@ export default function OverlayBrandingTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-purple-950/70">
+                <tr className="bg-emerald-950/20 hover:bg-emerald-950/35">
+                  <td className="px-3 py-1.5 font-bold text-emerald-300">1st Zone Appear</td>
+                  <td className="px-3 py-1.5">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="sec"
+                      value={firstZoneAppearSec}
+                      onChange={(e) => {
+                        const cleaned = String(e.target.value ?? '').replace(/[^\d]/g, '');
+                        zoneDirtyRef.current = true;
+                        setFirstZoneAppearSec(cleaned);
+                      }}
+                      className="w-20 px-2 py-0.5 rounded bg-[#0c051a] border border-emerald-700/70 text-emerald-300 placeholder:text-purple-500/60"
+                    />
+                    <span className="ml-2 text-purple-300/75">
+                      ({firstZoneAppearSec === '' ? '--:--' : formatMMSS(firstZoneAppearSec)})
+                    </span>
+                  </td>
+                  <td className="px-3 py-1.5 text-purple-300/60 text-[11px]">
+                    Until 1st circle appears
+                  </td>
+                </tr>
                 {visibleZonePhases.map((row, idx) => (
                   <tr key={row.zone} className="hover:bg-purple-950/35">
                     <td className="px-3 py-1.5 font-bold text-cyan-300">Zone {row.zone}</td>
