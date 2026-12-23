@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { adminApiFetch, adminMediaUpload, buildOverlayShareUrl, copyTextToClipboard } from '../utils/authApi';
 import { buildDefaultZonePhases, computeTimerSnapshot, computeZoneSnapshot, formatMMSS } from '../utils/zoneTimer';
+import StreamStartsPanel from './StreamStartsPanel';
+import CastersDeskPanel from './CastersDeskPanel';
+import AllTeamsPanel from './AllTeamsPanel';
 
 function normalizeEditablePhases(phases, totalZones = 7) {
   const count = Math.max(1, Math.min(12, Number(totalZones) || 7));
@@ -11,6 +14,418 @@ function normalizeEditablePhases(phases, totalZones = 7) {
     delaySec: list[i]?.delaySec != null && list[i]?.delaySec !== '' ? String(list[i].delaySec) : String(defaults[i].delaySec),
     shrinkSec: list[i]?.shrinkSec != null && list[i]?.shrinkSec !== '' ? String(list[i].shrinkSec) : String(defaults[i].shrinkSec)
   }));
+}
+
+function StreamStartsControlCard({
+  tournament,
+  onUnauthorized,
+  onTournamentUpdated,
+  notify
+}) {
+  const ss = tournament?.streamStarts || {};
+  const normalizeSource = (v) => (v === 'transparent' || v === 'local_file' ? v : 'schedule');
+  const [form, setForm] = useState({
+    headline: ss.headline || 'STREAM STARTS IN',
+    tagline: ss.tagline || 'DROP IN SOON!',
+    bgmLabel: ss.bgmLabel || 'WINTERLANDS LOBBY I',
+    statusText: ss.statusText || 'STANDBY',
+    squadsLabel: ss.squadsLabel || '12 SQUADS • LOBBY LIVE',
+    socialsText: ss.socialsText || 'YT • IG • DISCORD',
+    durationSec: String(Number(ss.durationSec) || 300),
+    videoSource: normalizeSource(ss.videoSource),
+    localVideoUrl: ss.localVideoUrl || '',
+    localVideoName: ss.localVideoName || ''
+  });
+  const [busy, setBusy] = useState('');
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const videoInputRef = useRef(null);
+  const dirtyRef = useRef(false);
+
+  useEffect(() => {
+    if (!tournament?.streamStarts || dirtyRef.current) return;
+    const next = tournament.streamStarts;
+    setForm({
+      headline: next.headline || 'STREAM STARTS IN',
+      tagline: next.tagline || 'DROP IN SOON!',
+      bgmLabel: next.bgmLabel || 'WINTERLANDS LOBBY I',
+      statusText: next.statusText || 'STANDBY',
+      squadsLabel: next.squadsLabel || '12 SQUADS • LOBBY LIVE',
+      socialsText: next.socialsText || 'YT • IG • DISCORD',
+      durationSec: String(Number(next.durationSec) || 300),
+      videoSource: normalizeSource(next.videoSource),
+      localVideoUrl: next.localVideoUrl || '',
+      localVideoName: next.localVideoName || ''
+    });
+  }, [tournament?.streamStarts]);
+
+  const sendUpdate = async (action = 'save', override = {}) => {
+    setBusy(action);
+    try {
+      const parsedDur = Math.max(10, Math.min(7200, Math.round(Number(override.durationSec ?? form.durationSec) || 300)));
+      const res = await adminApiFetch(
+        '/api/admin/overlays/stream-starts',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            action,
+            headline: form.headline,
+            tagline: form.tagline,
+            bgmLabel: form.bgmLabel,
+            statusText: form.statusText,
+            squadsLabel: form.squadsLabel,
+            socialsText: form.socialsText,
+            durationSec: parsedDur,
+            videoSource: override.videoSource ?? form.videoSource,
+            localVideoUrl: override.localVideoUrl ?? form.localVideoUrl,
+            localVideoName: override.localVideoName ?? form.localVideoName
+          })
+        },
+        onUnauthorized
+      );
+      dirtyRef.current = false;
+      if (typeof onTournamentUpdated === 'function') onTournamentUpdated(res);
+      notify('ok', override.okMessage || (action === 'start' ? 'Countdown started live on OBS' : action === 'pause' ? 'Countdown paused' : action === 'reset' ? `Countdown reset to ${formatMMSS(parsedDur)}` : 'Stream Starts In panel saved'));
+    } catch (err) {
+      notify('err', err?.message || 'Failed to update Stream Starts In panel');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const handleUploadLocalVideo = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingVideo(true);
+    try {
+      const res = await adminMediaUpload(file, onUnauthorized);
+      const uploadedUrl = res?.url || '';
+      const uploadedName = res?.filename || res?.fileName || file.name || uploadedUrl;
+      setForm((p) => ({
+        ...p,
+        videoSource: 'local_file',
+        localVideoUrl: uploadedUrl,
+        localVideoName: uploadedName
+      }));
+      await sendUpdate('save', {
+        videoSource: 'local_file',
+        localVideoUrl: uploadedUrl,
+        localVideoName: uploadedName,
+        okMessage: `Uploaded & pushed live: ${uploadedName}`
+      });
+    } catch (err) {
+      notify('err', err?.message || 'Local video upload failed');
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
+  const handleCopy = async () => {
+    const url = buildOverlayShareUrl('/?view=starting');
+    const ok = await copyTextToClipboard(url);
+    notify('ok', ok ? `Stream Starts In link copied: ${url}` : url);
+  };
+
+  const livePreviewState = {
+    ...(tournament?.streamStarts || {}),
+    ...form,
+    durationSec: Math.max(10, Math.min(7200, Number(form.durationSec) || 300))
+  };
+
+  return (
+    <section className="xl:col-span-2 bg-[#140a28]/95 border border-purple-700/60 rounded-md p-4 space-y-4 shadow-xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-purple-900/60 pb-2.5">
+        <div>
+          <h2 className="font-esports font-black text-xl uppercase tracking-wide text-amber-300">
+            Stream Starts In Panel (All 10 Designs)
+          </h2>
+          <p className="text-[11px] text-purple-300/80">
+            Full-colour painterly sketchy frame with compact centered highlights video slot (auto-switches with Design Studio).
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="px-3 py-1.5 rounded text-xs font-bold uppercase bg-purple-950 border border-purple-600/60 text-cyan-300 hover:border-cyan-400 transition"
+        >
+          Copy OBS Link (/?view=starting)
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-4 items-start">
+        <div className="space-y-3 text-xs">
+          {/* Timer Quick Controls */}
+          <div className="bg-[#0d0521]/90 border border-purple-800/60 rounded p-3 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold uppercase tracking-wider text-purple-200">Countdown Controls</span>
+              <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${ss.isRunning ? 'bg-emerald-900/70 text-emerald-300 border border-emerald-500/50' : 'bg-purple-950 text-amber-300 border border-purple-700/60'}`}>
+                {ss.isRunning ? 'Running Live' : 'Paused / Ready'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[120, 300, 600, 900].map((sec) => (
+                <button
+                  key={sec}
+                  type="button"
+                  onClick={() => {
+                    dirtyRef.current = true;
+                    setForm((p) => ({ ...p, durationSec: String(sec) }));
+                  }}
+                  className={`px-2.5 py-1 rounded border text-[11px] font-mono font-bold transition ${
+                    Number(form.durationSec) === sec
+                      ? 'bg-amber-400 text-[#180d00] border-amber-300'
+                      : 'bg-purple-950/70 text-purple-200 border-purple-800/70 hover:border-cyan-400'
+                  }`}
+                >
+                  {sec / 60}m
+                </button>
+              ))}
+              <input
+                type="number"
+                min={10}
+                max={7200}
+                value={form.durationSec}
+                onChange={(e) => {
+                  dirtyRef.current = true;
+                  setForm((p) => ({ ...p, durationSec: e.target.value }));
+                }}
+                aria-label="Countdown Duration Seconds"
+                className="w-20 px-2 py-1 rounded bg-[#090414] border border-purple-700/60 text-amber-300 font-mono text-[11px]"
+              />
+              <span className="self-center text-[10px] text-purple-400">sec</span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                disabled={Boolean(busy)}
+                onClick={() => sendUpdate('start')}
+                className="py-1.5 rounded font-esports font-black uppercase tracking-wider bg-emerald-500 text-[#052315] hover:brightness-110 transition disabled:opacity-60"
+              >
+                {busy === 'start' ? '...' : 'Start'}
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(busy)}
+                onClick={() => sendUpdate('pause')}
+                className="py-1.5 rounded font-esports font-black uppercase tracking-wider bg-amber-400 text-[#1e1200] hover:brightness-110 transition disabled:opacity-60"
+              >
+                {busy === 'pause' ? '...' : 'Pause'}
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(busy)}
+                onClick={() => sendUpdate('reset')}
+                className="py-1.5 rounded font-esports font-black uppercase tracking-wider bg-rose-600 text-white hover:brightness-110 transition disabled:opacity-60"
+              >
+                {busy === 'reset' ? '...' : 'Reset'}
+              </button>
+            </div>
+          </div>
+
+          {/* Highlights Video Slot Mode */}
+          <div>
+            <label className="block text-[10.5px] font-bold uppercase text-purple-300 mb-1">
+              Center Highlights Video Slot
+            </label>
+            <select
+              value={form.videoSource}
+              onChange={(e) => {
+                dirtyRef.current = true;
+                setForm((p) => ({ ...p, videoSource: e.target.value }));
+              }}
+              className="w-full px-2.5 py-1.5 rounded bg-[#090414] border border-purple-700/60 text-white font-bold text-xs"
+            >
+              <option value="schedule">Use Schedule Highlights Clip (URL / YT / Upload)</option>
+              <option value="local_file">Local Video Upload (PC MP4 / WebM / MOV / Image)</option>
+              <option value="transparent">Transparent Cutout (Video behind OBS Source)</option>
+            </select>
+          </div>
+
+          {form.videoSource === 'local_file' && (
+            <div className="space-y-2 p-2.5 rounded bg-black/40 border border-dashed border-cyan-500/50">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] text-purple-200 truncate" title={form.localVideoName || form.localVideoUrl}>
+                  {form.localVideoName || form.localVideoUrl || 'No local video uploaded yet'}
+                </span>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  {form.localVideoUrl && (
+                    <button
+                      type="button"
+                      disabled={uploadingVideo || Boolean(busy)}
+                      onClick={() => {
+                        setForm((p) => ({ ...p, localVideoUrl: '', localVideoName: '' }));
+                        sendUpdate('save', {
+                          videoSource: 'local_file',
+                          localVideoUrl: '',
+                          localVideoName: '',
+                          okMessage: 'Cleared uploaded video'
+                        });
+                      }}
+                      className="px-2 py-1 rounded bg-rose-950/80 border border-rose-700/60 text-rose-200 text-[10px] font-bold uppercase hover:bg-rose-900/70"
+                    >
+                      Clear
+                    </button>
+                  )}
+                  <label className="cursor-pointer px-2.5 py-1 rounded bg-cyan-500 text-black font-esports font-black text-[11px] uppercase tracking-wider hover:brightness-110">
+                    {uploadingVideo ? 'UPLOADING...' : 'Choose Video'}
+                    <input
+                      ref={videoInputRef}
+                      type="file"
+                      accept="video/*,image/*"
+                      disabled={uploadingVideo}
+                      onChange={handleUploadLocalVideo}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+              <p className="text-[10px] text-purple-400">
+                Supports MP4, WebM, MOV, PNG, JPG, WEBP, GIF (up to 150 MB). Stored on server so OBS Browser Sources play it directly, muted &amp; looped.
+              </p>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-[10.5px] font-bold uppercase text-purple-300 mb-1">Headline</label>
+              <input
+                type="text"
+                value={form.headline}
+                onChange={(e) => { dirtyRef.current = true; setForm((p) => ({ ...p, headline: e.target.value })); }}
+                className="w-full px-2.5 py-1.5 rounded bg-[#090414] border border-purple-700/60 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold uppercase text-purple-300 mb-1">Callout Tagline</label>
+              <input
+                type="text"
+                value={form.tagline}
+                onChange={(e) => { dirtyRef.current = true; setForm((p) => ({ ...p, tagline: e.target.value })); }}
+                className="w-full px-2.5 py-1.5 rounded bg-[#090414] border border-purple-700/60 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold uppercase text-purple-300 mb-1">Status Badge</label>
+              <input
+                type="text"
+                value={form.statusText}
+                onChange={(e) => { dirtyRef.current = true; setForm((p) => ({ ...p, statusText: e.target.value })); }}
+                className="w-full px-2.5 py-1.5 rounded bg-[#090414] border border-purple-700/60 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold uppercase text-purple-300 mb-1">BGM Label</label>
+              <input
+                type="text"
+                value={form.bgmLabel}
+                onChange={(e) => { dirtyRef.current = true; setForm((p) => ({ ...p, bgmLabel: e.target.value })); }}
+                className="w-full px-2.5 py-1.5 rounded bg-[#090414] border border-purple-700/60 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold uppercase text-purple-300 mb-1">Squads Strip</label>
+              <input
+                type="text"
+                value={form.squadsLabel}
+                onChange={(e) => { dirtyRef.current = true; setForm((p) => ({ ...p, squadsLabel: e.target.value })); }}
+                className="w-full px-2.5 py-1.5 rounded bg-[#090414] border border-purple-700/60 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[10.5px] font-bold uppercase text-purple-300 mb-1">Socials Text</label>
+              <input
+                type="text"
+                value={form.socialsText}
+                onChange={(e) => { dirtyRef.current = true; setForm((p) => ({ ...p, socialsText: e.target.value })); }}
+                className="w-full px-2.5 py-1.5 rounded bg-[#090414] border border-purple-700/60 text-white"
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={Boolean(busy)}
+            onClick={() => sendUpdate('save')}
+            className="w-full py-2 rounded font-esports font-black text-sm uppercase tracking-wider bg-gradient-to-r from-[#5BE2FF] to-[#34bce0] text-[#091c2e] hover:brightness-110 transition disabled:opacity-60"
+          >
+            {busy === 'save' ? 'Saving...' : 'Save Stream Starts In Settings'}
+          </button>
+        </div>
+
+        {/* Live 16:9 Scaled Broadcast Preview */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-mono text-purple-300 uppercase">
+            <span>Live Broadcast Preview (1085×610)</span>
+            <span>Theme: {tournament?.designTheme?.presetId || 'jolly-roger'}</span>
+          </div>
+          <StreamStartsPanel
+            streamStarts={livePreviewState}
+            schedule={tournament?.schedule || {}}
+            leaderboardHeader={tournament?.leaderboard?.header || {}}
+            designPresetId={tournament?.designTheme?.presetId || ''}
+          />
+        </div>
+      </div>
+
+      {/* Casters Desk & All Teams Live Previews + Quick Copy Links */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 pt-3 border-t border-purple-900/60">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="font-esports font-black text-base uppercase text-cyan-300">
+                Casters Desk (Talent Desk — All 10 Designs)
+              </div>
+              <div className="text-[10.5px] text-purple-300/80">
+                Two side-by-side 16:9 transparent OBS camera cutouts.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                const url = buildOverlayShareUrl('/?view=casters');
+                const ok = await copyTextToClipboard(url);
+                notify('ok', ok ? `Casters Desk link copied: ${url}` : url);
+              }}
+              className="px-2.5 py-1 rounded text-[11px] font-bold uppercase bg-purple-950 border border-purple-600/60 text-cyan-300 hover:border-cyan-400 transition flex-shrink-0"
+            >
+              Copy /?view=casters
+            </button>
+          </div>
+          <CastersDeskPanel designPresetId={tournament?.designTheme?.presetId || ''} />
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="font-esports font-black text-base uppercase text-amber-300">
+                All Teams (Teams Playing — All 10 Designs)
+              </div>
+              <div className="text-[10.5px] text-purple-300/80">
+                4×3 slanted parallelogram showcase of all 12 teams &amp; logos.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                const url = buildOverlayShareUrl('/?view=teams');
+                const ok = await copyTextToClipboard(url);
+                notify('ok', ok ? `All Teams link copied: ${url}` : url);
+              }}
+              className="px-2.5 py-1 rounded text-[11px] font-bold uppercase bg-purple-950 border border-purple-600/60 text-cyan-300 hover:border-cyan-400 transition flex-shrink-0"
+            >
+              Copy /?view=teams
+            </button>
+          </div>
+          <AllTeamsPanel
+            tournament={tournament}
+            designPresetId={tournament?.designTheme?.presetId || ''}
+          />
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export default function OverlayBrandingTab({
@@ -775,6 +1190,13 @@ export default function OverlayBrandingTab({
           </div>
         </div>
       </div>
+
+      <StreamStartsControlCard
+        tournament={tournament}
+        onUnauthorized={onUnauthorized}
+        onTournamentUpdated={onTournamentUpdated}
+        notify={notify}
+      />
     </div>
   );
 }
