@@ -271,6 +271,7 @@
         startedAtMs: 0,
         offsetSec: 0,
         totalZones: 7,
+        firstZoneAppearSec: 0,
         phases: defaultPhases(7)
       };
       let clockOffsetMs = 0;
@@ -310,6 +311,19 @@
         }
         const nowMs = Date.now() + clockOffsetMs;
         let elapsed = Math.max(0, (nowMs - session.startedAtMs) / 1000 + (session.offsetSec || 0));
+        const firstAppearSec = Math.max(0, Number(session.firstZoneAppearSec) || 0);
+        if (firstAppearSec > 0) {
+          if (elapsed < firstAppearSec) {
+            return {
+              phase: 'appear',
+              currentZone: 0,
+              totalZones,
+              phaseRemainingSec: Math.max(0, firstAppearSec - elapsed),
+              progress: Math.max(0, Math.min(1, elapsed / firstAppearSec))
+            };
+          }
+          elapsed -= firstAppearSec;
+        }
         for (let i = 0; i < phases.length; i += 1) {
           const p = phases[i];
           const zNum = Number(p.zone) || (i + 1);
@@ -350,7 +364,7 @@
         lastIconKind = kind;
         iconEl.classList.toggle('pulse-alert', kind === 'shrinking');
         if (kind === 'shrinking') iconEl.innerHTML = SVG_TRIANGLE_ALERT;
-        else if (kind === 'delay') iconEl.innerHTML = SVG_HOURGLASS;
+        else if (kind === 'delay' || kind === 'appear') iconEl.innerHTML = SVG_HOURGLASS;
         else if (kind === 'complete') iconEl.innerHTML = SVG_COMPLETE;
         else iconEl.innerHTML = SVG_STANDBY;
       }
@@ -360,12 +374,18 @@
         countEl.textContent = snap.currentZone + ' / ' + snap.totalZones;
 
         alertCardEl.classList.toggle('is-shrinking', snap.phase === 'shrinking');
-        alertCardEl.classList.toggle('is-delay', snap.phase === 'delay');
+        alertCardEl.classList.toggle('is-delay', snap.phase === 'delay' || snap.phase === 'appear');
         setIcon(snap.phase);
 
         if (snap.phase === 'shrinking') {
           line1El.textContent = 'Safe Zone is';
           line2El.textContent = 'now shrinking';
+          progressTrackEl.classList.add('show');
+          progressFillEl.style.width = (snap.progress * 100).toFixed(1) + '%';
+        } else if (snap.phase === 'appear') {
+          const urgent = snap.phaseRemainingSec <= 10;
+          line1El.textContent = '1st Safe Zone';
+          line2El.innerHTML = 'appears in <span class="countdown-num' + (urgent ? ' urgent' : '') + '">' + formatMMSS(snap.phaseRemainingSec) + '</span>';
           progressTrackEl.classList.add('show');
           progressFillEl.style.width = (snap.progress * 100).toFixed(1) + '%';
         } else if (snap.phase === 'delay') {
@@ -397,6 +417,7 @@
           startedAtMs: Number(payload.startedAtMs || 0),
           offsetSec: Number(payload.offsetSec || 0),
           totalZones: Number(payload.totalZones || (Array.isArray(payload.phases) ? payload.phases.length : 7) || 7),
+          firstZoneAppearSec: Number(payload.firstZoneAppearSec ?? session.firstZoneAppearSec ?? 0),
           phases: Array.isArray(payload.phases) && payload.phases.length > 0 ? payload.phases : session.phases
         };
         render();
@@ -434,6 +455,9 @@
             ? msg.data.zoneConfig.phases
             : session.phases;
           session.totalZones = Number(msg.data.zoneConfig.totalZones || session.phases.length || 7);
+          if (msg.data.zoneConfig.firstZoneAppearSec !== undefined) {
+            session.firstZoneAppearSec = Number(msg.data.zoneConfig.firstZoneAppearSec) || 0;
+          }
           render();
         }
       }

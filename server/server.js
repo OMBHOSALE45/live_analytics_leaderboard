@@ -580,8 +580,14 @@ function getActiveZonePhases() {
   return buildDefaultZonePhases(7);
 }
 
+function getFirstZoneAppearSec() {
+  const n = Number(tournamentStore.data?.zoneConfig?.firstZoneAppearSec);
+  return Number.isFinite(n) && n >= 0 ? Math.min(3600, Math.round(n)) : 0;
+}
+
 function computeZoneState(nowMs = Date.now()) {
   const phases = getActiveZonePhases();
+  const firstZoneAppearSec = getFirstZoneAppearSec();
   const totalZones = phases.length;
   if (!zoneSession.active || !zoneSession.startedAtMs) {
     return {
@@ -592,6 +598,7 @@ function computeZoneState(nowMs = Date.now()) {
       currentZone: 0,
       remainingZones: totalZones,
       totalZones,
+      firstZoneAppearSec,
       phaseRemainingSec: 0,
       phaseDurationSec: 0,
       progress: 0,
@@ -600,6 +607,26 @@ function computeZoneState(nowMs = Date.now()) {
     };
   }
   let elapsed = Math.max(0, (nowMs - zoneSession.startedAtMs) / 1000 + (zoneSession.offsetSec || 0));
+  if (firstZoneAppearSec > 0) {
+    if (elapsed < firstZoneAppearSec) {
+      return {
+        active: true,
+        startedAtMs: zoneSession.startedAtMs,
+        offsetSec: zoneSession.offsetSec,
+        phase: 'appear',
+        currentZone: 0,
+        remainingZones: totalZones,
+        totalZones,
+        firstZoneAppearSec,
+        phaseRemainingSec: Math.max(0, firstZoneAppearSec - elapsed),
+        phaseDurationSec: firstZoneAppearSec,
+        progress: Math.max(0, Math.min(1, elapsed / firstZoneAppearSec)),
+        phases,
+        serverNowMs: nowMs
+      };
+    }
+    elapsed -= firstZoneAppearSec;
+  }
   for (let i = 0; i < phases.length; i += 1) {
     const p = phases[i];
     const zNum = Number(p.zone) || (i + 1);
@@ -614,6 +641,7 @@ function computeZoneState(nowMs = Date.now()) {
         currentZone: zNum,
         remainingZones: Math.max(0, totalZones - zNum),
         totalZones,
+        firstZoneAppearSec,
         phaseRemainingSec: Math.max(0, delaySec - elapsed),
         phaseDurationSec: delaySec,
         progress: Math.max(0, Math.min(1, elapsed / delaySec)),
@@ -631,6 +659,7 @@ function computeZoneState(nowMs = Date.now()) {
         currentZone: zNum,
         remainingZones: Math.max(0, totalZones - zNum),
         totalZones,
+        firstZoneAppearSec,
         phaseRemainingSec: Math.max(0, shrinkSec - elapsed),
         phaseDurationSec: shrinkSec,
         progress: Math.max(0, Math.min(1, elapsed / shrinkSec)),
@@ -648,6 +677,7 @@ function computeZoneState(nowMs = Date.now()) {
     currentZone: totalZones,
     remainingZones: 0,
     totalZones,
+    firstZoneAppearSec,
     phaseRemainingSec: 0,
     phaseDurationSec: 0,
     progress: 1,
