@@ -117,9 +117,10 @@
       ).replace(/\/+$/, '');
       const overlayKey = (params.get('key') || '').trim();
       const keyQs = overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '';
-      const STREAM_URL = streamOrigin + '/api/stream' + keyQs;
-      const WS_URL = streamOrigin.replace(/^http/i, 'ws') + '/ws' + keyQs;
+      const WS_URL = streamOrigin.replace(/^http/i, 'ws') + '/ws' + keyQs + (keyQs ? '&' : '?') + 'subscribe=timer,leaderboard,design';
       const RECONNECT_MS = 1000;
+      if (typeof window.__claimDesignChannel === 'function') window.__claimDesignChannel();
+      else window.__ffwsDesignClaimed = true;
 
       const timerEl = document.getElementById('hud-timer');
       const teamsEl = document.getElementById('hud-teams-alive');
@@ -131,11 +132,9 @@
       let clockOffsetMs = 0;
       let timerInterval = null;
       let socket = null;
-      let eventSource = null;
       let reconnectTimer = null;
-      let wsEverOpened = false;
+      let retryDelayMs = RECONNECT_MS;
       let wsConnected = false;
-      let sseConnected = false;
       let lastRxMs = 0;
 
       function formatMMSS(totalSeconds) {
@@ -249,12 +248,7 @@
           try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) {}
           socket = null;
         }
-        if (eventSource) {
-          try { eventSource.close(); } catch (_) {}
-          eventSource = null;
-        }
         wsConnected = false;
-        sseConnected = false;
       }
 
       function handleStreamPayload(msg) {
@@ -272,97 +266,46 @@
         }
       }
 
-      function scheduleReconnect(delayMs) {
+      function scheduleReconnect() {
         if (reconnectTimer !== null) return;
+        const wait = retryDelayMs;
+        retryDelayMs = Math.min(10000, Math.round(retryDelayMs * 1.6));
         reconnectTimer = setTimeout(function () {
           reconnectTimer = null;
           connectStream();
-        }, delayMs || RECONNECT_MS);
-      }
-
-      function connectSseFallback() {
-        if (eventSource) return;
-        try {
-          eventSource = new EventSource(STREAM_URL);
-        } catch (_) {
-          scheduleReconnect(1500);
-          return;
-        }
-
-        eventSource.onopen = function () {
-          sseConnected = true;
-          lastRxMs = Date.now();
-          fetchTimerAndState();
-        };
-
-        eventSource.onmessage = function (evt) {
-          lastRxMs = Date.now();
-          try {
-            handleStreamPayload(JSON.parse(evt.data));
-          } catch (_) {}
-        };
-
-        eventSource.addEventListener('timer', function (evt) {
-          lastRxMs = Date.now();
-          try {
-            const msg = evt && evt.data ? JSON.parse(evt.data) : null;
-            applyServerTimer(msg);
-          } catch (_) {
-            handleTimerAction('toggle');
-          }
-        });
-
-        eventSource.addEventListener('design', function (evt) {
-          lastRxMs = Date.now();
-          try {
-            const d = evt && evt.data ? JSON.parse(evt.data) : null;
-            if (d && d.presetId && typeof window.__applyOverlayDesign === 'function') {
-              window.__applyOverlayDesign(d.presetId);
-            }
-          } catch (_) {}
-        });
-
-        eventSource.onerror = function () {
-          sseConnected = false;
-          try { eventSource.close(); } catch (_) {}
-          eventSource = null;
-          scheduleReconnect(1500);
-        };
+        }, wait);
       }
 
       function connectStream() {
         closeTransports();
-        if (typeof WebSocket === 'function') {
-          try {
-            const ws = new WebSocket(WS_URL);
-            socket = ws;
-            ws.onopen = function () {
-              wsConnected = true;
-              wsEverOpened = true;
-              lastRxMs = Date.now();
-            };
-            ws.onmessage = function (evt) {
-              lastRxMs = Date.now();
-              try {
-                handleStreamPayload(JSON.parse(evt.data));
-              } catch (_) {}
-            };
-            ws.onerror = function () {
-              wsConnected = false;
-            };
-            ws.onclose = function () {
-              if (socket !== ws) return;
-              socket = null;
-              wsConnected = false;
-              if (!wsEverOpened) connectSseFallback();
-              else scheduleReconnect(RECONNECT_MS);
-            };
-            return;
-          } catch (_) {
+        if (typeof WebSocket !== 'function') return;
+        try {
+          const ws = new WebSocket(WS_URL);
+          socket = ws;
+          ws.onopen = function () {
+            wsConnected = true;
+            retryDelayMs = RECONNECT_MS;
+            lastRxMs = Date.now();
+          };
+          ws.onmessage = function (evt) {
+            lastRxMs = Date.now();
+            try {
+              handleStreamPayload(JSON.parse(evt.data));
+            } catch (_) {}
+          };
+          ws.onerror = function () {
+            wsConnected = false;
+          };
+          ws.onclose = function () {
+            if (socket !== ws) return;
             socket = null;
-          }
+            wsConnected = false;
+            scheduleReconnect();
+          };
+        } catch (_) {
+          socket = null;
+          scheduleReconnect();
         }
-        connectSseFallback();
       }
 
       document.addEventListener('visibilitychange', function () {
@@ -379,14 +322,14 @@
       fetchTimerAndState();
       connectStream();
       setInterval(function () {
-        if (wsConnected && lastRxMs > 0 && (Date.now() - lastRxMs) > 35000) {
+        if (wsConnected && lastRxMs > 0 && (Date.now() - lastRxMs) > 65000) {
           connectStream();
           return;
         }
-        if (!wsConnected && !sseConnected) {
+        if (!wsConnected) {
           fetchTimerAndState();
         }
-      }, 2000);
+      }, 4000);
     })();
   </script>
 </body>

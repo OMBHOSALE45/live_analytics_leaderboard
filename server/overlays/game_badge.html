@@ -182,6 +182,10 @@
       ).replace(/\/+$/, '');
       const overlayKey = (params.get('key') || '').trim();
       const keyQs = overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '';
+      const wsOrigin = streamOrigin.replace(/^http/i, 'ws');
+      const wsUrl = wsOrigin + '/ws' + keyQs + (keyQs ? '&' : '?') + 'subscribe=tournament,design';
+      if (typeof window.__claimDesignChannel === 'function') window.__claimDesignChannel();
+      else window.__ffwsDesignClaimed = true;
 
       const gameOverride = (params.get('game') || '').trim();
       const mapOverride = (params.get('map') || '').trim();
@@ -189,8 +193,9 @@
       const gameEl = document.getElementById('game-text');
       const mapEl = document.getElementById('map-text');
 
-      let eventSource = null;
+      let socket = null;
       let reconnectTimer = null;
+      let retryDelayMs = 1000;
 
       function fitElementText(el, minPx) {
         if (!el) return;
@@ -252,51 +257,51 @@
 
       function scheduleReconnect() {
         if (reconnectTimer !== null) return;
+        const wait = retryDelayMs;
+        retryDelayMs = Math.min(10000, Math.round(retryDelayMs * 1.6));
         reconnectTimer = setTimeout(function () {
           reconnectTimer = null;
           connectStream();
-        }, 1500);
+        }, wait);
       }
 
       function connectStream() {
-        if (eventSource) {
-          try { eventSource.close(); } catch (_) { }
-          eventSource = null;
+        if (socket) {
+          try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) { }
+          socket = null;
         }
         try {
-          eventSource = new EventSource(streamOrigin + '/api/stream' + keyQs);
+          const ws = new WebSocket(wsUrl);
+          socket = ws;
+          ws.onopen = function () {
+            retryDelayMs = 1000;
+          };
+          ws.onmessage = function (evt) {
+            try {
+              const p = JSON.parse(evt.data);
+              if (p && p.type === 'design:update' && p.data && p.data.presetId) {
+                if (typeof window.__applyOverlayDesign === 'function') window.__applyOverlayDesign(p.data.presetId);
+                return;
+              }
+              if (p && p.type === 'tournament:update' && p.data) {
+                if (p.data.designTheme && p.data.designTheme.presetId && typeof window.__applyOverlayDesign === 'function') {
+                  window.__applyOverlayDesign(p.data.designTheme.presetId);
+                }
+                resolveFromTournament(p.data);
+                return;
+              }
+              const t = p?.data?.tournament || p?.tournament;
+              if (t) resolveFromTournament(t);
+            } catch (_) { }
+          };
+          ws.onclose = function () {
+            if (socket !== ws) return;
+            socket = null;
+            scheduleReconnect();
+          };
         } catch (_) {
           scheduleReconnect();
-          return;
         }
-        eventSource.addEventListener('init', function (evt) {
-          try {
-            const p = JSON.parse(evt.data);
-            if (p?.data?.tournament) resolveFromTournament(p.data.tournament);
-          } catch (_) { }
-        });
-        eventSource.addEventListener('tournament', function (evt) {
-          try {
-            const p = JSON.parse(evt.data);
-            if (p?.tournament) resolveFromTournament(p.tournament);
-          } catch (_) { }
-        });
-        eventSource.onmessage = function (evt) {
-          try {
-            const p = JSON.parse(evt.data);
-            if (p && p.type === 'tournament:update' && p.data) {
-              resolveFromTournament(p.data);
-              return;
-            }
-            const t = p?.data?.tournament || p?.tournament;
-            if (t) resolveFromTournament(t);
-          } catch (_) { }
-        };
-        eventSource.onerror = function () {
-          try { eventSource.close(); } catch (_) { }
-          eventSource = null;
-          scheduleReconnect();
-        };
       }
 
       fetch(streamOrigin + '/api/tournament/state' + keyQs, { cache: 'no-store' })

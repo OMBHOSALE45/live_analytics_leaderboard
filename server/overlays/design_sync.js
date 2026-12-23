@@ -213,15 +213,14 @@
   const keyQs = overlayKey ? '?key=' + encodeURIComponent(overlayKey) : '';
 
   const wsOrigin = streamOrigin.replace(/^http/i, 'ws');
-  const wsUrl = wsOrigin + '/ws' + keyQs;
-  const sseUrl = streamOrigin + '/api/stream' + keyQs;
+  const wsUrl = wsOrigin + '/ws' + keyQs + (keyQs ? '&' : '?') + 'subscribe=design';
 
   let socket = null;
-  let eventSource = null;
   let reconnectTimer = null;
-  let wsEverOpened = false;
+  let startTimer = null;
   let wsConnected = false;
-  let sseConnected = false;
+  let claimedByHost = Boolean(window.__ffwsDesignClaimed);
+  let retryDelayMs = 1000;
   let lastRxMs = 0;
 
   async function fetchCurrentDesign() {
@@ -248,16 +247,19 @@
   }
 
   function closeTransport() {
+    if (startTimer !== null) {
+      clearTimeout(startTimer);
+      startTimer = null;
+    }
+    if (reconnectTimer !== null) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
     if (socket) {
       try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) {}
       socket = null;
     }
-    if (eventSource) {
-      try { eventSource.close(); } catch (_) {}
-      eventSource = null;
-    }
     wsConnected = false;
-    sseConnected = false;
   }
 
   function handleStreamPayload(msg) {
@@ -269,85 +271,64 @@
     }
   }
 
-  function scheduleReconnect(delayMs) {
-    if (reconnectTimer !== null) return;
+  function scheduleReconnect() {
+    if (claimedByHost || isAdminLocation() || reconnectTimer !== null) return;
+    const wait = retryDelayMs;
+    retryDelayMs = Math.min(10000, Math.round(retryDelayMs * 1.6));
     reconnectTimer = setTimeout(function () {
       reconnectTimer = null;
       connectStream();
-    }, delayMs || 1500);
-  }
-
-  function connectSseFallback() {
-    if (isAdminLocation() || eventSource) return;
-    try {
-      eventSource = new EventSource(sseUrl);
-    } catch (_) {
-      scheduleReconnect(2000);
-      return;
-    }
-    eventSource.onopen = function () {
-      sseConnected = true;
-      lastRxMs = Date.now();
-    };
-    eventSource.addEventListener('design', function (evt) {
-      lastRxMs = Date.now();
-      try {
-        const d = JSON.parse(evt.data);
-        if (d && d.presetId) applyDesignId(d.presetId);
-      } catch (_) {}
-    });
-    eventSource.onmessage = function (evt) {
-      lastRxMs = Date.now();
-      try {
-        handleStreamPayload(JSON.parse(evt.data));
-      } catch (_) {}
-    };
-    eventSource.onerror = function () {
-      sseConnected = false;
-      try { eventSource.close(); } catch (_) {}
-      eventSource = null;
-      scheduleReconnect(2000);
-    };
+    }, wait);
   }
 
   function connectStream() {
-    if (isAdminLocation()) return;
+    if (claimedByHost || isAdminLocation()) return;
     closeTransport();
-    if (typeof WebSocket === 'function') {
-      try {
-        const ws = new WebSocket(wsUrl);
-        socket = ws;
-        ws.onopen = function () {
-          wsConnected = true;
-          wsEverOpened = true;
-          lastRxMs = Date.now();
-        };
-        ws.onmessage = function (evt) {
-          lastRxMs = Date.now();
-          try {
-            handleStreamPayload(JSON.parse(evt.data));
-          } catch (_) {}
-        };
-        ws.onerror = function () {
-          wsConnected = false;
-        };
-        ws.onclose = function () {
-          if (socket !== ws) return;
-          socket = null;
-          wsConnected = false;
-          if (!wsEverOpened) connectSseFallback();
-          else scheduleReconnect(1500);
-        };
-        return;
-      } catch (_) {
+    if (typeof WebSocket !== 'function') return;
+    try {
+      const ws = new WebSocket(wsUrl);
+      socket = ws;
+      ws.onopen = function () {
+        wsConnected = true;
+        retryDelayMs = 1000;
+        lastRxMs = Date.now();
+      };
+      ws.onmessage = function (evt) {
+        lastRxMs = Date.now();
+        try {
+          handleStreamPayload(JSON.parse(evt.data));
+        } catch (_) {}
+      };
+      ws.onerror = function () {
+        wsConnected = false;
+      };
+      ws.onclose = function () {
+        if (socket !== ws) return;
         socket = null;
-      }
+        wsConnected = false;
+        scheduleReconnect();
+      };
+    } catch (_) {
+      socket = null;
+      scheduleReconnect();
     }
-    connectSseFallback();
   }
 
+  // Host overlays that already maintain a WebSocket call this so ONLY 1 WS is opened per page (0 SSE!)
+  window.__claimDesignChannel = function () {
+    claimedByHost = true;
+    window.__ffwsDesignClaimed = true;
+    closeTransport();
+  };
+
   fetchCurrentDesign();
-  connectStream();
+  // Defer opening a standalone design-only WebSocket briefly so host overlay scripts can claim the channel first
+  startTimer = setTimeout(function () {
+    startTimer = null;
+    if (!claimedByHost && !window.__ffwsDesignClaimed) {
+      connectStream();
+    }
+  }, 150);
 
   // Instant same-browser sync fallback via BroadcastChannel + localStorage
   try {
@@ -364,17 +345,23 @@
     }
   });
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) fetchCurrentDesign();
+    if (!document.hidden && !claimedByHost) {
+      fetchCurrentDesign();
+      if (!wsConnected) connectStream();
+    }
   });
 
+  // Only poll if standalone WS is disconnected (saves HTTP/1.1 slots completely)
   setInterval(function () {
-    if (wsConnected && lastRxMs > 0 && (Date.now() - lastRxMs) > 35000) {
+    if (claimedByHost || window.__ffwsDesignClaimed || isAdminLocation()) return;
+    if (wsConnected && lastRxMs > 0 && (Date.now() - lastRxMs) > 65000) {
       connectStream();
       return;
     }
-    // Always run lightweight backup sync so static/proxy overlays never get stuck on stale theme
-    fetchCurrentDesign();
-  }, 4000);
+    if (!wsConnected) {
+      fetchCurrentDesign();
+    }
+  }, 12000);
 
   window.__applyOverlayDesign = applyDesignId;
 })();

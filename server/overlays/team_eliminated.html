@@ -534,8 +534,9 @@
       const DEFAULT_DISPLAY_MS = 3100;
       const MIN_GAP_MS = 3500;
       const wsOrigin = streamOrigin.replace(/^http/i, 'ws');
-      const wsUrl = wsOrigin + '/ws' + keyQs;
-      const sseUrl = streamOrigin + '/api/stream' + keyQs;
+      const wsUrl = wsOrigin + '/ws' + keyQs + (keyQs ? '&' : '?') + 'subscribe=elimination,leaderboard,design';
+      if (typeof window.__claimDesignChannel === 'function') window.__claimDesignChannel();
+      else window.__ffwsDesignClaimed = true;
 
       let activeEpoch = 0;
       const shownKeys = new Set(); // "<epoch>:<colorName>" — client guard against duplicates
@@ -547,11 +548,9 @@
       let gapTimer = null;
 
       let socket = null;
-      let eventSource = null;
       let reconnectTimer = null;
-      let wsEverOpened = false;
+      let retryDelayMs = 1000;
       let wsConnected = false;
-      let sseConnected = false;
       let lastRxMs = 0;
 
       function resolveLogoUrl(rawLogo) {
@@ -690,17 +689,14 @@
           try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) {}
           socket = null;
         }
-        if (eventSource) {
-          try { eventSource.close(); } catch (_) {}
-          eventSource = null;
-        }
         wsConnected = false;
-        sseConnected = false;
       }
 
       function handleStreamMessage(msg) {
         if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'elimination:notify' && msg.data) {
+        if (msg.type === 'design:update' && msg.data && msg.data.presetId) {
+          if (typeof window.__applyOverlayDesign === 'function') window.__applyOverlayDesign(msg.data.presetId);
+        } else if (msg.type === 'elimination:notify' && msg.data) {
           enqueueNotification(msg.data);
         } else if (msg.type === 'elimination:reset') {
           resetAllNotifications(msg.data?.resetEpoch);
@@ -712,84 +708,45 @@
         }
       }
 
-      function scheduleReconnect(delayMs) {
+      function scheduleReconnect() {
         if (reconnectTimer !== null) return;
+        const wait = retryDelayMs;
+        retryDelayMs = Math.min(10000, Math.round(retryDelayMs * 1.6));
         reconnectTimer = setTimeout(function () {
           reconnectTimer = null;
           connectStream();
-        }, delayMs || 1000);
-      }
-
-      function connectSseFallback() {
-        if (eventSource) return;
-        try {
-          eventSource = new EventSource(sseUrl);
-        } catch (_) {
-          scheduleReconnect(1500);
-          return;
-        }
-        eventSource.onopen = function () {
-          sseConnected = true;
-          lastRxMs = Date.now();
-          fetchActiveElimination();
-        };
-        eventSource.addEventListener('elimination', function (evt) {
-          lastRxMs = Date.now();
-          try { enqueueNotification(JSON.parse(evt.data)); } catch (_) {}
-        });
-        eventSource.addEventListener('elimination_reset', function (evt) {
-          lastRxMs = Date.now();
-          try {
-            const parsed = JSON.parse(evt.data);
-            resetAllNotifications(parsed?.resetEpoch);
-          } catch (_) {
-            resetAllNotifications();
-          }
-        });
-        eventSource.onmessage = function (evt) {
-          lastRxMs = Date.now();
-          try { handleStreamMessage(JSON.parse(evt.data)); } catch (_) {}
-        };
-        eventSource.onerror = function () {
-          sseConnected = false;
-          try { eventSource.close(); } catch (_) {}
-          eventSource = null;
-          scheduleReconnect(1500);
-        };
+        }, wait);
       }
 
       function connectStream() {
         closeTransports();
-        if (typeof WebSocket === 'function') {
-          try {
-            const ws = new WebSocket(wsUrl);
-            socket = ws;
-            ws.onopen = function () {
-              wsConnected = true;
-              wsEverOpened = true;
-              lastRxMs = Date.now();
-              fetchActiveElimination();
-            };
-            ws.onmessage = function (evt) {
-              lastRxMs = Date.now();
-              try { handleStreamMessage(JSON.parse(evt.data)); } catch (_) {}
-            };
-            ws.onerror = function () {
-              wsConnected = false;
-            };
-            ws.onclose = function () {
-              if (socket !== ws) return;
-              socket = null;
-              wsConnected = false;
-              if (!wsEverOpened) connectSseFallback();
-              else scheduleReconnect(1000);
-            };
-            return;
-          } catch (_) {
+        if (typeof WebSocket !== 'function') return;
+        try {
+          const ws = new WebSocket(wsUrl);
+          socket = ws;
+          ws.onopen = function () {
+            wsConnected = true;
+            retryDelayMs = 1000;
+            lastRxMs = Date.now();
+            fetchActiveElimination();
+          };
+          ws.onmessage = function (evt) {
+            lastRxMs = Date.now();
+            try { handleStreamMessage(JSON.parse(evt.data)); } catch (_) {}
+          };
+          ws.onerror = function () {
+            wsConnected = false;
+          };
+          ws.onclose = function () {
+            if (socket !== ws) return;
             socket = null;
-          }
+            wsConnected = false;
+            scheduleReconnect();
+          };
+        } catch (_) {
+          socket = null;
+          scheduleReconnect();
         }
-        connectSseFallback();
       }
 
       document.addEventListener('visibilitychange', function () {
@@ -802,10 +759,10 @@
       fetchActiveElimination();
       connectStream();
       setInterval(function () {
-        if (wsConnected && lastRxMs > 0 && (Date.now() - lastRxMs) > 35000) {
+        if (wsConnected && lastRxMs > 0 && (Date.now() - lastRxMs) > 65000) {
           connectStream();
         }
-      }, 3000);
+      }, 5000);
     })();
   </script>
 </body>

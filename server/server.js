@@ -135,6 +135,39 @@ function isAllowedCorsOrigin(origin) {
 }
 
 const weaponPngBufferCache = new Map();
+const imageBufferCache = new Map();
+const IMAGE_UPLOAD_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif']);
+
+function sendCachedImage(req, res, filePath) {
+  const stat = fs.statSync(filePath);
+  const etag = `"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, {
+      'ETag': etag,
+      'Cache-Control': 'public, max-age=86400'
+    });
+    res.end();
+    return;
+  }
+  const cached = imageBufferCache.get(filePath);
+  let buf;
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    buf = cached.buf;
+  } else {
+    buf = fs.readFileSync(filePath);
+    if (imageBufferCache.size > 200) imageBufferCache.clear();
+    imageBufferCache.set(filePath, { buf, mtimeMs: stat.mtimeMs, size: stat.size });
+  }
+  res.writeHead(200, {
+    'Content-Type': contentType,
+    'Content-Length': buf.length,
+    'ETag': etag,
+    'Cache-Control': 'public, max-age=86400'
+  });
+  res.end(buf);
+}
 
 function listWeaponPngStems() {
   const stems = new Map();
@@ -409,7 +442,7 @@ function syncPointsFormatIfChanged(isStartup = false) {
 syncPointsFormatIfChanged(true);
 
 // Connected clients for live streaming
-const wsClients = new Set();
+const wsClients = new Map(); // socket -> { channels: Set|null, pendingByType: Map<string, Buffer>, drainAttached: boolean, lastSeenMs: number }
 const sseClients = new Set();
 const streamBarriers = new Map(); // barrierKey -> Map<streamId, timestampMs>
 
@@ -463,18 +496,21 @@ function writeLiveStateFiles(state, immediate = false) {
   }
 }
 
-function broadcastWsMessage(type, data) {
+function broadcastWsMessage(type, data, { channel = null, replaceable = true } = {}) {
+  if (wsClients.size === 0) return;
   const payload = JSON.stringify({
     type,
     timestamp: new Date().toISOString(),
     data
   });
-  for (const client of Array.from(wsClients)) {
-    if (!client.destroyed && client.writable) {
-      sendWsFrame(client, payload);
-    } else {
+  const frameBuf = encodeWsFrame(payload);
+  for (const [client, meta] of Array.from(wsClients.entries())) {
+    if (!client || client.destroyed || !client.writable) {
       wsClients.delete(client);
+      continue;
     }
+    if (channel && meta.channels && !meta.channels.has(channel)) continue;
+    sendWsEncoded(client, frameBuf, { eventType: type, replaceable });
   }
 }
 
@@ -508,7 +544,7 @@ function computeTimerState(nowMs = Date.now()) {
 
 function broadcastTimerState(extra = {}) {
   const snap = { ...computeTimerState(), ...extra };
-  broadcastWsMessage('timer:update', snap);
+  broadcastWsMessage('timer:update', snap, { channel: 'timer', replaceable: true });
   broadcastSseEvent('timer', snap);
   return snap;
 }
@@ -520,21 +556,27 @@ function broadcastState(state) {
     data: state
   });
 
-  // Broadcast WebSocket
-  for (const client of Array.from(wsClients)) {
-    if (!client.destroyed && client.writable) {
-      sendWsFrame(client, payload);
-    } else {
-      wsClients.delete(client);
+  // Broadcast WebSocket (pre-encoded once, backpressure-guarded, channel-filtered)
+  if (wsClients.size > 0) {
+    const frameBuf = encodeWsFrame(payload);
+    for (const [client, meta] of Array.from(wsClients.entries())) {
+      if (!client || client.destroyed || !client.writable) {
+        wsClients.delete(client);
+        continue;
+      }
+      if (meta.channels && !meta.channels.has('leaderboard')) continue;
+      sendWsEncoded(client, frameBuf, { eventType: 'leaderboard:update', replaceable: true });
     }
   }
 
-  // Broadcast SSE
-  for (const res of Array.from(sseClients)) {
-    try {
-      res.write(`data: ${payload}\n\n`);
-    } catch {
-      sseClients.delete(res);
+  // Broadcast SSE (legacy fallback only)
+  if (sseClients.size > 0) {
+    for (const res of Array.from(sseClients)) {
+      try {
+        res.write(`data: ${payload}\n\n`);
+      } catch {
+        sseClients.delete(res);
+      }
     }
   }
 }
@@ -549,19 +591,25 @@ function broadcastTournament(tournamentState) {
     }
   });
 
-  for (const client of Array.from(wsClients)) {
-    if (!client.destroyed && client.writable) {
-      sendWsFrame(client, payload);
-    } else {
-      wsClients.delete(client);
+  if (wsClients.size > 0) {
+    const frameBuf = encodeWsFrame(payload);
+    for (const [client, meta] of Array.from(wsClients.entries())) {
+      if (!client || client.destroyed || !client.writable) {
+        wsClients.delete(client);
+        continue;
+      }
+      if (meta.channels && !meta.channels.has('tournament')) continue;
+      sendWsEncoded(client, frameBuf, { eventType: 'tournament:update', replaceable: true });
     }
   }
 
-  for (const res of Array.from(sseClients)) {
-    try {
-      res.write(`data: ${payload}\n\n`);
-    } catch {
-      sseClients.delete(res);
+  if (sseClients.size > 0) {
+    for (const res of Array.from(sseClients)) {
+      try {
+        res.write(`data: ${payload}\n\n`);
+      } catch {
+        sseClients.delete(res);
+      }
     }
   }
 }
@@ -688,15 +736,7 @@ function computeZoneState(nowMs = Date.now()) {
 
 function broadcastZoneState(extra = {}) {
   const snap = { ...computeZoneState(), ...extra };
-  const wsPayload = JSON.stringify({
-    type: 'zone:update',
-    timestamp: new Date().toISOString(),
-    data: snap
-  });
-  for (const client of Array.from(wsClients)) {
-    if (!client.destroyed && client.writable) sendWsFrame(client, wsPayload);
-    else wsClients.delete(client);
-  }
+  broadcastWsMessage('zone:update', snap, { channel: 'zone', replaceable: true });
   broadcastSseEvent('zone', snap);
   return snap;
 }
@@ -780,7 +820,7 @@ function pumpEliminationQueue() {
     serverNowMs: now
   };
   elimSession.current = payload;
-  broadcastWsMessage('elimination:notify', payload);
+  broadcastWsMessage('elimination:notify', payload, { channel: 'elimination', replaceable: false });
   broadcastSseEvent('elimination', payload);
 
   if (elimSession.queue.length > 0) {
@@ -818,7 +858,7 @@ function resetEliminationSession() {
   elimSession.queue = [];
   elimSession.current = null;
   elimSession.lastDispatchedAtMs = 0;
-  broadcastWsMessage('elimination:reset', { resetEpoch: store.resetEpoch });
+  broadcastWsMessage('elimination:reset', { resetEpoch: store.resetEpoch }, { channel: 'elimination', replaceable: false });
   broadcastSseEvent('elimination_reset', { resetEpoch: store.resetEpoch });
 }
 
@@ -886,40 +926,136 @@ function serveMediaWithRange(req, res, filePath) {
   fs.createReadStream(filePath).pipe(res);
 }
 
-// RFC 6455 Minimal WebSocket Implementation
-function sendWsFrame(socket, message) {
-  try {
-    if (!socket || socket.destroyed || !socket.writable) {
-      wsClients.delete(socket);
-      return;
-    }
-    const payload = Buffer.from(message, 'utf8');
-    const length = payload.length;
-    let header;
+// RFC 6455 High-Performance WebSocket with Backpressure Coalescing, Channel Sub & Heartbeat
+const WS_SOFT_BUFFER_LIMIT = 64 * 1024;   // 64 KB: coalesce replaceable snapshots to latest only
+const WS_DISCRETE_BUFFER_LIMIT = 512 * 1024; // 512 KB: protect discrete events on brief jitter
+const WS_HARD_BUFFER_LIMIT = 1024 * 1024; // 1 MB: reap stalled/dead sockets immediately
+const WS_PING_INTERVAL_MS = 25000;
+const WS_DEAD_IDLE_MS = 65000;
+const WS_PING_FRAME = Buffer.from([0x89, 0x00]);
+const WS_PONG_FRAME = Buffer.from([0x8A, 0x00]);
 
-    if (length < 126) {
-      header = Buffer.from([0x81, length]);
-    } else if (length < 65536) {
-      header = Buffer.alloc(4);
-      header[0] = 0x81;
-      header[1] = 126;
-      header.writeUInt16BE(length, 2);
-    } else {
-      header = Buffer.alloc(10);
-      header[0] = 0x81;
-      header[1] = 127;
-      header.writeBigUInt64BE(BigInt(length), 2);
-    }
+function encodeWsFrame(message) {
+  const payload = Buffer.from(message, 'utf8');
+  const length = payload.length;
+  let header;
+  if (length < 126) {
+    header = Buffer.from([0x81, length]);
+  } else if (length < 65536) {
+    header = Buffer.alloc(4);
+    header[0] = 0x81;
+    header[1] = 126;
+    header.writeUInt16BE(length, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[0] = 0x81;
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(length), 2);
+  }
+  return Buffer.concat([header, payload]);
+}
 
-    socket.write(Buffer.concat([header, payload]));
-  } catch {
-    wsClients.delete(socket);
+function dropWsClient(socket, destroy = false) {
+  wsClients.delete(socket);
+  if (destroy && socket && !socket.destroyed) {
+    try { socket.destroy(); } catch {}
   }
 }
+
+function attachWsDrain(socket, meta) {
+  if (meta.drainAttached) return;
+  meta.drainAttached = true;
+  socket.once('drain', () => {
+    meta.drainAttached = false;
+    if (!wsClients.has(socket) || socket.destroyed || !socket.writable) {
+      dropWsClient(socket, false);
+      return;
+    }
+    const entries = Array.from(meta.pendingByType.entries());
+    meta.pendingByType.clear();
+    for (const [evType, buf] of entries) {
+      if (socket.writableLength > WS_HARD_BUFFER_LIMIT) {
+        dropWsClient(socket, true);
+        return;
+      }
+      if (socket.writableLength > WS_SOFT_BUFFER_LIMIT) {
+        meta.pendingByType.set(evType, buf);
+        attachWsDrain(socket, meta);
+        return;
+      }
+      try {
+        if (!socket.write(buf)) {
+          attachWsDrain(socket, meta);
+          break;
+        }
+      } catch {
+        dropWsClient(socket, true);
+        return;
+      }
+    }
+  });
+}
+
+function sendWsEncoded(socket, frameBuf, { eventType = '', replaceable = true } = {}) {
+  const meta = wsClients.get(socket);
+  try {
+    if (!meta || !socket || socket.destroyed || !socket.writable) {
+      dropWsClient(socket, false);
+      return;
+    }
+    const buffered = socket.writableLength || 0;
+    if (buffered > WS_HARD_BUFFER_LIMIT) {
+      dropWsClient(socket, true);
+      return;
+    }
+    if (buffered > WS_SOFT_BUFFER_LIMIT) {
+      if (replaceable && eventType) {
+        // Keep ONLY the newest snapshot for this event type — zero stale backlog
+        meta.pendingByType.set(eventType, frameBuf);
+        attachWsDrain(socket, meta);
+        return;
+      }
+      if (buffered > WS_DISCRETE_BUFFER_LIMIT) {
+        return;
+      }
+    }
+    if (!socket.write(frameBuf)) {
+      attachWsDrain(socket, meta);
+    }
+  } catch {
+    dropWsClient(socket, true);
+  }
+}
+
+function sendWsFrame(socket, message, opts = {}) {
+  if (!socket || socket.destroyed || !socket.writable) {
+    dropWsClient(socket, false);
+    return;
+  }
+  sendWsEncoded(socket, encodeWsFrame(message), opts);
+}
+
+// Reap dead/half-open remote WebSocket connections automatically
+const wsHeartbeatTimer = setInterval(() => {
+  if (wsClients.size === 0) return;
+  const now = Date.now();
+  for (const [socket, meta] of Array.from(wsClients.entries())) {
+    if (!socket || socket.destroyed || !socket.writable || (now - meta.lastSeenMs) > WS_DEAD_IDLE_MS) {
+      dropWsClient(socket, true);
+      continue;
+    }
+    if ((socket.writableLength || 0) <= WS_SOFT_BUFFER_LIMIT) {
+      try { socket.write(WS_PING_FRAME); } catch { dropWsClient(socket, true); }
+    }
+  }
+}, WS_PING_INTERVAL_MS);
+if (typeof wsHeartbeatTimer.unref === 'function') wsHeartbeatTimer.unref();
 
 // RFC 6455 Client Frame Unmasker & Action Handler
 function handleClientFrame(socket, buf) {
   if (buf.length < 2) return;
+  const meta = wsClients.get(socket);
+  if (meta) meta.lastSeenMs = Date.now();
   const firstByte = buf[0];
   const secondByte = buf[1];
   const opcode = firstByte & 0x0f;
@@ -927,12 +1063,16 @@ function handleClientFrame(socket, buf) {
   // Opcode 0x8: Connection Close Frame
   if (opcode === 0x8) {
     socket.end();
-    wsClients.delete(socket);
+    dropWsClient(socket, false);
     return;
   }
   // Opcode 0x9: Ping Frame -> Respond with Pong (0x8A)
   if (opcode === 0x9) {
-    socket.write(Buffer.from([0x8A, 0x00]));
+    try { socket.write(WS_PONG_FRAME); } catch { dropWsClient(socket, true); }
+    return;
+  }
+  // Opcode 0xA: Pong Frame -> Activity already recorded above
+  if (opcode === 0xA) {
     return;
   }
   // Opcode 0x1: Text Frame
@@ -995,31 +1135,81 @@ function handleWsUpgrade(req, socket, head) {
   ].join('\r\n');
 
   socket.setNoDelay(true);
+  if (typeof socket.setKeepAlive === 'function') socket.setKeepAlive(true, 15000);
   socket.write(responseHeaders);
-  wsClients.add(socket);
 
-  // Send initial state immediately (avoid redundant HTTP fetches from OBS overlays)
+  // Parse optional ?subscribe=leaderboard,tournament,zone,timer,design,elimination
+  let channels = null;
+  try {
+    const parsedUrl = new URL(req.url || '/ws', 'http://localhost');
+    const rawSub = (parsedUrl.searchParams.get('subscribe') || '').trim();
+    if (rawSub) {
+      const list = rawSub.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+      if (list.length > 0 && !list.includes('all')) {
+        channels = new Set(list);
+      }
+    }
+  } catch {}
+
+  const meta = {
+    channels,
+    pendingByType: new Map(),
+    drainAttached: false,
+    lastSeenMs: Date.now()
+  };
+  wsClients.set(socket, meta);
+  const wants = (ch) => !channels || channels.has(ch);
+
+  // Send initial state immediately ONLY for subscribed channels
   const nowIso = new Date().toISOString();
-  sendWsFrame(socket, JSON.stringify({
-    type: 'init',
-    timestamp: nowIso,
-    data: store.getState()
-  }));
-  sendWsFrame(socket, JSON.stringify({
-    type: 'timer:update',
-    timestamp: nowIso,
-    data: computeTimerState()
-  }));
-  sendWsFrame(socket, JSON.stringify({
-    type: 'zone:update',
-    timestamp: nowIso,
-    data: computeZoneState()
-  }));
-  sendWsFrame(socket, JSON.stringify({
-    type: 'design:update',
-    timestamp: nowIso,
-    data: tournamentStore.getState(store.teamNameMap).designTheme
-  }));
+  if (wants('leaderboard')) {
+    sendWsFrame(socket, JSON.stringify({
+      type: 'init',
+      timestamp: nowIso,
+      data: store.getState()
+    }), { eventType: 'leaderboard:update', replaceable: true });
+  }
+  if (wants('tournament')) {
+    sendWsFrame(socket, JSON.stringify({
+      type: 'tournament:update',
+      timestamp: nowIso,
+      data: {
+        ...tournamentStore.getState(store.teamNameMap),
+        availableLogos: listAvailableLogos()
+      }
+    }), { eventType: 'tournament:update', replaceable: true });
+  }
+  if (wants('timer')) {
+    sendWsFrame(socket, JSON.stringify({
+      type: 'timer:update',
+      timestamp: nowIso,
+      data: computeTimerState()
+    }), { eventType: 'timer:update', replaceable: true });
+  }
+  if (wants('zone')) {
+    sendWsFrame(socket, JSON.stringify({
+      type: 'zone:update',
+      timestamp: nowIso,
+      data: computeZoneState()
+    }), { eventType: 'zone:update', replaceable: true });
+  }
+  if (wants('design')) {
+    sendWsFrame(socket, JSON.stringify({
+      type: 'design:update',
+      timestamp: nowIso,
+      data: tournamentStore.getState(store.teamNameMap).designTheme
+    }), { eventType: 'design:update', replaceable: true });
+  }
+  if (wants('elimination')) {
+    const activeElim = getActiveEliminationState();
+    if (activeElim.active) {
+      sendWsFrame(socket, JSON.stringify({
+        type: 'elimination:notify',
+        timestamp: nowIso,
+        data: activeElim.active
+      }), { eventType: 'elimination:notify', replaceable: false });
+    }
+  }
 
   socket.on('data', (buf) => {
     try {
@@ -1027,9 +1217,9 @@ function handleWsUpgrade(req, socket, head) {
     } catch {}
   });
 
-  socket.on('end', () => wsClients.delete(socket));
-  socket.on('close', () => wsClients.delete(socket));
-  socket.on('error', () => wsClients.delete(socket));
+  socket.on('end', () => dropWsClient(socket, false));
+  socket.on('close', () => dropWsClient(socket, false));
+  socket.on('error', () => dropWsClient(socket, false));
 }
 
 function sendJson(res, statusCode, payload, extraHeaders = {}) {
@@ -1557,13 +1747,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 404, { error: 'Logo file not found' });
     }
     try {
-      const data = fs.readFileSync(target);
-      const ext = path.extname(target).toLowerCase();
-      res.writeHead(200, {
-        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-        'Cache-Control': 'no-cache'
-      });
-      return res.end(data);
+      return sendCachedImage(req, res, target);
     } catch {
       return sendJson(res, 500, { error: 'Failed to read logo file' });
     }
@@ -2011,15 +2195,7 @@ const server = http.createServer(async (req, res) => {
       const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
       broadcastTournament(nextTournament);
       broadcastSseEvent('design', nextTournament.designTheme);
-      const wsPayload = JSON.stringify({
-        type: 'design:update',
-        timestamp: new Date().toISOString(),
-        data: nextTournament.designTheme
-      });
-      for (const client of Array.from(wsClients)) {
-        if (!client.destroyed && client.writable) sendWsFrame(client, wsPayload);
-        else wsClients.delete(client);
-      }
+      broadcastWsMessage('design:update', nextTournament.designTheme, { channel: 'design', replaceable: true });
       await db.logAdminAudit({
         userId: auth.user.id,
         username: auth.user.username,
@@ -2203,15 +2379,7 @@ const server = http.createServer(async (req, res) => {
       const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
       broadcastTournament(nextTournament);
       broadcastSseEvent('design', nextTournament.designTheme);
-      const wsPayload = JSON.stringify({
-        type: 'design:update',
-        timestamp: new Date().toISOString(),
-        data: nextTournament.designTheme
-      });
-      for (const client of Array.from(wsClients)) {
-        if (!client.destroyed && client.writable) sendWsFrame(client, wsPayload);
-        else wsClients.delete(client);
-      }
+      broadcastWsMessage('design:update', nextTournament.designTheme, { channel: 'design', replaceable: true });
       await db.logAdminAudit({
         userId: auth.user.id,
         username: auth.user.username,
@@ -2333,15 +2501,7 @@ const server = http.createServer(async (req, res) => {
       const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
       broadcastTournament(nextTournament);
       broadcastSseEvent('design', nextTournament.designTheme);
-      const wsPayload = JSON.stringify({
-        type: 'design:update',
-        timestamp: new Date().toISOString(),
-        data: nextTournament.designTheme
-      });
-      for (const client of Array.from(wsClients)) {
-        if (!client.destroyed && client.writable) sendWsFrame(client, wsPayload);
-        else wsClients.delete(client);
-      }
+      broadcastWsMessage('design:update', nextTournament.designTheme, { channel: 'design', replaceable: true });
       await db.logAdminAudit({
         userId: auth.user.id,
         username: auth.user.username,
@@ -2395,7 +2555,9 @@ const server = http.createServer(async (req, res) => {
     }
     const maxBytes = 150 * 1024 * 1024;
     const baseName = path.basename(rawName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'media';
-    const savedName = `${Date.now()}_${baseName}${ext}`;
+    const isImageUpload = IMAGE_UPLOAD_EXTS.has(ext);
+    // Overwrite images by clean name to prevent duplicate pileup; keep videos timestamped for active Range streams
+    const savedName = isImageUpload ? `${baseName}${ext}` : `${Date.now()}_${baseName}${ext}`;
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
     const destPath = path.join(UPLOADS_DIR, savedName);
 
@@ -2429,7 +2591,10 @@ const server = http.createServer(async (req, res) => {
       });
 
       const stats = fs.statSync(destPath);
-      const fileUrl = `/uploads/${encodeURIComponent(savedName)}`;
+      if (isImageUpload) imageBufferCache.delete(destPath);
+      const fileUrl = isImageUpload
+        ? `/uploads/${encodeURIComponent(savedName)}?v=${Math.floor(stats.mtimeMs)}`
+        : `/uploads/${encodeURIComponent(savedName)}`;
       await db.logAdminAudit({
         userId: auth.user.id,
         username: auth.user.username,
@@ -2457,6 +2622,10 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 403, { error: 'Forbidden' });
     }
     if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+      const ext = path.extname(resolved).toLowerCase();
+      if (IMAGE_UPLOAD_EXTS.has(ext)) {
+        return sendCachedImage(req, res, resolved);
+      }
       return serveMediaWithRange(req, res, resolved);
     }
     return sendJson(res, 404, { error: 'Uploaded media not found' });

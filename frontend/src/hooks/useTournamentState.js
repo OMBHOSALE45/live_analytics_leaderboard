@@ -1,5 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { appendAuthParams, getApiBaseUrls, getOverlayKeyFromLocation } from '../utils/authApi';
+import { appendAuthParams, getApiBaseUrls, getOverlayKeyFromLocation, resolveStandingsLogo } from '../utils/authApi';
+
+const preloadedTournamentAssets = new Set();
+function preloadAssetsFromList(urls) {
+  if (typeof Image === 'undefined' || !Array.isArray(urls)) return;
+  for (const raw of urls) {
+    const url = resolveStandingsLogo(raw);
+    if (!url || preloadedTournamentAssets.has(url)) continue;
+    preloadedTournamentAssets.add(url);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    if (typeof img.decode === 'function') img.decode().catch(() => {});
+  }
+}
 
 export function useTournamentState({ token = '' } = {}) {
   const [tournament, setTournament] = useState(null);
@@ -44,6 +58,9 @@ export function useTournamentState({ token = '' } = {}) {
       if (nextSig !== lastTournamentSigRef.current) {
         lastTournamentSigRef.current = nextSig;
         setTournament(nextObj);
+        const cumLogos = (nextObj.leaderboard?.cumulativeStandings || []).map((r) => r?.logo);
+        const mapPhotos = (nextObj.schedule?.fixtures || []).map((f) => f?.mapPhoto);
+        preloadAssetsFromList([...cumLogos, ...mapPhotos]);
       }
     }
     if (data.designTheme?.presetId && typeof window !== 'undefined' && typeof window.__applyOverlayDesign === 'function') {
@@ -60,6 +77,7 @@ export function useTournamentState({ token = '' } = {}) {
       if (logosSig !== lastLogosSigRef.current) {
         lastLogosSigRef.current = logosSig;
         setAvailableLogos(data.availableLogos);
+        preloadAssetsFromList(data.availableLogos.map((l) => l?.url));
       }
     }
     setAuthRequired(false);
@@ -126,9 +144,18 @@ export function useTournamentState({ token = '' } = {}) {
 
   useEffect(() => {
     let cancelled = false;
-    let sse = null;
     let ws = null;
+    let wsConnected = false;
+    let retryDelayMs = 1000;
     let pollTimer = null;
+    let reconnectTimer = null;
+
+    // Claim design channel so design_sync.js does not open a duplicate WebSocket
+    if (typeof window !== 'undefined' && typeof window.__claimDesignChannel === 'function') {
+      window.__claimDesignChannel();
+    } else if (typeof window !== 'undefined') {
+      window.__ffwsDesignClaimed = true;
+    }
 
     fetchTournamentState();
     fetchZoneState();
@@ -156,49 +183,72 @@ export function useTournamentState({ token = '' } = {}) {
       }
     };
 
-    try {
-      sse = new EventSource(appendAuthParams('/api/stream', authSuffixParams));
-      sse.onmessage = (ev) => handleEvent(ev.data);
-      sse.addEventListener('zone', (ev) => {
-        if (cancelled) return;
-        try {
-          applyZonePayload(JSON.parse(ev.data));
-        } catch {
-          // ignore bad frame
-        }
-      });
-      sse.addEventListener('timer', (ev) => {
-        if (cancelled) return;
-        try {
-          applyTimerPayload(JSON.parse(ev.data));
-        } catch {
-          // ignore bad frame
-        }
-      });
-    } catch {
-      // ignore SSE fallback failure
-    }
+    const scheduleReconnect = () => {
+      if (cancelled || reconnectTimer !== null) return;
+      const wait = retryDelayMs;
+      retryDelayMs = Math.min(10000, Math.round(retryDelayMs * 1.6));
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        connectWs();
+      }, wait);
+    };
 
-    try {
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const isDevHttpPort = window.location.protocol === 'http:' && ['5173', '5174', '5175', '4173'].includes(window.location.port);
-      const wsHost = isDevHttpPort ? `${window.location.hostname}:3001` : window.location.host;
-      const wsTarget = appendAuthParams(`${proto}//${wsHost}/ws`, authSuffixParams);
-      ws = new WebSocket(wsTarget);
-      ws.onmessage = (ev) => handleEvent(ev.data);
-    } catch {
-      // ignore WS failure
-    }
+    const connectWs = () => {
+      if (cancelled) return;
+      if (ws) {
+        try {
+          ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+          ws.close();
+        } catch { /* noop */ }
+        ws = null;
+      }
+      try {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const isDevHttpPort = window.location.protocol === 'http:' && ['5173', '5174', '5175', '4173'].includes(window.location.port);
+        const wsHost = isDevHttpPort ? `${window.location.hostname}:3001` : window.location.host;
+        const baseWs = appendAuthParams(`${proto}//${wsHost}/ws`, authSuffixParams);
+        const wsTarget = `${baseWs}${baseWs.includes('?') ? '&' : '?'}subscribe=tournament,zone,timer,design`;
+        const nextWs = new WebSocket(wsTarget);
+        ws = nextWs;
+        nextWs.onopen = () => {
+          if (cancelled || ws !== nextWs) return;
+          wsConnected = true;
+          retryDelayMs = 1000;
+        };
+        nextWs.onmessage = (ev) => handleEvent(ev.data);
+        nextWs.onerror = () => {
+          wsConnected = false;
+        };
+        nextWs.onclose = () => {
+          if (ws !== nextWs) return;
+          ws = null;
+          wsConnected = false;
+          scheduleReconnect();
+        };
+      } catch {
+        wsConnected = false;
+        scheduleReconnect();
+      }
+    };
 
+    connectWs();
+
+    // Only poll HTTP while WebSocket is disconnected (keeps HTTP/1.1 slots completely free)
     pollTimer = setInterval(() => {
-      if (!cancelled) fetchTournamentState();
+      if (!cancelled && !wsConnected) fetchTournamentState();
     }, 8000);
 
     return () => {
       cancelled = true;
       clearInterval(pollTimer);
-      try { sse?.close(); } catch { /* noop */ }
-      try { ws?.close(); } catch { /* noop */ }
+      clearTimeout(reconnectTimer);
+      if (ws) {
+        try {
+          ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+          ws.close();
+        } catch { /* noop */ }
+        ws = null;
+      }
     };
   }, [applyPayload, applyTimerPayload, applyZonePayload, fetchTimerState, fetchTournamentState, fetchZoneState, overlayKey, token]);
 
