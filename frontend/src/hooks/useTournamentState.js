@@ -36,6 +36,7 @@ export function useTournamentState({ token = '' } = {}) {
         leaderboard: data.leaderboard,
         schedule: data.schedule,
         underMapAd: data.underMapAd || null,
+        streamStarts: data.streamStarts || null,
         zoneConfig: data.zoneConfig || null,
         designTheme: data.designTheme || null
       };

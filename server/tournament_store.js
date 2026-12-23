@@ -157,6 +157,58 @@ function buildDefaultUnderMapAd(tournamentTitle = 'FFWS GF2026') {
   };
 }
 
+function buildDefaultStreamStarts() {
+  return {
+    headline: 'STREAM STARTS IN',
+    tagline: 'DROP IN SOON!',
+    bgmLabel: 'WINTERLANDS LOBBY I',
+    statusText: 'STANDBY',
+    squadsLabel: '12 SQUADS • LOBBY LIVE',
+    socialsText: 'YT • IG • DISCORD',
+    durationSec: 300,
+    remainingSec: 300,
+    isRunning: false,
+    startedAtMs: null,
+    videoSource: 'schedule', // 'schedule' | 'local_file' | 'transparent'
+    localVideoUrl: '',
+    localVideoName: ''
+  };
+}
+
+function normalizeStreamStarts(raw, prev = null) {
+  const base = prev ? { ...buildDefaultStreamStarts(), ...prev } : buildDefaultStreamStarts();
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const durationSec = Math.max(10, Math.min(7200, Math.round(Number(src.durationSec ?? base.durationSec) || 300)));
+  const remainingRaw = src.remainingSec !== undefined ? Number(src.remainingSec) : Number(base.remainingSec);
+  const remainingSec = Number.isFinite(remainingRaw)
+    ? Math.max(0, Math.min(7200, Math.round(remainingRaw)))
+    : durationSec;
+  const validSources = new Set(['schedule', 'local_file', 'transparent']);
+  const videoSource = validSources.has(src.videoSource)
+    ? src.videoSource
+    : (validSources.has(base.videoSource) ? base.videoSource : 'schedule');
+  const isRunning = src.isRunning !== undefined ? Boolean(src.isRunning) : Boolean(base.isRunning);
+  const startedAtRaw = src.startedAtMs !== undefined ? src.startedAtMs : base.startedAtMs;
+  const startedAtMs = isRunning && Number.isFinite(Number(startedAtRaw)) && Number(startedAtRaw) > 0
+    ? Number(startedAtRaw)
+    : null;
+  return {
+    headline: String(src.headline !== undefined ? src.headline : base.headline).trim() || 'STREAM STARTS IN',
+    tagline: String(src.tagline !== undefined ? src.tagline : base.tagline).trim() || 'DROP IN SOON!',
+    bgmLabel: String(src.bgmLabel !== undefined ? src.bgmLabel : base.bgmLabel).trim() || 'WINTERLANDS LOBBY I',
+    statusText: String(src.statusText !== undefined ? src.statusText : base.statusText).trim() || 'STANDBY',
+    squadsLabel: String(src.squadsLabel !== undefined ? src.squadsLabel : base.squadsLabel).trim() || '12 SQUADS • LOBBY LIVE',
+    socialsText: String(src.socialsText !== undefined ? src.socialsText : base.socialsText).trim(),
+    durationSec,
+    remainingSec,
+    isRunning: Boolean(isRunning && startedAtMs),
+    startedAtMs,
+    videoSource,
+    localVideoUrl: String(src.localVideoUrl !== undefined ? src.localVideoUrl : base.localVideoUrl).trim(),
+    localVideoName: String(src.localVideoName !== undefined ? src.localVideoName : base.localVideoName).trim()
+  };
+}
+
 function buildDefaultCumulativeMap(teamNameMap = {}) {
   const map = {};
   CANONICAL_SLOTS.forEach((slot, idx) => {
@@ -248,6 +300,7 @@ function buildDefaultState(teamNameMap = {}) {
       }
     },
     underMapAd: buildDefaultUnderMapAd('FFWS GF2026'),
+    streamStarts: buildDefaultStreamStarts(),
     zoneConfig: {
       totalZones: 7,
       firstZoneAppearSec: 0,
@@ -517,6 +570,9 @@ export class TournamentStore {
           loaded.zoneConfig.firstZoneAppearSec
         );
       }
+      if (loaded.streamStarts && typeof loaded.streamStarts === 'object') {
+        this.data.streamStarts = normalizeStreamStarts(loaded.streamStarts);
+      }
       if (loaded.designTheme && typeof loaded.designTheme === 'object') {
         const pid = String(loaded.designTheme.presetId || '').trim();
         this.data.designTheme = {
@@ -683,6 +739,9 @@ export class TournamentStore {
       },
       underMapAd: {
         ...(this.data.underMapAd || buildDefaultUnderMapAd(this.data.leaderboard?.header?.brandTitle))
+      },
+      streamStarts: {
+        ...normalizeStreamStarts(this.data.streamStarts)
       },
       zoneConfig: {
         totalZones: Number(this.data.zoneConfig?.totalZones || 7),
@@ -1148,6 +1207,54 @@ export class TournamentStore {
       ? firstZoneAppearSec
       : this.data.zoneConfig?.firstZoneAppearSec;
     this.data.zoneConfig = normalizeZoneConfig(totalZones !== undefined ? totalZones : prevTotal, incoming, appearSec);
+    await this._persist();
+    return this.getState(teamNameMap);
+  }
+
+  async updateStreamStarts(payload = {}, teamNameMap = {}) {
+    const prev = normalizeStreamStarts(this.data.streamStarts);
+    const action = String(payload?.action || '').trim().toLowerCase();
+    const nowMs = Date.now();
+    const mergedFields = {
+      ...(payload.headline !== undefined ? { headline: payload.headline } : {}),
+      ...(payload.tagline !== undefined ? { tagline: payload.tagline } : {}),
+      ...(payload.bgmLabel !== undefined ? { bgmLabel: payload.bgmLabel } : {}),
+      ...(payload.statusText !== undefined ? { statusText: payload.statusText } : {}),
+      ...(payload.squadsLabel !== undefined ? { squadsLabel: payload.squadsLabel } : {}),
+      ...(payload.socialsText !== undefined ? { socialsText: payload.socialsText } : {}),
+      ...(payload.videoSource !== undefined ? { videoSource: payload.videoSource } : {}),
+      ...(payload.localVideoUrl !== undefined ? { localVideoUrl: payload.localVideoUrl } : {}),
+      ...(payload.localVideoName !== undefined ? { localVideoName: payload.localVideoName } : {}),
+      ...(payload.durationSec !== undefined ? { durationSec: payload.durationSec } : {})
+    };
+    const nextBase = normalizeStreamStarts(mergedFields, prev);
+
+    if (action === 'start') {
+      const liveRem = prev.isRunning && prev.startedAtMs
+        ? Math.max(0, Math.round(prev.remainingSec - (nowMs - prev.startedAtMs) / 1000))
+        : (prev.remainingSec > 0 ? prev.remainingSec : nextBase.durationSec);
+      const startFrom = payload.durationSec !== undefined && !prev.isRunning
+        ? nextBase.durationSec
+        : (liveRem > 0 ? liveRem : nextBase.durationSec);
+      nextBase.remainingSec = startFrom;
+      nextBase.isRunning = true;
+      nextBase.startedAtMs = nowMs;
+    } else if (action === 'pause') {
+      const liveRem = prev.isRunning && prev.startedAtMs
+        ? Math.max(0, Math.round(prev.remainingSec - (nowMs - prev.startedAtMs) / 1000))
+        : prev.remainingSec;
+      nextBase.remainingSec = liveRem;
+      nextBase.isRunning = false;
+      nextBase.startedAtMs = null;
+    } else if (action === 'reset') {
+      nextBase.remainingSec = nextBase.durationSec;
+      nextBase.isRunning = false;
+      nextBase.startedAtMs = null;
+    } else if (payload.durationSec !== undefined && !prev.isRunning) {
+      nextBase.remainingSec = nextBase.durationSec;
+    }
+
+    this.data.streamStarts = normalizeStreamStarts(nextBase);
     await this._persist();
     return this.getState(teamNameMap);
   }

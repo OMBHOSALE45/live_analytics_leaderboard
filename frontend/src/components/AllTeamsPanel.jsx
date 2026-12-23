@@ -1,0 +1,278 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { resolveStandingsLogo } from '../utils/authApi';
+import {
+  SLASH_PARTICLES,
+  resolveBroadcastSlateTheme
+} from '../utils/broadcastThemes';
+
+/**
+ * All Teams / "TEAMS PLAYING" (Image 3 layout) across ALL 10 designs.
+ * 4x3 slanted parallelogram grid left-aligned across the diagonal-slash stage,
+ * displaying all 12 tournament team logos & names cleanly.
+ */
+export default function AllTeamsPanel({
+  teams = [],
+  tournament = null,
+  obsMode = false,
+  designPresetId = '',
+  titleFirst = 'TEAMS',
+  titleSecond = 'PLAYING'
+}) {
+  const theme = resolveBroadcastSlateTheme(designPresetId);
+  const previewWrapRef = useRef(null);
+  const [previewScale, setPreviewScale] = useState(0.65);
+
+  useEffect(() => {
+    if (obsMode || !previewWrapRef.current) return undefined;
+    const el = previewWrapRef.current;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 0) setPreviewScale(Math.min(1, w / 1085));
+    };
+    update();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [obsMode]);
+
+  const orderedTeams = useMemo(() => {
+    const cumRows = tournament?.leaderboard?.cumulativeStandings || [];
+    const src = Array.isArray(teams) && teams.length > 0 ? teams : cumRows;
+    const sorted = [...src].sort((a, b) => {
+      const ia = a.slotIndex ?? a.defaultRank ?? a.rank ?? 99;
+      const ib = b.slotIndex ?? b.defaultRank ?? b.rank ?? 99;
+      return ia - ib;
+    });
+    return Array.from({ length: 12 }, (_, idx) => {
+      const t = sorted[idx];
+      if (!t) {
+        return {
+          key: `slot-${idx + 1}`,
+          slotNum: idx + 1,
+          name: `TEAM ${idx + 1}`,
+          clanTag: `T${idx + 1}`,
+          logo: '',
+          color: '#64748b'
+        };
+      }
+      return {
+        key: t.id || t.colorName || `slot-${idx + 1}`,
+        slotNum: idx + 1,
+        name: String(t.name || t.clanTag || `TEAM ${idx + 1}`).toUpperCase(),
+        clanTag: String(t.clanTag || t.name || `T${idx + 1}`).toUpperCase().slice(0, 4),
+        logo: resolveStandingsLogo(t.logo),
+        color: t.color || theme.accent
+      };
+    });
+  }, [teams, tournament, theme.accent]);
+
+  const brandTitle = String(
+    tournament?.schedule?.header?.brand ||
+    tournament?.leaderboard?.header?.brandTitle ||
+    'FFWS GF2026'
+  ).toUpperCase();
+
+  const stage = (
+    <div
+      data-design={theme.id}
+      className="relative w-[1085px] h-[610px] overflow-hidden select-none box-border"
+      style={{
+        backgroundImage: theme.bgGrad,
+        fontFamily: theme.fontBody
+      }}
+    >
+      {/* Optional theme photo texture */}
+      {theme.bgPhoto && (
+        <div
+          className="absolute inset-0 bg-cover bg-center pointer-events-none"
+          style={{
+            backgroundImage: `url('${theme.bgPhoto}')`,
+            opacity: theme.bgPhotoOpacity,
+            mixBlendMode: 'luminosity'
+          }}
+        />
+      )}
+
+      {/* Sweeping Diagonal Graphic Slashes */}
+      <svg viewBox="0 0 1085 610" className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="120,0 320,0 130,610 -70,610" fill={theme.slashDeep} />
+        <polygon points="500,0 790,0 590,610 300,610" fill={theme.slashColor} />
+        <polygon points="840,0 1085,0 910,610 665,610" fill={theme.slashDeep} />
+      </svg>
+
+      {/* Subtle Micro Grid */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          backgroundImage: `linear-gradient(${theme.gridLine} 1px, transparent 1px), linear-gradient(90deg, ${theme.gridLine} 1px, transparent 1px)`,
+          backgroundSize: '36px 36px',
+          opacity: 0.35
+        }}
+      />
+
+      {/* Floating Spark Particles */}
+      {SLASH_PARTICLES.map((p, idx) => (
+        <span
+          key={idx}
+          className="absolute rounded-full pointer-events-none"
+          style={{
+            left: `${p.x}%`,
+            top: `${p.y}%`,
+            width: `${p.s}px`,
+            height: `${p.s}px`,
+            backgroundColor: theme.particle,
+            opacity: 0.45
+          }}
+        />
+      ))}
+
+      {/* Top-Left Bold Italic Title "TEAMS PLAYING" */}
+      <header className="absolute top-[74px] left-[54px] z-20">
+        <h1
+          className="text-[40px] font-black italic uppercase tracking-[0.04em] leading-none"
+          style={{
+            fontFamily: theme.fontDisplay,
+            textShadow: '0 3px 12px rgba(0,0,0,0.28)'
+          }}
+        >
+          <span style={{ color: theme.titlePrimary }}>{titleFirst}</span>{' '}
+          <span style={{ color: theme.titleSecondary }}>{titleSecond}</span>
+        </h1>
+      </header>
+
+      {/* 4x3 Slanted Parallelogram Team Grid (matching Image 3!) */}
+      <div className="absolute left-[56px] top-[146px] w-[726px] grid grid-cols-4 gap-x-4 gap-y-4 z-20">
+        {orderedTeams.map((team) => (
+          <div
+            key={team.key}
+            className="relative h-[122px] flex flex-col items-center justify-between py-2.5 px-2.5 transition-transform"
+            style={{
+              backgroundColor: theme.cardBg,
+              transform: 'skewX(-10deg)',
+              border: '1.5px solid rgba(255,255,255,0.65)',
+              boxShadow: `6px 8px 0px ${theme.cardShadow}`
+            }}
+          >
+            {/* Team Slot Color Accent Bar along top */}
+            <span
+              className="absolute top-0 left-0 right-0 h-[4px]"
+              style={{ backgroundColor: team.color }}
+            />
+
+            {/* Counter-skewed inner content so logos & typography remain crisp upright */}
+            <div
+              className="w-full h-full flex flex-col items-center justify-between"
+              style={{ transform: 'skewX(10deg)' }}
+            >
+              <div className="w-full flex items-center justify-between px-0.5">
+                <span
+                  className="text-[9.5px] font-bold font-mono leading-none opacity-55"
+                  style={{ color: theme.cardText }}
+                >
+                  #{String(team.slotNum).padStart(2, '0')}
+                </span>
+                <span
+                  className="w-2.5 h-2.5 rounded-full flex-shrink-0 border border-black/20"
+                  style={{ backgroundColor: team.color }}
+                />
+              </div>
+
+              <div className="flex-1 w-full flex items-center justify-center min-h-0 py-0.5">
+                {team.logo ? (
+                  <img
+                    src={team.logo}
+                    alt={team.name}
+                    draggable={false}
+                    className="max-h-[62px] max-w-[114px] w-auto h-auto object-contain select-none"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      const fb = e.currentTarget.nextElementSibling;
+                      if (fb) fb.style.display = 'flex';
+                    }}
+                  />
+                ) : null}
+                <div
+                  className="items-center justify-center w-14 h-12 rounded font-black text-lg tracking-wider"
+                  style={{
+                    display: team.logo ? 'none' : 'flex',
+                    backgroundColor: team.color,
+                    color: '#ffffff',
+                    fontFamily: theme.fontDisplay
+                  }}
+                >
+                  {team.clanTag}
+                </div>
+              </div>
+
+              <div
+                className="w-full text-center text-[13px] font-black uppercase tracking-wider leading-none truncate"
+                style={{ color: theme.cardText, fontFamily: theme.fontBody }}
+                title={team.name}
+              >
+                {team.name}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Right Open Brand Column (mirrors Image 3 asymmetrical slash composition) */}
+      <aside className="absolute right-[42px] top-[185px] w-[220px] flex flex-col items-end text-right gap-3 z-20 pointer-events-none">
+        <span
+          className="px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em]"
+          style={{
+            backgroundColor: theme.badgeBg,
+            color: theme.badgeText,
+            transform: 'skewX(-10deg)',
+            borderLeft: `3px solid ${theme.accent}`,
+            fontFamily: theme.fontMono
+          }}
+        >
+          12 SQUADS
+        </span>
+        <div
+          className="text-[28px] font-black italic uppercase leading-[1.02] tracking-wide"
+          style={{
+            color: theme.titlePrimary,
+            fontFamily: theme.fontDisplay,
+            textShadow: '0 4px 16px rgba(0,0,0,0.32)'
+          }}
+        >
+          {brandTitle}
+        </div>
+        <div
+          className="h-[3px] w-24 opacity-80"
+          style={{ backgroundColor: theme.accent }}
+        />
+        <div
+          className="text-[11px] font-bold uppercase tracking-[0.22em] opacity-75"
+          style={{ color: theme.titlePrimary, fontFamily: theme.fontMono }}
+        >
+          {theme.label}
+        </div>
+      </aside>
+    </div>
+  );
+
+  if (obsMode) return stage;
+
+  return (
+    <div
+      ref={previewWrapRef}
+      className="relative w-full overflow-hidden rounded-md border border-purple-700/60 bg-black/50 shadow-2xl"
+      style={{ aspectRatio: '1085 / 610' }}
+    >
+      <div
+        className="absolute top-0 left-0 origin-top-left"
+        style={{ width: '1085px', height: '610px', transform: `scale(${previewScale})` }}
+      >
+        {stage}
+      </div>
+    </div>
+  );
+}
+

@@ -174,11 +174,7 @@ export class ScoreboardStore {
     const next = { ...cur, killDelta: (Number(cur.killDelta) || 0) + numDelta };
     this.adminOverrides[colKey] = next;
     this._saveAdminOverrides();
-    return { teamKey: colKey, override: next, state: this._recomputeStandings(this.teams, { detectEliminations: Boolean(forceDead) }) };
-  }
-
-  consumeNewlyEliminated() {
-    return this.pendingEliminations.splice(0);
+    return { teamKey: colKey, override: next, state: this._recomputeStandings(this.teams) };
   }
 
   applyPointsDelta(teamKey, delta) {
@@ -189,11 +185,7 @@ export class ScoreboardStore {
     const next = { ...cur, pointsDelta: Math.round(((Number(cur.pointsDelta) || 0) + numDelta) * 100) / 100 };
     this.adminOverrides[colKey] = next;
     this._saveAdminOverrides();
-    return { teamKey: colKey, override: next, state: this._recomputeStandings(this.teams, { detectEliminations: Boolean(forceDead) }) };
-  }
-
-  consumeNewlyEliminated() {
-    return this.pendingEliminations.splice(0);
+    return { teamKey: colKey, override: next, state: this._recomputeStandings(this.teams) };
   }
 
   setPlacementOverride(teamKey, placementRank) {

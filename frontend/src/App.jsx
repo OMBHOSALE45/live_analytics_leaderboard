@@ -5,6 +5,9 @@ import LeaderboardCard from './components/LeaderboardCard';
 import AdminLogin from './components/AdminLogin';
 import GameStandingsPoster from './components/GameStandingsPoster';
 import GameSchedulePoster from './components/GameSchedulePoster';
+import StreamStartsPanel from './components/StreamStartsPanel';
+import CastersDeskPanel from './components/CastersDeskPanel';
+import AllTeamsPanel from './components/AllTeamsPanel';
 import AdminDashboard from './pages/AdminDashboard';
 import ObsOverlay from './pages/ObsOverlay';
 import { useLeaderboard } from './hooks/useLeaderboard';
@@ -21,6 +24,9 @@ function resolveRouteMode() {
   if (viewParam === 'game' || obsParam === 'game') return 'game';
   if (viewParam === 'standings' || obsParam === 'standings') return 'standings';
   if (viewParam === 'schedule' || obsParam === 'schedule') return 'schedule';
+  if (viewParam === 'starting' || viewParam === 'stream-starts' || obsParam === 'starting') return 'starting';
+  if (viewParam === 'casters' || viewParam === 'desk' || obsParam === 'casters' || obsParam === 'desk') return 'casters';
+  if (viewParam === 'teams' || viewParam === 'all-teams' || obsParam === 'teams') return 'teams';
   if (obsParam === '1' || obsParam === 'true') return 'obs';
   const p = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   const h = window.location.hash.toLowerCase();
@@ -28,6 +34,9 @@ function resolveRouteMode() {
   if (p === '/game' || h.startsWith('#/game')) return 'game';
   if (p === '/standings' || h.startsWith('#/standings')) return 'standings';
   if (p === '/schedule' || h.startsWith('#/schedule')) return 'schedule';
+  if (p === '/starting' || p === '/stream-starts' || h.startsWith('#/starting')) return 'starting';
+  if (p === '/casters' || p === '/desk' || h.startsWith('#/casters') || h.startsWith('#/desk')) return 'casters';
+  if (p === '/teams' || p === '/all-teams' || h.startsWith('#/teams') || h.startsWith('#/all-teams')) return 'teams';
   if (p === '/obs' || h.startsWith('#/obs')) return 'obs';
   if (p.startsWith('/admin') || h.startsWith('#/admin') || h.startsWith('#/referee')) {
     return 'admin';
@@ -128,6 +137,93 @@ function ScheduleBroadcastRoute() {
         header={sched.header}
         highlightConfig={sched.highlightConfig}
         fixtures={sched.fixtures}
+        obsMode
+        designPresetId={tournament?.designTheme?.presetId || ''}
+      />
+    </div>
+  );
+}
+
+function StreamStartsBroadcastRoute() {
+  const { tournament, loading, authRequired } = useTournamentState();
+  if (authRequired) {
+    return (
+      <div className="w-[1085px] h-[610px] ff-bg-mesh flex items-center justify-center p-4 text-amber-300 font-esports text-2xl uppercase overflow-hidden">
+        Valid ?key= required to view Stream Starts In Panel
+      </div>
+    );
+  }
+  if (loading || !tournament) {
+    return (
+      <div className="w-[1085px] h-[610px] bg-[#0d0521] flex items-center justify-center text-cyan-300 font-esports text-2xl uppercase overflow-hidden">
+        Loading Stream Starts In Stage...
+      </div>
+    );
+  }
+  const ss = tournament.streamStarts || {};
+  const sched = tournament.schedule || {};
+  const isTransparent = ss.videoSource === 'transparent' || sched.highlightConfig?.mode === 'transparent';
+  return (
+    <div className={`w-[1085px] h-[610px] ${isTransparent ? 'bg-transparent' : 'bg-[#0c041d]'} p-0 m-0 overflow-hidden flex items-stretch justify-stretch`}>
+      <StreamStartsPanel
+        streamStarts={ss}
+        schedule={sched}
+        leaderboardHeader={tournament.leaderboard?.header || {}}
+        obsMode
+        designPresetId={tournament?.designTheme?.presetId || ''}
+      />
+    </div>
+  );
+}
+
+function CastersDeskBroadcastRoute() {
+  const { tournament, loading, authRequired } = useTournamentState();
+  if (authRequired) {
+    return (
+      <div className="w-[1085px] h-[610px] ff-bg-mesh flex items-center justify-center p-4 text-amber-300 font-esports text-2xl uppercase overflow-hidden">
+        Valid ?key= required to view Casters Desk
+      </div>
+    );
+  }
+  if (loading || !tournament) {
+    return (
+      <div className="w-[1085px] h-[610px] bg-[#0d0521] flex items-center justify-center text-cyan-300 font-esports text-2xl uppercase overflow-hidden">
+        Loading Casters Desk...
+      </div>
+    );
+  }
+  return (
+    <div className="w-[1085px] h-[610px] bg-transparent p-0 m-0 overflow-hidden flex items-stretch justify-stretch">
+      <CastersDeskPanel
+        obsMode
+        designPresetId={tournament?.designTheme?.presetId || ''}
+      />
+    </div>
+  );
+}
+
+function AllTeamsBroadcastRoute() {
+  const { tournament, loading, authRequired } = useTournamentState();
+  const { teams } = useLeaderboard();
+  if (authRequired) {
+    return (
+      <div className="w-[1085px] h-[610px] ff-bg-mesh flex items-center justify-center p-4 text-amber-300 font-esports text-2xl uppercase overflow-hidden">
+        Valid ?key= required to view All Teams
+      </div>
+    );
+  }
+  if (loading || !tournament) {
+    return (
+      <div className="w-[1085px] h-[610px] bg-[#0d0521] flex items-center justify-center text-cyan-300 font-esports text-2xl uppercase overflow-hidden">
+        Loading All Teams Stage...
+      </div>
+    );
+  }
+  return (
+    <div className="w-[1085px] h-[610px] bg-[#0c041d] p-0 m-0 overflow-hidden flex items-stretch justify-stretch">
+      <AllTeamsPanel
+        teams={teams}
+        tournament={tournament}
         obsMode
         designPresetId={tournament?.designTheme?.presetId || ''}
       />
@@ -329,6 +425,9 @@ export default function App() {
   if (mode === 'game') return <StandingsBroadcastRoute forcedKind="game" />;
   if (mode === 'standings') return <StandingsBroadcastRoute />;
   if (mode === 'schedule') return <ScheduleBroadcastRoute />;
+  if (mode === 'starting') return <StreamStartsBroadcastRoute />;
+  if (mode === 'casters') return <CastersDeskBroadcastRoute />;
+  if (mode === 'teams') return <AllTeamsBroadcastRoute />;
   if (mode === 'admin') return <AdminRoute />;
   return <PublicRoute />;
 }

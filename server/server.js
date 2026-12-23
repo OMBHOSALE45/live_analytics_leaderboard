@@ -1942,6 +1942,35 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (url.pathname === '/api/admin/overlays/stream-starts' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const nextTournament = await tournamentStore.updateStreamStarts(body, store.teamNameMap);
+      broadcastTournament(nextTournament);
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'UPDATE_STREAM_STARTS',
+        targetTeam: null,
+        payload: {
+          action: body?.action || 'save',
+          durationSec: nextTournament.streamStarts?.durationSec,
+          isRunning: nextTournament.streamStarts?.isRunning,
+          videoSource: nextTournament.streamStarts?.videoSource
+        }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        ...nextTournament,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
   // -------------------- DESIGN THEME SWITCHER (LIVE ACROSS ALL OVERLAYS) --------------------
   if (url.pathname === '/api/design/themes.css' && req.method === 'GET') {
     const cssPath = path.join(OVERLAYS_DIR, 'design_themes.css');
@@ -2633,6 +2662,9 @@ async function startServer() {
     console.log(` Final Standing:  http://localhost:${PORT}/?view=final${keySuffix}`);
     console.log(` Game Standing:   http://localhost:${PORT}/?view=game${keySuffix}`);
     console.log(` OBS Schedule:    http://localhost:${PORT}/?view=schedule${keySuffix}`);
+    console.log(` Stream Starts:   http://localhost:${PORT}/?view=starting${keySuffix}`);
+    console.log(` Casters Desk:    http://localhost:${PORT}/?view=casters${keySuffix}`);
+    console.log(` All Teams:       http://localhost:${PORT}/?view=teams${keySuffix}`);
     console.log(` Admin Console:   http://localhost:${PORT}/admin`);
     console.log(` Health Bar HUD:  http://localhost:${PORT}/healthbar/${keyQuery}`);
     console.log(` Top-4 HUD:       http://localhost:${PORT}/top4/${keyQuery}`);
@@ -2652,6 +2684,9 @@ async function startServer() {
       console.log(`   Leaderboard:   ${wanBase}/?obs=1${keySuffix}`);
       console.log(`   Final/Game:    ${wanBase}/?view=final${keySuffix}  |  ${wanBase}/?view=game${keySuffix}`);
       console.log(`   OBS Schedule:  ${wanBase}/?view=schedule${keySuffix}`);
+      console.log(`   Stream Starts: ${wanBase}/?view=starting${keySuffix}`);
+      console.log(`   Casters Desk:  ${wanBase}/?view=casters${keySuffix}`);
+      console.log(`   All Teams:     ${wanBase}/?view=teams${keySuffix}`);
       console.log(`   Health / Top4: ${wanBase}/healthbar/${keyQuery}  |  ${wanBase}/top4/${keyQuery}`);
       console.log(`   Top-Bar/Zone:  ${wanBase}/overlays/topbar.html${keyQuery}  |  ${wanBase}/overlays/zone_status.html${keyQuery}`);
       console.log(`   Player/Ad/G7:  ${wanBase}/overlays/active_player.html${keyQuery}  |  ${wanBase}/overlays/under_map_ad.html${keyQuery}  |  ${wanBase}/overlays/game_badge.html${keyQuery}`);
