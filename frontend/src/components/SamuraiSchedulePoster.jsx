@@ -1,5 +1,6 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import { getTournamentInitials } from '../utils/tournamentMeta';
 import {
   SAMURAI_SEIGAIHA_CRIMSON_BG,
   SAMURAI_WASHI_GRAIN_BG,
@@ -127,7 +128,11 @@ export default function SamuraiSchedulePoster({
         <div className={`relative flex items-start justify-between gap-4 flex-shrink-0 ${obsMode ? 'h-[78px]' : ''}`}>
           {/* Top-Left Carved Brass & Crimson Hex Shield */}
           <div className="pt-0.5 min-w-[145px] flex items-center">
-            <SamuraiHexShield sizeClass={obsCompactSize(obsMode)} />
+            <SamuraiHexShield
+              sizeClass={obsCompactSize(obsMode)}
+              label={getTournamentInitials(header.brand)}
+              logo={header.logo || ''}
+            />
           </div>
 
           {/* Center Brushed Roof Title + Gold-Framed Crimson Shrine Subtitle Banner */}
@@ -141,15 +146,19 @@ export default function SamuraiSchedulePoster({
               {header.title || 'GAME SCHEDULE'}
             </h2>
 
-            <div
-              className="mt-1 px-6 py-0.5 border-2 border-[#e2bd5d] text-[#FFF4D6] font-esports font-black text-xs uppercase tracking-widest relative shadow-[0_4px_12px_rgba(0,0,0,0.6)]"
-              style={{
-                backgroundImage: `linear-gradient(180deg, rgba(255,215,140,0.14) 0%, rgba(0,0,0,0.28) 100%), ${SAMURAI_SEIGAIHA_CRIMSON_BG}`,
-                boxShadow: 'inset 0 1px 0 rgba(255,240,185,0.45), 0 4px 12px rgba(0,0,0,0.55)'
-              }}
-            >
-              {header.brand || 'FFWS GF2026'} <span className="text-[#F5D26B] mx-1">•</span> {header.subtitle || 'KO PHASE 1 | DAY 6 | SESSION 1'}
-            </div>
+            {(header.brand || header.subtitle) && (
+              <div
+                className="mt-1 px-6 py-0.5 border-2 border-[#e2bd5d] text-[#FFF4D6] font-esports font-black text-xs uppercase tracking-widest relative shadow-[0_4px_12px_rgba(0,0,0,0.6)]"
+                style={{
+                  backgroundImage: `linear-gradient(180deg, rgba(255,215,140,0.14) 0%, rgba(0,0,0,0.28) 100%), ${SAMURAI_SEIGAIHA_CRIMSON_BG}`,
+                  boxShadow: 'inset 0 1px 0 rgba(255,240,185,0.45), 0 4px 12px rgba(0,0,0,0.55)'
+                }}
+              >
+                {header.brand}
+                {header.brand && header.subtitle ? <span className="text-[#F5D26B] mx-1">•</span> : null}
+                {header.subtitle}
+              </div>
+            )}
           </div>
 
           {/* Top-Right Notched Washi Parchment Match Counter Plaque */}

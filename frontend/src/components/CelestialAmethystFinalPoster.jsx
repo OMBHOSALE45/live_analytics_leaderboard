@@ -1,5 +1,6 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import { getTournamentInitials } from '../utils/tournamentMeta';
 
 function padTwo(n) {
   return String(Math.max(0, Number(n) || 0)).padStart(2, '0');
@@ -208,14 +209,21 @@ export default function CelestialAmethystFinalPoster({
         <div className={`flex items-center justify-between gap-4 flex-shrink-0 ${obsCompact ? 'h-[70px]' : ''}`}>
           {/* Top-Left Brand Crest */}
           <div className="flex items-center gap-2.5 min-w-[165px]">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#5d3fa6] to-[#231047] border border-purple-300/45 flex flex-col items-center justify-center shadow-[0_0_16px_rgba(168,85,247,0.45)] flex-shrink-0">
-              <span className="font-esports font-black italic text-[11px] leading-none text-white">FFWS</span>
-              <span className="font-mono font-bold text-[8px] text-purple-200 mt-0.5">2026</span>
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#5d3fa6] to-[#231047] border border-purple-300/45 flex flex-col items-center justify-center shadow-[0_0_16px_rgba(168,85,247,0.45)] flex-shrink-0 overflow-hidden">
+              {header.logo ? (
+                <img src={header.logo} alt={header.brandTitle || 'Logo'} className="w-full h-full object-contain p-1" />
+              ) : (
+                <span className="font-esports font-black italic text-[11px] leading-none text-white">
+                  {getTournamentInitials(header.brandTitle)}
+                </span>
+              )}
             </div>
             <div className="leading-tight">
-              <div className="font-esports font-bold text-sm uppercase tracking-wider text-purple-100">
-                {header.brandTitle || 'FFWS GF2026'}
-              </div>
+              {header.brandTitle && (
+                <div className="font-esports font-bold text-sm uppercase tracking-wider text-purple-100">
+                  {header.brandTitle}
+                </div>
+              )}
               <div className="text-[10px] font-mono uppercase tracking-wider text-purple-300/80">
                 {viewLabel || (gamesBanked > 0 ? `${gamesBanked} GAMES BANKED` : 'CUMULATIVE STAGE')}
               </div>
@@ -224,9 +232,11 @@ export default function CelestialAmethystFinalPoster({
 
           {/* Top-Center Futuristic Title */}
           <div className="flex flex-col items-center text-center min-w-0 flex-1">
-            <div className="text-[9.5px] font-mono uppercase tracking-[0.45em] text-purple-200/80 mb-0.5">
-              {(header.brandTitle || 'FFWS GF2026')} • PRESENTS
-            </div>
+            {header.brandTitle && (
+              <div className="text-[9.5px] font-mono uppercase tracking-[0.45em] text-purple-200/80 mb-0.5">
+                {header.brandTitle} • PRESENTS
+              </div>
+            )}
             <h2
               className={`amethyst-final-title font-esports font-black uppercase tracking-wider leading-none drop-shadow-[0_0_18px_rgba(168,85,247,0.65)] truncate max-w-full ${
                 obsCompact ? 'text-[30px]' : 'text-3xl sm:text-4xl'
@@ -240,16 +250,18 @@ export default function CelestialAmethystFinalPoster({
               {header.title || 'FINAL STANDINGS'} {header.groupLabel ? `• ${header.groupLabel}` : ''}
             </h2>
             <div className="text-[10px] font-mono font-semibold uppercase tracking-[0.26em] text-purple-200/85 mt-1">
-              {header.subtitle || 'WEEK 2 DAY 3'} • {header.matchLabel || `ALL GAMES (${gamesBanked})`}
+              {[header.subtitle, header.matchLabel || `ALL GAMES (${gamesBanked})`].filter(Boolean).join(' • ')}
             </div>
           </div>
 
           {/* Top-Right Signature Gold Diamond Crest + Group Label */}
           <div className="flex items-center justify-end gap-2.5 min-w-[165px]">
             <div className="text-right leading-tight">
-              <div className="font-esports font-bold text-base uppercase text-white">
-                {header.groupLabel || 'GROUP B&C'}
-              </div>
+              {header.groupLabel && (
+                <div className="font-esports font-bold text-base uppercase text-white">
+                  {header.groupLabel}
+                </div>
+              )}
               <div className="text-[10px] font-mono font-bold text-[#F7D76E]">
                 {gamesBanked > 0 ? `${gamesBanked} MATCHES` : 'OVERALL'}
               </div>

@@ -2626,35 +2626,6 @@
   --el-crest-glow: rgba(255, 42, 75, 0.42);
 }
 
-/* Safe font sizing on wide theme display fonts for Team Eliminated Overlay */
-[data-design="samurai"] .elim-notif-label,
-[data-design="theme-8-celestial-amethyst"] .elim-notif-label,
-[data-design="obsidian-gold"] .elim-notif-label,
-[data-design="hyper-street"] .elim-notif-label,
-[data-design="jolly-roger"] .elim-notif-label {
-  font-size: 46px !important;
-  letter-spacing: 0.08em !important;
-}
-[data-design="samurai"] .elim-notif-name,
-[data-design="theme-8-celestial-amethyst"] .elim-notif-name,
-[data-design="obsidian-gold"] .elim-notif-name,
-[data-design="hyper-street"] .elim-notif-name,
-[data-design="jolly-roger"] .elim-notif-name {
-  font-size: 52px !important;
-}
-[data-design="samurai"] .elim-notif-name.medium,
-[data-design="theme-8-celestial-amethyst"] .elim-notif-name.medium,
-[data-design="obsidian-gold"] .elim-notif-name.medium,
-[data-design="hyper-street"] .elim-notif-name.medium,
-[data-design="jolly-roger"] .elim-notif-name.medium {
-  font-size: 43px !important;
-}
-[data-design="samurai"] .elim-notif-name.compact,
-[data-design="theme-8-celestial-amethyst"] .elim-notif-name.compact,
-[data-design="obsidian-gold"] .elim-notif-name.compact,
-[data-design="hyper-street"] .elim-notif-name.compact,
-[data-design="jolly-roger"] .elim-notif-name.compact {
-  font-size: 36px !important;
-}
+/* Team Eliminated Overlay uses dedicated Celestial ribbon design in team_eliminated.html */
 
 

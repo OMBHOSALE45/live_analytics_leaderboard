@@ -4,6 +4,12 @@ import {
   SLASH_PARTICLES,
   resolveBroadcastSlateTheme
 } from '../utils/broadcastThemes';
+import {
+  resolveTournamentBrand,
+  resolveTournamentGroup,
+  resolveTournamentLogoUrl,
+  resolveTournamentSubtitle
+} from '../utils/tournamentMeta';
 
 /**
  * All Teams / "TEAMS PLAYING" (Image 3 layout) across ALL 10 designs.
@@ -70,11 +76,14 @@ export default function AllTeamsPanel({
     });
   }, [teams, tournament, theme.accent]);
 
-  const brandTitle = String(
-    tournament?.schedule?.header?.brand ||
-    tournament?.leaderboard?.header?.brandTitle ||
-    'FFWS GF2026'
+  const details = tournament?.tournamentDetails || null;
+  const brandTitle = resolveTournamentBrand(
+    tournament?.schedule?.header || tournament?.leaderboard?.header || {},
+    details
   ).toUpperCase();
+  const tourneyLogo = resolveTournamentLogoUrl({}, details);
+  const tourneySub = resolveTournamentSubtitle(tournament?.schedule?.header || {}, details).toUpperCase();
+  const tourneyGroup = resolveTournamentGroup(tournament?.leaderboard?.header || {}, details).toUpperCase();
 
   const stage = (
     <div
@@ -222,6 +231,13 @@ export default function AllTeamsPanel({
 
       {/* Right Open Brand Column (mirrors Image 3 asymmetrical slash composition) */}
       <aside className="absolute right-[42px] top-[185px] w-[220px] flex flex-col items-end text-right gap-3 z-20 pointer-events-none">
+        {tourneyLogo && (
+          <img
+            src={tourneyLogo}
+            alt={brandTitle || 'Tournament Logo'}
+            className="w-20 h-20 object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.45)]"
+          />
+        )}
         <span
           className="px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em]"
           style={{
@@ -234,16 +250,26 @@ export default function AllTeamsPanel({
         >
           12 SQUADS
         </span>
-        <div
-          className="text-[28px] font-black italic uppercase leading-[1.02] tracking-wide"
-          style={{
-            color: theme.titlePrimary,
-            fontFamily: theme.fontDisplay,
-            textShadow: '0 4px 16px rgba(0,0,0,0.32)'
-          }}
-        >
-          {brandTitle}
-        </div>
+        {brandTitle && (
+          <div
+            className="text-[28px] font-black italic uppercase leading-[1.02] tracking-wide"
+            style={{
+              color: theme.titlePrimary,
+              fontFamily: theme.fontDisplay,
+              textShadow: '0 4px 16px rgba(0,0,0,0.32)'
+            }}
+          >
+            {brandTitle}
+          </div>
+        )}
+        {(tourneySub || tourneyGroup) && (
+          <div
+            className="text-[11px] font-bold uppercase tracking-[0.16em]"
+            style={{ color: theme.accent, fontFamily: theme.fontMono }}
+          >
+            {[tourneySub, tourneyGroup].filter(Boolean).join(' • ')}
+          </div>
+        )}
         <div
           className="h-[3px] w-24 opacity-80"
           style={{ backgroundColor: theme.accent }}

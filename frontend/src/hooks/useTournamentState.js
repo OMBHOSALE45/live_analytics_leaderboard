@@ -33,6 +33,7 @@ export function useTournamentState({ token = '' } = {}) {
     if (!data || typeof data !== 'object') return;
     if (data.leaderboard && data.schedule) {
       const nextObj = {
+        tournamentDetails: data.tournamentDetails || null,
         leaderboard: data.leaderboard,
         schedule: data.schedule,
         underMapAd: data.underMapAd || null,

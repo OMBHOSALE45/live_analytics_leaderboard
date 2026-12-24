@@ -7,7 +7,7 @@ export default function BroadcastFooter() {
       data-purpose="broadcast-footer"
     >
       <div className="flex items-center gap-2 font-rajdhani uppercase tracking-wider text-xs">
-        <span className="text-amber-400 font-extrabold">GARENA FFWS OVERLAY ENGINE</span>
+        <span className="text-amber-400 font-extrabold">ESPORTS BROADCAST OVERLAY ENGINE</span>
         <span className="text-purple-400">•</span>
         <span className="text-cyan-400">OFFICIAL TOURNAMENT DESKTOP BROADCAST FEED</span>
       </div>

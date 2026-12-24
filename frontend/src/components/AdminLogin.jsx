@@ -34,7 +34,7 @@ export default function AdminLogin({ onLoginSuccess, notice = '' }) {
         <div className="flex items-center justify-between mb-6 pb-4 border-b border-purple-800/60">
           <div>
             <p className="text-[11px] uppercase tracking-[0.2em] text-cyan-300 font-bold">
-              FFWS Production Control
+              Esports Production Control
             </p>
             <h1 className="font-esports font-black text-3xl uppercase tracking-wide text-[#F6C33B] leading-none mt-1">
               ADMIN SIGN IN

@@ -99,7 +99,7 @@ const TARGET_OVERLAYS = [
   { label: 'Under-Map Ad', path: '/overlays/under_map_ad.html' },
   { label: 'Safe Zone HUD', path: '/overlays/zone_status.html' },
   { label: 'Game & Map Badge', path: '/overlays/game_badge.html' },
-  { label: 'Team Eliminated', path: '/overlays/team_eliminated.html' }
+  { label: 'Team Eliminated', path: '/overlays/team_eliminated.html', previewPath: '/overlays/team_eliminated.html?preview=1' }
 ];
 
 export default function DesignSelectorTab({
@@ -263,7 +263,7 @@ export default function DesignSelectorTab({
                   <div className="obs-banner-header w-full bg-[#14082e] border border-purple-500/50 rounded px-2 py-1 flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-sm bg-amber-400 flex-shrink-0" />
                     <span className="obs-banner-title font-esports font-black text-amber-400 text-[11px] uppercase truncate">
-                      FFWS GLOBAL FINALS
+                      {tournament?.tournamentDetails?.name || 'TOURNAMENT FINALS'}
                     </span>
                   </div>
 
@@ -371,6 +371,7 @@ export default function DesignSelectorTab({
         <div className="flex flex-wrap gap-2">
           {TARGET_OVERLAYS.map((ov) => {
             const url = buildOverlayUrl(ov.path);
+            const openUrl = buildOverlayUrl(ov.previewPath || ov.path);
             return (
               <div key={ov.path} className="inline-flex items-center rounded bg-purple-950/80 border border-purple-700/50 hover:border-cyan-400 transition overflow-hidden">
                 <button
@@ -391,7 +392,7 @@ export default function DesignSelectorTab({
                   {copiedPath === ov.path ? `Copied ${ov.label}!` : `Copy ${ov.label}`}
                 </button>
                 <a
-                  href={url}
+                  href={openUrl}
                   target="_blank"
                   rel="noreferrer"
                   title={`Open ${ov.label} in new tab`}

@@ -13,6 +13,7 @@ import ObsOverlay from './pages/ObsOverlay';
 import { useLeaderboard } from './hooks/useLeaderboard';
 import { useTournamentState } from './hooks/useTournamentState';
 import { adminApiFetch, getStoredToken, setStoredToken } from './utils/authApi';
+import { resolveTournamentBrand, resolveTournamentLogoUrl, resolveTournamentSubtitle } from './utils/tournamentMeta';
 
 function resolveRouteMode() {
   if (typeof window === 'undefined') return 'public';
@@ -107,6 +108,7 @@ function StandingsBroadcastRoute({ forcedKind = '' }) {
         obsCompact
         showBooyahs={!selectedKey.startsWith('game-')}
         designPresetId={tournament?.designTheme?.presetId || ''}
+        tournamentDetails={tournament?.tournamentDetails || null}
       />
     </div>
   );
@@ -139,6 +141,7 @@ function ScheduleBroadcastRoute() {
         fixtures={sched.fixtures}
         obsMode
         designPresetId={tournament?.designTheme?.presetId || ''}
+        tournamentDetails={tournament?.tournamentDetails || null}
       />
     </div>
   );
@@ -169,6 +172,7 @@ function StreamStartsBroadcastRoute() {
         streamStarts={ss}
         schedule={sched}
         leaderboardHeader={tournament.leaderboard?.header || {}}
+        tournamentDetails={tournament.tournamentDetails || null}
         obsMode
         designPresetId={tournament?.designTheme?.presetId || ''}
       />
@@ -193,8 +197,9 @@ function CastersDeskBroadcastRoute() {
     );
   }
   return (
-    <div className="w-[1085px] h-[610px] bg-transparent p-0 m-0 overflow-hidden flex items-stretch justify-stretch">
+    <div className="w-screen h-screen bg-transparent p-0 m-0 overflow-hidden">
       <CastersDeskPanel
+        tournament={tournament}
         obsMode
         designPresetId={tournament?.designTheme?.presetId || ''}
       />
@@ -233,7 +238,8 @@ function AllTeamsBroadcastRoute() {
 
 function ObsRoute() {
   const { teams, flashTeamId } = useLeaderboard();
-  return <ObsOverlay teams={teams} flashTeamId={flashTeamId} />;
+  const { tournament } = useTournamentState();
+  return <ObsOverlay teams={teams} flashTeamId={flashTeamId} tournament={tournament} />;
 }
 
 function PublicRoute() {
@@ -244,7 +250,13 @@ function PublicRoute() {
     flashTeamId,
     matchInfo
   } = useLeaderboard();
+  const { tournament } = useTournamentState();
   const [keyInput, setKeyInput] = useState('');
+  const details = tournament?.tournamentDetails || {};
+  const tourneyName = resolveTournamentBrand(tournament?.leaderboard?.header || {}, details);
+  const tourneySub = resolveTournamentSubtitle(tournament?.leaderboard?.header || {}, details);
+  const tourneyLogo = resolveTournamentLogoUrl({}, details);
+  const bannerLabel = [tourneyName, tourneySub, details.groupLabel].filter(Boolean).join(' • ') || 'LIVE STANDINGS';
 
   const handleUnlockKey = (e) => {
     e.preventDefault();
@@ -296,7 +308,7 @@ function PublicRoute() {
           <div className="flex items-center gap-2.5">
             <span className={`w-2.5 h-2.5 rounded-full ${connected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
             <span className="font-esports font-black text-xl uppercase tracking-wider text-white">
-              FREE FIRE WORLD SERIES • LIVE STANDINGS
+              {tourneyName ? `${tourneyName} • LIVE STANDINGS` : 'LIVE STANDINGS'}
             </span>
           </div>
 
@@ -321,16 +333,20 @@ function PublicRoute() {
           <div className="obs-stage-frame w-[420px] h-[750px] bg-[#0a0517] border border-purple-900/60 rounded-xl p-2 shadow-2xl flex flex-col items-center">
             {/* Single-Line Tournament Name Header */}
             <div className="obs-banner-header w-full bg-[#14082e] border border-purple-500/50 rounded-lg px-2.5 py-1.5 flex items-center gap-2 shadow-2xl mb-1.5 flex-shrink-0">
-              {/* FFWS Golden Crest Emblem */}
+              {/* Tournament Crest Emblem */}
               <div className="w-6 h-6 flex-shrink-0 relative flex items-center justify-center bg-gradient-to-br from-amber-400 via-amber-500 to-purple-900 rounded p-[1.5px] shadow-[0_0_12px_rgba(246,195,59,0.5)]">
-                <div className="w-full h-full bg-[#120726] flex items-center justify-center rounded-[2px]">
-                  <svg className="w-3 h-3 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M12 2L15 8L21 9L16.5 13.5L18 19.5L12 16L6 19.5L7.5 13.5L3 9L9 8L12 2Z" />
-                  </svg>
+                <div className="w-full h-full bg-[#120726] flex items-center justify-center rounded-[2px] overflow-hidden">
+                  {tourneyLogo ? (
+                    <img src={tourneyLogo} alt={tourneyName || 'Logo'} className="w-full h-full object-contain" />
+                  ) : (
+                    <svg className="w-3 h-3 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12 2L15 8L21 9L16.5 13.5L18 19.5L12 16L6 19.5L7.5 13.5L3 9L9 8L12 2Z" />
+                    </svg>
+                  )}
                 </div>
               </div>
               <span className="obs-banner-title font-esports font-black text-amber-400 text-[13.5px] tracking-wide uppercase leading-none whitespace-nowrap truncate">
-                FREE FIRE WORLD SERIES • FFWS 2025 GRAND FINALS
+                {bannerLabel}
               </span>
             </div>
 

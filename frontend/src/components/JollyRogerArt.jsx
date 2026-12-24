@@ -35,7 +35,7 @@ export function PirateCornerRivets({ size = 5, inset = 4 }) {
 /**
  * Iron hexagonal pirate shield crest with tiny crossed cutlasses & skull beneath.
  */
-export function JollyRogerHexShield({ sizeClass = 'w-12 h-14', label = 'FFWS', sub = '2026' }) {
+export function JollyRogerHexShield({ sizeClass = 'w-12 h-14', label = 'LIVE', sub = '', logo = '' }) {
   return (
     <div className={`${sizeClass} relative flex flex-col items-center justify-center flex-shrink-0 drop-shadow-[0_4px_10px_rgba(0,0,0,0.85)]`}>
       <svg viewBox="0 0 64 74" className="w-full h-full" aria-hidden="true">
@@ -60,13 +60,21 @@ export function JollyRogerHexShield({ sizeClass = 'w-12 h-14', label = 'FFWS', s
         <circle cx="30" cy="60.5" r="1.1" fill="#181412" />
         <circle cx="34" cy="60.5" r="1.1" fill="#181412" />
       </svg>
-      <div className="absolute top-[18%] inset-x-0 flex flex-col items-center leading-none">
-        <span className="font-esports font-black text-[10.5px] tracking-wider text-[#F5F2EC]">
-          {label}
-        </span>
-        <span className="font-mono font-bold text-[8.5px] text-[#e8433a] mt-[1px]">
-          {sub}
-        </span>
+      <div className="absolute top-[16%] inset-x-0 flex flex-col items-center justify-center leading-none">
+        {logo ? (
+          <img src={logo} alt={label || 'Logo'} className="w-6 h-6 object-contain" />
+        ) : (
+          <>
+            <span className="font-esports font-black text-[10.5px] tracking-wider text-[#F5F2EC]">
+              {label}
+            </span>
+            {sub ? (
+              <span className="font-mono font-bold text-[8.5px] text-[#e8433a] mt-[1px]">
+                {sub}
+              </span>
+            ) : null}
+          </>
+        )}
       </div>
     </div>
   );

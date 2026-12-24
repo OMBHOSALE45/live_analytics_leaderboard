@@ -140,11 +140,11 @@ function normalizeZoneConfig(totalZonesRaw, phasesRaw, firstZoneAppearSecRaw = 0
   };
 }
 
-function buildDefaultUnderMapAd(tournamentTitle = 'FFWS GF2026') {
+function buildDefaultUnderMapAd(tournamentTitle = '') {
   return {
     companyName: 'F COMMUNITY',
     companyLogo: '',
-    tournamentName: tournamentTitle || 'FFWS GF2026',
+    tournamentName: tournamentTitle || '',
     tournamentLogo: '',
     switchIntervalMs: 1500,
     widthPx: 405,
@@ -252,20 +252,64 @@ function createFixtureSlot(matchNumber, prev = null) {
   };
 }
 
+export function buildDayWeekTitle(totalDaysRaw = 1, currentDayRaw = 1) {
+  const totalDays = Math.max(1, Math.min(30, Math.round(Number(totalDaysRaw) || 1)));
+  const currentDay = Math.max(1, Math.min(totalDays, Math.round(Number(currentDayRaw) || 1)));
+  if (totalDays > 7) {
+    const week = Math.ceil(currentDay / 7);
+    const dayInWeek = ((currentDay - 1) % 7) + 1;
+    return `WEEK ${week} DAY ${dayInWeek}`;
+  }
+  return `DAY ${currentDay}`;
+}
+
+function buildDefaultTournamentDetails() {
+  return {
+    name: '',
+    logo: '',
+    totalDays: 1,
+    currentDay: 1,
+    stageTitle: '',
+    groupLabel: '',
+    caster1Name: '',
+    caster2Name: ''
+  };
+}
+
+function normalizeTournamentDetails(raw, prev = null) {
+  const base = prev ? { ...buildDefaultTournamentDetails(), ...prev } : buildDefaultTournamentDetails();
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const totalDays = Math.max(1, Math.min(30, Math.round(Number(src.totalDays ?? base.totalDays) || 1)));
+  const currentDay = Math.max(1, Math.min(totalDays, Math.round(Number(src.currentDay ?? base.currentDay) || 1)));
+  return {
+    name: String(src.name !== undefined ? src.name : base.name).trim(),
+    logo: String(src.logo !== undefined ? src.logo : base.logo).trim(),
+    totalDays,
+    currentDay,
+    stageTitle: String(src.stageTitle !== undefined ? src.stageTitle : base.stageTitle).trim(),
+    groupLabel: String(src.groupLabel !== undefined ? src.groupLabel : base.groupLabel).trim(),
+    caster1Name: String(src.caster1Name !== undefined ? src.caster1Name : base.caster1Name).trim(),
+    caster2Name: String(src.caster2Name !== undefined ? src.caster2Name : base.caster2Name).trim()
+  };
+}
+
 function buildDefaultState(teamNameMap = {}) {
   const totalMatches = 6;
   const fixtures = [];
   for (let i = 1; i <= totalMatches; i += 1) {
     fixtures.push(createFixtureSlot(i));
   }
+  const tournamentDetails = buildDefaultTournamentDetails();
+  const dayTitle = buildDayWeekTitle(tournamentDetails.totalDays, tournamentDetails.currentDay);
   return {
+    tournamentDetails,
     leaderboard: {
       header: {
-        brandTitle: 'FFWS GF2026',
+        brandTitle: '',
         title: 'GAME STANDINGS',
-        subtitle: 'WEEK 2 DAY 3',
+        subtitle: dayTitle,
         matchLabel: 'GAME 1',
-        groupLabel: 'GROUP B&C'
+        groupLabel: ''
       },
       gamesBanked: 0,
       activeView: 'final',
@@ -277,9 +321,9 @@ function buildDefaultState(teamNameMap = {}) {
     },
     schedule: {
       header: {
-        brand: 'FFWS GF2026',
+        brand: '',
         title: 'GAME SCHEDULE',
-        subtitle: 'KO PHASE 1 | DAY 6 | SESSION 1'
+        subtitle: dayTitle
       },
       highlightConfig: {
         mode: 'url', // 'url' | 'youtube' | 'local_file' | 'image' | 'transparent'
@@ -299,7 +343,7 @@ function buildDefaultState(teamNameMap = {}) {
         mapName: 'BERMUDA'
       }
     },
-    underMapAd: buildDefaultUnderMapAd('FFWS GF2026'),
+    underMapAd: buildDefaultUnderMapAd(''),
     streamStarts: buildDefaultStreamStarts(),
     zoneConfig: {
       totalZones: 7,
@@ -580,6 +624,19 @@ export class TournamentStore {
           updatedAt: loaded.designTheme.updatedAt || null
         };
       }
+      if (loaded.tournamentDetails && typeof loaded.tournamentDetails === 'object') {
+        this.data.tournamentDetails = normalizeTournamentDetails(loaded.tournamentDetails);
+      } else {
+        // Strip legacy FFWS/sample seed defaults once when upgrading older state files
+        const stripLegacy = (v, legacyVals) => (legacyVals.includes(String(v || '').trim()) ? '' : v);
+        this.data.leaderboard.header.brandTitle = stripLegacy(this.data.leaderboard.header.brandTitle, ['FFWS GF2026', 'FFWS']);
+        this.data.leaderboard.header.subtitle = stripLegacy(this.data.leaderboard.header.subtitle, ['WEEK 2 DAY 3']) || 'DAY 1';
+        this.data.leaderboard.header.groupLabel = stripLegacy(this.data.leaderboard.header.groupLabel, ['GROUP B&C']);
+        this.data.schedule.header.brand = stripLegacy(this.data.schedule.header.brand, ['FFWS GF2026', 'FFWS']);
+        this.data.schedule.header.subtitle = stripLegacy(this.data.schedule.header.subtitle, ['KO PHASE 1 | DAY 6 | SESSION 1']) || 'DAY 1';
+        this.data.underMapAd.tournamentName = stripLegacy(this.data.underMapAd.tournamentName, ['FFWS GF2026', 'FFWS']);
+        this.data.tournamentDetails = buildDefaultTournamentDetails();
+      }
     } else {
       this.data = base;
     }
@@ -716,6 +773,7 @@ export class TournamentStore {
       };
     }
     return {
+      tournamentDetails: normalizeTournamentDetails(this.data.tournamentDetails),
       leaderboard: {
         header: { ...this.data.leaderboard.header },
         activeView: this.data.leaderboard.activeView || 'final',
@@ -1255,6 +1313,36 @@ export class TournamentStore {
     }
 
     this.data.streamStarts = normalizeStreamStarts(nextBase);
+    await this._persist();
+    return this.getState(teamNameMap);
+  }
+
+  async updateTournamentDetails(payload = {}, teamNameMap = {}) {
+    const nextDetails = normalizeTournamentDetails(payload, this.data.tournamentDetails);
+    this.data.tournamentDetails = nextDetails;
+
+    const dayTitle = buildDayWeekTitle(nextDetails.totalDays, nextDetails.currentDay);
+    const fullSubtitle = nextDetails.stageTitle
+      ? `${nextDetails.stageTitle} • ${dayTitle}`
+      : dayTitle;
+
+    this.data.leaderboard.header = {
+      ...this.data.leaderboard.header,
+      brandTitle: nextDetails.name,
+      subtitle: fullSubtitle,
+      groupLabel: nextDetails.groupLabel
+    };
+    this.data.schedule.header = {
+      ...this.data.schedule.header,
+      brand: nextDetails.name,
+      subtitle: fullSubtitle
+    };
+    this.data.underMapAd = {
+      ...(this.data.underMapAd || buildDefaultUnderMapAd('')),
+      tournamentName: nextDetails.name,
+      tournamentLogo: nextDetails.logo
+    };
+
     await this._persist();
     return this.getState(teamNameMap);
   }

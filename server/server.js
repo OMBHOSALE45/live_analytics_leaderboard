@@ -1888,6 +1888,35 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, action, zone: snap, clients: sseClients.size + wsClients.size });
   }
 
+  if (url.pathname === '/api/admin/tournament/details' && req.method === 'POST') {
+    const auth = await authenticateAdminRequest(req);
+    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+    try {
+      const body = await readJsonBody(req);
+      const nextTournament = await tournamentStore.updateTournamentDetails(body, store.teamNameMap);
+      broadcastTournament(nextTournament);
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'UPDATE_TOURNAMENT_DETAILS',
+        targetTeam: null,
+        payload: {
+          name: nextTournament.tournamentDetails?.name,
+          totalDays: nextTournament.tournamentDetails?.totalDays,
+          currentDay: nextTournament.tournamentDetails?.currentDay,
+          groupLabel: nextTournament.tournamentDetails?.groupLabel
+        }
+      });
+      return sendJson(res, 200, {
+        success: true,
+        ...nextTournament,
+        availableLogos: listAvailableLogos()
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
   if (url.pathname === '/api/admin/zone/config' && req.method === 'POST') {
     const auth = await authenticateAdminRequest(req);
     if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });

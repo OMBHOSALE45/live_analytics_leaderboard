@@ -1,5 +1,6 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import { getTournamentInitials } from '../utils/tournamentMeta';
 import {
   JollyRogerHexShield,
   PIRATE_CRIMSON_WOOD_BG,
@@ -129,7 +130,11 @@ export default function JollyRogerSchedulePoster({
         <div className={`relative flex items-start justify-between gap-4 flex-shrink-0 ${obsMode ? 'h-[78px]' : ''}`}>
           {/* Top-Left Iron Skull Crest */}
           <div className="pt-0.5 min-w-[145px] flex items-center">
-            <JollyRogerHexShield sizeClass={obsMode ? 'w-[48px] h-[54px]' : 'w-[54px] h-[60px]'} />
+            <JollyRogerHexShield
+              sizeClass={obsMode ? 'w-[48px] h-[54px]' : 'w-[54px] h-[60px]'}
+              label={getTournamentInitials(header.brand)}
+              logo={header.logo || ''}
+            />
           </div>
 
           {/* Center Pirate Skull + Distressed Silver GAME SCHEDULE + Waving Flag + Crimson Banner */}
@@ -152,15 +157,19 @@ export default function JollyRogerSchedulePoster({
               <PirateWavingFlagSvg className={obsMode ? 'w-12 h-10' : 'w-14 h-12'} />
             </div>
 
-            <div
-              className="mt-1 px-6 py-0.5 border border-[#a12c2c] shadow-[0_4px_12px_rgba(0,0,0,0.8)] font-esports font-black italic text-xs uppercase tracking-widest text-[#F5F2EC]"
-              style={{
-                backgroundImage: PIRATE_CRIMSON_WOOD_BG,
-                boxShadow: 'inset 0 1px 0 rgba(255,210,200,0.22), 0 4px 12px rgba(0,0,0,0.75)'
-              }}
-            >
-              {header.brand || 'FFWS GF2026'} <span className="text-[#ffd89b] mx-1">•</span> {header.subtitle || 'KO PHASE 1 | DAY 6 | SESSION 1'}
-            </div>
+            {(header.brand || header.subtitle) && (
+              <div
+                className="mt-1 px-6 py-0.5 border border-[#a12c2c] shadow-[0_4px_12px_rgba(0,0,0,0.8)] font-esports font-black italic text-xs uppercase tracking-widest text-[#F5F2EC]"
+                style={{
+                  backgroundImage: PIRATE_CRIMSON_WOOD_BG,
+                  boxShadow: 'inset 0 1px 0 rgba(255,210,200,0.22), 0 4px 12px rgba(0,0,0,0.75)'
+                }}
+              >
+                {header.brand}
+                {header.brand && header.subtitle ? <span className="text-[#ffd89b] mx-1">•</span> : null}
+                {header.subtitle}
+              </div>
+            )}
           </div>
 
           {/* Top-Right Riveted Iron Plate Matches Counter */}

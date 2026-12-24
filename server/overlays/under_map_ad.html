@@ -6,16 +6,15 @@
   <title>Under-Map Sponsor &amp; Tournament Ad Banner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/api/design/themes.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet" />
   <script src="/api/design/sync.js"></script>
   <style>
     :root {
       --ad-w: 405px;
       --ad-h: 112px;
-      --ad-bg: #8b1811;
-      --ad-accent: #ffc680;
-      --ad-text: #ffffff;
+      --ad-bg: #130629;
+      --ad-accent: #f7b267;
+      --ad-text: #faf5ff;
     }
 
     *, *::before, *::after {
@@ -30,100 +29,61 @@
       background: transparent !important;
       overflow: hidden;
       user-select: none;
-      font-family: 'Barlow Condensed', 'Segoe UI', Arial, sans-serif;
+      font-family: 'Barlow Condensed', 'Chakra Petch', 'Segoe UI', Arial, sans-serif;
     }
 
-    .ad-stage {
+    .um-stage {
       width: var(--ad-w);
       height: var(--ad-h);
-      padding: clamp(3px, calc(var(--ad-h) * 0.035), 6px) clamp(4px, calc(var(--ad-w) * 0.012), 8px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      position: relative;
       pointer-events: none;
     }
 
-    /* Outer Metallic Ribbon (customizable BG & Accent) */
-    .ad-banner {
+    .um-banner {
       position: relative;
       width: 100%;
       height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       overflow: hidden;
-      border-radius: 3px;
-      background: linear-gradient(180deg, color-mix(in srgb, var(--ad-bg) 82%, black) 0%, var(--ad-bg) 42%, color-mix(in srgb, var(--ad-bg) 52%, black) 100%);
-      border: 1.5px solid color-mix(in srgb, var(--ad-accent) 55%, transparent);
-      box-shadow:
-        0 6px 18px rgba(0, 0, 0, 0.78),
-        inset 0 1px 0 rgba(255, 255, 255, 0.25),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.65);
+      background: #0c041b;
+      box-shadow: 0 8px 20px rgba(4, 1, 12, 0.85), 0 0 18px rgba(168, 85, 247, 0.25);
     }
 
-    .wing-left,
-    .wing-right {
+    .um-art-svg {
       position: absolute;
-      top: 0;
-      bottom: 0;
-      width: clamp(18px, calc(var(--ad-w) * 0.075), 36px);
+      inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
-      background: linear-gradient(180deg, color-mix(in srgb, var(--ad-bg) 75%, white 12%) 0%, color-mix(in srgb, var(--ad-bg) 45%, black) 100%);
-      border-color: color-mix(in srgb, var(--ad-accent) 28%, transparent);
-    }
-
-    .wing-left {
-      left: 0;
-      clip-path: polygon(0 0, 100% 0, 42% 100%, 0 100%);
-    }
-
-    .wing-right {
-      right: 0;
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 58% 100%);
-    }
-
-    /* Inset center beveled plaque */
-    .center-plaque {
-      position: relative;
-      width: calc(100% - clamp(20px, calc(var(--ad-w) * 0.06), 30px));
-      height: calc(100% - clamp(14px, calc(var(--ad-h) * 0.14), 20px));
-      border-radius: 2px;
-      background:
-        radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--ad-bg) 48%, transparent) 0%, transparent 78%),
-        linear-gradient(180deg, #160606 0%, #0a0303 100%);
-      border: 1px solid color-mix(in srgb, var(--ad-accent) 36%, transparent);
-      box-shadow:
-        inset 0 2px 6px rgba(0, 0, 0, 0.75),
-        0 1px 0 rgba(255, 255, 255, 0.14);
-      overflow: hidden;
+      z-index: 1;
     }
 
     .custom-banner-img {
       position: relative;
-      z-index: 2;
+      z-index: 5;
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: none;
     }
 
-    .ad-banner.mode-banner .wing-left,
-    .ad-banner.mode-banner .wing-right,
-    .ad-banner.mode-banner .center-plaque,
-    .ad-banner.mode-banner .loop-bar {
+    .um-banner.mode-banner .um-art-svg,
+    .um-banner.mode-banner .slide-track,
+    .um-banner.mode-banner .loop-bar,
+    .um-banner.mode-banner .sweep-glint {
       display: none;
     }
 
-    .ad-banner.mode-banner .custom-banner-img {
+    .um-banner.mode-banner .custom-banner-img {
       display: block;
     }
 
     .sweep-glint {
       position: absolute;
       inset: 0;
-      background: linear-gradient(110deg, transparent 35%, rgba(255, 226, 175, 0.16) 50%, transparent 65%);
+      background: linear-gradient(110deg, transparent 35%, rgba(253, 230, 138, 0.22) 50%, transparent 65%);
       transform: translateX(-120%);
       pointer-events: none;
+      z-index: 4;
     }
 
     .sweep-glint.run {
@@ -139,18 +99,14 @@
       position: relative;
       width: 100%;
       height: 100%;
+      z-index: 3;
     }
 
     .ad-slide {
       position: absolute;
       inset: 0;
-      padding: clamp(4px, calc(var(--ad-h) * 0.045), 8px) clamp(10px, calc(var(--ad-w) * 0.03), 18px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: clamp(8px, calc(var(--ad-w) * 0.024), 14px);
       opacity: 0;
-      transform: translateY(12px) scale(0.96);
+      transform: translateY(10px) scale(0.97);
       transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out;
     }
 
@@ -161,121 +117,222 @@
 
     .ad-slide.is-exiting {
       opacity: 0;
-      transform: translateY(-12px) scale(0.96);
+      transform: translateY(-10px) scale(0.97);
     }
 
-    .logo-slot {
-      width: clamp(28px, calc(var(--ad-h) * 0.44), 56px);
-      height: clamp(28px, calc(var(--ad-h) * 0.44), 56px);
-      flex-shrink: 0;
+    /* Left Celestial Violet Logo Slot */
+    .um-logo-slot {
+      position: absolute;
+      left: 3.5%;
+      top: 16%;
+      width: 17%;
+      height: 68%;
       display: flex;
       align-items: center;
       justify-content: center;
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
     }
 
     .logo-img,
-    .logo-slot svg {
+    .um-logo-slot svg {
       width: 100%;
       height: 100%;
       object-fit: contain;
       display: block;
     }
 
-    .title-wrap {
-      flex: 0 1 auto;
-      min-width: 0;
-      max-width: 100%;
+    /* Center Dark Zone Brand/Tournament Name + Skewed Gold Pill */
+    .um-text-zone {
+      position: absolute;
+      left: 24%;
+      top: 10%;
+      width: 52%;
+      height: 78%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
+      gap: clamp(3px, calc(var(--ad-h) * 0.045), 6px);
+      overflow: hidden;
     }
 
-    .ad-name {
+    .um-name {
       color: var(--ad-text);
-      font-size: clamp(18px, calc(var(--ad-h) * 0.25), 32px);
-      font-weight: 800;
-      font-style: italic;
-      line-height: 1.16;
-      letter-spacing: 0.04em;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(26px, calc(var(--ad-h) * 0.42), 50px);
+      font-weight: 900;
+      line-height: 0.9;
+      letter-spacing: 0.02em;
       text-transform: uppercase;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      padding: 2px 8px;
       max-width: 100%;
+      padding: 0 4px;
       text-shadow:
-        0 2px 5px rgba(0, 0, 0, 0.92),
-        0 0 12px rgba(255, 196, 120, 0.28);
+        0 3px 10px rgba(0, 0, 0, 0.92),
+        0 0 16px rgba(179, 102, 255, 0.38);
     }
 
-    .ad-subtag {
-      font-size: clamp(9px, calc(var(--ad-h) * 0.115), 13px);
+    .um-subtag-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 90%;
+      padding: clamp(2px, calc(var(--ad-h) * 0.03), 4px) clamp(14px, calc(var(--ad-w) * 0.042), 20px);
+      background: linear-gradient(90deg, #fde68a 0%, #f7b267 100%);
+      transform: skewX(-28deg);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    .um-subtag-text {
+      transform: skewX(28deg);
+      font-family: 'Chakra Petch', 'Barlow Condensed', sans-serif;
+      font-size: clamp(9px, calc(var(--ad-h) * 0.115), 14px);
       font-weight: 700;
-      letter-spacing: 0.2em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--ad-accent);
-      line-height: 1.15;
+      color: #140624;
+      line-height: 1.05;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 100%;
-      padding: 0 6px;
-      margin-top: clamp(2px, calc(var(--ad-h) * 0.02), 4px);
     }
 
     /* Bottom slim indicator dots showing 2-brand loop */
     .loop-bar {
       position: absolute;
-      bottom: 2px;
+      bottom: 3px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
       gap: 4px;
-      opacity: 0.75;
+      opacity: 0.82;
+      z-index: 4;
     }
 
     .loop-dot {
-      width: 12px;
+      width: 10px;
       height: 2px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.25);
       transition: background 200ms ease, width 200ms ease;
     }
 
     .loop-dot.on {
-      width: 18px;
-      background: #fbbf24;
+      width: 16px;
+      background: #fde68a;
     }
   </style>
 </head>
 <body>
-  <div class="ad-stage" aria-label="Under-Map Brand & Tournament Loop">
-    <div id="ad-banner" class="ad-banner">
+  <div class="um-stage" aria-label="Under-Map Brand & Tournament Loop">
+    <div id="ad-banner" class="um-banner">
       <img id="custom-banner-img" class="custom-banner-img" alt="Sponsor Banner" />
-      <div class="wing-left" aria-hidden="true"></div>
-      <div class="wing-right" aria-hidden="true"></div>
 
-      <div class="center-plaque">
-        <div id="sweep-glint" class="sweep-glint" aria-hidden="true"></div>
-        <div class="slide-track">
-          <!-- Slide 0: Company Brand -->
-          <div id="slide-0" class="ad-slide is-active">
-            <div id="company-logo-slot" class="logo-slot"></div>
-            <div class="title-wrap">
-              <div id="company-name" class="ad-name">F COMMUNITY</div>
-              <div class="ad-subtag">OFFICIAL PARTNER</div>
+      <!-- Reference-Matched Tech Banner in Celestial Amethyst Palette -->
+      <svg class="um-art-svg" viewBox="0 0 405 112" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="umCenterBg" x1="0" y1="0" x2="405" y2="112" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#190935" />
+            <stop offset="55%" stop-color="#0f0522" />
+            <stop offset="100%" stop-color="#090315" />
+          </linearGradient>
+          <linearGradient id="umLeftViolet" x1="0" y1="0" x2="118" y2="112" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3b1578" />
+            <stop offset="65%" stop-color="#250b52" />
+            <stop offset="100%" stop-color="#180638" />
+          </linearGradient>
+          <linearGradient id="umRightGold" x1="286" y1="112" x2="405" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f7b267" />
+            <stop offset="50%" stop-color="#fde68a" />
+            <stop offset="100%" stop-color="#f7b267" />
+          </linearGradient>
+          <linearGradient id="umAmethystLine" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#c084fc" />
+            <stop offset="100%" stop-color="#7e22ce" />
+          </linearGradient>
+        </defs>
+
+        <!-- Main Astral Obsidian Body -->
+        <rect x="0" y="0" width="405" height="112" fill="url(#umCenterBg)" />
+
+        <!-- Subtle Diagonal Tech Shards inside Dark Center -->
+        <polygon points="108,0 162,0 112,112 66,112" fill="#9333ea" fill-opacity="0.09" />
+        <polygon points="240,0 292,0 236,112 192,112" fill="#b366ff" fill-opacity="0.08" />
+        <polygon points="282,22 332,22 316,44 268,44" fill="#c084fc" fill-opacity="0.08" />
+
+        <!-- Left Slanted Celestial Violet Zone -->
+        <polygon points="0,0 116,0 64,112 0,112" fill="url(#umLeftViolet)" />
+        <polygon points="116,0 124,0 112,24 104,24" fill="#a855f7" fill-opacity="0.72" />
+        <polygon points="94,48 102,48 72,112 64,112" fill="#7e22ce" fill-opacity="0.65" />
+
+        <!-- Top-left & Bottom-left Gold Edge Wedges -->
+        <polygon points="56,0 124,0 118,5 50,5" fill="#fde68a" />
+        <polygon points="0,107 58,107 52,112 0,112" fill="#f7b267" />
+        <polygon points="0,84 9,74 9,107 0,107" fill="#fde68a" />
+
+        <!-- Right Slanted Violet Under-Stripe + Notched Celestial Gold Wing -->
+        <polygon points="354,0 366,0 342,32 348,32 282,112 270,112" fill="url(#umAmethystLine)" fill-opacity="0.88" />
+        <polygon points="366,0 405,0 405,94 388,112 282,112 348,32 342,32" fill="url(#umRightGold)" />
+
+        <!-- Bottom-right dark chamfered corner pocket with small gold chevron -->
+        <polygon points="405,64 405,112 356,112" fill="#130628" />
+        <polygon points="370,112 405,76 405,86 380,112" fill="#7e22ce" fill-opacity="0.65" />
+        <polyline points="378,102 388,102 394,96" fill="none" stroke="#fde68a" stroke-width="2" />
+
+        <!-- Right Gold Wing Tech Details (matching reference) -->
+        <polyline points="391,9 398,9 398,17" fill="none" stroke="#140624" stroke-width="2" />
+        <g stroke="#140624" stroke-width="1.15">
+          <!-- Reticle crosshair -->
+          <circle cx="364" cy="54" r="9.5" />
+          <line x1="350" y1="54" x2="360" y2="54" />
+          <line x1="368" y1="54" x2="378" y2="54" />
+          <line x1="364" y1="40" x2="364" y2="50" />
+          <line x1="364" y1="58" x2="364" y2="68" />
+          <!-- Small + crosshairs -->
+          <line x1="382" y1="26" x2="389" y2="26" />
+          <line x1="385.5" y1="22.5" x2="385.5" y2="29.5" />
+          <line x1="342" y1="84" x2="350" y2="84" />
+          <line x1="346" y1="80" x2="346" y2="88" />
+        </g>
+
+        <!-- 3-Row Micro Dot Matrix inside bottom-left of gold wing -->
+        <g fill="#140624">
+          <circle cx="304" cy="96" r="1.05" /><circle cx="310" cy="96" r="1.05" /><circle cx="316" cy="96" r="1.05" /><circle cx="322" cy="96" r="1.05" /><circle cx="328" cy="96" r="1.05" />
+          <circle cx="308" cy="91" r="1.05" /><circle cx="314" cy="91" r="1.05" /><circle cx="320" cy="91" r="1.05" /><circle cx="326" cy="91" r="1.05" /><circle cx="332" cy="91" r="1.05" />
+          <circle cx="318" cy="86" r="1.05" /><circle cx="324" cy="86" r="1.05" /><circle cx="330" cy="86" r="1.05" />
+        </g>
+
+        <!-- Full Inner Chamfered Wireframe & Outer Celestial Border (matching reference) -->
+        <polygon points="8,14 16,6 397,6 401,10 401,94 389,106 14,106 8,100" fill="none" stroke="#9333ea" stroke-opacity="0.72" stroke-width="1.2" />
+        <line x1="158" y1="6" x2="108" y2="106" stroke="#a855f7" stroke-opacity="0.48" stroke-width="1" />
+        <line x1="336" y1="6" x2="262" y2="106" stroke="#a855f7" stroke-opacity="0.52" stroke-width="1" />
+        <line x1="68" y1="90" x2="112" y2="90" stroke="#c084fc" stroke-opacity="0.65" stroke-width="1.8" />
+        <line x1="316" y1="13" x2="344" y2="13" stroke="#c084fc" stroke-opacity="0.65" stroke-width="1.8" />
+        <rect x="0.75" y="0.75" width="403.5" height="110.5" fill="none" stroke="#7e22ce" stroke-width="1.5" />
+      </svg>
+
+      <div id="sweep-glint" class="sweep-glint" aria-hidden="true"></div>
+
+      <div class="slide-track">
+        <!-- Slide 0: Company Brand -->
+        <div id="slide-0" class="ad-slide is-active">
+          <div id="company-logo-slot" class="um-logo-slot"></div>
+          <div class="um-text-zone">
+            <div id="company-name" class="um-name">F COMMUNITY</div>
+            <div class="um-subtag-pill">
+              <div class="um-subtag-text">OFFICIAL PARTNER</div>
             </div>
           </div>
+        </div>
 
-          <!-- Slide 1: Tournament Brand -->
-          <div id="slide-1" class="ad-slide">
-            <div id="tournament-logo-slot" class="logo-slot"></div>
-            <div class="title-wrap">
-              <div id="tournament-name" class="ad-name">FFWS GF2026</div>
-              <div class="ad-subtag">TOURNAMENT</div>
+        <!-- Slide 1: Tournament Brand -->
+        <div id="slide-1" class="ad-slide">
+          <div id="tournament-logo-slot" class="um-logo-slot"></div>
+          <div class="um-text-zone">
+            <div id="tournament-name" class="um-name">TOURNAMENT</div>
+            <div class="um-subtag-pill">
+              <div class="um-subtag-text">TOURNAMENT</div>
             </div>
           </div>
         </div>
@@ -318,31 +375,31 @@
       const tournamentNameEl = document.getElementById('tournament-name');
 
       const COMPANY_FALLBACK_SVG =
-        '<svg viewBox="0 0 40 40" width="34" height="34" fill="none" aria-hidden="true">' +
-          '<polygon points="20,2 36,9 33,28 20,38 7,28 4,9" fill="#2e0908" stroke="#f5b041" stroke-width="2.2"/>' +
-          '<path d="M13 11h15l-2.5 5H17v3.2h6.8l-2.1 4.6H17V30h-4.5V11Z" fill="#ffffff"/>' +
-          '<path d="M22.5 23.5 28 16v9.5l-5.5 4.2Z" fill="#f5b041"/>' +
+        '<svg viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
+          '<polygon points="30,3 55,21 46,52 14,52 5,21" fill="#2e1065" stroke="#fde68a" stroke-width="2.5"/>' +
+          '<polygon points="30,10 47,23 41,45 19,45 13,23" fill="#f7b267" stroke="#140624" stroke-width="1.5"/>' +
+          '<polygon points="30,17 40,25 36,39 24,39 20,25" fill="#fde68a"/>' +
         '</svg>';
 
       const TOURNAMENT_FALLBACK_SVG =
-        '<svg viewBox="0 0 40 40" width="34" height="34" fill="none" aria-hidden="true">' +
-          '<polygon points="20,2 34,14 28,36 12,36 6,14" fill="#1b072e" stroke="#fbbf24" stroke-width="2.2"/>' +
-          '<polygon points="20,7 28,15 24,31 16,31 12,15" fill="#f59e0b" opacity="0.22"/>' +
-          '<path d="M20 8.5 25.5 16 20 30 14.5 16 20 8.5Z" fill="#fbbf24"/>' +
-          '<circle cx="20" cy="17.5" r="2.3" fill="#ffffff"/>' +
+        '<svg viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
+          '<polygon points="30,3 55,21 46,52 14,52 5,21" fill="#24094a" stroke="#f7b267" stroke-width="2.5"/>' +
+          '<polygon points="30,10 47,23 41,45 19,45 13,23" fill="#fde68a" stroke="#140624" stroke-width="1.5"/>' +
+          '<polygon points="30,17 39,25 35,38 25,38 21,25" fill="#f7b267"/>' +
+          '<polygon points="30,22 33,27 30,34 27,27" fill="#fffbeb"/>' +
         '</svg>';
 
       let adConfig = {
         companyName: companyOverride || 'F COMMUNITY',
         companyLogo: '',
-        tournamentName: tournamentOverride || 'FFWS GF2026',
+        tournamentName: tournamentOverride || 'TOURNAMENT',
         tournamentLogo: '',
         switchIntervalMs: intervalOverride >= 500 ? intervalOverride : 1500,
         widthPx: widthOverride >= 180 ? widthOverride : 405,
         heightPx: heightOverride >= 40 ? heightOverride : 112,
-        bgColor: '#8b1811',
-        accentColor: '#ffc680',
-        textColor: '#ffffff',
+        bgColor: '#130629',
+        accentColor: '#f7b267',
+        textColor: '#faf5ff',
         displayMode: 'rotate',
         customBannerUrl: ''
       };
@@ -378,89 +435,61 @@
         slotEl.appendChild(img);
       }
 
-      const plaqueEl = document.querySelector('.center-plaque');
-      const slideSubtag0 = slide0 ? slide0.querySelector('.ad-subtag') : null;
-      const slideSubtag1 = slide1 ? slide1.querySelector('.ad-subtag') : null;
-
       function fitSlideText(slideEl, nameEl, subtagEl) {
-        if (!slideEl || !nameEl || !plaqueEl) return;
-        const plaqueW = plaqueEl.clientWidth || Math.max(140, (adConfig.widthPx || 405) - 34);
-        const plaqueH = plaqueEl.clientHeight || Math.max(30, (adConfig.heightPx || 112) - 24);
-        const cs = window.getComputedStyle(slideEl);
-        const padX = (parseFloat(cs.paddingLeft) || 12) + (parseFloat(cs.paddingRight) || 12);
-        const padY = (parseFloat(cs.paddingTop) || 4) + (parseFloat(cs.paddingBottom) || 4);
-        const gap = parseFloat(cs.gap) || 10;
-        const logoEl = slideEl.querySelector('.logo-slot');
-        const logoW = logoEl ? logoEl.offsetWidth : 0;
-
-        const maxTextW = Math.max(72, plaqueW - padX - logoW - gap - 6);
-        const maxTextH = Math.max(22, plaqueH - padY - 2);
-        const titleWrap = nameEl.parentElement;
+        if (!slideEl || !nameEl) return;
+        const zone = nameEl.parentElement;
+        if (!zone) return;
+        const maxW = Math.max(80, zone.clientWidth - 8);
+        const maxH = Math.max(30, zone.clientHeight - 4);
 
         if (subtagEl) {
-          let subSize = Math.max(8, Math.min(13, Math.round((adConfig.heightPx || 112) * 0.115)));
-          subtagEl.style.letterSpacing = '';
+          let subSize = Math.max(8, Math.min(14, Math.round((adConfig.heightPx || 112) * 0.115)));
           subtagEl.style.fontSize = subSize + 'px';
-          if (subtagEl.scrollWidth > maxTextW) {
-            subtagEl.style.letterSpacing = '0.1em';
-          }
-          while (subtagEl.scrollWidth > maxTextW && subSize > 7.5) {
+          while (subtagEl.scrollWidth > (maxW * 0.85) && subSize > 7.5) {
             subSize -= 0.5;
             subtagEl.style.fontSize = subSize + 'px';
           }
         }
 
-        const subH = subtagEl ? subtagEl.offsetHeight + 4 : 0;
-        const maxTitleH = Math.max(14, maxTextH - subH);
-        let size = Math.max(
-          16,
-          Math.min(40, Math.round((adConfig.heightPx || 112) * 0.34), Math.round(maxTextW * 0.24))
-        );
+        const pillEl = subtagEl ? subtagEl.parentElement : null;
+        const subH = pillEl ? pillEl.offsetHeight + 6 : 0;
+        const maxTitleH = Math.max(18, maxH - subH);
+
+        let size = Math.max(18, Math.min(50, Math.round((adConfig.heightPx || 112) * 0.43)));
         nameEl.style.whiteSpace = 'nowrap';
-        nameEl.style.letterSpacing = '';
+        nameEl.style.lineHeight = '0.9';
         nameEl.style.fontSize = size + 'px';
 
-        while (
-          size > 12 &&
-          (nameEl.scrollWidth > maxTextW ||
-            nameEl.offsetHeight > maxTitleH ||
-            (titleWrap && titleWrap.offsetHeight > maxTextH))
-        ) {
+        while (size > 14 && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxTitleH)) {
           size -= 0.5;
           nameEl.style.fontSize = size + 'px';
         }
 
-        if (nameEl.scrollWidth > maxTextW) {
+        if (nameEl.scrollWidth > maxW) {
           nameEl.style.whiteSpace = 'normal';
-          nameEl.style.lineHeight = '1.08';
-          let wrapSize = Math.min(18, Math.round((adConfig.heightPx || 112) * 0.18));
+          nameEl.style.lineHeight = '1';
+          let wrapSize = Math.min(22, Math.round((adConfig.heightPx || 112) * 0.2));
           nameEl.style.fontSize = wrapSize + 'px';
-          while (
-            wrapSize > 10 &&
-            (nameEl.scrollWidth > maxTextW ||
-              nameEl.offsetHeight > maxTitleH ||
-              (titleWrap && titleWrap.offsetHeight > maxTextH))
-          ) {
+          while (wrapSize > 11 && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxTitleH)) {
             wrapSize -= 0.5;
             nameEl.style.fontSize = wrapSize + 'px';
           }
-        } else {
-          nameEl.style.lineHeight = '';
         }
       }
+
+      const slideSubtag0 = slide0 ? slide0.querySelector('.um-subtag-text') : null;
+      const slideSubtag1 = slide1 ? slide1.querySelector('.um-subtag-text') : null;
 
       function refitAllSlides() {
         fitSlideText(slide0, companyNameEl, slideSubtag0);
         fitSlideText(slide1, tournamentNameEl, slideSubtag1);
       }
 
-      if (typeof MutationObserver === 'function' && document.documentElement) {
-        new MutationObserver(function () {
-          requestAnimationFrame(refitAllSlides);
-        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-design'] });
-      }
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(refitAllSlides).catch(function () {});
+        if (typeof document.fonts.addEventListener === 'function') {
+          document.fonts.addEventListener('loadingdone', refitAllSlides);
+        }
       }
 
       function applyTextFit(el, text) {
@@ -475,7 +504,7 @@
         adConfig = {
           companyName: companyOverride || nextCfg.companyName || 'F COMMUNITY',
           companyLogo: nextCfg.companyLogo || '',
-          tournamentName: tournamentOverride || nextCfg.tournamentName || 'FFWS GF2026',
+          tournamentName: tournamentOverride || nextCfg.tournamentName || 'TOURNAMENT',
           tournamentLogo: nextCfg.tournamentLogo || '',
           switchIntervalMs: intervalOverride >= 500
             ? intervalOverride
@@ -490,9 +519,9 @@
             : ((Number(nextCfg.widthPx) === 320 && Number(nextCfg.heightPx) === 68)
               ? 112
               : Math.max(40, Math.min(300, Number(nextCfg.heightPx) || 112))),
-          bgColor: nextCfg.bgColor || '#8b1811',
-          accentColor: nextCfg.accentColor || '#ffc680',
-          textColor: nextCfg.textColor || '#ffffff',
+          bgColor: nextCfg.bgColor || '#130629',
+          accentColor: nextCfg.accentColor || '#f7b267',
+          textColor: nextCfg.textColor || '#faf5ff',
           displayMode: nextCfg.displayMode || 'rotate',
           customBannerUrl: nextCfg.customBannerUrl || ''
         };
@@ -543,6 +572,7 @@
             prevEl.classList.remove('is-exiting');
           }, 290);
           nextEl.classList.add('is-active');
+          refitAllSlides();
           triggerGlint();
         }
         activeSlide = nextIdx;
@@ -569,9 +599,16 @@
           if (!res.ok) return;
           const data = await res.json();
           if (data && data.underMapAd) {
-            applyAdConfig(data.underMapAd);
-          } else if (data && data.leaderboard && data.leaderboard.header && data.leaderboard.header.brandTitle) {
-            applyAdConfig({ tournamentName: data.leaderboard.header.brandTitle });
+            applyAdConfig({
+              ...data.underMapAd,
+              tournamentName: data.underMapAd.tournamentName || data.tournamentDetails?.name || 'TOURNAMENT',
+              tournamentLogo: data.underMapAd.tournamentLogo || data.tournamentDetails?.logo || ''
+            });
+          } else if (data && (data.tournamentDetails?.name || (data.leaderboard && data.leaderboard.header && data.leaderboard.header.brandTitle))) {
+            applyAdConfig({
+              tournamentName: data.tournamentDetails?.name || data.leaderboard?.header?.brandTitle || 'TOURNAMENT',
+              tournamentLogo: data.tournamentDetails?.logo || ''
+            });
           }
         } catch (_) {}
       }
@@ -600,9 +637,16 @@
             const msg = JSON.parse(evt.data);
             if (msg && msg.type === 'tournament:update' && msg.data) {
               if (msg.data.underMapAd) {
-                applyAdConfig(msg.data.underMapAd);
-              } else if (msg.data.leaderboard && msg.data.leaderboard.header && msg.data.leaderboard.header.brandTitle) {
-                applyAdConfig({ tournamentName: msg.data.leaderboard.header.brandTitle });
+                applyAdConfig({
+                  ...msg.data.underMapAd,
+                  tournamentName: msg.data.underMapAd.tournamentName || msg.data.tournamentDetails?.name || 'TOURNAMENT',
+                  tournamentLogo: msg.data.underMapAd.tournamentLogo || msg.data.tournamentDetails?.logo || ''
+                });
+              } else if (msg.data.tournamentDetails?.name || (msg.data.leaderboard && msg.data.leaderboard.header && msg.data.leaderboard.header.brandTitle)) {
+                applyAdConfig({
+                  tournamentName: msg.data.tournamentDetails?.name || msg.data.leaderboard?.header?.brandTitle || 'TOURNAMENT',
+                  tournamentLogo: msg.data.tournamentDetails?.logo || ''
+                });
               }
             }
           } catch (_) {}
@@ -619,28 +663,8 @@
       fetchTournamentConfig();
       connectStream();
 
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(refitAllSlides);
-        if (typeof document.fonts.addEventListener === 'function') {
-          document.fonts.addEventListener('loadingdone', refitAllSlides);
-        }
-      }
-      if (typeof ResizeObserver === 'function' && plaqueEl) {
-        new ResizeObserver(refitAllSlides).observe(plaqueEl);
-      }
-      if (typeof MutationObserver === 'function') {
-        new MutationObserver(function () {
-          refitAllSlides();
-          setTimeout(refitAllSlides, 250);
-          setTimeout(refitAllSlides, 900);
-        }).observe(document.documentElement, {
-          attributes: true,
-          attributeFilter: ['data-design', 'style']
-        });
-      }
       window.addEventListener('resize', refitAllSlides);
     })();
   </script>
 </body>
 </html>
-

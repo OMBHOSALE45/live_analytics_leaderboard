@@ -34,7 +34,28 @@ export const BROADCAST_SLATE_THEMES = {
     fontBody: "'Barlow Condensed', sans-serif",
     fontMono: "'Space Mono', monospace",
     badgeBg: '#3A0A0A',
-    badgeText: '#FFF8E7'
+    badgeText: '#FFF8E7',
+    casterDesk: {
+      stageBg: 'radial-gradient(ellipse 85% 60% at 50% 35%, rgba(160, 28, 28, 0.58) 0%, rgba(44, 10, 9, 0.94) 54%, #0b0303 100%)',
+      vignette: 'radial-gradient(circle at 50% 45%, transparent 45%, rgba(8, 2, 2, 0.8) 100%)',
+      bandA: 'rgba(180, 32, 32, 0.16)',
+      bandB: 'rgba(12, 4, 4, 0.34)',
+      beam: 'linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.16), transparent)',
+      grid: 'rgba(212, 175, 55, 0.08)',
+      particlesRgb: [[212, 175, 55], [220, 62, 62], [250, 240, 224]],
+      auraA: 'rgba(212, 175, 55, 0.32)',
+      auraB: 'rgba(185, 28, 28, 0.38)',
+      shimmerLeft: 'linear-gradient(110deg, #f5efe6 30%, #ffe6a3 50%, #f5efe6 70%)',
+      shimmerRight: 'linear-gradient(110deg, #b88b22 25%, #fff3c4 50%, #d4af37 75%)',
+      subtitleColor: '#e5a84b',
+      frameBorderColor: 'rgba(212, 175, 55, 0.8)',
+      topRuleColor: 'rgba(212, 175, 55, 0.32)',
+      bottomRuleColor: 'rgba(200, 34, 34, 0.38)',
+      cometStops: ['#b8860b', '#f6d778', '#fff8e7'],
+      cometGlow: 'rgba(212, 175, 55, 0.72)',
+      eqGrad: 'linear-gradient(180deg, #ffe8ad, #c82222)',
+      watermarkColor: 'rgba(246, 215, 120, 0.72)'
+    }
   },
   samurai: {
     id: 'samurai',
@@ -64,7 +85,28 @@ export const BROADCAST_SLATE_THEMES = {
     fontBody: "'Barlow Condensed', sans-serif",
     fontMono: "'Space Mono', monospace",
     badgeBg: '#3B0A0A',
-    badgeText: '#FAF2DF'
+    badgeText: '#FAF2DF',
+    casterDesk: {
+      stageBg: 'radial-gradient(ellipse 85% 60% at 50% 35%, rgba(168, 26, 26, 0.62) 0%, rgba(56, 12, 10, 0.94) 54%, #120605 100%)',
+      vignette: 'radial-gradient(circle at 50% 45%, transparent 45%, rgba(10, 4, 3, 0.78) 100%)',
+      bandA: 'rgba(198, 40, 28, 0.16)',
+      bandB: 'rgba(18, 7, 6, 0.32)',
+      beam: 'linear-gradient(90deg, transparent, rgba(229, 185, 76, 0.16), transparent)',
+      grid: 'rgba(229, 185, 76, 0.08)',
+      particlesRgb: [[229, 185, 76], [216, 52, 40], [250, 242, 223]],
+      auraA: 'rgba(229, 185, 76, 0.34)',
+      auraB: 'rgba(198, 40, 28, 0.38)',
+      shimmerLeft: 'linear-gradient(110deg, #faf2df 30%, #ffe8a3 50%, #faf2df 70%)',
+      shimmerRight: 'linear-gradient(110deg, #c28e26 25%, #fff4cf 50%, #e5b94c 75%)',
+      subtitleColor: '#f5d26b',
+      frameBorderColor: 'rgba(229, 185, 76, 0.82)',
+      topRuleColor: 'rgba(229, 185, 76, 0.34)',
+      bottomRuleColor: 'rgba(198, 40, 28, 0.42)',
+      cometStops: ['#b37c1c', '#f5d26b', '#fff8e2'],
+      cometGlow: 'rgba(229, 185, 76, 0.74)',
+      eqGrad: 'linear-gradient(180deg, #f5d26b, #c6281c)',
+      watermarkColor: 'rgba(250, 242, 223, 0.7)'
+    }
   },
   'theme-4-frost': {
     id: 'theme-4-frost',
@@ -92,7 +134,28 @@ export const BROADCAST_SLATE_THEMES = {
     fontBody: "'Exo 2', sans-serif",
     fontMono: "'Space Mono', monospace",
     badgeBg: '#03254C',
-    badgeText: '#CAF0F8'
+    badgeText: '#CAF0F8',
+    casterDesk: {
+      stageBg: 'radial-gradient(ellipse 85% 60% at 50% 35%, rgba(0, 150, 199, 0.6) 0%, rgba(3, 45, 98, 0.94) 54%, #021126 100%)',
+      vignette: 'radial-gradient(circle at 50% 45%, transparent 45%, rgba(1, 10, 24, 0.78) 100%)',
+      bandA: 'rgba(144, 224, 239, 0.14)',
+      bandB: 'rgba(2, 24, 58, 0.32)',
+      beam: 'linear-gradient(90deg, transparent, rgba(202, 240, 248, 0.18), transparent)',
+      grid: 'rgba(144, 224, 239, 0.09)',
+      particlesRgb: [[144, 224, 239], [72, 202, 228], [255, 255, 255]],
+      auraA: 'rgba(144, 224, 239, 0.35)',
+      auraB: 'rgba(0, 180, 216, 0.38)',
+      shimmerLeft: 'linear-gradient(110deg, #ffffff 30%, #caf0f8 50%, #ffffff 70%)',
+      shimmerRight: 'linear-gradient(110deg, #00b4d8 25%, #e0f7ff 50%, #90e0ef 75%)',
+      subtitleColor: '#90e0ef',
+      frameBorderColor: 'rgba(144, 224, 239, 0.82)',
+      topRuleColor: 'rgba(144, 224, 239, 0.35)',
+      bottomRuleColor: 'rgba(0, 180, 216, 0.42)',
+      cometStops: ['#0096c7', '#90e0ef', '#ffffff'],
+      cometGlow: 'rgba(144, 224, 239, 0.78)',
+      eqGrad: 'linear-gradient(180deg, #e0f7ff, #0096c7)',
+      watermarkColor: 'rgba(202, 240, 248, 0.72)'
+    }
   },
   'theme-8-celestial-amethyst': {
     id: 'theme-8-celestial-amethyst',
@@ -120,7 +183,28 @@ export const BROADCAST_SLATE_THEMES = {
     fontBody: "'Plus Jakarta Sans', sans-serif",
     fontMono: "'Space Mono', monospace",
     badgeBg: '#270A4E',
-    badgeText: '#FDE68A'
+    badgeText: '#FDE68A',
+    casterDesk: {
+      stageBg: 'radial-gradient(ellipse 85% 60% at 50% 35%, rgba(92, 24, 178, 0.65) 0%, rgba(30, 8, 62, 0.92) 52%, #080212 100%)',
+      vignette: 'radial-gradient(circle at 50% 45%, transparent 45%, rgba(4, 1, 12, 0.78) 100%)',
+      bandA: 'rgba(168, 85, 247, 0.14)',
+      bandB: 'rgba(17, 5, 38, 0.34)',
+      beam: 'linear-gradient(90deg, transparent, rgba(245, 190, 103, 0.16), transparent)',
+      grid: 'rgba(245, 190, 103, 0.08)',
+      particlesRgb: [[245, 190, 103], [192, 132, 252], [255, 245, 255]],
+      auraA: 'rgba(245, 190, 103, 0.34)',
+      auraB: 'rgba(168, 85, 247, 0.4)',
+      shimmerLeft: 'linear-gradient(110deg, #ffffff 30%, #ffe9b8 50%, #ffffff 70%)',
+      shimmerRight: 'linear-gradient(110deg, #d89632 25%, #fff5d1 50%, #e5a846 75%)',
+      subtitleColor: '#c084fc',
+      frameBorderColor: 'rgba(245, 190, 103, 0.78)',
+      topRuleColor: 'rgba(245, 190, 103, 0.32)',
+      bottomRuleColor: 'rgba(168, 85, 247, 0.35)',
+      cometStops: ['#b87b22', '#f5be67', '#ffe8ad'],
+      cometGlow: 'rgba(245, 190, 103, 0.78)',
+      eqGrad: 'linear-gradient(180deg, #ffe8ad, #a855f7)',
+      watermarkColor: 'rgba(255, 232, 173, 0.7)'
+    }
   },
   'theme-ff-old-winterlands': {
     id: 'theme-ff-old-winterlands',
@@ -148,7 +232,28 @@ export const BROADCAST_SLATE_THEMES = {
     fontBody: "'Montserrat', sans-serif",
     fontMono: "'Space Mono', monospace",
     badgeBg: '#7A1123',
-    badgeText: '#FFFFFF'
+    badgeText: '#FFFFFF',
+    casterDesk: {
+      stageBg: 'radial-gradient(ellipse 85% 60% at 50% 35%, rgba(29, 78, 137, 0.62) 0%, rgba(12, 35, 64, 0.94) 52%, #050f1e 100%)',
+      vignette: 'radial-gradient(circle at 50% 45%, transparent 45%, rgba(4, 12, 24, 0.78) 100%)',
+      bandA: 'rgba(108, 229, 255, 0.14)',
+      bandB: 'rgba(158, 27, 50, 0.18)',
+      beam: 'linear-gradient(90deg, transparent, rgba(108, 229, 255, 0.16), transparent)',
+      grid: 'rgba(108, 229, 255, 0.08)',
+      particlesRgb: [[255, 183, 3], [108, 229, 255], [246, 251, 255]],
+      auraA: 'rgba(108, 229, 255, 0.34)',
+      auraB: 'rgba(255, 183, 3, 0.3)',
+      shimmerLeft: 'linear-gradient(110deg, #f6fbff 30%, #bae6fd 50%, #f6fbff 70%)',
+      shimmerRight: 'linear-gradient(110deg, #d97706 25%, #fef08a 50%, #ffb703 75%)',
+      subtitleColor: '#6ce5ff',
+      frameBorderColor: 'rgba(255, 183, 3, 0.8)',
+      topRuleColor: 'rgba(108, 229, 255, 0.34)',
+      bottomRuleColor: 'rgba(217, 38, 56, 0.42)',
+      cometStops: ['#d97706', '#ffb703', '#fef08a'],
+      cometGlow: 'rgba(255, 183, 3, 0.76)',
+      eqGrad: 'linear-gradient(180deg, #6ce5ff, #d92638)',
+      watermarkColor: 'rgba(186, 230, 253, 0.72)'
+    }
   },
   'vice-city': {
     id: 'vice-city',
@@ -176,7 +281,28 @@ export const BROADCAST_SLATE_THEMES = {
     fontBody: "'Teko', 'Barlow Condensed', sans-serif",
     fontMono: "'Space Mono', monospace",
     badgeBg: '#2E073F',
-    badgeText: '#00F5D4'
+    badgeText: '#00F5D4',
+    casterDesk: {
+      stageBg: 'radial-gradient(ellipse 85% 60% at 50% 35%, rgba(255, 46, 151, 0.48) 0%, rgba(45, 8, 72, 0.94) 54%, #10031e 100%)',
+      vignette: 'radial-gradient(circle at 50% 45%, transparent 45%, rgba(12, 2, 24, 0.78) 100%)',
+      bandA: 'rgba(0, 245, 212, 0.14)',
+      bandB: 'rgba(255, 46, 151, 0.16)',
+      beam: 'linear-gradient(90deg, transparent, rgba(0, 245, 212, 0.18), transparent)',
+      grid: 'rgba(0, 245, 212, 0.08)',
+      particlesRgb: [[0, 245, 212], [255, 46, 151], [255, 154, 68]],
+      auraA: 'rgba(0, 245, 212, 0.36)',
+      auraB: 'rgba(255, 46, 151, 0.38)',
+      shimmerLeft: 'linear-gradient(110deg, #fff7fc 30%, #ffd6eb 50%, #fff7fc 70%)',
+      shimmerRight: 'linear-gradient(110deg, #00c4a7 25%, #b8fff3 50%, #00f5d4 75%)',
+      subtitleColor: '#ff9a44',
+      frameBorderColor: 'rgba(0, 245, 212, 0.84)',
+      topRuleColor: 'rgba(0, 245, 212, 0.36)',
+      bottomRuleColor: 'rgba(255, 46, 151, 0.42)',
+      cometStops: ['#00b89c', '#00f5d4', '#ccfff6'],
+      cometGlow: 'rgba(0, 245, 212, 0.78)',
+      eqGrad: 'linear-gradient(180deg, #00f5d4, #ff2e97)',
+      watermarkColor: 'rgba(0, 245, 212, 0.75)'
+    }
   },
   'arctic-titanium': {
     id: 'arctic-titanium',
@@ -204,7 +330,28 @@ export const BROADCAST_SLATE_THEMES = {
     fontBody: "'Rajdhani', sans-serif",
     fontMono: "'Space Mono', monospace",
     badgeBg: '#08203A',
-    badgeText: '#7DD3FC'
+    badgeText: '#7DD3FC',
+    casterDesk: {
+      stageBg: 'radial-gradient(ellipse 85% 60% at 50% 35%, rgba(2, 132, 199, 0.56) 0%, rgba(10, 31, 56, 0.94) 54%, #040b16 100%)',
+      vignette: 'radial-gradient(circle at 50% 45%, transparent 45%, rgba(3, 8, 18, 0.8) 100%)',
+      bandA: 'rgba(56, 189, 248, 0.14)',
+      bandB: 'rgba(5, 16, 32, 0.34)',
+      beam: 'linear-gradient(90deg, transparent, rgba(224, 242, 254, 0.16), transparent)',
+      grid: 'rgba(125, 211, 252, 0.08)',
+      particlesRgb: [[125, 211, 252], [56, 189, 248], [224, 242, 254]],
+      auraA: 'rgba(56, 189, 248, 0.34)',
+      auraB: 'rgba(224, 242, 254, 0.28)',
+      shimmerLeft: 'linear-gradient(110deg, #f0f9ff 30%, #bae6fd 50%, #f0f9ff 70%)',
+      shimmerRight: 'linear-gradient(110deg, #0284c7 25%, #e0f2fe 50%, #38bdf8 75%)',
+      subtitleColor: '#7dd3fc',
+      frameBorderColor: 'rgba(56, 189, 248, 0.8)',
+      topRuleColor: 'rgba(125, 211, 252, 0.34)',
+      bottomRuleColor: 'rgba(2, 132, 199, 0.42)',
+      cometStops: ['#0284c7', '#38bdf8', '#e0f2fe'],
+      cometGlow: 'rgba(56, 189, 248, 0.76)',
+      eqGrad: 'linear-gradient(180deg, #e0f2fe, #0284c7)',
+      watermarkColor: 'rgba(125, 211, 252, 0.72)'
+    }
   },
   'hyper-street': {
     id: 'hyper-street',
@@ -232,7 +379,28 @@ export const BROADCAST_SLATE_THEMES = {
     fontBody: "'Chakra Petch', sans-serif",
     fontMono: "'Space Mono', monospace",
     badgeBg: '#1D0632',
-    badgeText: '#FFE600'
+    badgeText: '#FFE600',
+    casterDesk: {
+      stageBg: 'radial-gradient(ellipse 85% 60% at 50% 35%, rgba(255, 46, 99, 0.52) 0%, rgba(52, 12, 92, 0.94) 52%, #0c041c 100%)',
+      vignette: 'radial-gradient(circle at 50% 45%, transparent 45%, rgba(8, 2, 18, 0.8) 100%)',
+      bandA: 'rgba(255, 230, 0, 0.14)',
+      bandB: 'rgba(255, 46, 99, 0.16)',
+      beam: 'linear-gradient(90deg, transparent, rgba(255, 230, 0, 0.18), transparent)',
+      grid: 'rgba(255, 230, 0, 0.08)',
+      particlesRgb: [[255, 230, 0], [255, 46, 99], [0, 245, 212]],
+      auraA: 'rgba(255, 230, 0, 0.34)',
+      auraB: 'rgba(255, 46, 99, 0.38)',
+      shimmerLeft: 'linear-gradient(110deg, #fffdf0 30%, #fef08a 50%, #fffdf0 70%)',
+      shimmerRight: 'linear-gradient(110deg, #eab308 25%, #fffbeb 50%, #ffe600 75%)',
+      subtitleColor: '#00f5d4',
+      frameBorderColor: 'rgba(255, 230, 0, 0.84)',
+      topRuleColor: 'rgba(255, 230, 0, 0.36)',
+      bottomRuleColor: 'rgba(255, 46, 99, 0.42)',
+      cometStops: ['#ca8a04', '#ffe600', '#fffbeb'],
+      cometGlow: 'rgba(255, 230, 0, 0.78)',
+      eqGrad: 'linear-gradient(180deg, #ffe600, #ff2e63)',
+      watermarkColor: 'rgba(255, 230, 0, 0.74)'
+    }
   },
   'obsidian-gold': {
     id: 'obsidian-gold',
@@ -260,7 +428,28 @@ export const BROADCAST_SLATE_THEMES = {
     fontBody: "'Rajdhani', sans-serif",
     fontMono: "'Space Mono', monospace",
     badgeBg: '#241404',
-    badgeText: '#FEF08A'
+    badgeText: '#FEF08A',
+    casterDesk: {
+      stageBg: 'radial-gradient(ellipse 85% 60% at 50% 35%, rgba(180, 83, 9, 0.56) 0%, rgba(36, 22, 6, 0.94) 54%, #070503 100%)',
+      vignette: 'radial-gradient(circle at 50% 45%, transparent 45%, rgba(5, 3, 1, 0.82) 100%)',
+      bandA: 'rgba(245, 158, 11, 0.14)',
+      bandB: 'rgba(10, 7, 3, 0.38)',
+      beam: 'linear-gradient(90deg, transparent, rgba(254, 240, 138, 0.16), transparent)',
+      grid: 'rgba(245, 158, 11, 0.08)',
+      particlesRgb: [[245, 158, 11], [254, 240, 138], [255, 251, 235]],
+      auraA: 'rgba(245, 158, 11, 0.35)',
+      auraB: 'rgba(254, 240, 138, 0.28)',
+      shimmerLeft: 'linear-gradient(110deg, #fffbeb 30%, #fef08a 50%, #fffbeb 70%)',
+      shimmerRight: 'linear-gradient(110deg, #b45309 25%, #fef9c3 50%, #f59e0b 75%)',
+      subtitleColor: '#fbbf24',
+      frameBorderColor: 'rgba(245, 158, 11, 0.82)',
+      topRuleColor: 'rgba(245, 158, 11, 0.34)',
+      bottomRuleColor: 'rgba(254, 240, 138, 0.32)',
+      cometStops: ['#b45309', '#f59e0b', '#fef08a'],
+      cometGlow: 'rgba(245, 158, 11, 0.78)',
+      eqGrad: 'linear-gradient(180deg, #fef08a, #b45309)',
+      watermarkColor: 'rgba(254, 240, 138, 0.72)'
+    }
   },
   'valkyrie-aero': {
     id: 'valkyrie-aero',
@@ -288,7 +477,28 @@ export const BROADCAST_SLATE_THEMES = {
     fontBody: "'Chakra Petch', sans-serif",
     fontMono: "'Space Mono', monospace",
     badgeBg: '#1A0A12',
-    badgeText: '#F8FAFC'
+    badgeText: '#F8FAFC',
+    casterDesk: {
+      stageBg: 'radial-gradient(ellipse 85% 60% at 50% 35%, rgba(225, 29, 72, 0.52) 0%, rgba(24, 14, 26, 0.94) 54%, #06070c 100%)',
+      vignette: 'radial-gradient(circle at 50% 45%, transparent 45%, rgba(4, 5, 10, 0.82) 100%)',
+      bandA: 'rgba(255, 42, 75, 0.14)',
+      bandB: 'rgba(10, 12, 20, 0.36)',
+      beam: 'linear-gradient(90deg, transparent, rgba(255, 42, 75, 0.16), transparent)',
+      grid: 'rgba(248, 250, 252, 0.08)',
+      particlesRgb: [[255, 42, 75], [248, 250, 252], [254, 205, 211]],
+      auraA: 'rgba(255, 42, 75, 0.36)',
+      auraB: 'rgba(248, 250, 252, 0.24)',
+      shimmerLeft: 'linear-gradient(110deg, #f8fafc 30%, #fecdd3 50%, #f8fafc 70%)',
+      shimmerRight: 'linear-gradient(110deg, #be123c 25%, #ffe4e6 50%, #ff2a4b 75%)',
+      subtitleColor: '#ff2a4b',
+      frameBorderColor: 'rgba(255, 42, 75, 0.82)',
+      topRuleColor: 'rgba(255, 42, 75, 0.34)',
+      bottomRuleColor: 'rgba(248, 250, 252, 0.28)',
+      cometStops: ['#9f1239', '#ff2a4b', '#fecdd3'],
+      cometGlow: 'rgba(255, 42, 75, 0.78)',
+      eqGrad: 'linear-gradient(180deg, #f8fafc, #ff2a4b)',
+      watermarkColor: 'rgba(248, 250, 252, 0.68)'
+    }
   }
 };
 

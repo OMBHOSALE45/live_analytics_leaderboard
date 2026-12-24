@@ -364,6 +364,7 @@ function StreamStartsControlCard({
             streamStarts={livePreviewState}
             schedule={tournament?.schedule || {}}
             leaderboardHeader={tournament?.leaderboard?.header || {}}
+            tournamentDetails={tournament?.tournamentDetails || null}
             designPresetId={tournament?.designTheme?.presetId || ''}
           />
         </div>
@@ -393,7 +394,10 @@ function StreamStartsControlCard({
               Copy /?view=casters
             </button>
           </div>
-          <CastersDeskPanel designPresetId={tournament?.designTheme?.presetId || ''} />
+          <CastersDeskPanel
+            tournament={tournament}
+            designPresetId={tournament?.designTheme?.presetId || ''}
+          />
         </div>
 
         <div className="space-y-2">
@@ -445,8 +449,8 @@ export default function OverlayBrandingTab({
   const [adForm, setAdForm] = useState({
     companyName: adData.companyName || 'F COMMUNITY',
     companyLogo: adData.companyLogo || '',
-    tournamentName: adData.tournamentName || tournament?.leaderboard?.header?.brandTitle || 'FFWS GF2026',
-    tournamentLogo: adData.tournamentLogo || '',
+    tournamentName: adData.tournamentName || tournament?.tournamentDetails?.name || tournament?.leaderboard?.header?.brandTitle || '',
+    tournamentLogo: adData.tournamentLogo || tournament?.tournamentDetails?.logo || '',
     switchIntervalSec: String((Number(adData.switchIntervalMs) || 1500) / 1000),
     widthPx: String(Number(adData.widthPx) || 405),
     heightPx: String(Number(adData.heightPx) || 112),
@@ -478,8 +482,8 @@ export default function OverlayBrandingTab({
     setAdForm({
       companyName: tournament.underMapAd.companyName || 'F COMMUNITY',
       companyLogo: tournament.underMapAd.companyLogo || '',
-      tournamentName: tournament.underMapAd.tournamentName || tournament?.leaderboard?.header?.brandTitle || 'FFWS GF2026',
-      tournamentLogo: tournament.underMapAd.tournamentLogo || '',
+      tournamentName: tournament.underMapAd.tournamentName || tournament?.tournamentDetails?.name || tournament?.leaderboard?.header?.brandTitle || '',
+      tournamentLogo: tournament.underMapAd.tournamentLogo || tournament?.tournamentDetails?.logo || '',
       switchIntervalSec: String((Number(tournament.underMapAd.switchIntervalMs) || 1500) / 1000),
       widthPx: String(Number(tournament.underMapAd.widthPx) || 405),
       heightPx: String(Number(tournament.underMapAd.heightPx) || 112),
@@ -736,14 +740,14 @@ export default function OverlayBrandingTab({
                       <img src={adForm.tournamentLogo} alt={adForm.tournamentName} className="w-8 h-8 object-contain shrink-0" />
                     ) : (
                       <span className="w-7 h-7 rounded bg-purple-950/90 border border-amber-400/80 flex items-center justify-center text-[10px] font-black text-[#F6C33B] shrink-0">
-                        FFWS
+                        TRN
                       </span>
                     )}
                     <span
                       className="font-esports font-black italic text-base uppercase tracking-wider text-center leading-snug px-1 break-words"
                       style={{ color: adForm.textColor || '#ffffff' }}
                     >
-                      {adForm.tournamentName || 'FFWS GF2026'}
+                      {adForm.tournamentName || 'TOURNAMENT'}
                     </span>
                   </>
                 )}
@@ -813,7 +817,7 @@ export default function OverlayBrandingTab({
                   adDirtyRef.current = true;
                   setAdForm((p) => ({ ...p, tournamentName: e.target.value }));
                 }}
-                placeholder="e.g. FFWS GF2026"
+                placeholder="Enter tournament name"
                 className="w-full px-2.5 py-1.5 rounded bg-[#0c051a] border border-purple-700/60 text-white focus:outline-none focus:border-cyan-400"
               />
             </div>
@@ -1141,7 +1145,7 @@ export default function OverlayBrandingTab({
               }}
               className="px-2.5 py-1 rounded bg-purple-900/70 border border-purple-700/60 text-purple-200 hover:border-cyan-400 font-bold"
             >
-              Restore FFWS Default Timings
+              Restore Default Timings
             </button>
           </div>
 
