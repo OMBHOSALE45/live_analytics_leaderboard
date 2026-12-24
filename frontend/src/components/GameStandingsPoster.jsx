@@ -1,5 +1,12 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import {
+  getTournamentInitials,
+  resolveTournamentBrand,
+  resolveTournamentGroup,
+  resolveTournamentLogoUrl,
+  resolveTournamentSubtitle
+} from '../utils/tournamentMeta';
 import CelestialAmethystFinalPoster from './CelestialAmethystFinalPoster';
 import FrostFinalPoster from './FrostFinalPoster';
 import ValkyrieAeroFinalPoster from './ValkyrieAeroFinalPoster';
@@ -20,17 +27,29 @@ export default function GameStandingsPoster({
   viewLabel = '',
   obsCompact = false,
   showBooyahs,
-  designPresetId = ''
+  designPresetId = '',
+  tournamentDetails = null
 }) {
+  const resolvedBrand = resolveTournamentBrand(header, tournamentDetails);
+  const resolvedLogo = resolveTournamentLogoUrl(header, tournamentDetails);
+  const resolvedSubtitle = header?.subtitle || resolveTournamentSubtitle(header, tournamentDetails);
+  const resolvedGroup = resolveTournamentGroup(header, tournamentDetails);
+  const resolvedHeader = {
+    ...header,
+    brandTitle: resolvedBrand,
+    logo: resolvedLogo,
+    subtitle: resolvedSubtitle,
+    groupLabel: resolvedGroup
+  };
   const showBooyahsCol = typeof showBooyahs === 'boolean'
     ? showBooyahs
-    : /final/i.test(`${header?.title || ''} ${viewLabel || ''}`);
+    : /final/i.test(`${resolvedHeader?.title || ''} ${viewLabel || ''}`);
   const docDesign = typeof document !== 'undefined' ? (document.documentElement?.getAttribute('data-design') || '') : '';
   const activeDesign = String(designPresetId || docDesign || '').trim();
   if (activeDesign === 'jolly-roger') {
     return (
       <JollyRogerFinalPoster
-        header={header}
+        header={resolvedHeader}
         rows={rows}
         gamesBanked={gamesBanked}
         viewLabel={viewLabel}
@@ -42,7 +61,7 @@ export default function GameStandingsPoster({
   if (activeDesign === 'samurai') {
     return (
       <SamuraiFinalPoster
-        header={header}
+        header={resolvedHeader}
         rows={rows}
         gamesBanked={gamesBanked}
         viewLabel={viewLabel}
@@ -54,7 +73,7 @@ export default function GameStandingsPoster({
   if (showBooyahsCol && activeDesign === 'theme-8-celestial-amethyst') {
     return (
       <CelestialAmethystFinalPoster
-        header={header}
+        header={resolvedHeader}
         rows={rows}
         gamesBanked={gamesBanked}
         viewLabel={viewLabel}
@@ -65,7 +84,7 @@ export default function GameStandingsPoster({
   if (showBooyahsCol && activeDesign === 'theme-4-frost') {
     return (
       <FrostFinalPoster
-        header={header}
+        header={resolvedHeader}
         rows={rows}
         gamesBanked={gamesBanked}
         viewLabel={viewLabel}
@@ -76,7 +95,7 @@ export default function GameStandingsPoster({
   if (showBooyahsCol && activeDesign === 'valkyrie-aero') {
     return (
       <ValkyrieAeroFinalPoster
-        header={header}
+        header={resolvedHeader}
         rows={rows}
         gamesBanked={gamesBanked}
         viewLabel={viewLabel}
@@ -87,7 +106,7 @@ export default function GameStandingsPoster({
   if (showBooyahsCol && activeDesign === 'hyper-street') {
     return (
       <HyperStreetFinalPoster
-        header={header}
+        header={resolvedHeader}
         rows={rows}
         gamesBanked={gamesBanked}
         viewLabel={viewLabel}
@@ -127,23 +146,32 @@ export default function GameStandingsPoster({
 
       <div className={`relative z-10 ${obsCompact ? 'p-3.5 flex-1 flex flex-col justify-between gap-2 min-h-0' : 'p-4 md:p-6 space-y-5'}`}>
         {/* Micro Top Ticker */}
-        <div className={`text-center font-mono tracking-[0.45em] text-purple-300/75 uppercase ${obsCompact ? 'text-[9px] leading-none' : 'text-[10px]'}`}>
-          FFWS GLOBAL FINALS 2026
-        </div>
+        {resolvedBrand && (
+          <div className={`text-center font-mono tracking-[0.45em] text-purple-300/75 uppercase ${obsCompact ? 'text-[9px] leading-none' : 'text-[10px]'}`}>
+            {resolvedBrand}
+          </div>
+        )}
 
-        {/* Poster Header: Emblem | GAME STANDINGS + Pill | GROUP B&C */}
+        {/* Poster Header */}
         <div className="flex flex-wrap items-center justify-between gap-4 flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className={`${obsCompact ? 'w-10 h-10' : 'w-12 h-12'} rounded-md bg-gradient-to-br from-[#F6C33B] via-[#f59e0b] to-[#92400e] p-[2px] shadow-[0_0_18px_rgba(246,195,59,0.4)] flex-shrink-0`}>
-              <div className="w-full h-full rounded-[4px] bg-[#16082f] flex flex-col items-center justify-center leading-none">
-                <span className="font-esports font-black text-[11px] text-[#F6C33B] tracking-wider">FFWS</span>
-                <span className="font-mono font-bold text-[8px] text-cyan-300">2026</span>
+              <div className="w-full h-full rounded-[4px] bg-[#16082f] flex flex-col items-center justify-center leading-none overflow-hidden">
+                {resolvedLogo ? (
+                  <img src={resolvedLogo} alt={resolvedBrand || 'Logo'} className="w-full h-full object-contain p-0.5" />
+                ) : (
+                  <span className="font-esports font-black text-[11px] text-[#F6C33B] tracking-wider">
+                    {getTournamentInitials(resolvedBrand)}
+                  </span>
+                )}
               </div>
             </div>
             <div className="leading-tight">
-              <div className="font-esports font-black text-base uppercase tracking-wider text-white">
-                {header.brandTitle || 'FFWS GF2026'}
-              </div>
+              {resolvedBrand && (
+                <div className="font-esports font-black text-base uppercase tracking-wider text-white">
+                  {resolvedBrand}
+                </div>
+              )}
               <div className="text-[11px] font-mono text-purple-300 uppercase">
                 {viewLabel || (gamesBanked > 0 ? `${gamesBanked} MATCH${gamesBanked > 1 ? 'ES' : ''} BANKED` : 'STANDINGS STAGE')}
               </div>
@@ -161,32 +189,36 @@ export default function GameStandingsPoster({
                 WebkitTextFillColor: 'transparent'
               }}
             >
-              {header.title || 'GAME STANDINGS'}
+              {resolvedHeader.title || 'GAME STANDINGS'}
             </h2>
             <div className="mt-1 flex items-center justify-center gap-1">
-              <span
-                className="px-3 py-0.5 bg-gradient-to-r from-[#ff2e79] to-[#e11d48] text-white font-esports font-black italic text-xs uppercase tracking-wider shadow"
-                style={{ transform: 'skewX(-16deg)' }}
-              >
-                <span className="inline-block" style={{ transform: 'skewX(16deg)' }}>
-                  {header.subtitle || 'WEEK 2 DAY 3'}
+              {resolvedSubtitle && (
+                <span
+                  className="px-3 py-0.5 bg-gradient-to-r from-[#ff2e79] to-[#e11d48] text-white font-esports font-black italic text-xs uppercase tracking-wider shadow"
+                  style={{ transform: 'skewX(-16deg)' }}
+                >
+                  <span className="inline-block" style={{ transform: 'skewX(16deg)' }}>
+                    {resolvedSubtitle}
+                  </span>
                 </span>
-              </span>
+              )}
               <span
                 className="px-3 py-0.5 bg-gradient-to-r from-[#5BE2FF] to-[#0284c7] text-[#081b2e] font-esports font-black italic text-xs uppercase tracking-wider shadow"
                 style={{ transform: 'skewX(-16deg)' }}
               >
                 <span className="inline-block" style={{ transform: 'skewX(16deg)' }}>
-                  {header.matchLabel || 'GAME 1'}
+                  {resolvedHeader.matchLabel || 'GAME 1'}
                 </span>
               </span>
             </div>
           </div>
 
           <div className="text-right min-w-[110px]">
-            <div className={`font-esports font-black italic uppercase leading-none text-white drop-shadow ${obsCompact ? 'text-2xl' : 'text-2xl sm:text-3xl'}`}>
-              {header.groupLabel || 'GROUP B&C'}
-            </div>
+            {resolvedGroup && (
+              <div className={`font-esports font-black italic uppercase leading-none text-white drop-shadow ${obsCompact ? 'text-2xl' : 'text-2xl sm:text-3xl'}`}>
+                {resolvedGroup}
+              </div>
+            )}
             {gamesBanked > 0 && (
               <div className="text-[11px] font-mono font-bold text-[#F6C33B] mt-0.5">
                 CUMULATIVE • {gamesBanked}G

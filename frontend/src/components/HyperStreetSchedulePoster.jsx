@@ -1,5 +1,6 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import { getTournamentInitials } from '../utils/tournamentMeta';
 
 function resolveYoutubeEmbed(rawUrl) {
   if (!rawUrl) return '';
@@ -118,9 +119,14 @@ export default function HyperStreetSchedulePoster({
         <div className={`relative flex items-center justify-between gap-4 flex-shrink-0 ${obsMode ? 'h-[82px]' : 'pb-1'}`}>
           {/* Top-Left Brand Crest */}
           <div className="flex items-center gap-2.5 min-w-[145px]">
-            <div className="px-3 py-1.5 rounded-sm bg-[#0d0f15] border-2 border-white shadow-[3px_3px_0_#ffe229] flex flex-col items-center leading-none">
-              <span className="font-esports font-black italic text-sm tracking-wider text-white">FFWS</span>
-              <span className="font-mono font-bold text-[8.5px] text-[#ffe229]">2026</span>
+            <div className="px-3 py-1.5 rounded-sm bg-[#0d0f15] border-2 border-white shadow-[3px_3px_0_#ffe229] flex items-center justify-center leading-none">
+              {header.logo ? (
+                <img src={header.logo} alt={header.brand || 'Logo'} className="w-7 h-7 object-contain" />
+              ) : (
+                <span className="font-esports font-black italic text-sm tracking-wider text-white">
+                  {getTournamentInitials(header.brand)}
+                </span>
+              )}
             </div>
           </div>
 
@@ -133,16 +139,18 @@ export default function HyperStreetSchedulePoster({
             >
               {header.title || 'GAME SCHEDULE'}
             </h2>
-            <div className="mt-0.5 inline-flex items-center">
-              <div
-                className="px-6 py-0.5 bg-[#1fa8ff] border-b-[3px] border-[#ffe229] shadow-[3px_3px_0_rgba(0,0,0,0.3)]"
-                style={{ transform: 'skewX(-16deg)' }}
-              >
-                <span className="inline-block font-esports font-black italic uppercase tracking-wider text-xs sm:text-sm text-white" style={{ transform: 'skewX(16deg)' }}>
-                  {header.brand || 'FFWS GF2026'} • {header.subtitle || 'KO PHASE 1 | DAY 6 | SESSION 1'}
-                </span>
+            {(header.brand || header.subtitle) && (
+              <div className="mt-0.5 inline-flex items-center">
+                <div
+                  className="px-6 py-0.5 bg-[#1fa8ff] border-b-[3px] border-[#ffe229] shadow-[3px_3px_0_rgba(0,0,0,0.3)]"
+                  style={{ transform: 'skewX(-16deg)' }}
+                >
+                  <span className="inline-block font-esports font-black italic uppercase tracking-wider text-xs sm:text-sm text-white" style={{ transform: 'skewX(16deg)' }}>
+                    {[header.brand, header.subtitle].filter(Boolean).join(' • ')}
+                  </span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Top-Right Slanted Arcade Yellow Tag */}

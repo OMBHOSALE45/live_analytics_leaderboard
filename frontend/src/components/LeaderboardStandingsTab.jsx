@@ -94,11 +94,11 @@ export default function LeaderboardStandingsTab({
   // Header metadata form
   const [editMetaOpen, setEditMetaOpen] = useState(false);
   const [metaForm, setMetaForm] = useState({
-    brandTitle: lb.header?.brandTitle || 'FFWS GF2026',
+    brandTitle: lb.header?.brandTitle || tournament?.tournamentDetails?.name || '',
     title: lb.header?.title || 'GAME STANDINGS',
-    subtitle: lb.header?.subtitle || 'WEEK 2 DAY 3',
+    subtitle: lb.header?.subtitle || '',
     matchLabel: lb.header?.matchLabel || 'GAME 1',
-    groupLabel: lb.header?.groupLabel || 'GROUP B&C'
+    groupLabel: lb.header?.groupLabel || tournament?.tournamentDetails?.groupLabel || ''
   });
 
   // One-step confirmation toggle for Extract Final Standings
@@ -120,13 +120,13 @@ export default function LeaderboardStandingsTab({
     if (sig === lastHeaderSigRef.current) return;
     lastHeaderSigRef.current = sig;
     setMetaForm({
-      brandTitle: lb.header.brandTitle || 'FFWS GF2026',
+      brandTitle: lb.header.brandTitle || tournament?.tournamentDetails?.name || '',
       title: lb.header.title || 'GAME STANDINGS',
-      subtitle: lb.header.subtitle || 'WEEK 2 DAY 3',
+      subtitle: lb.header.subtitle || '',
       matchLabel: lb.header.matchLabel || 'GAME 1',
-      groupLabel: lb.header.groupLabel || 'GROUP B&C'
+      groupLabel: lb.header.groupLabel || tournament?.tournamentDetails?.groupLabel || ''
     });
-  }, [lb.header, metaDirty]);
+  }, [lb.header, metaDirty, tournament?.tournamentDetails?.name, tournament?.tournamentDetails?.groupLabel]);
 
   const handleSelectView = (nextView) => {
     setViewMode(nextView);
@@ -694,6 +694,7 @@ export default function LeaderboardStandingsTab({
         viewLabel={viewBadgeLabel}
         showBooyahs={viewMode === 'final'}
         designPresetId={tournament?.designTheme?.presetId || ''}
+        tournamentDetails={tournament?.tournamentDetails || null}
       />
 
       {/* Extracted Final Standings Archive */}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import { getTournamentInitials } from '../utils/tournamentMeta';
 
 function padTwo(n) {
   return String(Math.max(0, Number(n) || 0)).padStart(2, '0');
@@ -89,9 +90,13 @@ export default function FrostFinalPoster({
           {/* Left Emblem Badge */}
           <div className="flex items-center gap-2 min-w-[160px]">
             <div className="px-2.5 py-1 rounded-md bg-gradient-to-b from-[#17465f] to-[#0d2a3d] border border-white/80 text-white shadow-md flex items-center gap-1.5">
-              <span className="font-esports font-black italic text-xs tracking-wider text-[#8be4ff]">FFWS</span>
-              <span className="w-[1px] h-3 bg-white/30" />
-              <span className="font-mono font-bold text-[10px] text-white/90">2026</span>
+              {header.logo ? (
+                <img src={header.logo} alt={header.brandTitle || 'Logo'} className="w-5 h-5 object-contain" />
+              ) : (
+                <span className="font-esports font-black italic text-xs tracking-wider text-[#8be4ff]">
+                  {getTournamentInitials(header.brandTitle)}
+                </span>
+              )}
             </div>
             <div className="text-[10px] font-mono font-bold uppercase text-[#164159] leading-tight">
               {viewLabel || (gamesBanked > 0 ? `${gamesBanked}G BANKED` : 'OVERALL')}
@@ -100,9 +105,11 @@ export default function FrostFinalPoster({
 
           {/* Center Condensed Dark Glacial Title */}
           <div className="flex flex-col items-center text-center flex-1 min-w-0">
-            <div className="text-[9.5px] font-mono font-bold uppercase tracking-[0.35em] text-[#17445c]">
-              {header.brandTitle || 'FFWS GF2026'}
-            </div>
+            {header.brandTitle && (
+              <div className="text-[9.5px] font-mono font-bold uppercase tracking-[0.35em] text-[#17445c]">
+                {header.brandTitle}
+              </div>
+            )}
             <h2
               className={`frost-final-title font-esports font-black uppercase tracking-tight leading-none truncate max-w-full ${
                 obsCompact ? 'text-[34px]' : 'text-4xl sm:text-5xl'
@@ -117,16 +124,18 @@ export default function FrostFinalPoster({
               {header.title || 'FINAL STANDINGS'}
             </h2>
             <div className="text-[10.5px] font-esports font-bold uppercase tracking-[0.22em] text-[#0e344b]">
-              {header.subtitle || 'WEEK 2 DAY 3'} {header.groupLabel ? `• ${header.groupLabel}` : ''} {header.matchLabel ? `• ${header.matchLabel}` : ''}
+              {[header.subtitle, header.groupLabel, header.matchLabel].filter(Boolean).join(' • ')}
             </div>
           </div>
 
           {/* Right Signature Gold Diamond Crest + Rank Info */}
           <div className="flex items-center justify-end gap-2.5 min-w-[160px]">
             <div className="text-right leading-tight">
-              <div className="font-esports font-black text-sm uppercase text-[#0c2d42]">
-                {header.groupLabel || 'GROUP B&C'}
-              </div>
+              {header.groupLabel && (
+                <div className="font-esports font-black text-sm uppercase text-[#0c2d42]">
+                  {header.groupLabel}
+                </div>
+              )}
               <div className="text-[10px] font-mono font-bold text-[#174a66]">
                 {gamesBanked > 0 ? `ALL GAMES (${gamesBanked})` : 'CUMULATIVE'}
               </div>

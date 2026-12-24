@@ -1,5 +1,10 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import {
+  resolveTournamentBrand,
+  resolveTournamentLogoUrl,
+  resolveTournamentSubtitle
+} from '../utils/tournamentMeta';
 import HyperStreetSchedulePoster from './HyperStreetSchedulePoster';
 import SamuraiSchedulePoster from './SamuraiSchedulePoster';
 import JollyRogerSchedulePoster from './JollyRogerSchedulePoster';
@@ -42,14 +47,24 @@ export default function GameSchedulePoster({
   highlightConfig = {},
   fixtures = [],
   obsMode = false,
-  designPresetId = ''
+  designPresetId = '',
+  tournamentDetails = null
 }) {
+  const resolvedBrand = resolveTournamentBrand(header, tournamentDetails);
+  const resolvedLogo = resolveTournamentLogoUrl(header, tournamentDetails);
+  const resolvedSubtitle = header?.subtitle || resolveTournamentSubtitle(header, tournamentDetails);
+  const resolvedHeader = {
+    ...header,
+    brand: resolvedBrand,
+    logo: resolvedLogo,
+    subtitle: resolvedSubtitle
+  };
   const docDesign = typeof document !== 'undefined' ? (document.documentElement?.getAttribute('data-design') || '') : '';
   const activeDesign = String(designPresetId || docDesign || '').trim();
   if (activeDesign === 'jolly-roger') {
     return (
       <JollyRogerSchedulePoster
-        header={header}
+        header={resolvedHeader}
         highlightConfig={highlightConfig}
         fixtures={fixtures}
         obsMode={obsMode}
@@ -59,7 +74,7 @@ export default function GameSchedulePoster({
   if (activeDesign === 'hyper-street') {
     return (
       <HyperStreetSchedulePoster
-        header={header}
+        header={resolvedHeader}
         highlightConfig={highlightConfig}
         fixtures={fixtures}
         obsMode={obsMode}
@@ -69,7 +84,7 @@ export default function GameSchedulePoster({
   if (activeDesign === 'samurai') {
     return (
       <SamuraiSchedulePoster
-        header={header}
+        header={resolvedHeader}
         highlightConfig={highlightConfig}
         fixtures={fixtures}
         obsMode={obsMode}
@@ -118,12 +133,16 @@ export default function GameSchedulePoster({
         {/* Top Broadcast Header */}
         <div className={`flex flex-wrap items-center justify-between gap-4 border-b border-purple-600/40 relative flex-shrink-0 ${obsMode ? 'pb-2' : 'pb-3'}`}>
           <div className="flex items-center gap-3">
-            {/* Lightning Crest */}
+            {/* Tournament Logo or Lightning Crest */}
             <div className={`${obsMode ? 'w-9 h-9' : 'w-11 h-11'} rounded-full bg-gradient-to-br from-[#F6C33B] to-[#d97706] p-[2px] shadow-[0_0_16px_rgba(246,195,59,0.5)] flex-shrink-0`}>
-              <div className="w-full h-full rounded-full bg-[#190a36] flex items-center justify-center">
-                <svg className={`${obsMode ? 'w-5 h-5' : 'w-6 h-6'} text-[#F6C33B]`} viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
-                </svg>
+              <div className="w-full h-full rounded-full bg-[#190a36] flex items-center justify-center overflow-hidden">
+                {resolvedLogo ? (
+                  <img src={resolvedLogo} alt={resolvedBrand || 'Logo'} className="w-full h-full object-contain p-0.5" />
+                ) : (
+                  <svg className={`${obsMode ? 'w-5 h-5' : 'w-6 h-6'} text-[#F6C33B]`} viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
+                  </svg>
+                )}
               </div>
             </div>
             <div>
@@ -135,13 +154,15 @@ export default function GameSchedulePoster({
                   WebkitTextFillColor: 'transparent'
                 }}
               >
-                {header.title || 'GAME SCHEDULE'}
+                {resolvedHeader.title || 'GAME SCHEDULE'}
               </h2>
-              <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-purple-200 mt-0.5">
-                {header.brand || 'FFWS GF2026'}{' '}
-                <span className="text-[#ff2e79] mx-1">|</span>{' '}
-                {header.subtitle || 'KO PHASE 1 | DAY 6 | SESSION 1'}
-              </p>
+              {(resolvedBrand || resolvedSubtitle) && (
+                <p className="text-[11px] font-mono font-bold uppercase tracking-widest text-purple-200 mt-0.5">
+                  {resolvedBrand}
+                  {resolvedBrand && resolvedSubtitle ? <span className="text-[#ff2e79] mx-1">|</span> : null}
+                  {resolvedSubtitle}
+                </p>
+              )}
             </div>
           </div>
 

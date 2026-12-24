@@ -382,6 +382,7 @@ function StreamStartsSketchyPanel({
   streamStarts = {},
   schedule = {},
   leaderboardHeader = {},
+  tournamentDetails = null,
   obsMode = false,
   designPresetId = ''
 }) {
@@ -480,7 +481,9 @@ function StreamStartsSketchyPanel({
   const statusText = isZero ? 'LIVE NOW' : String(streamStarts.statusText || 'STANDBY').toUpperCase();
   const squadsLabel = String(streamStarts.squadsLabel || '12 SQUADS • LOBBY LIVE').toUpperCase();
   const socialsText = String(streamStarts.socialsText || 'YT • IG • DISCORD').toUpperCase();
-  const brandTitle = String(schedule?.header?.brand || leaderboardHeader?.brandTitle || 'FFWS GF2026').toUpperCase();
+  const brandTitle = String(
+    tournamentDetails?.name || schedule?.header?.brand || leaderboardHeader?.brandTitle || ''
+  ).toUpperCase();
 
   // Compact centered 16:9 Highlights Video viewport (28.9% of canvas area -> >71% pure painted design!)
   const VID_W = 560;
@@ -656,7 +659,7 @@ function StreamStartsSketchyPanel({
               }}
             />
             <span className="text-[11px] font-bold tracking-[0.14em] uppercase" style={{ color: theme.paper, fontFamily: theme.fontMono }}>
-              {brandTitle}
+              {brandTitle || 'LIVE BROADCAST'}
             </span>
             <span className="px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider" style={{ backgroundColor: theme.p1, color: '#fff', fontFamily: theme.fontMono }}>
               {statusText}

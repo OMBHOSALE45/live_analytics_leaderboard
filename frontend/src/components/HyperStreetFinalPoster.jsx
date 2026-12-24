@@ -1,5 +1,6 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import { getTournamentInitials } from '../utils/tournamentMeta';
 
 function CrownIcon({ className = 'w-3 h-3' }) {
   return (
@@ -134,9 +135,14 @@ export default function HyperStreetFinalPoster({
         <div className={`flex items-center justify-between gap-4 flex-shrink-0 ${obsCompact ? 'h-[86px]' : ''}`}>
           {/* Top-Left Brand Crest */}
           <div className="flex items-center gap-2.5 min-w-[155px]">
-            <div className="px-3 py-1.5 rounded-sm bg-[#0d0f15] border-2 border-white shadow-[3px_3px_0_#ffe229] flex flex-col items-center leading-none">
-              <span className="font-esports font-black italic text-base tracking-wider text-white">FFWS</span>
-              <span className="font-mono font-bold text-[9px] text-[#ffe229]">2026</span>
+            <div className="px-3 py-1.5 rounded-sm bg-[#0d0f15] border-2 border-white shadow-[3px_3px_0_#ffe229] flex items-center justify-center leading-none">
+              {header.logo ? (
+                <img src={header.logo} alt={header.brandTitle || 'Logo'} className="w-7 h-7 object-contain" />
+              ) : (
+                <span className="font-esports font-black italic text-base tracking-wider text-white">
+                  {getTournamentInitials(header.brandTitle)}
+                </span>
+              )}
             </div>
             <div className="text-[10px] font-mono font-bold uppercase text-white/95 drop-shadow">
               {viewLabel || (gamesBanked > 0 ? `${gamesBanked}G BANKED` : 'STANDINGS')}
@@ -158,7 +164,7 @@ export default function HyperStreetFinalPoster({
                 style={{ transform: 'skewX(-16deg)' }}
               >
                 <span className="inline-block font-esports font-black italic uppercase tracking-wider text-sm text-white" style={{ transform: 'skewX(16deg)' }}>
-                  {header.subtitle || 'WEEK 2 DAY 3'} / {header.matchLabel || `ALL GAMES (${gamesBanked})`}
+                  {[header.subtitle, header.matchLabel || `ALL GAMES (${gamesBanked})`].filter(Boolean).join(' / ')}
                 </span>
               </div>
             </div>
@@ -166,19 +172,25 @@ export default function HyperStreetFinalPoster({
 
           {/* Top-Right Arcade Yellow Stage Tab */}
           <div className="flex items-center justify-end min-w-[155px]">
-            <div
-              className="px-4 py-1.5 bg-[#ffe229] border-2 border-[#0d0f15] shadow-[3px_3px_0_#0d0f15] text-[#0d0f15] text-right leading-tight"
-              style={{ transform: 'skewX(-12deg)' }}
-            >
-              <div style={{ transform: 'skewX(12deg)' }}>
-                <div className="font-esports font-black uppercase text-sm leading-none">
-                  {header.groupLabel || 'GROUP B&C'}
-                </div>
-                <div className="font-mono font-bold text-[10px] uppercase">
-                  {header.brandTitle || 'FFWS GF2026'}
+            {(header.groupLabel || header.brandTitle) && (
+              <div
+                className="px-4 py-1.5 bg-[#ffe229] border-2 border-[#0d0f15] shadow-[3px_3px_0_#0d0f15] text-[#0d0f15] text-right leading-tight"
+                style={{ transform: 'skewX(-12deg)' }}
+              >
+                <div style={{ transform: 'skewX(12deg)' }}>
+                  {header.groupLabel && (
+                    <div className="font-esports font-black uppercase text-sm leading-none">
+                      {header.groupLabel}
+                    </div>
+                  )}
+                  {header.brandTitle && (
+                    <div className="font-mono font-bold text-[10px] uppercase">
+                      {header.brandTitle}
+                    </div>
+                  )}
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 

@@ -126,7 +126,8 @@ export default function ValkyrieAeroFinalPoster({
     ? 'grid-cols-[38px_minmax(0,1fr)_88px_38px_38px_44px] gap-1'
     : 'grid-cols-[44px_minmax(0,1fr)_96px_46px_46px_54px] gap-1.5';
 
-  const tickerText = `${header.brandTitle || 'FFWS GF2026'}  ✦  ${header.groupLabel || 'GROUP B&C'}  ✦  ${header.matchLabel || 'FINAL STANDINGS'}  ✦  `;
+  const tickerParts = [header.brandTitle, header.groupLabel, header.matchLabel || 'FINAL STANDINGS'].filter(Boolean);
+  const tickerText = `${tickerParts.join('  ✦  ')}  ✦  `;
 
   return (
     <div
@@ -173,9 +174,14 @@ export default function ValkyrieAeroFinalPoster({
       <div className={`relative z-10 ${obsCompact ? 'pl-6 pr-11 pt-4 pb-8 flex-1 flex flex-col justify-center gap-3 min-h-0' : 'pl-5 pr-12 py-6 space-y-5'}`}>
         {/* TOP HEADER: Large Cream/Gold OVERALL STANDINGS + Split White/Dark Subtitle Bar */}
         <div className={`flex flex-col items-center text-center flex-shrink-0 ${obsCompact ? 'mb-3' : 'mb-4'}`}>
-          <div className="text-[10px] font-mono uppercase tracking-[0.4em] text-zinc-400 mb-0.5">
-            {header.brandTitle || 'FFWS GF2026'} {viewLabel ? `• ${viewLabel}` : ''}
-          </div>
+          {(header.brandTitle || viewLabel || header.logo) && (
+            <div className="flex items-center justify-center gap-2 text-[10px] font-mono uppercase tracking-[0.4em] text-zinc-400 mb-0.5">
+              {header.logo && (
+                <img src={header.logo} alt={header.brandTitle || 'Logo'} className="w-5 h-5 object-contain" />
+              )}
+              <span>{[header.brandTitle, viewLabel].filter(Boolean).join(' • ')}</span>
+            </div>
+          )}
           <h2
             className={`font-esports font-black uppercase tracking-tight leading-[0.95] drop-shadow-[0_6px_22px_rgba(0,0,0,0.85)] ${
               obsCompact ? 'text-[52px]' : 'text-4xl sm:text-5xl md:text-6xl'
@@ -185,9 +191,11 @@ export default function ValkyrieAeroFinalPoster({
             {header.title || 'FINAL STANDINGS'}
           </h2>
           <div className="mt-1.5 flex flex-wrap items-center justify-center gap-3">
-            <span className={`font-esports font-black uppercase tracking-wider text-white ${obsCompact ? 'text-2xl leading-none' : 'text-2xl sm:text-3xl'}`}>
-              {header.groupLabel || header.subtitle || 'GROUP B&C'}
-            </span>
+            {(header.groupLabel || header.subtitle) && (
+              <span className={`font-esports font-black uppercase tracking-wider text-white ${obsCompact ? 'text-2xl leading-none' : 'text-2xl sm:text-3xl'}`}>
+                {[header.groupLabel, header.subtitle].filter(Boolean).join(' • ')}
+              </span>
+            )}
             <span
               className="px-4 py-1 bg-[#141720]/95 border border-white/15 font-esports font-bold uppercase tracking-[0.16em] text-zinc-200 text-xs shadow"
               style={{ transform: 'skewX(-14deg)' }}

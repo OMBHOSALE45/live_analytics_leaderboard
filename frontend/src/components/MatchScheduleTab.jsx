@@ -16,9 +16,9 @@ export default function MatchScheduleTab({
   const sched = tournament?.schedule || {};
 
   const [header, setHeader] = useState({
-    brand: sched.header?.brand || 'FFWS GF2026',
+    brand: sched.header?.brand || tournament?.tournamentDetails?.name || '',
     title: sched.header?.title || 'GAME SCHEDULE',
-    subtitle: sched.header?.subtitle || 'KO PHASE 1 | DAY 6 | SESSION 1'
+    subtitle: sched.header?.subtitle || ''
   });
 
   const [highlightConfig, setHighlightConfig] = useState({
@@ -71,9 +71,9 @@ export default function MatchScheduleTab({
     lastSyncedSigRef.current = incomingSig;
     if (sched.header) {
       setHeader({
-        brand: sched.header.brand || 'FFWS GF2026',
+        brand: sched.header.brand || tournament?.tournamentDetails?.name || '',
         title: sched.header.title || 'GAME SCHEDULE',
-        subtitle: sched.header.subtitle || 'KO PHASE 1 | DAY 6 | SESSION 1'
+        subtitle: sched.header.subtitle || ''
       });
     }
     if (sched.highlightConfig) {
@@ -484,7 +484,7 @@ export default function MatchScheduleTab({
                 setHeader((h) => ({ ...h, brand: e.target.value }));
                 markDraftDirty();
               }}
-              placeholder="FFWS GF2026"
+              placeholder="Tournament Name"
               className="px-2 py-1.5 rounded bg-[#090414] border border-purple-800/70 text-[11px] text-white"
             />
             <input
@@ -504,7 +504,7 @@ export default function MatchScheduleTab({
                 setHeader((h) => ({ ...h, subtitle: e.target.value }));
                 markDraftDirty();
               }}
-              placeholder="KO PHASE 1 | DAY 6"
+              placeholder="Day / Week Title"
               className="px-2 py-1.5 rounded bg-[#090414] border border-purple-800/70 text-[11px] text-white"
             />
           </div>
@@ -777,6 +777,7 @@ export default function MatchScheduleTab({
           highlightConfig={highlightConfig}
           fixtures={fixtures}
           designPresetId={tournament?.designTheme?.presetId || ''}
+          tournamentDetails={tournament?.tournamentDetails || null}
         />
       </div>
     </div>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import ColorTeamTable from '../components/ColorTeamTable';
+import TournamentDetailsTab from '../components/TournamentDetailsTab';
 import LeaderboardStandingsTab from '../components/LeaderboardStandingsTab';
 import MatchScheduleTab from '../components/MatchScheduleTab';
 import OverlayBrandingTab from '../components/OverlayBrandingTab';
@@ -70,10 +71,6 @@ export default function AdminDashboard({
   const [newUserForm, setNewUserForm] = useState({ username: '', password: '', role: 'ADMIN' });
   const [resetPwTarget, setResetPwTarget] = useState({ id: null, password: '' });
 
-  // Audit Log state
-  const [auditLogs, setAuditLogs] = useState([]);
-  const [auditLoading, setAuditLoading] = useState(false);
-
   // Lobby Background Music state synced with window.__ffLobbyBgm (/api/design/sync.js)
   const [bgmState, setBgmState] = useState(() => (
     typeof window !== 'undefined' && window.__ffLobbyBgm
@@ -138,22 +135,9 @@ export default function AdminDashboard({
     }
   }, [isSuperAdmin, onLogout]);
 
-  const loadAudit = useCallback(async () => {
-    setAuditLoading(true);
-    try {
-      const res = await adminApiFetch('/api/admin/audit?limit=100', {}, onLogout);
-      setAuditLogs(Array.isArray(res?.logs) ? res.logs : []);
-    } catch (err) {
-      notify('err', err?.message || 'Failed to load audit log');
-    } finally {
-      setAuditLoading(false);
-    }
-  }, [onLogout]);
-
   useEffect(() => {
     if (activeTab === 'users' && isSuperAdmin) loadUsers();
-    if (activeTab === 'audit') loadAudit();
-  }, [activeTab, isSuperAdmin, loadUsers, loadAudit]);
+  }, [activeTab, isSuperAdmin, loadUsers]);
 
   useEffect(() => {
     let mounted = true;
@@ -412,13 +396,13 @@ export default function AdminDashboard({
 
   const tabs = [
     { id: 'live', label: 'Live Controls' },
+    { id: 'tournament', label: 'Tournament Details' },
     { id: 'teams', label: 'Team & Player Names' },
     { id: 'standings', label: 'Leaderboard' },
     { id: 'schedule', label: 'Match Schedule & Highlights' },
     { id: 'overlays', label: 'Overlays & Zones' },
     { id: 'design', label: 'Design' },
-    ...(isSuperAdmin ? [{ id: 'users', label: 'Admin Users' }] : []),
-    { id: 'audit', label: 'Audit Log' }
+    ...(isSuperAdmin ? [{ id: 'users', label: 'Admin Users' }] : [])
   ];
 
   return (
@@ -430,7 +414,9 @@ export default function AdminDashboard({
             <span className={`w-3 h-3 rounded-full ${connected ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
             <div>
               <h1 className="font-esports font-black text-2xl md:text-3xl uppercase tracking-wide text-[#F6C33B] leading-none">
-                FFWS REFEREE & ADMIN CONSOLE
+                {tournament?.tournamentDetails?.name
+                  ? `${tournament.tournamentDetails.name} • ADMIN CONSOLE`
+                  : 'REFEREE & ADMIN CONSOLE'}
               </h1>
               <p className="text-xs text-purple-300 mt-0.5">
                 {connected ? 'Live Server Stream Connected' : 'Polling Fallback Active'} •{' '}
@@ -949,6 +935,17 @@ export default function AdminDashboard({
           </div>
         )}
 
+        {/* TAB: TOURNAMENT DETAILS */}
+        {activeTab === 'tournament' && (
+          <TournamentDetailsTab
+            tournament={tournament}
+            availableLogos={availableLogos}
+            onUnauthorized={onLogout}
+            onTournamentUpdated={applyTournamentPayload}
+            notify={notify}
+          />
+        )}
+
         {/* TAB 2: TEAM & PLAYER NAMES */}
         {activeTab === 'teams' && (
           <ColorTeamTable
@@ -1161,72 +1158,6 @@ export default function AdminDashboard({
                   );
                 })}
               </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: AUDIT LOG */}
-        {activeTab === 'audit' && (
-          <div className="bg-[#120824]/95 border border-purple-800/60 rounded-md overflow-hidden">
-            <div className="px-4 py-3 border-b border-purple-900/60 flex items-center justify-between">
-              <div>
-                <h2 className="font-esports font-black text-xl uppercase text-cyan-300">
-                  Referee & Admin Action Audit Trail
-                </h2>
-                <p className="text-xs text-purple-300/80">
-                  Every login, override, roster edit, reset, and user management change is timestamped in Supabase.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={loadAudit}
-                className="text-xs px-3 py-1.5 rounded bg-purple-900/70 border border-purple-700/60 hover:border-cyan-400 font-bold"
-              >
-                {auditLoading ? 'Loading...' : 'Refresh Logs'}
-              </button>
-            </div>
-
-            <div className="overflow-x-auto max-h-[540px]">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#1b0c36] text-purple-200 uppercase font-mono">
-                  <tr>
-                    <th className="px-3 py-2.5">Timestamp</th>
-                    <th className="px-3 py-2.5">Admin</th>
-                    <th className="px-3 py-2.5">Action</th>
-                    <th className="px-3 py-2.5">Target</th>
-                    <th className="px-3 py-2.5">Details</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-purple-950/70 font-mono">
-                  {auditLogs.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-purple-400">
-                        No audit events recorded yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    auditLogs.map((entry) => (
-                      <tr key={entry.id} className="hover:bg-purple-950/40">
-                        <td className="px-3 py-2 whitespace-nowrap text-gray-400">
-                          {entry.created_at ? new Date(entry.created_at).toLocaleString() : '-'}
-                        </td>
-                        <td className="px-3 py-2 font-bold text-amber-300">{entry.username}</td>
-                        <td className="px-3 py-2">
-                          <span className="px-2 py-0.5 rounded bg-purple-900/70 text-cyan-300 border border-purple-700/50">
-                            {entry.action}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-purple-200">{entry.target_team || '-'}</td>
-                        <td className="px-3 py-2 text-gray-300 max-w-md truncate">
-                          {typeof entry.payload === 'string'
-                            ? entry.payload
-                            : JSON.stringify(entry.payload || {})}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
             </div>
           </div>
         )}

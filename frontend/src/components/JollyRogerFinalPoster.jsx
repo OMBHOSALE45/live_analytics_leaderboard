@@ -1,5 +1,6 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import { getTournamentInitials } from '../utils/tournamentMeta';
 import {
   JollyRogerHexShield,
   PIRATE_CRIMSON_WOOD_BG,
@@ -72,11 +73,17 @@ export default function JollyRogerFinalPoster({
         <div className={`flex flex-wrap items-start justify-between gap-3 flex-shrink-0 ${obsCompact ? 'h-[78px]' : ''}`}>
           {/* Top-Left Iron Skull Crest + Title */}
           <div className="flex items-center gap-2 pt-0.5 min-w-[185px]">
-            <JollyRogerHexShield sizeClass={obsCompact ? 'w-12 h-13' : 'w-14 h-15'} />
+            <JollyRogerHexShield
+              sizeClass={obsCompact ? 'w-12 h-13' : 'w-14 h-15'}
+              label={getTournamentInitials(header.brandTitle)}
+              logo={header.logo || ''}
+            />
             <div className="leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
-              <div className="font-esports font-black text-lg uppercase tracking-wider text-[#F5F2EC]">
-                {header.brandTitle || 'FFWS GF2026'}
-              </div>
+              {header.brandTitle && (
+                <div className="font-esports font-black text-lg uppercase tracking-wider text-[#F5F2EC]">
+                  {header.brandTitle}
+                </div>
+              )}
               <div className="text-[10.5px] font-mono font-bold text-[#c7beb4] uppercase">
                 {viewLabel || (gamesBanked > 0 ? `${gamesBanked} MATCH${gamesBanked > 1 ? 'ES' : ''} BANKED` : 'STANDINGS STAGE')}
               </div>
@@ -85,9 +92,11 @@ export default function JollyRogerFinalPoster({
 
           {/* Top-Center: Skull Emblem + Distressed Silver FINAL STANDINGS + Waving Pirate Flag + Red Wood Banner */}
           <div className="flex flex-col items-center text-center flex-1 min-w-0">
-            <div className="text-[9.5px] font-mono font-bold tracking-[0.42em] text-[#c8bfb5] uppercase leading-none mb-0.5">
-              FFWS GLOBAL FINALS 2026
-            </div>
+            {header.brandTitle && (
+              <div className="text-[9.5px] font-mono font-bold tracking-[0.42em] text-[#c8bfb5] uppercase leading-none mb-0.5">
+                {header.brandTitle}
+              </div>
+            )}
 
             <div className="flex items-center justify-center gap-2.5">
               <PirateHeaderSkullCrest className={obsCompact ? 'w-12 h-12 -my-1' : 'w-14 h-14 -my-1'} />
@@ -115,10 +124,14 @@ export default function JollyRogerFinalPoster({
                 boxShadow: 'inset 0 1px 0 rgba(255,210,200,0.22), 0 4px 12px rgba(0,0,0,0.75)'
               }}
             >
-              <span className="font-esports font-black italic text-[11.5px] uppercase tracking-wider text-[#F5F2EC]">
-                {header.subtitle || 'WEEK 2 DAY 3'}
-              </span>
-              <span className="text-[#c7beb4]/75 font-bold">|</span>
+              {header.subtitle ? (
+                <>
+                  <span className="font-esports font-black italic text-[11.5px] uppercase tracking-wider text-[#F5F2EC]">
+                    {header.subtitle}
+                  </span>
+                  <span className="text-[#c7beb4]/75 font-bold">|</span>
+                </>
+              ) : null}
               <span className="font-esports font-black italic text-[11.5px] uppercase tracking-wider text-[#ffd89b]">
                 {displayMatch}
               </span>
@@ -128,9 +141,11 @@ export default function JollyRogerFinalPoster({
           {/* Top-Right Group Plate */}
           <div className="pt-1 flex justify-end min-w-[165px]">
             <div className="text-right leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
-              <div className={`font-esports font-black uppercase text-[#F5F2EC] leading-none ${obsCompact ? 'text-2xl' : 'text-3xl'}`}>
-                {header.groupLabel || 'GROUP B&C'}
-              </div>
+              {header.groupLabel && (
+                <div className={`font-esports font-black uppercase text-[#F5F2EC] leading-none ${obsCompact ? 'text-2xl' : 'text-3xl'}`}>
+                  {header.groupLabel}
+                </div>
+              )}
               {gamesBanked > 0 && (
                 <div className="text-[10.5px] font-mono font-bold text-[#c8bfb5] mt-0.5 uppercase">
                   CUMULATIVE • {gamesBanked}G

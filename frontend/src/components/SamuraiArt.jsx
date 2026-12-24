@@ -60,7 +60,7 @@ export function SamuraiBrushEdgeSvg() {
 /**
  * Carved hexagonal crimson & antique brass shield emblem (`FFWS 2026`).
  */
-export function SamuraiHexShield({ sizeClass = 'w-12 h-12', label = 'FFWS', sub = '2026' }) {
+export function SamuraiHexShield({ sizeClass = 'w-12 h-12', label = 'LIVE', sub = '', logo = '' }) {
   return (
     <div className={`${sizeClass} relative flex items-center justify-center flex-shrink-0 drop-shadow-[0_4px_10px_rgba(0,0,0,0.65)]`}>
       <svg viewBox="0 0 60 66" className="w-full h-full" aria-hidden="true">
@@ -81,12 +81,20 @@ export function SamuraiHexShield({ sizeClass = 'w-12 h-12', label = 'FFWS', sub 
         <polygon points="30,9.5 48.5,20 48.5,46 30,56.5 11.5,46 11.5,20" fill="none" stroke="#f3d778" strokeOpacity="0.45" strokeWidth="0.9" />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="font-esports font-black italic text-[11px] tracking-wider text-[#FAF0D8] drop-shadow">
-          {label}
-        </span>
-        <span className="font-mono font-bold text-[8.5px] text-[#F5D26B] mt-0.5">
-          {sub}
-        </span>
+        {logo ? (
+          <img src={logo} alt={label || 'Logo'} className="w-6 h-6 object-contain" />
+        ) : (
+          <>
+            <span className="font-esports font-black italic text-[11px] tracking-wider text-[#FAF0D8] drop-shadow">
+              {label}
+            </span>
+            {sub ? (
+              <span className="font-mono font-bold text-[8.5px] text-[#F5D26B] mt-0.5">
+                {sub}
+              </span>
+            ) : null}
+          </>
+        )}
       </div>
     </div>
   );

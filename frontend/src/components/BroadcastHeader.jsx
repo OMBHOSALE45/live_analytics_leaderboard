@@ -34,10 +34,10 @@ export default function BroadcastHeader({
           </div>
           <div className="flex flex-col">
             <span className="font-esports font-black text-amber-400 text-sm tracking-wider uppercase leading-none">
-              FFWS 2025
+              LIVE ARENA
             </span>
             <span className="font-rajdhani text-[10px] text-purple-300 font-bold tracking-widest leading-tight uppercase">
-              WORLD SERIES
+              BROADCAST CONTROL
             </span>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
+import { getTournamentInitials } from '../utils/tournamentMeta';
 import {
   SAMURAI_SEIGAIHA_CRIMSON_BG,
   SAMURAI_SEIGAIHA_DARK_BG,
@@ -75,7 +76,11 @@ export default function SamuraiFinalPoster({
         <div className={`flex flex-wrap items-start justify-between gap-3 flex-shrink-0 ${obsCompact ? 'h-[80px]' : ''}`}>
           {/* Top-Left Torn Washi Parchment Scroll + Brass Hex Crest */}
           <div className="flex items-center gap-1.5 pt-1">
-            <SamuraiHexShield sizeClass={obsCompact ? 'w-11 h-12' : 'w-12 h-14'} />
+            <SamuraiHexShield
+              sizeClass={obsCompact ? 'w-11 h-12' : 'w-12 h-14'}
+              label={getTournamentInitials(header.brandTitle)}
+              logo={header.logo || ''}
+            />
             <div
               className="relative px-4 py-1.5 border-y-2 border-l border-[#b88b30] shadow-[0_4px_12px_rgba(0,0,0,0.45)] leading-tight"
               style={{
@@ -83,9 +88,11 @@ export default function SamuraiFinalPoster({
                 clipPath: 'polygon(0 0, 100% 0, 92% 48%, 99% 100%, 0 100%)'
               }}
             >
-              <div className="font-esports font-black text-base uppercase tracking-wider text-[#1a1210] pr-2">
-                {header.brandTitle || 'FFWS GF2026'}
-              </div>
+              {header.brandTitle && (
+                <div className="font-esports font-black text-base uppercase tracking-wider text-[#1a1210] pr-2">
+                  {header.brandTitle}
+                </div>
+              )}
               <div className="text-[10px] font-mono font-bold text-[#8c1717] uppercase pr-2">
                 {viewLabel || (gamesBanked > 0 ? `${gamesBanked} MATCH${gamesBanked > 1 ? 'ES' : ''} BANKED` : 'STANDINGS STAGE')}
               </div>
@@ -95,9 +102,11 @@ export default function SamuraiFinalPoster({
           {/* Top-Center 3D Carved Crimson Torii Signboard Header */}
           <div className="flex flex-col items-center text-center relative -mt-0.5">
             {/* Micro Tournament Pill */}
-            <div className="px-4 py-[2px] rounded-t-xs bg-[#181210]/95 border border-b-0 border-[#c89b3c] text-[9px] font-mono font-bold tracking-[0.38em] text-[#f3dfb0] uppercase shadow">
-              FFWS GLOBAL FINALS 2026
-            </div>
+            {header.brandTitle && (
+              <div className="px-4 py-[2px] rounded-t-xs bg-[#181210]/95 border border-b-0 border-[#c89b3c] text-[9px] font-mono font-bold tracking-[0.38em] text-[#f3dfb0] uppercase shadow">
+                {header.brandTitle}
+              </div>
+            )}
 
             {/* Chamfered Crimson Carved Title Signboard with Hanging Silk Tassels */}
             <div
@@ -122,14 +131,16 @@ export default function SamuraiFinalPoster({
 
             {/* Split Crimson & Charcoal Skew Subtitle Ribbons tucked below Signboard */}
             <div className="mt-1 flex items-center justify-center gap-1">
-              <span
-                className="px-3.5 py-0.5 bg-gradient-to-b from-[#a82222] to-[#731212] border border-[#e2bd5d] text-[#FAF0D8] font-esports font-black italic text-[11px] uppercase tracking-wider shadow-md"
-                style={{ transform: 'skewX(-15deg)' }}
-              >
-                <span className="inline-block" style={{ transform: 'skewX(15deg)' }}>
-                  {header.subtitle || 'WEEK 2 DAY 3'}
+              {header.subtitle && (
+                <span
+                  className="px-3.5 py-0.5 bg-gradient-to-b from-[#a82222] to-[#731212] border border-[#e2bd5d] text-[#FAF0D8] font-esports font-black italic text-[11px] uppercase tracking-wider shadow-md"
+                  style={{ transform: 'skewX(-15deg)' }}
+                >
+                  <span className="inline-block" style={{ transform: 'skewX(15deg)' }}>
+                    {header.subtitle}
+                  </span>
                 </span>
-              </span>
+              )}
               <span
                 className="px-3.5 py-0.5 bg-gradient-to-b from-[#261c1a] to-[#120d0c] border border-[#e2bd5d] text-[#F5D26B] font-esports font-black italic text-[11px] uppercase tracking-wider shadow-md"
                 style={{ transform: 'skewX(-15deg)' }}
@@ -143,22 +154,26 @@ export default function SamuraiFinalPoster({
 
           {/* Top-Right Torn Washi Parchment Group Scroll */}
           <div className="pt-1 flex justify-end min-w-[165px]">
-            <div
-              className="relative px-4 py-1.5 border-y-2 border-r border-[#b88b30] shadow-[0_4px_12px_rgba(0,0,0,0.45)] text-right leading-tight"
-              style={{
-                backgroundImage: `${SAMURAI_WASHI_GRAIN_BG}, linear-gradient(180deg, #faf2df 0%, #ead8b3 100%)`,
-                clipPath: 'polygon(8% 0, 100% 0, 100% 100%, 0 100%, 6% 52%)'
-              }}
-            >
-              <div className={`font-esports font-black italic uppercase text-[#1a1210] leading-none pl-2 ${obsCompact ? 'text-xl' : 'text-2xl'}`}>
-                {header.groupLabel || 'GROUP B&C'}
+            {(header.groupLabel || gamesBanked > 0) && (
+              <div
+                className="relative px-4 py-1.5 border-y-2 border-r border-[#b88b30] shadow-[0_4px_12px_rgba(0,0,0,0.45)] text-right leading-tight"
+                style={{
+                  backgroundImage: `${SAMURAI_WASHI_GRAIN_BG}, linear-gradient(180deg, #faf2df 0%, #ead8b3 100%)`,
+                  clipPath: 'polygon(8% 0, 100% 0, 100% 100%, 0 100%, 6% 52%)'
+                }}
+              >
+                {header.groupLabel && (
+                  <div className={`font-esports font-black italic uppercase text-[#1a1210] leading-none pl-2 ${obsCompact ? 'text-xl' : 'text-2xl'}`}>
+                    {header.groupLabel}
+                  </div>
+                )}
+                {gamesBanked > 0 && (
+                  <div className="text-[10px] font-mono font-bold text-[#8c1717] mt-0.5 uppercase pl-2">
+                    CUMULATIVE • {gamesBanked}G
+                  </div>
+                )}
               </div>
-              {gamesBanked > 0 && (
-                <div className="text-[10px] font-mono font-bold text-[#8c1717] mt-0.5 uppercase pl-2">
-                  CUMULATIVE • {gamesBanked}G
-                </div>
-              )}
-            </div>
+            )}
           </div>
         </div>
 
