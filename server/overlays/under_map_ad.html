@@ -12,8 +12,6 @@
     :root {
       --ad-w: 405px;
       --ad-h: 112px;
-      --ad-bg: #130629;
-      --ad-accent: #f7b267;
       --ad-text: #faf5ff;
     }
 
@@ -44,8 +42,8 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0c041b;
-      box-shadow: 0 8px 20px rgba(4, 1, 12, 0.85), 0 0 18px rgba(168, 85, 247, 0.25);
+      background: #080212;
+      box-shadow: 0 8px 20px rgba(4, 1, 12, 0.85), 0 0 18px rgba(168, 85, 247, 0.28);
     }
 
     .um-art-svg {
@@ -59,7 +57,7 @@
 
     .custom-banner-img {
       position: relative;
-      z-index: 5;
+      z-index: 6;
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -67,6 +65,7 @@
     }
 
     .um-banner.mode-banner .um-art-svg,
+    .um-banner.mode-banner .um-ribbon-zone,
     .um-banner.mode-banner .slide-track,
     .um-banner.mode-banner .loop-bar,
     .um-banner.mode-banner .sweep-glint {
@@ -83,7 +82,7 @@
       background: linear-gradient(110deg, transparent 35%, rgba(253, 230, 138, 0.22) 50%, transparent 65%);
       transform: translateX(-120%);
       pointer-events: none;
-      z-index: 4;
+      z-index: 5;
     }
 
     .sweep-glint.run {
@@ -95,18 +94,46 @@
       100% { transform: translateX(120%); }
     }
 
+    /* Center Diagonal Gold Ribbon Label */
+    .um-ribbon-zone {
+      position: absolute;
+      left: 39.2%;
+      top: 37%;
+      width: 17.5%;
+      height: 26%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .um-ribbon-line {
+      color: #140624;
+      font-family: 'Chakra Petch', 'Barlow Condensed', sans-serif;
+      font-size: clamp(7.5px, calc(var(--ad-h) * 0.088), 11px);
+      font-weight: 700;
+      line-height: 1.04;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: opacity 180ms ease;
+    }
+
     .slide-track {
       position: relative;
       width: 100%;
       height: 100%;
-      z-index: 3;
+      z-index: 4;
     }
 
     .ad-slide {
       position: absolute;
       inset: 0;
       opacity: 0;
-      transform: translateY(10px) scale(0.97);
+      transform: translateY(8px) scale(0.98);
       transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out;
     }
 
@@ -117,37 +144,40 @@
 
     .ad-slide.is-exiting {
       opacity: 0;
-      transform: translateY(-10px) scale(0.97);
+      transform: translateY(-8px) scale(0.98);
     }
 
-    /* Left Celestial Violet Logo Slot */
+    /* Left Celestial Violet Compartment: Dedicated Organizer / Brand Logo Space */
     .um-logo-slot {
       position: absolute;
-      left: 3.5%;
-      top: 16%;
-      width: 17%;
-      height: 68%;
+      left: 4.2%;
+      top: 15%;
+      width: 30%;
+      height: 70%;
       display: flex;
       align-items: center;
       justify-content: center;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+      padding: clamp(2px, calc(var(--ad-h) * 0.03), 5px);
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 8px rgba(179, 102, 255, 0.28));
     }
 
     .logo-img,
     .um-logo-slot svg {
-      width: 100%;
-      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
       object-fit: contain;
       display: block;
     }
 
-    /* Center Dark Zone Brand/Tournament Name + Skewed Gold Pill */
-    .um-text-zone {
+    /* Right Astral Obsidian Compartment: Dedicated Organizer / Brand Name Space */
+    .um-right-zone {
       position: absolute;
-      left: 24%;
-      top: 10%;
-      width: 52%;
-      height: 78%;
+      left: 60.5%;
+      top: 13%;
+      width: 36.2%;
+      height: 74%;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -160,58 +190,73 @@
     .um-name {
       color: var(--ad-text);
       font-family: 'Barlow Condensed', sans-serif;
-      font-size: clamp(26px, calc(var(--ad-h) * 0.42), 50px);
+      font-size: clamp(18px, calc(var(--ad-h) * 0.26), 34px);
       font-weight: 900;
-      line-height: 0.9;
-      letter-spacing: 0.02em;
+      line-height: 0.94;
+      letter-spacing: 0.025em;
       text-transform: uppercase;
-      white-space: nowrap;
       max-width: 100%;
-      padding: 0 4px;
+      padding: 0 3px;
       text-shadow:
         0 3px 10px rgba(0, 0, 0, 0.92),
-        0 0 16px rgba(179, 102, 255, 0.38);
+        0 0 14px rgba(179, 102, 255, 0.42);
+    }
+
+    /* Dark Amethyst Sub-Pill with Celestial Gold Trim & Slanted End Cap (matching ref right panel) */
+    .um-subtag-row {
+      display: inline-flex;
+      align-items: stretch;
+      justify-content: center;
+      max-width: 96%;
+      gap: 3px;
     }
 
     .um-subtag-pill {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      max-width: 90%;
-      padding: clamp(2px, calc(var(--ad-h) * 0.03), 4px) clamp(14px, calc(var(--ad-w) * 0.042), 20px);
-      background: linear-gradient(90deg, #fde68a 0%, #f7b267 100%);
-      transform: skewX(-28deg);
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+      padding: clamp(2px, calc(var(--ad-h) * 0.024), 3px) clamp(8px, calc(var(--ad-w) * 0.022), 11px);
+      background: linear-gradient(90deg, #1b0a3a 0%, #120528 100%);
+      border: 1px solid rgba(168, 85, 247, 0.55);
+      transform: skewX(-24deg);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
     }
 
     .um-subtag-text {
-      transform: skewX(28deg);
+      transform: skewX(24deg);
       font-family: 'Chakra Petch', 'Barlow Condensed', sans-serif;
-      font-size: clamp(9px, calc(var(--ad-h) * 0.115), 14px);
+      font-size: clamp(7.5px, calc(var(--ad-h) * 0.082), 11px);
       font-weight: 700;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: #140624;
+      color: #fde68a;
       line-height: 1.05;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    /* Bottom slim indicator dots showing 2-brand loop */
+    .um-subtag-slash {
+      width: clamp(3px, calc(var(--ad-w) * 0.01), 5px);
+      background: linear-gradient(180deg, #fde68a 0%, #f7b267 100%);
+      transform: skewX(-24deg);
+      box-shadow: 0 0 6px rgba(253, 230, 138, 0.35);
+    }
+
+    /* Bottom slim indicator dots showing 2-slide loop */
     .loop-bar {
       position: absolute;
-      bottom: 3px;
+      bottom: 2px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
       gap: 4px;
-      opacity: 0.82;
-      z-index: 4;
+      opacity: 0.85;
+      z-index: 5;
     }
 
     .loop-dot {
-      width: 10px;
+      width: 9px;
       height: 2px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.25);
@@ -219,120 +264,183 @@
     }
 
     .loop-dot.on {
-      width: 16px;
+      width: 15px;
       background: #fde68a;
     }
   </style>
 </head>
 <body>
-  <div class="um-stage" aria-label="Under-Map Brand & Tournament Loop">
+  <div class="um-stage" aria-label="Under-Map Organizer &amp; Tournament Banner">
     <div id="ad-banner" class="um-banner">
       <img id="custom-banner-img" class="custom-banner-img" alt="Sponsor Banner" />
 
-      <!-- Reference-Matched Tech Banner in Celestial Amethyst Palette -->
+      <!-- Dual-Panel Split Tech Banner in Celestial Amethyst Palette -->
       <svg class="um-art-svg" viewBox="0 0 405 112" preserveAspectRatio="none" fill="none" aria-hidden="true">
         <defs>
-          <linearGradient id="umCenterBg" x1="0" y1="0" x2="405" y2="112" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#190935" />
-            <stop offset="55%" stop-color="#0f0522" />
-            <stop offset="100%" stop-color="#090315" />
+          <linearGradient id="umLeftChamberBg" x1="0" y1="0" x2="180" y2="112" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2e1065" />
+            <stop offset="58%" stop-color="#1d0944" />
+            <stop offset="100%" stop-color="#12042c" />
           </linearGradient>
-          <linearGradient id="umLeftViolet" x1="0" y1="0" x2="118" y2="112" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#3b1578" />
-            <stop offset="65%" stop-color="#250b52" />
-            <stop offset="100%" stop-color="#180638" />
+          <linearGradient id="umRightChamberBg" x1="210" y1="0" x2="405" y2="112" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#170830" />
+            <stop offset="60%" stop-color="#0f0521" />
+            <stop offset="100%" stop-color="#080214" />
           </linearGradient>
-          <linearGradient id="umRightGold" x1="286" y1="112" x2="405" y2="0" gradientUnits="userSpaceOnUse">
+          <linearGradient id="umCenterGold" x1="150" y1="112" x2="255" y2="0" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#f7b267" />
             <stop offset="50%" stop-color="#fde68a" />
             <stop offset="100%" stop-color="#f7b267" />
           </linearGradient>
-          <linearGradient id="umAmethystLine" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#c084fc" />
-            <stop offset="100%" stop-color="#7e22ce" />
-          </linearGradient>
         </defs>
 
-        <!-- Main Astral Obsidian Body -->
-        <rect x="0" y="0" width="405" height="112" fill="url(#umCenterBg)" />
+        <!-- Outer Deep Celestial Frame -->
+        <rect x="0" y="0" width="405" height="112" fill="#080212" />
 
-        <!-- Subtle Diagonal Tech Shards inside Dark Center -->
-        <polygon points="108,0 162,0 112,112 66,112" fill="#9333ea" fill-opacity="0.09" />
-        <polygon points="240,0 292,0 236,112 192,112" fill="#b366ff" fill-opacity="0.08" />
-        <polygon points="282,22 332,22 316,44 268,44" fill="#c084fc" fill-opacity="0.08" />
+        <!-- Left Celestial Violet Compartment (Logo Chamber) -->
+        <polygon points="5,4.5 196,4.5 130,107.5 5,107.5" fill="url(#umLeftChamberBg)" />
+        <!-- Top-left beveled amethyst highlight shard -->
+        <polygon points="5,4.5 52,4.5 23,33 5,50" fill="#6d28d9" fill-opacity="0.34" />
+        <!-- Subtle inner tech facet -->
+        <polygon points="108,4.5 162,4.5 112,107.5 64,107.5" fill="#9333ea" fill-opacity="0.06" />
 
-        <!-- Left Slanted Celestial Violet Zone -->
-        <polygon points="0,0 116,0 64,112 0,112" fill="url(#umLeftViolet)" />
-        <polygon points="116,0 124,0 112,24 104,24" fill="#a855f7" fill-opacity="0.72" />
-        <polygon points="94,48 102,48 72,112 64,112" fill="#7e22ce" fill-opacity="0.65" />
+        <!-- Right Astral Obsidian Compartment (Organizer Name Chamber) -->
+        <polygon points="254,4.5 400,4.5 400,107.5 192,107.5" fill="url(#umRightChamberBg)" />
+        <!-- Subtle diagonal amethyst sheen -->
+        <polygon points="274,4.5 326,4.5 268,107.5 220,107.5" fill="#a855f7" fill-opacity="0.06" />
 
-        <!-- Top-left & Bottom-left Gold Edge Wedges -->
-        <polygon points="56,0 124,0 118,5 50,5" fill="#fde68a" />
-        <polygon points="0,107 58,107 52,112 0,112" fill="#f7b267" />
-        <polygon points="0,84 9,74 9,107 0,107" fill="#fde68a" />
+        <!-- Amethyst Glow Edges Flanking Center Diagonal Ribbon -->
+        <polygon points="191,4.5 197,4.5 131,107.5 125,107.5" fill="#9333ea" fill-opacity="0.82" />
+        <polygon points="254,4.5 260,4.5 198,107.5 192,107.5" fill="#a855f7" fill-opacity="0.82" />
 
-        <!-- Right Slanted Violet Under-Stripe + Notched Celestial Gold Wing -->
-        <polygon points="354,0 366,0 342,32 348,32 282,112 270,112" fill="url(#umAmethystLine)" fill-opacity="0.88" />
-        <polygon points="366,0 405,0 405,94 388,112 282,112 348,32 342,32" fill="url(#umRightGold)" />
+        <!-- Center Notched Diagonal Celestial Gold Ribbon -->
+        <polygon
+          points="196,4.5 254,4.5 231,42 236,42 223,64 218,64 192,107.5 130,107.5 152,72 147,72 162,48 167,48"
+          fill="url(#umCenterGold)"
+        />
 
-        <!-- Bottom-right dark chamfered corner pocket with small gold chevron -->
-        <polygon points="405,64 405,112 356,112" fill="#130628" />
-        <polygon points="370,112 405,76 405,86 380,112" fill="#7e22ce" fill-opacity="0.65" />
-        <polyline points="378,102 388,102 394,96" fill="none" stroke="#fde68a" stroke-width="2" />
+        <!-- Top & Bottom Segmented Edge Trim Wedges (Amethyst + Celestial Gold) -->
+        <!-- Top Edge -->
+        <polygon points="28,0 68,0 64,4.5 28,4.5" fill="#581c87" />
+        <polygon points="71,0 138,0 133,4.5 66,4.5" fill="#fde68a" />
+        <polygon points="196,0 264,0 258,4.5 192,4.5" fill="#fde68a" />
+        <polygon points="310,0 342,0 337,4.5 305,4.5" fill="#f7b267" />
+        <polygon points="344,0 382,0 378,4.5 340,4.5" fill="#9333ea" />
 
-        <!-- Right Gold Wing Tech Details (matching reference) -->
-        <polyline points="391,9 398,9 398,17" fill="none" stroke="#140624" stroke-width="2" />
-        <g stroke="#140624" stroke-width="1.15">
-          <!-- Reticle crosshair -->
-          <circle cx="364" cy="54" r="9.5" />
-          <line x1="350" y1="54" x2="360" y2="54" />
-          <line x1="368" y1="54" x2="378" y2="54" />
-          <line x1="364" y1="40" x2="364" y2="50" />
-          <line x1="364" y1="58" x2="364" y2="68" />
-          <!-- Small + crosshairs -->
-          <line x1="382" y1="26" x2="389" y2="26" />
-          <line x1="385.5" y1="22.5" x2="385.5" y2="29.5" />
-          <line x1="342" y1="84" x2="350" y2="84" />
-          <line x1="346" y1="80" x2="346" y2="88" />
+        <!-- Bottom Edge -->
+        <polygon points="28,107.5 64,107.5 60,112 24,112" fill="#581c87" />
+        <polygon points="66,107.5 128,107.5 124,112 62,112" fill="#f7b267" />
+        <polygon points="130,107.5 194,107.5 190,112 126,112" fill="#fde68a" />
+        <polygon points="204,107.5 252,107.5 248,112 200,112" fill="#7e22ce" />
+        <polygon points="288,107.5 328,107.5 324,112 284,112" fill="#fde68a" />
+        <polygon points="330,107.5 376,107.5 372,112 326,112" fill="#9333ea" />
+
+        <!-- Left & Right Center Edge Vertical Amethyst Tabs -->
+        <polygon points="0,37 4.5,41 4.5,71 0,75" fill="#a855f7" />
+        <polygon points="405,37 400.5,41 400.5,71 405,75" fill="#a855f7" />
+
+        <!-- Center Gold Ribbon PCB Trace Lines & Crosshairs (matching reference) -->
+        <g stroke="#140624" stroke-width="0.95" stroke-opacity="0.72">
+          <!-- Top trace line + node -->
+          <polyline points="200,8 190,23 206,23" fill="none" />
+          <line x1="216" y1="8" x2="232" y2="23" />
+          <!-- Top + reticle -->
+          <line x1="201" y1="30" x2="201" y2="39" />
+          <line x1="196.5" y1="34.5" x2="205.5" y2="34.5" />
+          <!-- Bottom + reticle -->
+          <line x1="184" y1="73" x2="184" y2="82" />
+          <line x1="179.5" y1="77.5" x2="188.5" y2="77.5" />
+          <!-- Bottom trace lines -->
+          <polyline points="164,89 180,89 170,104" fill="none" />
+          <line x1="184" y1="104" x2="194" y2="90" />
+        </g>
+        <g fill="#140624" fill-opacity="0.78">
+          <circle cx="206" cy="23" r="1.25" />
+          <circle cx="232" cy="23" r="1.25" />
+          <circle cx="164" cy="89" r="1.25" />
         </g>
 
-        <!-- 3-Row Micro Dot Matrix inside bottom-left of gold wing -->
-        <g fill="#140624">
-          <circle cx="304" cy="96" r="1.05" /><circle cx="310" cy="96" r="1.05" /><circle cx="316" cy="96" r="1.05" /><circle cx="322" cy="96" r="1.05" /><circle cx="328" cy="96" r="1.05" />
-          <circle cx="308" cy="91" r="1.05" /><circle cx="314" cy="91" r="1.05" /><circle cx="320" cy="91" r="1.05" /><circle cx="326" cy="91" r="1.05" /><circle cx="332" cy="91" r="1.05" />
-          <circle cx="318" cy="86" r="1.05" /><circle cx="324" cy="86" r="1.05" /><circle cx="330" cy="86" r="1.05" />
+        <!-- Inner Chamfered Wireframe for Left Compartment -->
+        <polygon points="10,19 21,8 188,8 128,104 16,104 10,98" fill="none" stroke="#7e22ce" stroke-opacity="0.78" stroke-width="1.1" />
+        <line x1="16" y1="98" x2="40" y2="98" stroke="#9333ea" stroke-opacity="0.55" stroke-width="1.2" />
+        <polygon points="14,91 20,96 14,96" fill="#9333ea" fill-opacity="0.55" />
+
+        <!-- Inner Chamfered Wireframe for Right Compartment -->
+        <polygon points="256,8 389,8 395,14 395,98 389,104 198,104" fill="none" stroke="#7e22ce" stroke-opacity="0.75" stroke-width="1.1" />
+        <line x1="364" y1="98" x2="388" y2="98" stroke="#9333ea" stroke-opacity="0.55" stroke-width="1.2" />
+        <polygon points="384,15 390,15 390,21" fill="#9333ea" fill-opacity="0.55" />
+
+        <!-- Micro Dot Clusters Along Left/Right Wireframes (matching reference) -->
+        <!-- Top-right of left chamber (4 dots) -->
+        <g>
+          <rect x="159" y="10" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="165" y="10" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="171" y="10" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="177" y="10" width="2.4" height="2.4" fill="#fde68a" />
+        </g>
+        <!-- Bottom-right of left chamber (3 dots) -->
+        <g>
+          <rect x="108" y="99" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="114" y="99" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="120" y="99" width="2.4" height="2.4" fill="#fde68a" />
+        </g>
+        <!-- Top-left of right chamber (3 dots) -->
+        <g>
+          <rect x="259" y="10" width="2.4" height="2.4" fill="#fde68a" />
+          <rect x="265" y="10" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="271" y="10" width="2.4" height="2.4" fill="#9333ea" />
+        </g>
+        <!-- Bottom-left of right chamber (4 dots) -->
+        <g>
+          <rect x="206" y="99" width="2.4" height="2.4" fill="#fde68a" />
+          <rect x="212" y="99" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="218" y="99" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="224" y="99" width="2.4" height="2.4" fill="#9333ea" />
         </g>
 
-        <!-- Full Inner Chamfered Wireframe & Outer Celestial Border (matching reference) -->
-        <polygon points="8,14 16,6 397,6 401,10 401,94 389,106 14,106 8,100" fill="none" stroke="#9333ea" stroke-opacity="0.72" stroke-width="1.2" />
-        <line x1="158" y1="6" x2="108" y2="106" stroke="#a855f7" stroke-opacity="0.48" stroke-width="1" />
-        <line x1="336" y1="6" x2="262" y2="106" stroke="#a855f7" stroke-opacity="0.52" stroke-width="1" />
-        <line x1="68" y1="90" x2="112" y2="90" stroke="#c084fc" stroke-opacity="0.65" stroke-width="1.8" />
-        <line x1="316" y1="13" x2="344" y2="13" stroke="#c084fc" stroke-opacity="0.65" stroke-width="1.8" />
-        <rect x="0.75" y="0.75" width="403.5" height="110.5" fill="none" stroke="#7e22ce" stroke-width="1.5" />
+        <!-- Four Outer Corner L-Brackets + Crisp Outer Celestial Border -->
+        <g stroke="#c084fc" stroke-opacity="0.72" stroke-width="1">
+          <polyline points="7,12 7,7 12,7" fill="none" />
+          <polyline points="393,7 398,7 398,12" fill="none" />
+          <polyline points="7,100 7,105 12,105" fill="none" />
+          <polyline points="393,105 398,105 398,100" fill="none" />
+        </g>
+        <rect x="0.75" y="0.75" width="403.5" height="110.5" fill="none" stroke="#6d28d9" stroke-opacity="0.88" stroke-width="1.5" />
       </svg>
+
+      <!-- Center Diagonal Gold Band Text -->
+      <div class="um-ribbon-zone" aria-hidden="true">
+        <div id="ribbon-line-1" class="um-ribbon-line">OFFICIAL</div>
+        <div id="ribbon-line-2" class="um-ribbon-line">PARTNER</div>
+      </div>
 
       <div id="sweep-glint" class="sweep-glint" aria-hidden="true"></div>
 
       <div class="slide-track">
-        <!-- Slide 0: Company Brand -->
+        <!-- Slide 0: Organizer / Partner (Left = Organizer Logo, Right = Organizer Name) -->
         <div id="slide-0" class="ad-slide is-active">
           <div id="company-logo-slot" class="um-logo-slot"></div>
-          <div class="um-text-zone">
-            <div id="company-name" class="um-name">F COMMUNITY</div>
-            <div class="um-subtag-pill">
-              <div class="um-subtag-text">OFFICIAL PARTNER</div>
+          <div class="um-right-zone">
+            <div id="company-name" class="um-name">ESPORTS VISION</div>
+            <div class="um-subtag-row">
+              <div class="um-subtag-pill">
+                <div class="um-subtag-text">OFFICIAL PARTNER</div>
+              </div>
+              <div class="um-subtag-slash" aria-hidden="true"></div>
             </div>
           </div>
         </div>
 
-        <!-- Slide 1: Tournament Brand -->
+        <!-- Slide 1: Tournament (Left = Tournament Logo, Right = Tournament Name) -->
         <div id="slide-1" class="ad-slide">
           <div id="tournament-logo-slot" class="um-logo-slot"></div>
-          <div class="um-text-zone">
+          <div class="um-right-zone">
             <div id="tournament-name" class="um-name">TOURNAMENT</div>
-            <div class="um-subtag-pill">
-              <div class="um-subtag-text">TOURNAMENT</div>
+            <div class="um-subtag-row">
+              <div class="um-subtag-pill">
+                <div class="um-subtag-text">TOURNAMENT</div>
+              </div>
+              <div class="um-subtag-slash" aria-hidden="true"></div>
             </div>
           </div>
         </div>
@@ -368,6 +476,8 @@
       const dot0 = document.getElementById('dot-0');
       const dot1 = document.getElementById('dot-1');
       const glintEl = document.getElementById('sweep-glint');
+      const ribbonLine1 = document.getElementById('ribbon-line-1');
+      const ribbonLine2 = document.getElementById('ribbon-line-2');
 
       const companyLogoSlot = document.getElementById('company-logo-slot');
       const companyNameEl = document.getElementById('company-name');
@@ -375,30 +485,29 @@
       const tournamentNameEl = document.getElementById('tournament-name');
 
       const COMPANY_FALLBACK_SVG =
-        '<svg viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
-          '<polygon points="30,3 55,21 46,52 14,52 5,21" fill="#2e1065" stroke="#fde68a" stroke-width="2.5"/>' +
-          '<polygon points="30,10 47,23 41,45 19,45 13,23" fill="#f7b267" stroke="#140624" stroke-width="1.5"/>' +
-          '<polygon points="30,17 40,25 36,39 24,39 20,25" fill="#fde68a"/>' +
+        '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+          '<path d="M32 4L56 14V34C56 47.5 45.2 56.8 32 60C18.8 56.8 8 47.5 8 34V14L32 4Z" fill="#240a4f" stroke="#fde68a" stroke-width="2.5"/>' +
+          '<path d="M32 10L50 18V33.5C50 43.8 42 50.8 32 53.5C22 50.8 14 43.8 14 33.5V18L32 10Z" fill="#13052b" stroke="#a855f7" stroke-width="1.3"/>' +
+          '<polygon points="32,18 42,27 38,42 26,42 22,27" fill="#f7b267"/>' +
+          '<polygon points="32,22 38,28 35,38 29,38 26,28" fill="#fde68a"/>' +
         '</svg>';
 
       const TOURNAMENT_FALLBACK_SVG =
-        '<svg viewBox="0 0 60 60" fill="none" aria-hidden="true">' +
-          '<polygon points="30,3 55,21 46,52 14,52 5,21" fill="#24094a" stroke="#f7b267" stroke-width="2.5"/>' +
-          '<polygon points="30,10 47,23 41,45 19,45 13,23" fill="#fde68a" stroke="#140624" stroke-width="1.5"/>' +
-          '<polygon points="30,17 39,25 35,38 25,38 21,25" fill="#f7b267"/>' +
-          '<polygon points="30,22 33,27 30,34 27,27" fill="#fffbeb"/>' +
+        '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+          '<polygon points="32,4 58,23 48,55 16,55 6,23" fill="#24094a" stroke="#fde68a" stroke-width="2.5"/>' +
+          '<polygon points="32,12 49,25 42,48 22,48 15,25" fill="#14062b" stroke="#a855f7" stroke-width="1.3"/>' +
+          '<polygon points="32,18 41,28 32,43 23,28" fill="#f7b267"/>' +
+          '<circle cx="32" cy="28" r="3.5" fill="#fffbeb"/>' +
         '</svg>';
 
       let adConfig = {
-        companyName: companyOverride || 'F COMMUNITY',
+        companyName: companyOverride || 'ESPORTS VISION',
         companyLogo: '',
         tournamentName: tournamentOverride || 'TOURNAMENT',
         tournamentLogo: '',
         switchIntervalMs: intervalOverride >= 500 ? intervalOverride : 1500,
         widthPx: widthOverride >= 180 ? widthOverride : 405,
         heightPx: heightOverride >= 40 ? heightOverride : 112,
-        bgColor: '#130629',
-        accentColor: '#f7b267',
         textColor: '#faf5ff',
         displayMode: 'rotate',
         customBannerUrl: ''
@@ -439,41 +548,45 @@
         if (!slideEl || !nameEl) return;
         const zone = nameEl.parentElement;
         if (!zone) return;
-        const maxW = Math.max(80, zone.clientWidth - 8);
+        const maxW = Math.max(70, zone.clientWidth - 6);
         const maxH = Math.max(30, zone.clientHeight - 4);
 
         if (subtagEl) {
-          let subSize = Math.max(8, Math.min(14, Math.round((adConfig.heightPx || 112) * 0.115)));
+          let subSize = Math.max(7.5, Math.min(11, Math.round((adConfig.heightPx || 112) * 0.082)));
           subtagEl.style.fontSize = subSize + 'px';
-          while (subtagEl.scrollWidth > (maxW * 0.85) && subSize > 7.5) {
+          while (subtagEl.scrollWidth > (maxW * 0.78) && subSize > 6.5) {
             subSize -= 0.5;
             subtagEl.style.fontSize = subSize + 'px';
           }
         }
 
-        const pillEl = subtagEl ? subtagEl.parentElement : null;
-        const subH = pillEl ? pillEl.offsetHeight + 6 : 0;
-        const maxTitleH = Math.max(18, maxH - subH);
+        const pillRow = subtagEl ? subtagEl.closest('.um-subtag-row') : null;
+        const subH = pillRow ? pillRow.offsetHeight + 6 : 0;
+        const maxTitleH = Math.max(20, maxH - subH);
+        const text = (nameEl.textContent || '').trim();
+        const preferWrap = text.includes(' ') && text.length > 8;
 
-        let size = Math.max(18, Math.min(50, Math.round((adConfig.heightPx || 112) * 0.43)));
-        nameEl.style.whiteSpace = 'nowrap';
-        nameEl.style.lineHeight = '0.9';
-        nameEl.style.fontSize = size + 'px';
-
-        while (size > 14 && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxTitleH)) {
-          size -= 0.5;
+        if (!preferWrap) {
+          let size = Math.max(16, Math.min(40, Math.round((adConfig.heightPx || 112) * 0.34)));
+          nameEl.style.whiteSpace = 'nowrap';
+          nameEl.style.lineHeight = '0.9';
           nameEl.style.fontSize = size + 'px';
+          while (size > 14 && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxTitleH)) {
+            size -= 0.5;
+            nameEl.style.fontSize = size + 'px';
+          }
+          if (nameEl.scrollWidth <= maxW && nameEl.offsetHeight <= maxTitleH) return;
         }
 
-        if (nameEl.scrollWidth > maxW) {
-          nameEl.style.whiteSpace = 'normal';
-          nameEl.style.lineHeight = '1';
-          let wrapSize = Math.min(22, Math.round((adConfig.heightPx || 112) * 0.2));
+        nameEl.style.whiteSpace = 'normal';
+        nameEl.style.wordBreak = 'normal';
+        nameEl.style.overflowWrap = 'break-word';
+        nameEl.style.lineHeight = '0.94';
+        let wrapSize = Math.max(14, Math.min(28, Math.round((adConfig.heightPx || 112) * 0.24)));
+        nameEl.style.fontSize = wrapSize + 'px';
+        while (wrapSize > 10 && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxTitleH)) {
+          wrapSize -= 0.5;
           nameEl.style.fontSize = wrapSize + 'px';
-          while (wrapSize > 11 && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxTitleH)) {
-            wrapSize -= 0.5;
-            nameEl.style.fontSize = wrapSize + 'px';
-          }
         }
       }
 
@@ -497,12 +610,23 @@
         el.textContent = val;
       }
 
+      function updateRibbonText(slideIdx) {
+        if (!ribbonLine1 || !ribbonLine2) return;
+        if (slideIdx === 0) {
+          ribbonLine1.textContent = 'OFFICIAL';
+          ribbonLine2.textContent = 'PARTNER';
+        } else {
+          ribbonLine1.textContent = 'OFFICIAL';
+          ribbonLine2.textContent = 'EVENT';
+        }
+      }
+
       function applyAdConfig(nextCfg) {
         if (!nextCfg || typeof nextCfg !== 'object') return;
         const prevMs = adConfig.switchIntervalMs;
         const prevMode = adConfig.displayMode;
         adConfig = {
-          companyName: companyOverride || nextCfg.companyName || 'F COMMUNITY',
+          companyName: companyOverride || nextCfg.companyName || 'ESPORTS VISION',
           companyLogo: nextCfg.companyLogo || '',
           tournamentName: tournamentOverride || nextCfg.tournamentName || 'TOURNAMENT',
           tournamentLogo: nextCfg.tournamentLogo || '',
@@ -519,8 +643,6 @@
             : ((Number(nextCfg.widthPx) === 320 && Number(nextCfg.heightPx) === 68)
               ? 112
               : Math.max(40, Math.min(300, Number(nextCfg.heightPx) || 112))),
-          bgColor: nextCfg.bgColor || '#130629',
-          accentColor: nextCfg.accentColor || '#f7b267',
           textColor: nextCfg.textColor || '#faf5ff',
           displayMode: nextCfg.displayMode || 'rotate',
           customBannerUrl: nextCfg.customBannerUrl || ''
@@ -528,8 +650,6 @@
 
         document.documentElement.style.setProperty('--ad-w', adConfig.widthPx + 'px');
         document.documentElement.style.setProperty('--ad-h', adConfig.heightPx + 'px');
-        document.documentElement.style.setProperty('--ad-bg', adConfig.bgColor);
-        document.documentElement.style.setProperty('--ad-accent', adConfig.accentColor);
         document.documentElement.style.setProperty('--ad-text', adConfig.textColor);
 
         const isBanner = adConfig.displayMode === 'banner' && adConfig.customBannerUrl;
@@ -542,6 +662,7 @@
         applyTextFit(tournamentNameEl, adConfig.tournamentName);
         renderLogoSlot(companyLogoSlot, adConfig.companyLogo, COMPANY_FALLBACK_SVG, adConfig.companyName);
         renderLogoSlot(tournamentLogoSlot, adConfig.tournamentLogo, TOURNAMENT_FALLBACK_SVG, adConfig.tournamentName);
+        updateRibbonText(activeSlide);
         refitAllSlides();
         requestAnimationFrame(refitAllSlides);
 
@@ -572,6 +693,7 @@
             prevEl.classList.remove('is-exiting');
           }, 290);
           nextEl.classList.add('is-active');
+          updateRibbonText(nextIdx);
           refitAllSlides();
           triggerGlint();
         }
