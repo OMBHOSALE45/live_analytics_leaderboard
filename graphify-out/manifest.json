@@ -24,8 +24,8 @@
     "semantic_hash": ""
   },
   "frontend/src/App.jsx": {
-    "mtime": 1798006087.1912067,
-    "seen": 1798006152.647617,
+    "mtime": 1798006431.5026383,
+    "seen": 1798040798.5389628,
     "ast_hash": "f75931f27cac01be4a99d81fabe5f232",
     "semantic_hash": ""
   },
@@ -78,9 +78,9 @@
     "semantic_hash": ""
   },
   "frontend/src/hooks/useLeaderboard.js": {
-    "mtime": 1797262918.8301625,
-    "seen": 1797265414.3235652,
-    "ast_hash": "9daa553d91ea61bad3235adab0efdbed",
+    "mtime": 1798043297.4549758,
+    "seen": 1798043397.2237992,
+    "ast_hash": "84d6c6db2ce6eb76ec47770843e9d325",
     "semantic_hash": ""
   },
   "frontend/src/main.jsx": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "server/server.js": {
-    "mtime": 1798006087.579817,
-    "seen": 1798006152.6687794,
-    "ast_hash": "0a00bafb5975014e6e3d2c1c1a726a45",
+    "mtime": 1798043867.1894102,
+    "seen": 1798044054.5259557,
+    "ast_hash": "0f81d2243db886ef58c1db25835a15f8",
     "semantic_hash": ""
   },
   "server/sockets.js": {
@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/AdminDashboard.jsx": {
-    "mtime": 1798006087.289868,
-    "seen": 1798006152.656624,
-    "ast_hash": "48c6d1250c81cfc621f13f8c03356679",
+    "mtime": 1798007165.139993,
+    "seen": 1798040798.5490763,
+    "ast_hash": "d0f83550b6f67457cf10bbac99ea2352",
     "semantic_hash": ""
   },
   "frontend/src/utils/authApi.js": {
@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "server/overlays/topbar.html": {
-    "mtime": 1797262918.864277,
-    "seen": 1797265414.348179,
-    "ast_hash": "d7119566b55ba966092b41f4220eef83",
+    "mtime": 1798043357.2081227,
+    "seen": 1798043397.2515988,
+    "ast_hash": "1e31434be232d1f8e665a33bddd9fb3b",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/48_difficult_free_fire_names (2).md": {
@@ -582,75 +582,75 @@
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/BRU.png": {
-    "mtime": 1796373255.804456,
-    "seen": 1796636744.1088622,
-    "ast_hash": "5a91cda3eebf426757994f8fd1d355b7",
+    "mtime": 1798040653.1382267,
+    "seen": 1798040798.6787167,
+    "ast_hash": "414ac88e6615137527c439d0cc97ca2d",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/FL.png": {
-    "mtime": 1796373255.8824637,
-    "seen": 1796636744.1088655,
-    "ast_hash": "5e72aa80311b12a97075aa69c985a228",
+    "mtime": 1798040653.5593219,
+    "seen": 1798040798.6787221,
+    "ast_hash": "a62eac2bff3da85943b2cfee7ef9ed29",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/FX.png": {
-    "mtime": 1796373255.8978305,
-    "seen": 1796636744.1088688,
-    "ast_hash": "3c4e1355ce2aa43725588f3146d25f92",
+    "mtime": 1798040653.7181997,
+    "seen": 1798040798.678724,
+    "ast_hash": "532aaf18f0f47a8591fb818fb1d4b3a2",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/NEB.png": {
-    "mtime": 1796373255.9208856,
-    "seen": 1796636744.1088722,
-    "ast_hash": "5222c2b84616b75ea36b2dbe467f2a34",
+    "mtime": 1798040653.902124,
+    "seen": 1798040798.6787326,
+    "ast_hash": "f67206db4bc8ed5a8d02abe074fade20",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/NG PROS.png": {
-    "mtime": 1796373255.9550686,
-    "seen": 1796636744.1088746,
-    "ast_hash": "8842d3cd2a9d168064cfad4d919c6227",
+    "mtime": 1798040653.9783938,
+    "seen": 1798040798.6787345,
+    "ast_hash": "364a1147a293adf5f45593a0ea19672f",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/NS.png": {
-    "mtime": 1796373255.963112,
-    "seen": 1796636744.108878,
-    "ast_hash": "d4b0e8d4dbe3d79b7cccdf2897d4a7a9",
+    "mtime": 1798040654.0257728,
+    "seen": 1798040798.6787367,
+    "ast_hash": "58463e3d12ce57dced61b0d04bd013bd",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/RES.png": {
-    "mtime": 1796373256.0242612,
-    "seen": 1796636744.1088808,
-    "ast_hash": "b74bc1c1d4acfa3fa92bbcb4c7c3a0a8",
+    "mtime": 1798040654.1239693,
+    "seen": 1798040798.6790748,
+    "ast_hash": "74c38ac9203ff34f9f1715cd6ba0690d",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/RNTX.png": {
-    "mtime": 1796373256.0552726,
-    "seen": 1796636744.1088831,
-    "ast_hash": "9bee6e0ec2a409896dfde63bcb11d68a",
+    "mtime": 1798040654.296669,
+    "seen": 1798040798.679077,
+    "ast_hash": "87e3ef8d0bee516598e0f00043ffd16e",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/RRQ.png": {
-    "mtime": 1796373256.067481,
-    "seen": 1796636744.1088865,
-    "ast_hash": "cbe427fba0e4aac2c1f99cee47b4076d",
+    "mtime": 1798040654.3179526,
+    "seen": 1798040798.6790788,
+    "ast_hash": "c9b8a13e75763c86434b1c6c7a16572f",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/TAG.png": {
-    "mtime": 1796373256.0919905,
-    "seen": 1796636744.108889,
-    "ast_hash": "00dbe302d396d343cfa3b0e0c3b7f95c",
+    "mtime": 1798040654.374053,
+    "seen": 1798040798.6790836,
+    "ast_hash": "c3fb860c10380a4b1ae9d08338a8d52a",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/TG.png": {
-    "mtime": 1796373256.2055004,
-    "seen": 1796636744.108892,
-    "ast_hash": "ecac4481ad39b0dac1a07a69a7602214",
+    "mtime": 1798040654.4279325,
+    "seen": 1798040798.6790848,
+    "ast_hash": "f64d5fb19feaa424dafe13b3ccce7b8c",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/TSG.png": {
-    "mtime": 1796373256.21665,
-    "seen": 1796636744.1088948,
-    "ast_hash": "82bfc4bd1f895e97284a53a95ba93336",
+    "mtime": 1798040654.4548395,
+    "seen": 1798040798.679087,
+    "ast_hash": "45f373ab2cd1ee4b2ff9c4700ba09902",
     "semantic_hash": ""
   },
   "server/db/sync_owner.js": {
@@ -678,33 +678,33 @@
     "semantic_hash": ""
   },
   "frontend/src/components/MatchScheduleTab.jsx": {
-    "mtime": 1797524311.3257418,
-    "seen": 1797582937.8679724,
-    "ast_hash": "ce4b5c47aaed954d55701619efd0b2bb",
+    "mtime": 1798007165.1236193,
+    "seen": 1798040798.5443587,
+    "ast_hash": "1b0f5db93723f92c54e125454f41cc2e",
     "semantic_hash": ""
   },
   "frontend/src/hooks/useTournamentState.js": {
-    "mtime": 1798005221.2546053,
-    "seen": 1798006152.6562932,
-    "ast_hash": "77894f50f6ab18c36bf8ec9c7943bd48",
+    "mtime": 1798043297.528227,
+    "seen": 1798043397.223804,
+    "ast_hash": "ae41b81da1fd40088bd25c46ab1f4209",
     "semantic_hash": ""
   },
   "server/tournament_store.js": {
-    "mtime": 1798004484.632595,
-    "seen": 1798005048.6674147,
-    "ast_hash": "fbd8eff529cbe3de4eed3c687b124fb6",
+    "mtime": 1798007165.139993,
+    "seen": 1798040798.5612388,
+    "ast_hash": "b11b141f1dc9d6ec6c57e1caed9c489a",
     "semantic_hash": ""
   },
   "server/overlays/active_player.html": {
-    "mtime": 1797262918.8564873,
-    "seen": 1797265414.3481746,
-    "ast_hash": "36eef95b538016f9f30d48b8ebe38f15",
+    "mtime": 1798043322.616499,
+    "seen": 1798043397.2515903,
+    "ast_hash": "8f00dfecf51a66d433f0bed6686136df",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/Bermuda.png": {
-    "mtime": 1796827286.9626205,
-    "seen": 1796893244.0560074,
-    "ast_hash": "92bce5257868a825dae8c28dcd6cd9e2",
+    "mtime": 1798040653.5194588,
+    "seen": 1798040798.67872,
+    "ast_hash": "f00446248ef9c648978b11272b533a1a",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/Wepones/AC80.png": {
@@ -1044,33 +1044,33 @@
     "semantic_hash": ""
   },
   "frontend/src/components/OverlayBrandingTab.jsx": {
-    "mtime": 1798006087.4767735,
-    "seen": 1798006152.6535103,
-    "ast_hash": "3e92aa368f70c908e3659b4696f699e7",
+    "mtime": 1798007165.139993,
+    "seen": 1798040798.544361,
+    "ast_hash": "d7bce4a25c847655382323a89c6cad1e",
     "semantic_hash": ""
   },
   "frontend/src/utils/zoneTimer.js": {
-    "mtime": 1797262918.8383586,
-    "seen": 1797265414.3241928,
-    "ast_hash": "f1c7c6184f9c0e28ec739447168b125f",
+    "mtime": 1798007165.139993,
+    "seen": 1798040798.5501733,
+    "ast_hash": "e886027b08a91ea1709e312a4bc9ad13",
     "semantic_hash": ""
   },
   "server/overlays/under_map_ad.html": {
-    "mtime": 1797262918.864277,
-    "seen": 1797265414.348182,
-    "ast_hash": "962a62812f33848b4c8691cd062b170c",
+    "mtime": 1798043322.7885814,
+    "seen": 1798043397.2516012,
+    "ast_hash": "0cea5382fae4472504a48dee52f3ea36",
     "semantic_hash": ""
   },
   "server/overlays/zone_status.html": {
-    "mtime": 1797262918.864277,
-    "seen": 1797265414.3481839,
-    "ast_hash": "17052a1a7ddf025474435899f3727a68",
+    "mtime": 1798043357.301055,
+    "seen": 1798043397.2516031,
+    "ast_hash": "2dcec7456498e9ef64adc0b11f58f76e",
     "semantic_hash": ""
   },
   "server/overlays/game_badge.html": {
-    "mtime": 1797262918.8622627,
-    "seen": 1797265414.3481774,
-    "ast_hash": "1d8707d59d054a55f9145a547dc22daa",
+    "mtime": 1798043322.7003932,
+    "seen": 1798043397.251594,
+    "ast_hash": "97a9f6c8db9947521599e7508e890900",
     "semantic_hash": ""
   },
   "frontend/SELECTED UI/theme-4-frost/01-match-intro/script.js": {
@@ -1164,15 +1164,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/DesignSelectorTab.jsx": {
-    "mtime": 1798006087.3714092,
-    "seen": 1798006152.6492834,
+    "mtime": 1798006432.2597299,
+    "seen": 1798040798.5406094,
     "ast_hash": "43c6b8d9b30df184681ceb0cf9f873be",
     "semantic_hash": ""
   },
   "server/overlays/design_sync.js": {
-    "mtime": 1797585638.6661072,
-    "seen": 1797750784.7460628,
-    "ast_hash": "a868b80c7ac56941aac20ce01a9c1630",
+    "mtime": 1798043269.1542463,
+    "seen": 1798043397.236039,
+    "ast_hash": "6dfd2c769931b189ae31a22dd74baab2",
     "semantic_hash": ""
   },
   "frontend/SELECTED UI/theme-4-frost/01-match-intro/index.html": {
@@ -2964,27 +2964,27 @@
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/GODL.jpeg": {
-    "mtime": 1797265734.3103905,
-    "seen": 1797504686.9888868,
-    "ast_hash": "1baec05078f89084a395bea6974b7377",
+    "mtime": 1798040653.7644262,
+    "seen": 1798040798.6787264,
+    "ast_hash": "e6c567c4b419f57a444a636a19bde303",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/LOS.jpeg": {
-    "mtime": 1797265746.5060625,
-    "seen": 1797504686.9888911,
-    "ast_hash": "1529da6917748dc3d2eb4ff871336ba2",
+    "mtime": 1798040653.8207712,
+    "seen": 1798040798.6787288,
+    "ast_hash": "41434a94c604e778ffc3474f9065bd08",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/LOUD.jpeg": {
-    "mtime": 1797265755.4988153,
-    "seen": 1797504686.9888942,
-    "ast_hash": "6d38a292c132f4f2209d351d686cae85",
+    "mtime": 1798040653.8354137,
+    "seen": 1798040798.6787307,
+    "ast_hash": "cdd63dcca0f5ad7574bf61c9b0939152",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/S8UL.jpeg": {
-    "mtime": 1797265727.073347,
-    "seen": 1797504686.9930649,
-    "ast_hash": "cd43456abbb2510ee6edda900b7b7b7c",
+    "mtime": 1798040654.35002,
+    "seen": 1798040798.6790807,
+    "ast_hash": "597754eeec9b8dbb596990ab81aa24fe",
     "semantic_hash": ""
   },
   "frontend/src/components/CelestialAmethystFinalPoster.jsx": {
@@ -3090,39 +3090,243 @@
     "semantic_hash": ""
   },
   "server/overlays/team_eliminated.html": {
-    "mtime": 1797588209.1907947,
-    "seen": 1797750784.7677896,
-    "ast_hash": "d1a6929215788bf8c36f85f58e37299a",
+    "mtime": 1798043357.1285186,
+    "seen": 1798043397.2515962,
+    "ast_hash": "511993ffd437dcc822e32ec708a6f611",
     "semantic_hash": ""
   },
   "frontend/src/components/StreamStartsPanel.jsx": {
-    "mtime": 1798006086.9415677,
-    "seen": 1798006152.654808,
+    "mtime": 1798006433.077399,
+    "seen": 1798040798.5468478,
     "ast_hash": "51ecc9b3b129c57fa9c18634656590fb",
     "semantic_hash": ""
   },
   "frontend/src/components/AllTeamsPanel.jsx": {
-    "mtime": 1798006038.0318122,
-    "seen": 1798006152.6479757,
-    "ast_hash": "a436dbca5372cb40a143c01f02dab106",
+    "mtime": 1798006431.7530928,
+    "seen": 1798040798.539333,
+    "ast_hash": "6847196b415325bb26256be244242e09",
     "semantic_hash": ""
   },
   "frontend/src/components/CastersDeskPanel.jsx": {
-    "mtime": 1798006117.8051038,
-    "seen": 1798006152.6486397,
+    "mtime": 1798006431.9044654,
+    "seen": 1798040798.5399845,
     "ast_hash": "73b912b233874da129461a4b82994fb8",
     "semantic_hash": ""
   },
   "frontend/src/components/StreamStartsActionPanel.jsx": {
-    "mtime": 1798006066.066477,
-    "seen": 1798006152.654805,
-    "ast_hash": "4750ba9ff52cd127d06fd5b6925d86a3",
+    "mtime": 1798006432.877428,
+    "seen": 1798040798.5468419,
+    "ast_hash": "5077ca30e871bb8da20727531825eafe",
     "semantic_hash": ""
   },
   "frontend/src/utils/broadcastThemes.js": {
-    "mtime": 1798006037.2289355,
-    "seen": 1798006152.6580706,
-    "ast_hash": "a44cbc7f16e4e7747a086f2ad34752e6",
+    "mtime": 1798006433.4925625,
+    "seen": 1798040798.5501707,
+    "ast_hash": "2729f6a618a8fa554387fd102521ff4c",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/BRU.png": {
+    "mtime": 1796373255.804456,
+    "seen": 1798040798.700805,
+    "ast_hash": "5a91cda3eebf426757994f8fd1d355b7",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/Bermuda.png": {
+    "mtime": 1796827286.9626205,
+    "seen": 1798040798.700808,
+    "ast_hash": "92bce5257868a825dae8c28dcd6cd9e2",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/FL.png": {
+    "mtime": 1796373255.8824637,
+    "seen": 1798040798.7008102,
+    "ast_hash": "5e72aa80311b12a97075aa69c985a228",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/FX.png": {
+    "mtime": 1796373255.8978305,
+    "seen": 1798040798.7008123,
+    "ast_hash": "3c4e1355ce2aa43725588f3146d25f92",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/GODL.jpeg": {
+    "mtime": 1797265734.3103905,
+    "seen": 1798040798.700814,
+    "ast_hash": "1baec05078f89084a395bea6974b7377",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/LOS.jpeg": {
+    "mtime": 1797265746.5060625,
+    "seen": 1798040798.700816,
+    "ast_hash": "1529da6917748dc3d2eb4ff871336ba2",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/LOUD.jpeg": {
+    "mtime": 1797265755.4988153,
+    "seen": 1798040798.7008173,
+    "ast_hash": "6d38a292c132f4f2209d351d686cae85",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/NEB.png": {
+    "mtime": 1796373255.9208856,
+    "seen": 1798040798.70082,
+    "ast_hash": "5222c2b84616b75ea36b2dbe467f2a34",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/NG PROS.png": {
+    "mtime": 1796373255.9550686,
+    "seen": 1798040798.7008228,
+    "ast_hash": "8842d3cd2a9d168064cfad4d919c6227",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/NS.png": {
+    "mtime": 1796373255.963112,
+    "seen": 1798040798.7008247,
+    "ast_hash": "d4b0e8d4dbe3d79b7cccdf2897d4a7a9",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/Nextera.jpg": {
+    "mtime": 1797262918.906938,
+    "seen": 1798040798.7008266,
+    "ast_hash": "1ecb8fb085c21ad49f6e42057d019694",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/RES.png": {
+    "mtime": 1796373256.0242612,
+    "seen": 1798040798.700829,
+    "ast_hash": "b74bc1c1d4acfa3fa92bbcb4c7c3a0a8",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/RNTX.png": {
+    "mtime": 1796373256.0552726,
+    "seen": 1798040798.7008307,
+    "ast_hash": "9bee6e0ec2a409896dfde63bcb11d68a",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/RRQ.png": {
+    "mtime": 1796373256.067481,
+    "seen": 1798040798.7008324,
+    "ast_hash": "cbe427fba0e4aac2c1f99cee47b4076d",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/S8UL.jpeg": {
+    "mtime": 1797265727.073347,
+    "seen": 1798040798.7008338,
+    "ast_hash": "cd43456abbb2510ee6edda900b7b7b7c",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/TAG.png": {
+    "mtime": 1796373256.0919905,
+    "seen": 1798040798.7008355,
+    "ast_hash": "00dbe302d396d343cfa3b0e0c3b7f95c",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/TG.png": {
+    "mtime": 1796373256.2055004,
+    "seen": 1798040798.7008379,
+    "ast_hash": "ecac4481ad39b0dac1a07a69a7602214",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/TSG.png": {
+    "mtime": 1796373256.21665,
+    "seen": 1798040798.7008398,
+    "ast_hash": "82bfc4bd1f895e97284a53a95ba93336",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/kalhari.jpg": {
+    "mtime": 1797262918.9089663,
+    "seen": 1798040798.7008412,
+    "ast_hash": "339a77d8b5dae9a9d809a33561eb81e1",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/purgatory.jpg": {
+    "mtime": 1797262918.9089663,
+    "seen": 1798040798.700843,
+    "ast_hash": "630b30a84b330453828090437f9ccc3b",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/logos/solara.jpg": {
+    "mtime": 1797262918.9089663,
+    "seen": 1798040798.700845,
+    "ast_hash": "10b2fc6223ae5f37b14ef50e9dfe6ce1",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796818734268_BERMUDA.png": {
+    "mtime": 1796818734.2781334,
+    "seen": 1798040798.7008467,
+    "ast_hash": "92bce5257868a825dae8c28dcd6cd9e2",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796819857387_KALAHARI.jpeg": {
+    "mtime": 1796819857.3895147,
+    "seen": 1798040798.7008483,
+    "ast_hash": "2bcce2d666187848214ff254e8abea25",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796887420893_KALAHARI.jpeg": {
+    "mtime": 1796887420.897102,
+    "seen": 1798040798.7008505,
+    "ast_hash": "2bcce2d666187848214ff254e8abea25",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796887433156_KALAHARI.jpeg": {
+    "mtime": 1796887433.1582108,
+    "seen": 1798040798.7008526,
+    "ast_hash": "2bcce2d666187848214ff254e8abea25",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796887447643_KALAHARI.jpeg": {
+    "mtime": 1796887447.6459193,
+    "seen": 1798040798.7008548,
+    "ast_hash": "2bcce2d666187848214ff254e8abea25",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796887459272_KALAHARI.jpeg": {
+    "mtime": 1796887459.2749324,
+    "seen": 1798040798.7008562,
+    "ast_hash": "2bcce2d666187848214ff254e8abea25",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796887469213_BERMUDA.png": {
+    "mtime": 1796887469.2400987,
+    "seen": 1798040798.700858,
+    "ast_hash": "92bce5257868a825dae8c28dcd6cd9e2",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796887521953_BERMUDA.png": {
+    "mtime": 1796887522.2883854,
+    "seen": 1798040798.7008595,
+    "ast_hash": "92bce5257868a825dae8c28dcd6cd9e2",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796887550113_BERMUDA.png": {
+    "mtime": 1796887550.1229918,
+    "seen": 1798040798.7008615,
+    "ast_hash": "92bce5257868a825dae8c28dcd6cd9e2",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796887647494_BERMUDA.png": {
+    "mtime": 1796887647.5197096,
+    "seen": 1798040798.7008631,
+    "ast_hash": "92bce5257868a825dae8c28dcd6cd9e2",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796887728031_TAG.png": {
+    "mtime": 1796887728.0240273,
+    "seen": 1798040798.700865,
+    "ast_hash": "00dbe302d396d343cfa3b0e0c3b7f95c",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796887752415_RNTX.png": {
+    "mtime": 1796887752.5053973,
+    "seen": 1798040798.7008665,
+    "ast_hash": "9bee6e0ec2a409896dfde63bcb11d68a",
+    "semantic_hash": ""
+  },
+  "vision-engine/roster_input/_originals_backup/uploads/1796889522345_RES.png": {
+    "mtime": 1796889522.5289247,
+    "seen": 1798040798.7008684,
+    "ast_hash": "b74bc1c1d4acfa3fa92bbcb4c7c3a0a8",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {

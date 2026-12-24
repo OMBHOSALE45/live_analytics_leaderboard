@@ -1,6 +1,20 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { initialTeams } from '../data/teamsData';
-import { appendAuthParams, getApiBaseUrls, getOverlayKeyFromLocation } from '../utils/authApi';
+import { appendAuthParams, getApiBaseUrls, getOverlayKeyFromLocation, resolveStandingsLogo } from '../utils/authApi';
+
+const preloadedLogoSet = new Set();
+function preloadTeamLogos(teams) {
+  if (typeof Image === 'undefined' || !Array.isArray(teams)) return;
+  for (const t of teams) {
+    const url = resolveStandingsLogo(t?.logo || t?.logoFile);
+    if (!url || preloadedLogoSet.has(url)) continue;
+    preloadedLogoSet.add(url);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    if (typeof img.decode === 'function') img.decode().catch(() => {});
+  }
+}
 
 function normalizeStatePayload(rawTeams) {
   if (!Array.isArray(rawTeams) || rawTeams.length === 0) return [];
@@ -96,6 +110,7 @@ export function useLeaderboard({ token = '' } = {}) {
         prevElimsRef.current[t.id] = t.elims;
       }
       setTeams(normalized);
+      preloadTeamLogos(normalized);
       setLastSyncMs(Date.now());
     }
     setAuthRequired(false);
@@ -128,117 +143,117 @@ export function useLeaderboard({ token = '' } = {}) {
   useEffect(() => {
     let cancelled = false;
     let ws = null;
-    let sse = null;
+    let wsConnected = false;
+    let retryDelayMs = 1000;
     let pollTimer = null;
     let reconnectTimer = null;
+
+    // Claim design channel so design_sync.js does not open a duplicate WebSocket
+    if (typeof window !== 'undefined' && typeof window.__claimDesignChannel === 'function') {
+      window.__claimDesignChannel();
+    } else if (typeof window !== 'undefined') {
+      window.__ffwsDesignClaimed = true;
+    }
 
     fetchMatchSnapshot();
 
     const authSuffixParams = { overlayKey, token };
-    const connectStream = () => {
+
+    const handleRealtimeMessage = (rawData) => {
       if (cancelled) return;
       try {
-        const handleRealtimeMessage = (rawData) => {
-          if (cancelled) return;
-          try {
-            const msg = JSON.parse(rawData);
-            if (msg.type === 'init' || msg.type === 'leaderboard:update' || msg.type === 'STATE_UPDATE') {
-              applyServerState(msg.data || msg);
-              setConnected(true);
-            } else if (msg.type === 'MATCH_RESET' || msg.type === 'match_reset') {
-              prevElimsRef.current = {};
-              fetchMatchSnapshot();
-            } else if (msg.type === 'KILL_EVENT' && msg.data?.state) {
-              applyServerState(msg.data.state);
-            } else if (Array.isArray(msg.leaderboard) || Array.isArray(msg.teams)) {
-              applyServerState(msg);
-              setConnected(true);
-            }
-          } catch {
-            // ignore parse failure
+        const msg = JSON.parse(rawData);
+        if (msg.type === 'init' || msg.type === 'leaderboard:update' || msg.type === 'STATE_UPDATE') {
+          applyServerState(msg.data || msg);
+          setConnected(true);
+        } else if (msg.type === 'design:update' && msg.data?.presetId) {
+          if (typeof window !== 'undefined' && typeof window.__applyOverlayDesign === 'function') {
+            window.__applyOverlayDesign(msg.data.presetId);
           }
-        };
-
-        const sseUrl = appendAuthParams('/api/stream', authSuffixParams);
-        sse = new EventSource(sseUrl);
-        sse.onmessage = (ev) => handleRealtimeMessage(ev.data);
-        sse.addEventListener('state', (ev) => handleRealtimeMessage(ev.data));
-        sse.addEventListener('match_reset', (ev) => {
-          if (cancelled) return;
-          try {
-            const data = JSON.parse(ev.data);
-            prevElimsRef.current = {};
-            applyServerState(data?.state || { leaderboard: initialTeams, resetEpoch: data?.resetEpoch });
-          } catch {
-            prevElimsRef.current = {};
-          }
-        });
-        sse.onopen = () => {
-          if (!cancelled) setConnected(true);
-        };
-        sse.onerror = () => {
-          if (!cancelled) {
-            setConnected(false);
-          }
-        };
+        } else if (msg.type === 'MATCH_RESET' || msg.type === 'match_reset') {
+          prevElimsRef.current = {};
+          fetchMatchSnapshot();
+        } else if (msg.type === 'KILL_EVENT' && msg.data?.state) {
+          applyServerState(msg.data.state);
+        } else if (Array.isArray(msg.leaderboard) || Array.isArray(msg.teams)) {
+          applyServerState(msg);
+          setConnected(true);
+        }
       } catch {
-        // Fallback to WS + polling
+        // ignore bad WS frame
       }
+    };
 
+    const scheduleReconnect = () => {
+      if (cancelled || reconnectTimer !== null) return;
+      const wait = retryDelayMs;
+      retryDelayMs = Math.min(10000, Math.round(retryDelayMs * 1.6));
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        connectStream();
+      }, wait);
+    };
+
+    const connectStream = () => {
+      if (cancelled) return;
+      if (ws) {
+        try {
+          ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+          ws.close();
+        } catch { /* noop */ }
+        ws = null;
+      }
       try {
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const host = window.location.host;
         const isDevHttpPort = window.location.protocol === 'http:' && ['5173', '5174', '5175', '4173'].includes(window.location.port);
         const wsHost = isDevHttpPort ? `${window.location.hostname}:3001` : host;
-        const wsTarget = appendAuthParams(`${proto}//${wsHost}/ws`, authSuffixParams);
-        ws = new WebSocket(wsTarget);
-        ws.onopen = () => {
-          if (!cancelled) setConnected(true);
+        const baseWs = appendAuthParams(`${proto}//${wsHost}/ws`, authSuffixParams);
+        const wsTarget = `${baseWs}${baseWs.includes('?') ? '&' : '?'}subscribe=leaderboard,design`;
+        const nextWs = new WebSocket(wsTarget);
+        ws = nextWs;
+        nextWs.onopen = () => {
+          if (cancelled || ws !== nextWs) return;
+          wsConnected = true;
+          retryDelayMs = 1000;
+          setConnected(true);
         };
-        ws.onmessage = (ev) => {
-          if (cancelled) return;
-          try {
-            const msg = JSON.parse(ev.data);
-            if (msg.type === 'init' || msg.type === 'leaderboard:update' || msg.type === 'STATE_UPDATE') {
-              applyServerState(msg.data || msg);
-            } else if (msg.type === 'MATCH_RESET') {
-              prevElimsRef.current = {};
-              fetchMatchSnapshot();
-            } else if (msg.type === 'KILL_EVENT' && msg.data?.state) {
-              applyServerState(msg.data.state);
-            } else if (Array.isArray(msg.leaderboard) || Array.isArray(msg.teams)) {
-              applyServerState(msg);
-            }
-          } catch {
-            // ignore bad WS frame
-          }
+        nextWs.onmessage = (ev) => handleRealtimeMessage(ev.data);
+        nextWs.onerror = () => {
+          wsConnected = false;
         };
-        ws.onclose = () => {
+        nextWs.onclose = () => {
+          if (ws !== nextWs) return;
+          ws = null;
+          wsConnected = false;
           if (!cancelled) {
-            clearTimeout(reconnectTimer);
-            reconnectTimer = setTimeout(() => {
-              if (!cancelled && (!ws || ws.readyState === WebSocket.CLOSED)) {
-                fetchMatchSnapshot();
-              }
-            }, 3000);
+            setConnected(false);
+            scheduleReconnect();
           }
         };
       } catch {
-        // ignore WS failure; SSE + poll cover updates
+        wsConnected = false;
+        scheduleReconnect();
       }
     };
 
     connectStream();
+    // Only poll HTTP snapshot while WebSocket is disconnected (keeps HTTP/1.1 slots free)
     pollTimer = setInterval(() => {
-      if (!cancelled) fetchMatchSnapshot();
-    }, 5000);
+      if (!cancelled && !wsConnected) fetchMatchSnapshot();
+    }, 6000);
 
     return () => {
       cancelled = true;
       clearInterval(pollTimer);
       clearTimeout(reconnectTimer);
-      try { sse?.close(); } catch { /* noop */ }
-      try { ws?.close(); } catch { /* noop */ }
+      if (ws) {
+        try {
+          ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+          ws.close();
+        } catch { /* noop */ }
+        ws = null;
+      }
     };
   }, [applyServerState, fetchMatchSnapshot, overlayKey, token]);
 

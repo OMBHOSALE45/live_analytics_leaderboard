@@ -515,8 +515,13 @@
 
       let activeSlide = 0;
       let switchTimer = null;
-      let eventSource = null;
+      let socket = null;
       let reconnectTimer = null;
+      let retryDelayMs = 1000;
+      const wsOrigin = streamOrigin.replace(/^http/i, 'ws');
+      const wsUrl = wsOrigin + '/ws' + keyQs + (keyQs ? '&' : '?') + 'subscribe=tournament,design';
+      if (typeof window.__claimDesignChannel === 'function') window.__claimDesignChannel();
+      else window.__ffwsDesignClaimed = true;
 
       function resolveLogoUrl(raw) {
         const s = String(raw || '').trim();
@@ -737,47 +742,52 @@
 
       function scheduleReconnect() {
         if (reconnectTimer !== null) return;
+        const wait = retryDelayMs;
+        retryDelayMs = Math.min(10000, Math.round(retryDelayMs * 1.6));
         reconnectTimer = setTimeout(function () {
           reconnectTimer = null;
           connectStream();
-        }, 2000);
+        }, wait);
       }
 
       function connectStream() {
-        if (eventSource) {
-          try { eventSource.close(); } catch (_) {}
-          eventSource = null;
+        if (socket) {
+          try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) {}
+          socket = null;
         }
         try {
-          eventSource = new EventSource(streamOrigin + '/api/stream' + keyQs);
+          const ws = new WebSocket(wsUrl);
+          socket = ws;
+          ws.onopen = function () {
+            retryDelayMs = 1000;
+          };
+          ws.onmessage = function (evt) {
+            try {
+              const msg = JSON.parse(evt.data);
+              if (msg && msg.type === 'design:update' && msg.data && msg.data.presetId) {
+                if (typeof window.__applyOverlayDesign === 'function') window.__applyOverlayDesign(msg.data.presetId);
+                return;
+              }
+              if (msg && msg.type === 'tournament:update' && msg.data) {
+                if (msg.data.designTheme && msg.data.designTheme.presetId && typeof window.__applyOverlayDesign === 'function') {
+                  window.__applyOverlayDesign(msg.data.designTheme.presetId);
+                }
+                if (msg.data.underMapAd) {
+                  applyAdConfig(msg.data.underMapAd);
+                } else if (msg.data.leaderboard && msg.data.leaderboard.header && msg.data.leaderboard.header.brandTitle) {
+                  applyAdConfig({ tournamentName: msg.data.leaderboard.header.brandTitle });
+                }
+              }
+            } catch (_) {}
+          };
+          ws.onclose = function () {
+            if (socket !== ws) return;
+            socket = null;
+            scheduleReconnect();
+          };
         } catch (_) {
           scheduleReconnect();
-          return;
         }
-        eventSource.onmessage = function (evt) {
-          try {
-            const msg = JSON.parse(evt.data);
-            if (msg && msg.type === 'tournament:update' && msg.data) {
-              if (msg.data.underMapAd) {
-                applyAdConfig({
-                  ...msg.data.underMapAd,
-                  tournamentName: msg.data.underMapAd.tournamentName || msg.data.tournamentDetails?.name || 'TOURNAMENT',
-                  tournamentLogo: msg.data.underMapAd.tournamentLogo || msg.data.tournamentDetails?.logo || ''
-                });
-              } else if (msg.data.tournamentDetails?.name || (msg.data.leaderboard && msg.data.leaderboard.header && msg.data.leaderboard.header.brandTitle)) {
-                applyAdConfig({
-                  tournamentName: msg.data.tournamentDetails?.name || msg.data.leaderboard?.header?.brandTitle || 'TOURNAMENT',
-                  tournamentLogo: msg.data.tournamentDetails?.logo || ''
-                });
-              }
-            }
-          } catch (_) {}
-        };
-        eventSource.onerror = function () {
-          try { eventSource.close(); } catch (_) {}
-          eventSource = null;
-          scheduleReconnect();
-        };
       }
 
       applyAdConfig(adConfig);
