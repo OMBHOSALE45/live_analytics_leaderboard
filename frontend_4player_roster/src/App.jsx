@@ -1,5 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeWinProbabilities, extractRemainingTop4Teams } from './utils/remainingTeams.js';
+
+const preloadedTop4Logos = new Set();
+function preloadLogos(teams) {
+  if (typeof Image === 'undefined' || !Array.isArray(teams)) return;
+  for (const t of teams) {
+    const raw = String(t?.logo || '').trim();
+    if (!raw) continue;
+    const url = (/^(?:https?:|data:|blob:)/i.test(raw) || raw.startsWith('/api/') || raw.startsWith('/uploads/'))
+      ? raw
+      : `/api/roster/logo?file=${encodeURIComponent(raw)}`;
+    if (preloadedTop4Logos.has(url)) continue;
+    preloadedTop4Logos.add(url);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    if (typeof img.decode === 'function') img.decode().catch(() => {});
+  }
+}
+
+function getTeamKey(team) {
+  return String(team?.colorName || team?.id || team?.name || '').trim().toUpperCase();
+}
 
 const DEMO_LAST_4_TEAMS = [
   {
@@ -93,8 +115,7 @@ function deriveShortTag(team) {
 function resolveLogoUrl(rawLogo) {
   const s = String(rawLogo || '').trim();
   if (!s) return null;
-  if (/^(?:https?:|data:|blob:)/i.test(s)) return s;
-  if (s.startsWith('/api/')) return s;
+  if (/^(?:https?:|data:|blob:)/i.test(s) || s.startsWith('/api/') || s.startsWith('/uploads/')) return s;
   return `/api/roster/logo?file=${encodeURIComponent(s)}`;
 }
 
@@ -177,19 +198,22 @@ function TeamLogoBadge({ team }) {
       src={activeUrl}
       alt={team?.name || 'Team Logo'}
       className="w-12 h-12 -mt-2 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
+      decoding="async"
       onError={() => setAttemptIdx((prev) => prev + 1)}
       draggable={false}
     />
   );
 }
 
-function TeamRosterCard({ team, isFavorite }) {
+function TeamRosterCard({ team, isFavorite, isExiting = false }) {
   const players = Array.isArray(team?.players) ? team.players : [];
-  const winPercent = Math.max(0, Math.min(100, Number(team?.winPercent ?? 0)));
+  const winPercent = isExiting ? 0 : Math.max(0, Math.min(100, Number(team?.winPercent ?? 0)));
 
   return (
     <article
-      className="relative flex items-start w-[290px] h-[102px] select-none shrink-0"
+      className={`top4-card-transition relative flex items-start w-[290px] h-[102px] select-none shrink-0 ${
+        isExiting ? 'top4-card-eliminated' : ''
+      }`}
       data-purpose="team-card"
     >
       {/* Left Icy-Cyan Triangular Badge spanning flush alongside all stacked bars */}
@@ -206,8 +230,8 @@ function TeamRosterCard({ team, isFavorite }) {
             return (
               <span
                 key={idx}
-                className={`status-triangle ${getTriangleClass(player)}`}
-                title={getTriangleLabel(player, idx)}
+                className={`status-triangle ${isExiting ? 'status-eliminated' : getTriangleClass(player)}`}
+                title={isExiting ? 'Eliminated' : getTriangleLabel(player, idx)}
               />
             );
           })}
@@ -216,7 +240,7 @@ function TeamRosterCard({ team, isFavorite }) {
         {/* Middle Bar: Larger Team Name */}
         <div
           className={`angled-bar-bottom h-[34px] -mt-[2px] pl-9 pr-5 flex items-center justify-center overflow-hidden shadow-md ${
-            team?.isSpectated ? 'ring-1 ring-amber-400/70' : ''
+            !isExiting && team?.isSpectated ? 'ring-1 ring-amber-400/70' : ''
           }`}
         >
           <h2 className="top4-team-name max-w-full text-white font-extrabold text-[23px] tracking-wider uppercase leading-none truncate">
@@ -224,29 +248,39 @@ function TeamRosterCard({ team, isFavorite }) {
           </h2>
         </div>
 
-        {/* Bottom Attached Bar: Large Win Percentage */}
+        {/* Bottom Attached Bar: Large Win Percentage or ELIMINATED flash */}
         <div
-          className="angled-bar-win relative h-[32px] -mt-[2px] pl-9 pr-6 flex items-center justify-center gap-2 overflow-hidden shadow-md"
-          title={`Win Probability: ${winPercent}%`}
+          className={`angled-bar-win relative h-[32px] -mt-[2px] pl-9 pr-6 flex items-center justify-center gap-2 overflow-hidden shadow-md ${
+            isExiting ? 'bg-red-950/90' : ''
+          }`}
+          title={isExiting ? 'Team Eliminated' : `Win Probability: ${winPercent}%`}
         >
-          <div
-            className={`absolute inset-y-0 left-0 transition-[width] duration-300 ease-out pointer-events-none ${
-              isFavorite
-                ? 'bg-gradient-to-r from-cyan-500/40 via-teal-400/25 to-emerald-400/20'
-                : 'bg-gradient-to-r from-purple-500/35 via-fuchsia-500/20 to-transparent'
-            }`}
-            style={{ width: `${winPercent}%` }}
-          />
-          <span className="top4-win-label relative z-10 text-[13px] font-bold tracking-widest text-purple-200/95 uppercase leading-none">
-            WIN
-          </span>
-          <span
-            className={`top4-win-num relative z-10 text-[22px] font-extrabold tracking-wide leading-none ${
-              isFavorite ? 'text-cyan-300 drop-shadow-[0_0_8px_rgba(0,240,255,0.45)]' : 'text-white'
-            }`}
-          >
-            {winPercent}%
-          </span>
+          {isExiting ? (
+            <span className="relative z-10 text-[15px] font-black tracking-[0.18em] text-red-400 uppercase leading-none">
+              ELIMINATED
+            </span>
+          ) : (
+            <>
+              <div
+                className={`absolute inset-y-0 left-0 transition-[width] duration-500 ease-out pointer-events-none ${
+                  isFavorite
+                    ? 'bg-gradient-to-r from-cyan-500/40 via-teal-400/25 to-emerald-400/20'
+                    : 'bg-gradient-to-r from-purple-500/35 via-fuchsia-500/20 to-transparent'
+                }`}
+                style={{ width: `${winPercent}%` }}
+              />
+              <span className="top4-win-label relative z-10 text-[13px] font-bold tracking-widest text-purple-200/95 uppercase leading-none">
+                WIN
+              </span>
+              <span
+                className={`top4-win-num relative z-10 text-[22px] font-extrabold tracking-wide leading-none ${
+                  isFavorite ? 'text-cyan-300 drop-shadow-[0_0_8px_rgba(0,240,255,0.45)]' : 'text-white'
+                }`}
+              >
+                {winPercent}%
+              </span>
+            </>
+          )}
         </div>
       </div>
     </article>
@@ -255,6 +289,8 @@ function TeamRosterCard({ team, isFavorite }) {
 
 export default function App() {
   const [liveData, setLiveData] = useState(null);
+  const [exitingTeams, setExitingTeams] = useState({}); // key -> { team, untilMs }
+  const prevTop4Ref = useRef([]);
 
   const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const onlyFinal4 = params?.get('final4') === '1';
@@ -262,14 +298,24 @@ export default function App() {
   const forceDemo = params?.get('demo') === '1';
 
   useEffect(() => {
-    let ws;
-    let sse;
-    let reconnectTimer;
+    let ws = null;
+    let wsConnected = false;
+    let retryDelayMs = 1000;
+    let reconnectTimer = null;
+    let pollInterval = null;
     let cancelled = false;
+
+    // Claim design channel so design_sync.js does not open a second WebSocket
+    if (typeof window !== 'undefined' && typeof window.__claimDesignChannel === 'function') {
+      window.__claimDesignChannel();
+    } else if (typeof window !== 'undefined') {
+      window.__ffwsDesignClaimed = true;
+    }
 
     const applyPayload = (data) => {
       if (cancelled || !data) return;
       if (Array.isArray(data.leaderboard) || data.spectatorHp || data.spectatorTeam) {
+        if (Array.isArray(data.leaderboard)) preloadLogos(data.leaderboard);
         setLiveData(data);
       }
     };
@@ -282,11 +328,15 @@ export default function App() {
       return `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}key=${encodeURIComponent(overlayKey)}`;
     };
 
-    const pollMatch = async () => {
+    const fetchInitialMatch = async () => {
       const host = window.location.hostname || 'localhost';
-      for (const url of [withKey('/api/match'), withKey(`http://${host}:3001/api/match`), `/live_state.json?t=${Date.now()}`]) {
+      const urls = [withKey('/api/match')];
+      if (window.location.protocol === 'http:' && window.location.port !== '3001') {
+        urls.push(withKey(`http://${host}:3001/api/match`));
+      }
+      for (const url of urls) {
         try {
-          const res = await fetch(url);
+          const res = await fetch(url, { cache: 'no-store' });
           if (res.ok) {
             const json = await res.json();
             if (json && (json.leaderboard || json.match || json.spectatorHp)) {
@@ -300,25 +350,53 @@ export default function App() {
       }
     };
 
-    pollMatch();
-    const pollInterval = setInterval(pollMatch, 500);
+    const scheduleReconnect = () => {
+      if (cancelled || reconnectTimer !== null) return;
+      const wait = retryDelayMs;
+      retryDelayMs = Math.min(10000, Math.round(retryDelayMs * 1.6));
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        connectWebSocket();
+      }, wait);
+    };
 
     let wsCandidateIdx = 0;
     const connectWebSocket = () => {
+      if (cancelled) return;
+      if (ws) {
+        try {
+          ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+          ws.close();
+        } catch { /* noop */ }
+        ws = null;
+      }
       try {
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const candidates = [withKey(`${proto}//${window.location.host}/ws`)];
+        const subParam = 'subscribe=leaderboard,design';
+        const primaryBase = withKey(`${proto}//${window.location.host}/ws`);
+        const candidates = [`${primaryBase}${primaryBase.includes('?') ? '&' : '?'}${subParam}`];
         if (window.location.protocol === 'http:' && window.location.port !== '3001') {
           const host = window.location.hostname || 'localhost';
-          candidates.push(withKey(`ws://${host}:3001`));
+          const altBase = withKey(`ws://${host}:3001/ws`);
+          candidates.push(`${altBase}${altBase.includes('?') ? '&' : '?'}${subParam}`);
         }
-        ws = new WebSocket(candidates[wsCandidateIdx % candidates.length]);
-        ws.onopen = () => {
+        const nextWs = new WebSocket(candidates[wsCandidateIdx % candidates.length]);
+        ws = nextWs;
+        nextWs.onopen = () => {
+          if (cancelled || ws !== nextWs) return;
+          wsConnected = true;
           wsCandidateIdx = 0;
+          retryDelayMs = 1000;
         };
-        ws.onmessage = (event) => {
+        nextWs.onmessage = (event) => {
           try {
             const msg = JSON.parse(event.data);
+            if (msg.type === 'design:update' && msg.data?.presetId) {
+              if (typeof window.__applyOverlayDesign === 'function') {
+                window.__applyOverlayDesign(msg.data.presetId);
+              }
+              return;
+            }
             if (msg.type === 'init' || msg.type === 'leaderboard:update') {
               applyPayload(msg.data);
             }
@@ -326,40 +404,42 @@ export default function App() {
             // Ignore malformed socket frames
           }
         };
-        ws.onclose = () => {
+        nextWs.onerror = () => {
+          wsConnected = false;
+        };
+        nextWs.onclose = () => {
+          if (ws !== nextWs) return;
+          ws = null;
+          wsConnected = false;
           if (!cancelled) {
             wsCandidateIdx = (wsCandidateIdx + 1) % candidates.length;
-            reconnectTimer = setTimeout(connectWebSocket, 2500);
+            scheduleReconnect();
           }
         };
-        ws.onerror = () => ws.close();
       } catch {
-        try {
-          sse = new EventSource(withKey('/api/stream'));
-          sse.onmessage = (e) => {
-            try {
-              const msg = JSON.parse(e.data);
-              if (msg.type === 'init' || msg.type === 'leaderboard:update') {
-                applyPayload(msg.data);
-              }
-            } catch {
-              // Ignore malformed SSE frames
-            }
-          };
-        } catch {
-          // Polling remains active
-        }
+        wsConnected = false;
+        scheduleReconnect();
       }
     };
 
+    fetchInitialMatch();
     connectWebSocket();
+    // Only poll HTTP while WebSocket is disconnected (frees HTTP/1.1 slots completely)
+    pollInterval = setInterval(() => {
+      if (!cancelled && !wsConnected) fetchInitialMatch();
+    }, 4000);
 
     return () => {
       cancelled = true;
       clearInterval(pollInterval);
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      if (ws) ws.close();
-      if (sse) sse.close();
+      clearTimeout(reconnectTimer);
+      if (ws) {
+        try {
+          ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+          ws.close();
+        } catch { /* noop */ }
+        ws = null;
+      }
     };
   }, []);
 
@@ -367,15 +447,80 @@ export default function App() {
   const spectatorTeam = liveData?.spectatorTeam || liveData?.match?.spectatorTeam || null;
   const spectatorHp = liveData?.spectatorHp || liveData?.match?.spectatorHp || null;
 
-  const liveTop4 = extractRemainingTop4Teams(leaderboard, spectatorTeam, spectatorHp, onlyFinal4);
-  const demoWithWin = useMemo(() => computeWinProbabilities(DEMO_LAST_4_TEAMS), []);
-  const displayTeams = forceDemo || (!liveData && !onlyFinal4) ? demoWithWin : liveTop4;
+  const liveTop4 = useMemo(
+    () => extractRemainingTop4Teams(leaderboard, spectatorTeam, spectatorHp, onlyFinal4),
+    [leaderboard, spectatorTeam, spectatorHp, onlyFinal4]
+  );
 
-  if (displayTeams.length === 0) {
+  // Gracefully animate wiped teams out in 1.4s instead of sticking dead squads or vanishing abruptly
+  useEffect(() => {
+    if (forceDemo || !liveData) return;
+    const now = Date.now();
+    const curKeys = new Set(liveTop4.map(getTeamKey));
+    const deadKeys = new Set(
+      leaderboard
+        .filter((t) => t && (t.eliminated || Number(t.alive ?? 0) <= 0))
+        .map(getTeamKey)
+    );
+
+    const nextExiting = {};
+    for (const [k, entry] of Object.entries(exitingTeams)) {
+      if (!curKeys.has(k) && entry.untilMs > now) {
+        nextExiting[k] = entry;
+      }
+    }
+    for (const prevTeam of prevTop4Ref.current) {
+      const k = getTeamKey(prevTeam);
+      if (k && !curKeys.has(k) && deadKeys.has(k) && !nextExiting[k]) {
+        nextExiting[k] = { team: { ...prevTeam, alive: 0, eliminated: true, winPercent: 0 }, untilMs: now + 1400 };
+      }
+    }
+    prevTop4Ref.current = liveTop4;
+
+    const prevSig = Object.keys(exitingTeams).sort().join('|');
+    const nextSig = Object.keys(nextExiting).sort().join('|');
+    if (prevSig !== nextSig) {
+      setExitingTeams(nextExiting);
+    }
+  }, [liveTop4, leaderboard, forceDemo, liveData]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const keys = Object.keys(exitingTeams);
+    if (keys.length === 0) return undefined;
+    const soonest = Math.min(...keys.map((k) => exitingTeams[k].untilMs));
+    const waitMs = Math.max(50, soonest - Date.now());
+    const t = setTimeout(() => {
+      const now = Date.now();
+      setExitingTeams((prev) => {
+        const filtered = {};
+        for (const [k, v] of Object.entries(prev)) {
+          if (v.untilMs > now) filtered[k] = v;
+        }
+        return filtered;
+      });
+    }, waitMs);
+    return () => clearTimeout(t);
+  }, [exitingTeams]);
+
+  const demoWithWin = useMemo(() => computeWinProbabilities(DEMO_LAST_4_TEAMS), []);
+  const activeBase = forceDemo || (!liveData && !onlyFinal4) ? demoWithWin : liveTop4;
+  const displayEntries = useMemo(() => {
+    const list = activeBase.map((t) => ({ team: t, isExiting: false, key: getTeamKey(t) }));
+    if (!forceDemo && liveData) {
+      for (const [k, entry] of Object.entries(exitingTeams)) {
+        if (list.length < 4 && !list.some((item) => item.key === k)) {
+          list.push({ team: entry.team, isExiting: true, key: `exit-${k}` });
+        }
+      }
+    }
+    return list;
+  }, [activeBase, exitingTeams, forceDemo, liveData]);
+
+  if (displayEntries.length === 0) {
     return null;
   }
 
-  const maxWinPct = Math.max(...displayTeams.map((t) => Number(t.winPercent ?? 0)));
+  const maxWinPct = Math.max(0, ...displayEntries.filter((e) => !e.isExiting).map((e) => Number(e.team.winPercent ?? 0)));
 
   return (
     <main
@@ -386,11 +531,12 @@ export default function App() {
         aria-label="Remaining 4 Teams Squad Roster"
         className="flex flex-nowrap items-center justify-center gap-6 w-[1300px] h-[120px] box-border overflow-hidden"
       >
-        {displayTeams.map((team) => (
+        {displayEntries.map(({ team, isExiting, key }) => (
           <TeamRosterCard
-            key={team.id || team.colorName || team.name}
+            key={key}
             team={team}
-            isFavorite={Number(team.winPercent ?? 0) === maxWinPct && maxWinPct > 0}
+            isExiting={isExiting}
+            isFavorite={!isExiting && Number(team.winPercent ?? 0) === maxWinPct && maxWinPct > 0}
           />
         ))}
       </section>

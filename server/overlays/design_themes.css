@@ -2628,4 +2628,31 @@
 
 /* Team Eliminated Overlay uses dedicated Celestial ribbon design in team_eliminated.html */
 
+/* Shared Active Player knocked bleeding-red HP bar override across all 10 themes */
+[data-design] .hp-row.knocked {
+  background: #2b0a0d !important;
+  border-top-color: #ef4444 !important;
+}
+
+[data-design] .hp-row.knocked .hp-ghost {
+  background: rgba(239, 68, 68, 0.35) !important;
+}
+
+[data-design] .hp-row.knocked .hp-fill {
+  background: linear-gradient(90deg, #dc2626 0%, #ef4444 50%, #dc2626 100%) !important;
+  background-size: 200% 100% !important;
+  animation: ap-knocked-bleed-sweep 1.0s ease-in-out infinite !important;
+  border-right: 2px solid #f87171 !important;
+  box-shadow: inset 0 0 18px rgba(239, 68, 68, 0.55) !important;
+}
+
+[data-design] .hp-row.knocked .hp-text-light {
+  color: #fef2f2 !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85) !important;
+}
+
+[data-design] .hp-row.knocked .hp-text-dark {
+  display: none !important;
+}
+
 

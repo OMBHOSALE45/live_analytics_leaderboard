@@ -164,20 +164,34 @@ export function extractRemainingTop4Teams(
       };
     });
 
-    const liveAliveFromHp = isSpecMatch && specHpPlayers.length > 0
+    const liveAliveFromHp = isSpecMatch && specHpPlayers.length > 0 && !team.eliminated
       ? mergedPlayers.filter((p) => p.alive).length
       : targetAliveCount;
+    const standingCount = mergedPlayers.filter((p) => p.alive && p.hpState !== 'KNOCKED').length;
+    const totalHp = mergedPlayers.reduce((sum, p) => sum + (p.alive ? Math.max(0, Number(p.hp ?? 0)) : 0), 0);
 
     return {
       ...team,
       isSpectated: isSpecMatch,
       alive: liveAliveFromHp,
+      eliminated: Boolean(team.eliminated || liveAliveFromHp <= 0),
+      standingCount,
+      totalHp,
       kills: Number(team.kills ?? team.elims ?? 0),
       players: mergedPlayers,
     };
   });
 
-  const activePool = enrichedAlive.filter((t) => t.alive > 0);
+  // Sort strictly by remaining survival strength so Top 4 always reflects the strongest active squads
+  const activePool = enrichedAlive
+    .filter((t) => !t.eliminated && t.alive > 0)
+    .sort((a, b) => {
+      if (b.alive !== a.alive) return b.alive - a.alive;
+      if (b.standingCount !== a.standingCount) return b.standingCount - a.standingCount;
+      if (b.totalHp !== a.totalHp) return b.totalHp - a.totalHp;
+      if (b.kills !== a.kills) return b.kills - a.kills;
+      return Number(a.rank ?? 99) - Number(b.rank ?? 99);
+    });
   const top4 = activePool.slice(0, 4);
   return computeWinProbabilities(activePool, top4);
 }

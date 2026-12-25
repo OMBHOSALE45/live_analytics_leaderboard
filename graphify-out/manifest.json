@@ -24,22 +24,22 @@
     "semantic_hash": ""
   },
   "frontend/src/App.jsx": {
-    "mtime": 1798006431.5026383,
-    "seen": 1798040798.5389628,
-    "ast_hash": "f75931f27cac01be4a99d81fabe5f232",
+    "mtime": 1798100355.2761774,
+    "seen": 1798123323.1012654,
+    "ast_hash": "8408550b925aa94676327974bb36e4f7",
     "semantic_hash": ""
   },
   "frontend/src/components/BroadcastFooter.jsx": {
-    "mtime": 1795166140.2386487,
-    "seen": 1795683153.6095712,
-    "ast_hash": "895b7ae7dd7f3fa3820e73eb4a689750",
-    "semantic_hash": "895b7ae7dd7f3fa3820e73eb4a689750"
+    "mtime": 1798100355.32839,
+    "seen": 1798123323.101274,
+    "ast_hash": "db83abb5b669e0be013fe5a7c0a142c9",
+    "semantic_hash": ""
   },
   "frontend/src/components/BroadcastHeader.jsx": {
-    "mtime": 1795192569.9555175,
-    "seen": 1795683153.6095726,
-    "ast_hash": "b237ef72f141d89b4ebfae4da63ca6f4",
-    "semantic_hash": "b237ef72f141d89b4ebfae4da63ca6f4"
+    "mtime": 1798100355.3512938,
+    "seen": 1798123323.1012764,
+    "ast_hash": "eecf8fa81cd20477f0b916bd40f8e923",
+    "semantic_hash": ""
   },
   "frontend/src/components/KillFeedPanel.jsx": {
     "mtime": 1795172598.597607,
@@ -78,8 +78,8 @@
     "semantic_hash": ""
   },
   "frontend/src/hooks/useLeaderboard.js": {
-    "mtime": 1798043297.4549758,
-    "seen": 1798043397.2237992,
+    "mtime": 1798044258.6353233,
+    "seen": 1798123323.10378,
     "ast_hash": "84d6c6db2ce6eb76ec47770843e9d325",
     "semantic_hash": ""
   },
@@ -90,9 +90,9 @@
     "semantic_hash": "e13723e2574429d9a6d849727e3ff695"
   },
   "frontend/src/pages/ObsOverlay.jsx": {
-    "mtime": 1797262918.8332329,
-    "seen": 1797265414.3238842,
-    "ast_hash": "f6c9d92c738f12f2da9fa4cea02868ac",
+    "mtime": 1798100355.5926535,
+    "seen": 1798123323.1040792,
+    "ast_hash": "3520582adec85e3d974a6980a9ba3743",
     "semantic_hash": ""
   },
   "frontend/src/pages/RefereePanel.jsx": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "hp_tracker/config/hp_config.json": {
-    "mtime": 1797262918.8502247,
-    "seen": 1797265414.3256948,
-    "ast_hash": "9db99d623a020da35c8dee03ce2a3cd7",
+    "mtime": 1798124671.9220154,
+    "seen": 1798124893.8979764,
+    "ast_hash": "e81865d6b1dd8983dc6fd22776377448",
     "semantic_hash": ""
   },
   "hp_tracker/core/__init__.py": {
@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "server/server.js": {
-    "mtime": 1798043867.1894102,
-    "seen": 1798044054.5259557,
-    "ast_hash": "0f81d2243db886ef58c1db25835a15f8",
+    "mtime": 1798100355.6424158,
+    "seen": 1798123323.1159124,
+    "ast_hash": "7ce15c0ad69078d75269362fdcf61fab",
     "semantic_hash": ""
   },
   "server/sockets.js": {
@@ -216,9 +216,9 @@
     "semantic_hash": "275463f4b4a2ce3f07ce96318a80f546"
   },
   "slot_calibration.json": {
-    "mtime": 1797262918.874961,
-    "seen": 1797265414.3310492,
-    "ast_hash": "2bcaade9327afbcf984ef279b899fbf7",
+    "mtime": 1798124004.9966998,
+    "seen": 1798124297.796039,
+    "ast_hash": "cc27e49df5c199c667ba789deef11dc6",
     "semantic_hash": ""
   },
   "vision-engine/capture.py": {
@@ -264,9 +264,9 @@
     "semantic_hash": "e50b3a829eadb217dbcfe35b94b43af0"
   },
   "vision-engine/scoreboard_detector.py": {
-    "mtime": 1797262918.9141738,
-    "seen": 1797265414.3331182,
-    "ast_hash": "65c202cfd5913eb19833be237d928691",
+    "mtime": 1798179806.9671412,
+    "seen": 1798179921.4925756,
+    "ast_hash": "82c26624cfb5c77faabcac671863eda8",
     "semantic_hash": ""
   },
   "vision-engine/video_generator.py": {
@@ -288,9 +288,9 @@
     "semantic_hash": "a310fedf2f880561dc04aecc83f92be4"
   },
   "frontend/index.html": {
-    "mtime": 1796978387.159402,
-    "seen": 1796978479.7078393,
-    "ast_hash": "8e853f4457e6ad340828416019c06102",
+    "mtime": 1798100355.2594311,
+    "seen": 1798123323.1282945,
+    "ast_hash": "1d6b15d870903fa8b4df259ca52c1175",
     "semantic_hash": ""
   },
   "hp_tracker/requirements.txt": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "frontend_team_table/src/App.jsx": {
-    "mtime": 1797262918.846199,
-    "seen": 1797265414.3253937,
-    "ast_hash": "4fd0435913478d5bc8e391fa7a5db9d9",
+    "mtime": 1798179640.8844943,
+    "seen": 1798179921.4779713,
+    "ast_hash": "9e4b1a7d3cada506bebd52db28582235",
     "semantic_hash": ""
   },
   "frontend_team_table/src/main.jsx": {
@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/AdminLogin.jsx": {
-    "mtime": 1796636837.550147,
-    "seen": 1796642090.1966062,
-    "ast_hash": "f64ebdcd99b5a08c3c36c867f46489de",
+    "mtime": 1798100355.3094707,
+    "seen": 1798123323.1012695,
+    "ast_hash": "0e669d3e19627ac556ed60d476852133",
     "semantic_hash": ""
   },
   "frontend/src/components/ColorTeamTable.jsx": {
@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/AdminDashboard.jsx": {
-    "mtime": 1798007165.139993,
-    "seen": 1798040798.5490763,
-    "ast_hash": "d0f83550b6f67457cf10bbac99ea2352",
+    "mtime": 1798100355.5926535,
+    "seen": 1798123323.104077,
+    "ast_hash": "118d92213c35e020e49659403a4460d4",
     "semantic_hash": ""
   },
   "frontend/src/utils/authApi.js": {
@@ -474,9 +474,9 @@
     "semantic_hash": ""
   },
   "frontend_4player_roster/src/App.jsx": {
-    "mtime": 1797262918.8444386,
-    "seen": 1797265414.3245108,
-    "ast_hash": "eccedf8517f47e883de1e9a46f700f29",
+    "mtime": 1798179640.785638,
+    "seen": 1798179921.4767642,
+    "ast_hash": "e5606e38f1c93a94dbccf9371d5a6c27",
     "semantic_hash": ""
   },
   "frontend_4player_roster/src/main.jsx": {
@@ -486,9 +486,9 @@
     "semantic_hash": ""
   },
   "frontend_4player_roster/src/utils/remainingTeams.js": {
-    "mtime": 1796488797.1334026,
-    "seen": 1796636744.0956025,
-    "ast_hash": "3d8210c78d604cbcf73105e54fed10e9",
+    "mtime": 1798179640.5610003,
+    "seen": 1798179921.4770646,
+    "ast_hash": "1909a0b6eebd15fdbfba151734d079f5",
     "semantic_hash": ""
   },
   "frontend_4player_roster/vite.config.js": {
@@ -540,8 +540,8 @@
     "semantic_hash": ""
   },
   "server/overlays/topbar.html": {
-    "mtime": 1798043357.2081227,
-    "seen": 1798043397.2515988,
+    "mtime": 1798044261.9706047,
+    "seen": 1798123323.1304057,
     "ast_hash": "1e31434be232d1f8e665a33bddd9fb3b",
     "semantic_hash": ""
   },
@@ -660,45 +660,45 @@
     "semantic_hash": ""
   },
   "frontend/src/components/GameSchedulePoster.jsx": {
-    "mtime": 1797585637.2967508,
-    "seen": 1797750784.7267182,
-    "ast_hash": "c57ff98e3e4e620883641cf2b9a41c07",
+    "mtime": 1798100355.4895988,
+    "seen": 1798123323.1015942,
+    "ast_hash": "71c31bf561f7bdf64ab6e1c2dd2397d4",
     "semantic_hash": ""
   },
   "frontend/src/components/GameStandingsPoster.jsx": {
-    "mtime": 1797585637.697541,
-    "seen": 1797750784.7267213,
-    "ast_hash": "9877d3706cb9f0839f5f29449f5d7ccc",
+    "mtime": 1798100355.4895988,
+    "seen": 1798123323.1015959,
+    "ast_hash": "a301073dd20ab2a8314c1dcacf9ed9af",
     "semantic_hash": ""
   },
   "frontend/src/components/LeaderboardStandingsTab.jsx": {
-    "mtime": 1797523006.5915983,
-    "seen": 1797523185.681361,
-    "ast_hash": "a5e8264ec7a4b4701610dde87e0b05fd",
+    "mtime": 1798100355.5264869,
+    "seen": 1798123323.1022203,
+    "ast_hash": "e809bbafb88ac37bcf2dd43ecd8833a4",
     "semantic_hash": ""
   },
   "frontend/src/components/MatchScheduleTab.jsx": {
-    "mtime": 1798007165.1236193,
-    "seen": 1798040798.5443587,
-    "ast_hash": "1b0f5db93723f92c54e125454f41cc2e",
+    "mtime": 1798100355.5362976,
+    "seen": 1798123323.102529,
+    "ast_hash": "36cf357a9ffda320ce7a7e26c8051edd",
     "semantic_hash": ""
   },
   "frontend/src/hooks/useTournamentState.js": {
-    "mtime": 1798043297.528227,
-    "seen": 1798043397.223804,
-    "ast_hash": "ae41b81da1fd40088bd25c46ab1f4209",
+    "mtime": 1798100355.576156,
+    "seen": 1798123323.103782,
+    "ast_hash": "17adb2c026a4f7ddd3e330acaf325962",
     "semantic_hash": ""
   },
   "server/tournament_store.js": {
-    "mtime": 1798007165.139993,
-    "seen": 1798040798.5612388,
-    "ast_hash": "b11b141f1dc9d6ec6c57e1caed9c489a",
+    "mtime": 1798100355.67399,
+    "seen": 1798123323.1162066,
+    "ast_hash": "173b36cd622c9c6da73a5264ae651b30",
     "semantic_hash": ""
   },
   "server/overlays/active_player.html": {
-    "mtime": 1798043322.616499,
-    "seen": 1798043397.2515903,
-    "ast_hash": "8f00dfecf51a66d433f0bed6686136df",
+    "mtime": 1798179884.419751,
+    "seen": 1798179921.5041513,
+    "ast_hash": "a69c0891de95dbe8a3a19c13c3af9388",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/LOGOS/Bermuda.png": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/OverlayBrandingTab.jsx": {
-    "mtime": 1798007165.139993,
-    "seen": 1798040798.544361,
-    "ast_hash": "d7bce4a25c847655382323a89c6cad1e",
+    "mtime": 1798100355.5362976,
+    "seen": 1798123323.102531,
+    "ast_hash": "393d1d42ed52bb7b7c2c21d92178adb9",
     "semantic_hash": ""
   },
   "frontend/src/utils/zoneTimer.js": {
@@ -1056,21 +1056,21 @@
     "semantic_hash": ""
   },
   "server/overlays/under_map_ad.html": {
-    "mtime": 1798043322.7885814,
-    "seen": 1798043397.2516012,
-    "ast_hash": "0cea5382fae4472504a48dee52f3ea36",
+    "mtime": 1798100355.6424158,
+    "seen": 1798123323.1304076,
+    "ast_hash": "8cad936e82b91f3f4983114c85b13b20",
     "semantic_hash": ""
   },
   "server/overlays/zone_status.html": {
-    "mtime": 1798043357.301055,
-    "seen": 1798043397.2516031,
+    "mtime": 1798044263.168782,
+    "seen": 1798123323.1304102,
     "ast_hash": "2dcec7456498e9ef64adc0b11f58f76e",
     "semantic_hash": ""
   },
   "server/overlays/game_badge.html": {
-    "mtime": 1798043322.7003932,
-    "seen": 1798043397.251594,
-    "ast_hash": "97a9f6c8db9947521599e7508e890900",
+    "mtime": 1798100355.6267955,
+    "seen": 1798123323.1304014,
+    "ast_hash": "2eb71e2cd851cd6ec9cda848f5218b9f",
     "semantic_hash": ""
   },
   "frontend/SELECTED UI/theme-4-frost/01-match-intro/script.js": {
@@ -1164,14 +1164,14 @@
     "semantic_hash": ""
   },
   "frontend/src/components/DesignSelectorTab.jsx": {
-    "mtime": 1798006432.2597299,
-    "seen": 1798040798.5406094,
-    "ast_hash": "43c6b8d9b30df184681ceb0cf9f873be",
+    "mtime": 1798100355.4005914,
+    "seen": 1798123323.1015897,
+    "ast_hash": "7d62092bbdaf59e6dc280f3c2fd805c9",
     "semantic_hash": ""
   },
   "server/overlays/design_sync.js": {
-    "mtime": 1798043269.1542463,
-    "seen": 1798043397.236039,
+    "mtime": 1798044260.485116,
+    "seen": 1798123323.114744,
     "ast_hash": "6dfd2c769931b189ae31a22dd74baab2",
     "semantic_hash": ""
   },
@@ -2988,51 +2988,51 @@
     "semantic_hash": ""
   },
   "frontend/src/components/CelestialAmethystFinalPoster.jsx": {
-    "mtime": 1797523006.2233856,
-    "seen": 1797523185.672658,
-    "ast_hash": "66331930ac99f49682fd702aba210a83",
+    "mtime": 1798100355.392902,
+    "seen": 1798123323.1012812,
+    "ast_hash": "162ff6c9a0bb62742380dac3ac35fca3",
     "semantic_hash": ""
   },
   "frontend/src/components/FrostFinalPoster.jsx": {
-    "mtime": 1797523286.0356221,
-    "seen": 1797523439.2577791,
-    "ast_hash": "e2c28168662f5644d521098bf0ea2da8",
+    "mtime": 1798100355.4591937,
+    "seen": 1798123323.101592,
+    "ast_hash": "fe35871ba2a00735fbb5bec7eb0fd2aa",
     "semantic_hash": ""
   },
   "frontend/src/components/ValkyrieAeroFinalPoster.jsx": {
-    "mtime": 1797523479.65205,
-    "seen": 1797524264.0978448,
-    "ast_hash": "c0494f822ae87fe92f314fa2f382e5b5",
+    "mtime": 1798100355.5592422,
+    "seen": 1798123323.103474,
+    "ast_hash": "036f077ace78a77721c9f4b19413a0bf",
     "semantic_hash": ""
   },
   "frontend/src/components/HyperStreetFinalPoster.jsx": {
-    "mtime": 1797524310.8660147,
-    "seen": 1797582937.8661358,
-    "ast_hash": "0a4f15c0621631a2860f5bc5dc12c55a",
+    "mtime": 1798100355.5035176,
+    "seen": 1798123323.1016047,
+    "ast_hash": "a3e8210a4e8400d706d3a9d867c44c57",
     "semantic_hash": ""
   },
   "frontend/src/components/HyperStreetSchedulePoster.jsx": {
-    "mtime": 1797524311.177626,
-    "seen": 1797582937.8661387,
-    "ast_hash": "e1b60b90425fa6a324cef476d945894f",
+    "mtime": 1798100355.5241833,
+    "seen": 1798123323.1016064,
+    "ast_hash": "71a35a3c0287a01b892186342b29a972",
     "semantic_hash": ""
   },
   "frontend/src/components/SamuraiArt.jsx": {
-    "mtime": 1797583817.2275114,
-    "seen": 1797584211.9643269,
-    "ast_hash": "df8dcf529f61e62f09f739e444e4c41d",
+    "mtime": 1798100355.5410955,
+    "seen": 1798123323.102533,
+    "ast_hash": "c54425c922261fac156dbd17efa18d44",
     "semantic_hash": ""
   },
   "frontend/src/components/SamuraiFinalPoster.jsx": {
-    "mtime": 1797584307.892064,
-    "seen": 1797585597.124466,
-    "ast_hash": "7c33436217d6e26ed0b640ca9a6e8dd4",
+    "mtime": 1798100355.5592422,
+    "seen": 1798123323.1025352,
+    "ast_hash": "da9aa39d8a9b8dce1330335535d5482e",
     "semantic_hash": ""
   },
   "frontend/src/components/SamuraiSchedulePoster.jsx": {
-    "mtime": 1797583818.3373566,
-    "seen": 1797584211.964334,
-    "ast_hash": "b4234a6c1837bbaf18b7fe70cb66fca3",
+    "mtime": 1798100355.5592422,
+    "seen": 1798123323.102537,
+    "ast_hash": "741000c17bbf0fc9a778468d978a81ea",
     "semantic_hash": ""
   },
   "frontend/public/samurai/schedule_bg.jpg": {
@@ -3054,21 +3054,21 @@
     "semantic_hash": ""
   },
   "frontend/src/components/JollyRogerArt.jsx": {
-    "mtime": 1797585637.8523042,
-    "seen": 1797750784.7275233,
-    "ast_hash": "3f4c7a4efc15dd7fdfec0193c26e6831",
+    "mtime": 1798100355.5264869,
+    "seen": 1798123323.1016083,
+    "ast_hash": "b9ddbebb7bafe063460e8c8eb82f1c37",
     "semantic_hash": ""
   },
   "frontend/src/components/JollyRogerFinalPoster.jsx": {
-    "mtime": 1797585638.2500303,
-    "seen": 1797750784.7275264,
-    "ast_hash": "fd9572ad26f168cd46e6c85ef16ed78e",
+    "mtime": 1798100355.5264869,
+    "seen": 1798123323.10161,
+    "ast_hash": "c44b9e9f2ffa8825cd7e1e14f9693632",
     "semantic_hash": ""
   },
   "frontend/src/components/JollyRogerSchedulePoster.jsx": {
-    "mtime": 1797585638.4628532,
-    "seen": 1797750784.7275288,
-    "ast_hash": "709402db06fae2b93d48a3d666308a1b",
+    "mtime": 1798100355.5264869,
+    "seen": 1798123323.1016123,
+    "ast_hash": "9cbffad05c0dc5685115eabfc8f80792",
     "semantic_hash": ""
   },
   "frontend/public/jolly-roger/banner_bg.jpg": {
@@ -3090,27 +3090,27 @@
     "semantic_hash": ""
   },
   "server/overlays/team_eliminated.html": {
-    "mtime": 1798043357.1285186,
-    "seen": 1798043397.2515962,
-    "ast_hash": "511993ffd437dcc822e32ec708a6f611",
+    "mtime": 1798100355.6424158,
+    "seen": 1798123323.1304035,
+    "ast_hash": "81725e4dc6d22b26f2011f9d3e530ed8",
     "semantic_hash": ""
   },
   "frontend/src/components/StreamStartsPanel.jsx": {
-    "mtime": 1798006433.077399,
-    "seen": 1798040798.5468478,
-    "ast_hash": "51ecc9b3b129c57fa9c18634656590fb",
+    "mtime": 1798100355.5592422,
+    "seen": 1798123323.1031551,
+    "ast_hash": "bba224595cfaea5ba0c1f5dc995e70ce",
     "semantic_hash": ""
   },
   "frontend/src/components/AllTeamsPanel.jsx": {
-    "mtime": 1798006431.7530928,
-    "seen": 1798040798.539333,
-    "ast_hash": "6847196b415325bb26256be244242e09",
+    "mtime": 1798100355.3263814,
+    "seen": 1798123323.101272,
+    "ast_hash": "cf77192571cb1e80939b0a3e031851eb",
     "semantic_hash": ""
   },
   "frontend/src/components/CastersDeskPanel.jsx": {
-    "mtime": 1798006431.9044654,
-    "seen": 1798040798.5399845,
-    "ast_hash": "73b912b233874da129461a4b82994fb8",
+    "mtime": 1798100355.3597364,
+    "seen": 1798123323.1012788,
+    "ast_hash": "b7ce54cc8eb58bdd984dec229c37148c",
     "semantic_hash": ""
   },
   "frontend/src/components/StreamStartsActionPanel.jsx": {
@@ -3120,9 +3120,9 @@
     "semantic_hash": ""
   },
   "frontend/src/utils/broadcastThemes.js": {
-    "mtime": 1798006433.4925625,
-    "seen": 1798040798.5501707,
-    "ast_hash": "2729f6a618a8fa554387fd102521ff4c",
+    "mtime": 1798100355.5926535,
+    "seen": 1798123323.10528,
+    "ast_hash": "a8287b3a1b9c14b518f55d68d98edb62",
     "semantic_hash": ""
   },
   "vision-engine/roster_input/_originals_backup/logos/BRU.png": {
@@ -3327,6 +3327,78 @@
     "mtime": 1796889522.5289247,
     "seen": 1798040798.7008684,
     "ast_hash": "b74bc1c1d4acfa3fa92bbcb4c7c3a0a8",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/TournamentDetailsTab.jsx": {
+    "mtime": 1798100355.5592422,
+    "seen": 1798123323.103471,
+    "ast_hash": "5865ccd7a85c0cc9543024c5b92ede99",
+    "semantic_hash": ""
+  },
+  "frontend/src/utils/tournamentMeta.js": {
+    "mtime": 1798100355.6267955,
+    "seen": 1798123323.105285,
+    "ast_hash": "c3317d0d39ba4191e4c4f5f7a830c8df",
+    "semantic_hash": ""
+  },
+  "vision-engine/scoreboard/__init__.py": {
+    "mtime": 1798124862.0750918,
+    "seen": 1798124893.9079492,
+    "ast_hash": "3186076977da322d56c70ff6081ad117",
+    "semantic_hash": ""
+  },
+  "vision-engine/scoreboard/badge_color.py": {
+    "mtime": 1798123269.9813137,
+    "seen": 1798123323.1195123,
+    "ast_hash": "7798d674df18eb63b76c0a799aefc6d9",
+    "semantic_hash": ""
+  },
+  "vision-engine/scoreboard/capture.py": {
+    "mtime": 1798123269.9666677,
+    "seen": 1798123323.1195145,
+    "ast_hash": "71b5c28aebe10374bf2015ba039b9e8c",
+    "semantic_hash": ""
+  },
+  "vision-engine/scoreboard/kill_engine.py": {
+    "mtime": 1798123269.9827871,
+    "seen": 1798123323.1195164,
+    "ast_hash": "26782c7b3a60477c1ec49e2ec673eeac",
+    "semantic_hash": ""
+  },
+  "vision-engine/scoreboard/armor_tracker.py": {
+    "mtime": 1798124258.2148697,
+    "seen": 1798124297.7991278,
+    "ast_hash": "b82f45949f59e6367fac834171f77bc7",
+    "semantic_hash": ""
+  },
+  "vision-engine/scoreboard/overlay_draw.py": {
+    "mtime": 1798124258.263896,
+    "seen": 1798124297.8001113,
+    "ast_hash": "dc2f39239885bf67a0635f69d676b6dc",
+    "semantic_hash": ""
+  },
+  "vision-engine/scoreboard/weapon_tracker.py": {
+    "mtime": 1798179806.8132808,
+    "seen": 1798179921.4925737,
+    "ast_hash": "8c0ceb4bac0e1569fc707f1b9b3d37a5",
+    "semantic_hash": ""
+  },
+  "vision-engine/scoreboard/calibration.py": {
+    "mtime": 1798124862.074019,
+    "seen": 1798124893.908575,
+    "ast_hash": "2959fd8aaf4a408cf1f61282699653f8",
+    "semantic_hash": ""
+  },
+  "vision-engine/scoreboard/scoreboard_parser.py": {
+    "mtime": 1798179806.6946526,
+    "seen": 1798179921.4925694,
+    "ast_hash": "9bfecf01d426de64a639f5fd9353724c",
+    "semantic_hash": ""
+  },
+  "vision-engine/scoreboard/spectator_hud.py": {
+    "mtime": 1798179806.752073,
+    "seen": 1798179921.4925716,
+    "ast_hash": "c5a3b712cfd409592fb4397c410e3088",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {
