@@ -2471,7 +2471,8 @@ html[data-design="electric-volt"]:has([data-purpose="squad-roster-container"]) #
   font-family: var(--ds-font-display) !important;
   color: #f8fafc !important;
 }
-[data-design="valkyrie-aero"] .header-poly { background: #141822 !important; border-top: 1px solid rgba(255, 42, 75, 0.5) !important; }
+[data-design="valkyrie-aero"] .header-poly { background: #ff2a4b !important; color: #ffffff !important; border-top: 1px solid rgba(255, 255, 255, 0.35) !important; }
+[data-design="valkyrie-aero"] .header-poly span { color: #ffffff !important; }
 [data-design="valkyrie-aero"] .elims-poly { background: #ff2a4b !important; color: #ffffff !important; }
 [data-design="valkyrie-aero"] .obs-hdr-text { color: #cbd5e1 !important; }
 [data-design="valkyrie-aero"] .rank-badge {
@@ -3143,4 +3144,533 @@ html .hb-badge-knocked,
   display: none !important;
 }
 
+/* ============================================================================
+   KILL LEADERBOARD TOP-TO-BOTTOM STAIRCASE + LOCK-IN FLASH + ALWAYS-ON #01 LEADER
+   Scoped strictly to: electric-volt, valkyrie-aero, theme-8-celestial-amethyst,
+   arctic-titanium, jolly-roger. Zero extra UI, zero "TOP ELIMS" badge.
+   ============================================================================ */
+[data-design="electric-volt"] .leaderboard-panel {
+  --lb-accent: #FFE500;
+  --lb-accent-rgb: 255, 229, 0;
+}
+[data-design="valkyrie-aero"] .leaderboard-panel {
+  --lb-accent: #FF2A4B;
+  --lb-accent-rgb: 255, 42, 75;
+}
+[data-design="theme-8-celestial-amethyst"] .leaderboard-panel {
+  --lb-accent: #F7B267;
+  --lb-accent-rgb: 247, 178, 103;
+}
+[data-design="arctic-titanium"] .leaderboard-panel {
+  --lb-accent: #38BDF8;
+  --lb-accent-rgb: 56, 189, 248;
+}
+[data-design="jolly-roger"] .leaderboard-panel {
+  --lb-accent: #D4AF37;
+  --lb-accent-rgb: 212, 175, 55;
+}
 
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel {
+  position: relative !important;
+  overflow: hidden !important;
+  padding: 8px 12px !important;
+}
+
+/* Header entrance */
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel .leaderboard-header {
+  opacity: 0;
+  transform: translate3d(28px, 0, 0);
+  will-change: transform, opacity;
+}
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-entering .leaderboard-header {
+  animation: lbHeaderIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-settled .leaderboard-header {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  animation: none;
+}
+
+/* Outer FLIP wrapper & inner slide + lock-in flash wrapper */
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel .team-row {
+  will-change: transform;
+}
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel .team-row-inner {
+  position: relative;
+  overflow: hidden;
+  opacity: 0;
+  transform: translate3d(110%, 0, 0);
+  will-change: transform, opacity;
+}
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel .rank-slot-inner {
+  position: relative;
+  opacity: 0;
+  transform: translate3d(400px, 0, 0);
+  will-change: transform, opacity;
+}
+
+/* Always-on theme-colored leading-edge bar */
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel .team-row-inner::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--lb-accent);
+  box-shadow:
+    0 0 12px 2px rgba(var(--lb-accent-rgb), 0.9),
+    0 0 24px rgba(var(--lb-accent-rgb), 0.45);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Always-on theme-colored diagonal energy sweep */
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel .team-row-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    rgba(var(--lb-accent-rgb), 0) 15%,
+    rgba(var(--lb-accent-rgb), 0.40) 45%,
+    rgba(255, 255, 255, 0.25) 54%,
+    rgba(var(--lb-accent-rgb), 0) 78%
+  );
+  transform: translate3d(-115%, 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel .leader-row-frame {
+  border: 2px solid var(--lb-accent);
+  box-shadow:
+    0 0 14px rgba(var(--lb-accent-rgb), 0.38),
+    inset 0 0 18px rgba(var(--lb-accent-rgb), 0.14);
+  opacity: 0;
+  transform: translate3d(400px, 0, 0);
+  will-change: transform, opacity;
+  box-sizing: border-box;
+}
+
+/* Continuous #01 leader sweep (always runs even on .is-settled; no ::before/::after) */
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel .leader-sweep-track {
+  position: absolute;
+  inset: -2px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 10;
+}
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel .leader-sweep-beam {
+  position: absolute;
+  top: -16px;
+  bottom: -16px;
+  left: 0;
+  width: 110px;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--lb-accent-rgb), 0) 0%,
+    rgba(var(--lb-accent-rgb), 0.34) 28%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(var(--lb-accent-rgb), 0.34) 72%,
+    rgba(var(--lb-accent-rgb), 0) 100%
+  );
+  transform: translate3d(-150px, 0, 0) skewX(-22deg);
+  will-change: transform;
+  pointer-events: none;
+  animation: leaderSweepBeam 2.2s linear infinite;
+}
+@keyframes leaderSweepBeam {
+  0%   { transform: translate3d(-150px, 0, 0) skewX(-22deg); }
+  100% { transform: translate3d(520px, 0, 0) skewX(-22deg); }
+}
+
+/* Entering state: TOP-TO-BOTTOM (Row 01 -> Row 12) staircase + lock-in flash */
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-entering .team-row-inner {
+  animation: lbStairIn 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(100ms + var(--row-index, 0) * 65ms);
+}
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-entering .rank-slot-inner,
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-entering .leader-row-frame {
+  animation: lbRankStairIn 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(100ms + var(--row-index, 0) * 65ms);
+}
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-entering .team-row-inner::before {
+  animation: lbEdgeFlash 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(100ms + var(--row-index, 0) * 65ms);
+}
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-entering .team-row-inner::after {
+  animation: lbYellowSweep 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(180ms + var(--row-index, 0) * 65ms);
+}
+
+/* Settled state: locks rows so live FLIP reorders NEVER replay entrance */
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-settled .team-row-inner,
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-settled .rank-slot-inner,
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-settled .leader-row-frame {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  animation: none;
+}
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-settled .team-row-inner::before,
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .leaderboard-panel.is-settled .team-row-inner::after {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes lbHeaderIn {
+  from { opacity: 0; transform: translate3d(28px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes lbStairIn {
+  0%   { opacity: 0; transform: translate3d(110%, 0, 0); }
+  18%  { opacity: 1; }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes lbRankStairIn {
+  0%   { opacity: 0; transform: translate3d(400px, 0, 0); }
+  18%  { opacity: 1; }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes lbEdgeFlash {
+  0%   { opacity: 0.95; transform: scaleX(1); }
+  68%  { opacity: 1; transform: scaleX(1.6); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+@keyframes lbYellowSweep {
+  0%   { opacity: 0; transform: translate3d(-115%, 0, 0); }
+  20%  { opacity: 1; }
+  80%  { opacity: 0.85; }
+  100% { opacity: 0; transform: translate3d(115%, 0, 0); }
+}
+
+/* Continuous #01 leader row sheen (dedicated DOM nodes, NOT ::before/::after, never disabled on .is-settled) */
+.leaderboard-panel .team-row.is-leader .leader-sweep-track {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+}
+.leaderboard-panel .team-row.is-leader .leader-sweep-beam {
+  position: absolute;
+  top: -16px;
+  bottom: -16px;
+  left: 0;
+  width: 110px;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--lb-accent-rgb, 255, 229, 0), 0) 0%,
+    rgba(var(--lb-accent-rgb, 255, 229, 0), 0.30) 30%,
+    rgba(255, 255, 255, 0.58) 50%,
+    rgba(var(--lb-accent-rgb, 255, 229, 0), 0.30) 70%,
+    rgba(var(--lb-accent-rgb, 255, 229, 0), 0) 100%
+  );
+  transform: translate3d(-150px, 0, 0) skewX(-24deg);
+  will-change: transform;
+  pointer-events: none;
+  animation: lbLeaderSweep 3.2s linear infinite;
+}
+@keyframes lbLeaderSweep {
+  0%   { transform: translate3d(-150px, 0, 0) skewX(-24deg); }
+  100% { transform: translate3d(440px, 0, 0) skewX(-24deg); }
+}
+
+/* Transparent leaderboard stage & row gaps while keeping header, ranks, names, elims & alive bars solid */
+.obs-stage-frame.leaderboard-panel,
+html[data-design] .obs-stage-frame.leaderboard-panel {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Solid strip behind GAME STANDINGS and ELIMS tabs matching team row height (47px) & full width */
+.leaderboard-panel [data-purpose="table-header-tabs"] {
+  background: #141418 !important;
+  height: 47px !important;
+  flex-shrink: 0 !important;
+  align-items: center !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+[data-design="electric-volt"] .leaderboard-panel .elims-notch {
+  display: none !important;
+}
+
+/* ============================================================================
+   SPECTATOR HP (#01 TOP-KILL TEAM): PLAIN 3PX L-OUTLINE + UNIFIED SLIDE SWEEP
+   Scoped to: electric-volt, valkyrie-aero, theme-8-celestial-amethyst,
+   arctic-titanium, jolly-roger. Zero blur/glow, flag excluded, player rows untouched.
+   ============================================================================ */
+.spectator-upper {
+  position: relative;
+  overflow: visible;
+  --glow-duration: 2.2s;
+  --slide-strength: 1;
+  --outline-width: 3px;
+}
+[data-design="electric-volt"] .spectator-upper {
+  --glow-color: #FFE500;
+  --glow-rgb: 255, 229, 0;
+}
+[data-design="valkyrie-aero"] .spectator-upper {
+  --glow-color: #FF2A4B;
+  --glow-rgb: 255, 42, 75;
+}
+[data-design="theme-8-celestial-amethyst"] .spectator-upper {
+  --glow-color: #F7B267;
+  --glow-rgb: 247, 178, 103;
+}
+[data-design="arctic-titanium"] .spectator-upper {
+  --glow-color: #38BDF8;
+  --glow-rgb: 56, 189, 248;
+}
+[data-design="jolly-roger"] .spectator-upper {
+  --glow-color: #D4AF37;
+  --glow-rgb: 212, 175, 55;
+}
+
+.spectator-upper .team-flag-wrap {
+  z-index: 4;
+}
+
+.leader-slide-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.leader-slide-tint {
+  position: absolute;
+  inset: 0;
+  background: rgba(var(--glow-rgb, 255, 229, 0), calc(0.08 * var(--slide-strength, 1)));
+}
+
+.leader-slide-beam {
+  position: absolute;
+  top: -15%;
+  bottom: -15%;
+  left: 0;
+  width: 34%;
+  opacity: 0;
+  transform: translate3d(-140%, 0, 0) skewX(-22deg);
+  will-change: transform, opacity;
+  background: linear-gradient(
+    90deg,
+    rgba(var(--glow-rgb, 255, 229, 0), 0) 0%,
+    rgba(var(--glow-rgb, 255, 229, 0), calc(0.20 * var(--slide-strength, 1))) 28%,
+    rgba(var(--glow-rgb, 255, 229, 0), calc(0.46 * var(--slide-strength, 1))) 52%,
+    rgba(255, 255, 255, calc(0.48 * var(--slide-strength, 1))) 62%,
+    rgba(var(--glow-rgb, 255, 229, 0), calc(0.18 * var(--slide-strength, 1))) 78%,
+    rgba(var(--glow-rgb, 255, 229, 0), 0) 100%
+  );
+}
+
+.leader-l-outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 8;
+  opacity: 0;
+  filter: none !important;
+  box-shadow: none !important;
+  transition: opacity 180ms ease;
+}
+
+.leader-l-outline path {
+  fill: none;
+  stroke-linejoin: miter;
+  stroke-linecap: butt;
+}
+
+.leader-l-outline .outline-base {
+  stroke: var(--glow-color, #FFE500);
+  stroke-width: var(--outline-width, 3px);
+}
+
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .spectator-upper.is-top-kill-team .leader-slide-clip,
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .spectator-upper.is-top-kill-team .leader-l-outline {
+  opacity: 1;
+}
+
+:is(
+  [data-design="electric-volt"],
+  [data-design="valkyrie-aero"],
+  [data-design="theme-8-celestial-amethyst"],
+  [data-design="arctic-titanium"],
+  [data-design="jolly-roger"]
+) .spectator-upper.is-top-kill-team .leader-slide-beam {
+  animation: headerSlideSweep var(--glow-duration, 2.2s) cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+}
+
+/* Guarantee player rows 1-4 never inherit highlight styles */
+.spectator-players,
+.player-row {
+  box-shadow: none;
+}
+
+@keyframes headerSlideSweep {
+  0%   { opacity: 0; transform: translate3d(-140%, 0, 0) skewX(-22deg); }
+  10%  { opacity: 1; }
+  62%  { opacity: 1; transform: translate3d(340%, 0, 0) skewX(-22deg); }
+  68%  { opacity: 0; transform: translate3d(360%, 0, 0) skewX(-22deg); }
+  100% { opacity: 0; transform: translate3d(360%, 0, 0) skewX(-22deg); }
+}

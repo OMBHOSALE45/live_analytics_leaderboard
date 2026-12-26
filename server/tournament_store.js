@@ -272,7 +272,9 @@ function buildDefaultTournamentDetails() {
     stageTitle: '',
     groupLabel: '',
     caster1Name: '',
-    caster2Name: ''
+    caster1Handle: '',
+    caster2Name: '',
+    caster2Handle: ''
   };
 }
 
@@ -289,7 +291,9 @@ function normalizeTournamentDetails(raw, prev = null) {
     stageTitle: String(src.stageTitle !== undefined ? src.stageTitle : base.stageTitle).trim(),
     groupLabel: String(src.groupLabel !== undefined ? src.groupLabel : base.groupLabel).trim(),
     caster1Name: String(src.caster1Name !== undefined ? src.caster1Name : base.caster1Name).trim(),
-    caster2Name: String(src.caster2Name !== undefined ? src.caster2Name : base.caster2Name).trim()
+    caster1Handle: String(src.caster1Handle !== undefined ? src.caster1Handle : base.caster1Handle).trim(),
+    caster2Name: String(src.caster2Name !== undefined ? src.caster2Name : base.caster2Name).trim(),
+    caster2Handle: String(src.caster2Handle !== undefined ? src.caster2Handle : base.caster2Handle).trim()
   };
 }
 

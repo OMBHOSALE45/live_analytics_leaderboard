@@ -76,8 +76,6 @@ function OctagonalCamFrame({ idx, label, casterName, handle, photo, transparentC
           }}
         >
           <span className="font-esports font-black italic uppercase text-[42px] leading-none tracking-[0.04em] whitespace-nowrap">
-            <span className="text-white">CASTER {idx === 0 ? 'A' : 'B'}</span>{' '}
-            <span className="text-[#ffe500]">//</span>{' '}
             <span className="text-white">{casterName || 'NAME'}</span>
           </span>
         </div>
@@ -114,7 +112,9 @@ export default function ElectricVoltCasterDesk({
   setTransparentCams,
   uiHidden = false,
   setUiHidden,
-  handlePhotoUpload
+  handlePhotoUpload,
+  onSaveCasters = null,
+  savingCasters = false
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -140,8 +140,12 @@ export default function ElectricVoltCasterDesk({
   const caster2 = overrides.caster2 !== null && overrides.caster2 !== undefined
     ? overrides.caster2
     : String(details.caster2Name || '').trim();
-  const handle1 = overrides.handle1 !== undefined ? overrides.handle1 : '@handle';
-  const handle2 = overrides.handle2 !== undefined ? overrides.handle2 : '@handle';
+  const handle1 = overrides.handle1 !== null && overrides.handle1 !== undefined
+    ? overrides.handle1
+    : String(details.caster1Handle || '').trim();
+  const handle2 = overrides.handle2 !== null && overrides.handle2 !== undefined
+    ? overrides.handle2
+    : String(details.caster2Handle || '').trim();
 
   const stage = (
     <div
@@ -289,28 +293,28 @@ export default function ElectricVoltCasterDesk({
           <input
             type="text"
             value={caster1}
-            placeholder="Caster A Name"
+            placeholder="Caster 1 Name"
             onChange={(e) => setOverrides((p) => ({ ...p, caster1: e.target.value }))}
             className="px-2 py-1 rounded bg-[#1e1e24] border border-white/20 text-white"
           />
           <input
             type="text"
             value={handle1}
-            placeholder="Caster A @handle"
+            placeholder="Caster 1 @handle"
             onChange={(e) => setOverrides((p) => ({ ...p, handle1: e.target.value }))}
             className="px-2 py-1 rounded bg-[#1e1e24] border border-white/20 text-white"
           />
           <input
             type="text"
             value={caster2}
-            placeholder="Caster B Name"
+            placeholder="Caster 2 Name"
             onChange={(e) => setOverrides((p) => ({ ...p, caster2: e.target.value }))}
             className="px-2 py-1 rounded bg-[#1e1e24] border border-white/20 text-white"
           />
           <input
             type="text"
             value={handle2}
-            placeholder="Caster B @handle"
+            placeholder="Caster 2 @handle"
             onChange={(e) => setOverrides((p) => ({ ...p, handle2: e.target.value }))}
             className="px-2 py-1 rounded bg-[#1e1e24] border border-white/20 text-white"
           />
@@ -322,6 +326,21 @@ export default function ElectricVoltCasterDesk({
             Cam 2 Photo
             <input type="file" accept="image/*" className="hidden" onChange={(e) => handlePhotoUpload('cam2Photo', e)} />
           </label>
+          {typeof onSaveCasters === 'function' && (
+            <button
+              type="button"
+              disabled={savingCasters}
+              onClick={() => onSaveCasters({
+                caster1Name: caster1,
+                caster1Handle: handle1,
+                caster2Name: caster2,
+                caster2Handle: handle2
+              })}
+              className="col-span-2 px-3 py-1 rounded font-bold uppercase bg-[#1d52ff] border border-[#ffe500]/70 text-white hover:brightness-110 transition disabled:opacity-60"
+            >
+              {savingCasters ? 'Saving...' : 'Save to Live UI'}
+            </button>
+          )}
         </div>
       )}
     </div>

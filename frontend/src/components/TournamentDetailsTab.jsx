@@ -20,7 +20,9 @@ export default function TournamentDetailsTab({
     stageTitle: details.stageTitle || '',
     groupLabel: details.groupLabel || '',
     caster1Name: details.caster1Name || '',
-    caster2Name: details.caster2Name || ''
+    caster1Handle: details.caster1Handle || '',
+    caster2Name: details.caster2Name || '',
+    caster2Handle: details.caster2Handle || ''
   });
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -38,7 +40,9 @@ export default function TournamentDetailsTab({
       stageTitle: d.stageTitle || '',
       groupLabel: d.groupLabel || '',
       caster1Name: d.caster1Name || '',
-      caster2Name: d.caster2Name || ''
+      caster1Handle: d.caster1Handle || '',
+      caster2Name: d.caster2Name || '',
+      caster2Handle: d.caster2Handle || ''
     });
   }, [tournament?.tournamentDetails]);
 
@@ -325,6 +329,19 @@ export default function TournamentDetailsTab({
 
             <div>
               <label className="block text-[11px] uppercase font-bold text-purple-200 mb-1">
+                Caster 1 @handle
+              </label>
+              <input
+                type="text"
+                value={form.caster1Handle}
+                onChange={(e) => updateField({ caster1Handle: e.target.value })}
+                placeholder="@handle"
+                className="w-full px-3 py-2 rounded bg-[#090414] border border-purple-700/60 text-sm text-white focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] uppercase font-bold text-purple-200 mb-1">
                 Caster 2 Name (Right Canvas)
               </label>
               <input
@@ -332,6 +349,19 @@ export default function TournamentDetailsTab({
                 value={form.caster2Name}
                 onChange={(e) => updateField({ caster2Name: e.target.value })}
                 placeholder="Enter Caster 2 name..."
+                className="w-full px-3 py-2 rounded bg-[#090414] border border-purple-700/60 text-sm text-white focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] uppercase font-bold text-purple-200 mb-1">
+                Caster 2 @handle
+              </label>
+              <input
+                type="text"
+                value={form.caster2Handle}
+                onChange={(e) => updateField({ caster2Handle: e.target.value })}
+                placeholder="@handle"
                 className="w-full px-3 py-2 rounded bg-[#090414] border border-purple-700/60 text-sm text-white focus:outline-none focus:border-cyan-400"
               />
             </div>

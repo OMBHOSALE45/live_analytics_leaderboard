@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { resolveBroadcastSlateTheme } from '../utils/broadcastThemes';
+import { adminApiFetch } from '../utils/authApi';
 import ElectricVoltCasterDesk from './ElectricVoltCasterDesk';
 import {
   formatDayWeekTitle,
@@ -35,7 +36,10 @@ const BAND_CONFIGS = [
 export default function CastersDeskPanel({
   tournament = null,
   obsMode = false,
-  designPresetId = ''
+  designPresetId = '',
+  onUnauthorized = null,
+  onTournamentUpdated = null,
+  notify = null
 }) {
   const theme = resolveBroadcastSlateTheme(designPresetId);
   const cd = theme.casterDesk || {};
@@ -50,6 +54,8 @@ export default function CastersDeskPanel({
     : (resolveTournamentSubtitle(tournament?.schedule?.header || {}, details) || 'DAY 01');
   const defaultCaster1 = String(details.caster1Name || '').trim();
   const defaultCaster2 = String(details.caster2Name || '').trim();
+  const defaultHandle1 = String(details.caster1Handle || '').trim();
+  const defaultHandle2 = String(details.caster2Handle || '').trim();
 
   const [speedMode, setSpeedMode] = useState('normal');
   const [glowMode, setGlowMode] = useState('normal');
@@ -57,6 +63,7 @@ export default function CastersDeskPanel({
   const [transparentCams, setTransparentCams] = useState(obsMode);
   const [uiHidden, setUiHidden] = useState(obsMode);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [savingCasters, setSavingCasters] = useState(false);
 
   const [overrides, setOverrides] = useState({
     dayBadge: null,
@@ -66,6 +73,8 @@ export default function CastersDeskPanel({
     watermark: null,
     caster1: null,
     caster2: null,
+    handle1: null,
+    handle2: null,
     cam1Photo: '',
     cam2Photo: ''
   });
@@ -77,6 +86,33 @@ export default function CastersDeskPanel({
   const watermark = overrides.watermark !== null ? overrides.watermark : theme.label;
   const caster1 = overrides.caster1 !== null ? overrides.caster1 : defaultCaster1;
   const caster2 = overrides.caster2 !== null ? overrides.caster2 : defaultCaster2;
+  const handle1 = overrides.handle1 !== null ? overrides.handle1 : defaultHandle1;
+  const handle2 = overrides.handle2 !== null ? overrides.handle2 : defaultHandle2;
+
+  const handleSaveCasters = async (payload) => {
+    if (typeof onTournamentUpdated !== 'function') return;
+    setSavingCasters(true);
+    try {
+      const res = await adminApiFetch(
+        '/api/admin/tournament/details',
+        { method: 'POST', body: JSON.stringify(payload) },
+        onUnauthorized
+      );
+      setOverrides((prev) => ({
+        ...prev,
+        caster1: null,
+        caster2: null,
+        handle1: null,
+        handle2: null
+      }));
+      onTournamentUpdated(res);
+      if (typeof notify === 'function') notify('ok', 'Caster names & handles saved & pushed live');
+    } catch (err) {
+      if (typeof notify === 'function') notify('err', err?.message || 'Failed to save caster details');
+    } finally {
+      setSavingCasters(false);
+    }
+  };
 
   const previewWrapRef = useRef(null);
   const canvasRef = useRef(null);
@@ -260,6 +296,8 @@ export default function CastersDeskPanel({
         uiHidden={uiHidden}
         setUiHidden={setUiHidden}
         handlePhotoUpload={handlePhotoUpload}
+        onSaveCasters={typeof onTournamentUpdated === 'function' ? handleSaveCasters : null}
+        savingCasters={savingCasters}
       />
     );
   }
@@ -871,6 +909,21 @@ export default function CastersDeskPanel({
                 Upload Cam 2 Photo
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => handlePhotoUpload('cam2Photo', e)} />
               </label>
+              {typeof onTournamentUpdated === 'function' && (
+                <button
+                  type="button"
+                  disabled={savingCasters}
+                  onClick={() => handleSaveCasters({
+                    caster1Name: caster1,
+                    caster1Handle: handle1,
+                    caster2Name: caster2,
+                    caster2Handle: handle2
+                  })}
+                  className="px-3 py-1 rounded bg-cyan-500 text-[#091c2e] font-bold uppercase hover:brightness-110 transition disabled:opacity-60"
+                >
+                  {savingCasters ? 'Saving...' : 'Save to Live UI'}
+                </button>
+              )}
             </div>
             <button
               type="button"
@@ -882,6 +935,8 @@ export default function CastersDeskPanel({
                 watermark: null,
                 caster1: null,
                 caster2: null,
+                handle1: null,
+                handle2: null,
                 cam1Photo: '',
                 cam2Photo: ''
               })}
