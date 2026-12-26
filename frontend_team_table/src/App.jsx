@@ -1,21 +1,40 @@
 import { useEffect, useRef, useState } from 'react';
 
+const preloadedHealthLogos = new Set();
+function preloadHealthLogos(teams) {
+  if (typeof Image === 'undefined' || !Array.isArray(teams)) return;
+  for (const t of teams) {
+    const raw = String(t?.logo || '').trim();
+    if (!raw) continue;
+    const url = (/^(?:https?:|data:|blob:)/i.test(raw) || raw.startsWith('/api/') || raw.startsWith('/uploads/'))
+      ? raw
+      : `/api/roster/logo?file=${encodeURIComponent(raw)}`;
+    if (preloadedHealthLogos.has(url)) continue;
+    preloadedHealthLogos.add(url);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    if (typeof img.decode === 'function') img.decode().catch(() => {});
+  }
+}
+
 const DEFAULT_SQUAD = {
   clanTag: '1',
   fullName: 'TEAM 1',
   logoText: '1',
   logoUrl: null,
-  flagColors: ['#FF9933', '#138808'],
-  chakra: true,
+  flagColors: null,
+  chakra: false,
   players: [
-    { seat: 1, name: 'Player_1', kills: 0, weapon: 'fist', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
-    { seat: 2, name: 'Player_2', kills: 0, weapon: 'sniper', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
-    { seat: 3, name: 'Player_3', kills: 0, weapon: 'ar', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
-    { seat: 4, name: 'Player_4', kills: 0, weapon: 'ar', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
+    { seat: 1, name: 'Player_1', kills: 0, weapon: '', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
+    { seat: 2, name: 'Player_2', kills: 0, weapon: '', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
+    { seat: 3, name: 'Player_3', kills: 0, weapon: '', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
+    { seat: 4, name: 'Player_4', kills: 0, weapon: '', status: 'none', alive: true, hp: 100, hpState: 'ALIVE' },
   ],
 };
 
 function WeaponIcon({ weapon }) {
+  if (!weapon) return null;
   if (weapon === 'fist') {
     return (
       <div className="hb-weapon-slot" title="Melee / Fist">
@@ -93,7 +112,7 @@ function buildSquadState(team, spectatorHp) {
       seat: tp?.slot || tp?.seat || slotNum,
       name: tp?.name || `Player_${slotNum}`,
       kills: tp?.kills ?? 0,
-      weapon: tp?.weapon || (idx === 0 ? 'fist' : idx === 1 ? 'sniper' : 'ar'),
+      weapon: tp?.weapon || '',
       status: tp?.status || 'none',
       alive: isAlive,
       isRed,
@@ -114,7 +133,7 @@ function buildSquadState(team, spectatorHp) {
   const rawLogo = String(team.logo || '').trim();
   let logoUrl = null;
   if (rawLogo) {
-    if (/^(?:https?:|data:|blob:)/i.test(rawLogo) || rawLogo.startsWith('/api/')) {
+    if (/^(?:https?:|data:|blob:)/i.test(rawLogo) || rawLogo.startsWith('/api/') || rawLogo.startsWith('/uploads/')) {
       logoUrl = rawLogo;
     } else {
       logoUrl = `/api/roster/logo?file=${encodeURIComponent(rawLogo)}`;
@@ -126,8 +145,8 @@ function buildSquadState(team, spectatorHp) {
     fullName: rawName.toUpperCase(),
     logoText: tag.toLowerCase(),
     logoUrl,
-    flagColors: ['#FF9933', '#138808'],
-    chakra: true,
+    flagColors: Array.isArray(team.flagColors) && team.flagColors.length >= 2 ? team.flagColors : null,
+    chakra: Boolean(team.chakra),
     players,
   };
 }
@@ -200,13 +219,20 @@ export default function App() {
   const hasSeededElimsRef = useRef(false);
 
   useEffect(() => {
-    let ws;
-    let sse;
-    let reconnectTimer;
-    let pollInterval;
+    let ws = null;
+    let wsConnected = false;
+    let retryDelayMs = 1000;
+    let reconnectTimer = null;
+    let pollInterval = null;
     let cancelled = false;
-    let closeResetSent = false;
-    const shouldAutoReset = false;
+
+    // Claim design channel so design_sync.js does not open a duplicate WebSocket
+    if (typeof window !== 'undefined' && typeof window.__claimDesignChannel === 'function') {
+      window.__claimDesignChannel();
+    } else if (typeof window !== 'undefined') {
+      window.__ffwsDesignClaimed = true;
+    }
+
     const overlayKey = typeof window !== 'undefined'
       ? (new URLSearchParams(window.location.search).get('key') || '').trim()
       : '';
@@ -214,33 +240,6 @@ export default function App() {
       if (!overlayKey) return rawUrl;
       return `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}key=${encodeURIComponent(overlayKey)}`;
     };
-
-    const resetUrls = () => {
-      const urls = ['/api/match/reset'];
-      if (window.location.protocol === 'http:' && window.location.port !== '3001') {
-        const host = window.location.hostname || 'localhost';
-        urls.push(`http://${host}:3001/api/match/reset`);
-      }
-      return urls;
-    };
-
-    const sendResetOnClose = () => {
-      if (!shouldAutoReset || closeResetSent) return;
-      closeResetSent = true;
-      for (const url of resetUrls()) {
-        try {
-          if (navigator.sendBeacon && navigator.sendBeacon(url)) return;
-        } catch { }
-        try {
-          fetch(url, { method: 'POST', keepalive: true }).catch(() => { });
-        } catch { }
-      }
-    };
-
-    if (shouldAutoReset) {
-      window.addEventListener('pagehide', sendResetOnClose);
-      window.addEventListener('beforeunload', sendResetOnClose);
-    }
 
     const applyPayload = (data) => {
       if (cancelled || !data) return;
@@ -312,23 +311,24 @@ export default function App() {
         }
       }
       const hasTeams = Array.isArray(data.leaderboard) && data.leaderboard.length > 0;
+      if (hasTeams) preloadHealthLogos(data.leaderboard);
+      if (specTeam) preloadHealthLogos([specTeam]);
       if (hasTeams || specTeam || (specHp && Array.isArray(specHp.players) && specHp.players.length > 0)) {
         setLiveData(data);
         setHpLive(Boolean(specHp && Array.isArray(specHp.players) && specHp.players.length > 0));
       }
     };
 
-    const pollMatch = async () => {
+    const fetchInitialMatch = async () => {
       if (cancelled) return;
       const urls = [withKey('/api/match')];
       if (window.location.protocol === 'http:' && window.location.port !== '3001') {
         const host = window.location.hostname || 'localhost';
         urls.push(withKey(`http://${host}:3001/api/match`));
       }
-      urls.push(`/live_state.json?t=${Date.now()}`);
       for (const url of urls) {
         try {
-          const res = await fetch(url);
+          const res = await fetch(url, { cache: 'no-store' });
           if (res.ok) {
             const json = await res.json();
             if (json && (json.leaderboard || json.match || json.spectatorHp)) {
@@ -342,23 +342,52 @@ export default function App() {
       }
     };
 
+    const scheduleReconnect = () => {
+      if (cancelled || reconnectTimer !== null) return;
+      const wait = retryDelayMs;
+      retryDelayMs = Math.min(10000, Math.round(retryDelayMs * 1.6));
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        connectWebSocket();
+      }, wait);
+    };
+
     let wsCandidateIdx = 0;
     const connectWebSocket = () => {
       if (cancelled) return;
+      if (ws) {
+        try {
+          ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+          ws.close();
+        } catch { /* noop */ }
+        ws = null;
+      }
       try {
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const candidates = [withKey(`${proto}//${window.location.host}/ws`)];
+        const subParam = 'subscribe=leaderboard,design';
+        const primaryBase = withKey(`${proto}//${window.location.host}/ws`);
+        const candidates = [`${primaryBase}${primaryBase.includes('?') ? '&' : '?'}${subParam}`];
         if (window.location.protocol === 'http:' && window.location.port !== '3001') {
-          candidates.push(withKey(`ws://${window.location.hostname || 'localhost'}:3001`));
+          const altBase = withKey(`ws://${window.location.hostname || 'localhost'}:3001/ws`);
+          candidates.push(`${altBase}${altBase.includes('?') ? '&' : '?'}${subParam}`);
         }
-        const wsUrl = candidates[wsCandidateIdx % candidates.length];
-        ws = new WebSocket(wsUrl);
-        ws.onopen = () => {
+        const nextWs = new WebSocket(candidates[wsCandidateIdx % candidates.length]);
+        ws = nextWs;
+        nextWs.onopen = () => {
+          if (cancelled || ws !== nextWs) return;
+          wsConnected = true;
           wsCandidateIdx = 0;
+          retryDelayMs = 1000;
         };
-        ws.onmessage = (event) => {
+        nextWs.onmessage = (event) => {
           try {
             const msg = JSON.parse(event.data);
+            if (msg.type === 'design:update' && msg.data?.presetId) {
+              if (typeof window.__applyOverlayDesign === 'function') {
+                window.__applyOverlayDesign(msg.data.presetId);
+              }
+              return;
+            }
             if (msg.type === 'init' || msg.type === 'leaderboard:update') {
               applyPayload(msg.data);
             }
@@ -366,71 +395,52 @@ export default function App() {
             // Ignore malformed frames
           }
         };
-        ws.onclose = () => {
+        nextWs.onerror = () => {
+          wsConnected = false;
+        };
+        nextWs.onclose = () => {
+          if (ws !== nextWs) return;
+          ws = null;
+          wsConnected = false;
           if (!cancelled) {
             wsCandidateIdx = (wsCandidateIdx + 1) % candidates.length;
-            reconnectTimer = setTimeout(connectWebSocket, 2500);
+            scheduleReconnect();
           }
         };
-        ws.onerror = () => ws.close();
       } catch {
-        try {
-          sse = new EventSource(withKey('/api/stream'));
-          sse.onmessage = (e) => {
-            try {
-              const msg = JSON.parse(e.data);
-              if (msg.type === 'init' || msg.type === 'leaderboard:update') {
-                applyPayload(msg.data);
-              }
-            } catch { }
-          };
-        } catch { }
+        wsConnected = false;
+        scheduleReconnect();
       }
     };
 
-    const initSession = async () => {
-      if (shouldAutoReset) {
-        setLiveData(null);
-        setHpLive(false);
-        for (const url of resetUrls()) {
-          try {
-            const res = await fetch(url, { method: 'POST' });
-            if (res.ok) {
-              const data = await res.json();
-              if (!cancelled && data?.state) applyPayload(data.state);
-              break;
-            }
-          } catch { }
-        }
-      }
-      if (cancelled) return;
-      pollMatch();
-      pollInterval = setInterval(pollMatch, 500);
-      connectWebSocket();
-    };
-
-    initSession();
+    fetchInitialMatch();
+    connectWebSocket();
+    // Only poll HTTP while WebSocket is disconnected (keeps HTTP/1.1 slots free)
+    pollInterval = setInterval(() => {
+      if (!cancelled && !wsConnected) fetchInitialMatch();
+    }, 4000);
 
     return () => {
       cancelled = true;
-      window.removeEventListener('pagehide', sendResetOnClose);
-      window.removeEventListener('beforeunload', sendResetOnClose);
       clearInterval(pollInterval);
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      if (ws) ws.close();
-      if (sse) sse.close();
+      clearTimeout(reconnectTimer);
+      if (ws) {
+        try {
+          ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+          ws.close();
+        } catch { /* noop */ }
+        ws = null;
+      }
     };
   }, []);
 
   const lobbyTeams = Array.isArray(liveData?.leaderboard) ? liveData.leaderboard : [];
   const spectatorHp = liveData?.spectatorHp || liveData?.match?.spectatorHp || null;
   const spectatorTeam = liveData?.spectatorTeam || liveData?.match?.spectatorTeam || null;
-  // Strictly resolve ONLY the spectated team by ID — NEVER fall back to leaderboard[0] / leader
-  const matchedLobbyTeam = getTeamById(lobbyTeams, spectatedTeamId);
-  const spectatorMatchesId = Boolean(
-    spectatorTeam
-    && spectatedTeamId !== null
-    && String(spectatorTeam.id).trim() === String(spectatedTeamId).trim()
+  const activeTeam = spectatorTeam || (
+    Array.isArray(liveData?.leaderboard)
+      ? liveData.leaderboard.find((t) => t.isSpectated) || null
+      : null
   );
   const activeTeam = overrideTeam
     ? (matchedLobbyTeam ? { ...overrideTeam, ...matchedLobbyTeam } : overrideTeam)
@@ -644,29 +654,20 @@ export default function App() {
           </div>
         </div>
 
-        {/* Country Flag flush against Logo Block & Header Bar (outside the inset 3px L-outline) */}
-        <div className="team-flag-wrap absolute top-0 left-[126px] w-[96px] h-[54px] z-[4] overflow-hidden shadow-md bg-white flex flex-col justify-between">
-          <div className="w-full h-1/3" style={{ backgroundColor: squad.flagColors[0] }} />
-          <div className="w-full h-1/3 bg-white flex items-center justify-center relative">
-            {squad.chakra && (
-              <div className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#000080] flex items-center justify-center">
-                <div className="w-1 h-1 bg-[#000080] rounded-full" />
-              </div>
-            )}
+        {/* Country Flag Flush Next to Logo Block (rendered only when team provides flagColors) */}
+        {Array.isArray(squad.flagColors) && squad.flagColors.length >= 2 && (
+          <div className="absolute top-0 left-[126px] w-[96px] h-[54px] z-20 overflow-hidden shadow-md bg-white flex flex-col justify-between">
+            <div className="w-full h-1/3" style={{ backgroundColor: squad.flagColors[0] }} />
+            <div className="w-full h-1/3 bg-white flex items-center justify-center relative">
+              {squad.chakra && (
+                <div className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#000080] flex items-center justify-center">
+                  <div className="w-1 h-1 bg-[#000080] rounded-full" />
+                </div>
+              )}
+            </div>
+            <div className="w-full h-1/3" style={{ backgroundColor: squad.flagColors[1] }} />
           </div>
-          <div className="w-full h-1/3" style={{ backgroundColor: squad.flagColors[1] }} />
-        </div>
-
-        {/* Unified L-clipped sliding sweep across Logo Box + Name Bar ONLY */}
-        <div ref={slideClipRef} className="leader-slide-clip" aria-hidden="true">
-          <div className="leader-slide-tint" />
-          <div className="leader-slide-beam" />
-        </div>
-
-        {/* Plain crisp 3px L-shaped SVG perimeter (ZERO blur/glow/shadow) */}
-        <svg ref={outlineSvgRef} className="leader-l-outline" aria-hidden="true">
-          <path ref={outlinePathRef} className="outline-base" d="" />
-        </svg>
+        )}
       </div>
 
       {/* Squad Roster Rows (3-column grid: 46px slot | 1fr HP track | 56px solid kill col) */}

@@ -178,8 +178,66 @@
       transition: width 120ms linear, background 150ms ease;
     }
 
+    @keyframes ap-knocked-bleed-sweep {
+      0% { background-position: 0% 50%; filter: brightness(0.95); }
+      50% { background-position: 100% 50%; filter: brightness(1.25); }
+      100% { background-position: 0% 50%; filter: brightness(0.95); }
+    }
+
+    @keyframes ap-knocked-row-pulse {
+      0%, 100% { border-top-color: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.35); }
+      50% { border-top-color: #fca5a5; box-shadow: 0 0 16px rgba(239, 68, 68, 0.65); }
+    }
+
+    .hp-row.knocked {
+      background: #2b0a0d !important;
+      border-top-color: #ef4444 !important;
+      animation: ap-knocked-row-pulse 1.0s ease-in-out infinite !important;
+    }
+
+    .hp-row.knocked .hp-ghost {
+      background: rgba(239, 68, 68, 0.35) !important;
+    }
+
     .hp-row.knocked .hp-fill {
-      background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%);
+      background: linear-gradient(90deg, #dc2626 0%, #ef4444 50%, #dc2626 100%) !important;
+      background-size: 200% 100% !important;
+      animation: ap-knocked-bleed-sweep 1.0s ease-in-out infinite !important;
+      border-right: 2px solid #f87171 !important;
+      box-shadow: inset 0 0 18px rgba(239, 68, 68, 0.55) !important;
+    }
+
+    .hp-row.knocked .hp-text-light {
+      color: #fef2f2 !important;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85) !important;
+    }
+
+    .hp-row.knocked .hp-text-dark {
+      display: none !important;
+    }
+
+    .hp-knocked-badge {
+      display: none;
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1.1;
+      color: #fef2f2;
+      background: rgba(153, 27, 27, 0.92);
+      border: 1px solid #f87171;
+      border-radius: 2px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .hp-row.knocked .hp-knocked-badge {
+      display: inline-block;
     }
 
     .hp-text {
@@ -891,6 +949,7 @@
           </div>
           <div id="hp-text-light" class="hp-text hp-text-light">200/200</div>
           <div id="hp-text-dark" class="hp-text hp-text-dark">200/200</div>
+          <span id="hp-knocked-badge" class="hp-knocked-badge">KNOCKED</span>
         </div>
 
         <!-- Row 3: Armor Stack (Helmet + Vest) + Chamfered Weapon Stage -->
@@ -1113,6 +1172,7 @@
 
       gun1ImgEl.onerror = function () {
         gun1ImgEl.style.display = 'none';
+        delete gun1ImgEl.dataset.resolvedSrc;
         if (pendingPrimaryLabel) {
           gun1FallbackEl.textContent = pendingPrimaryLabel.toUpperCase();
           gun1FallbackEl.style.display = 'block';
@@ -1184,17 +1244,20 @@
         if (url) {
           gun1SvgEl.style.display = 'none';
           gun1FallbackEl.style.display = 'none';
-          if (gun1ImgEl.src !== url) {
+          if (gun1ImgEl.dataset.resolvedSrc !== url) {
+            gun1ImgEl.dataset.resolvedSrc = url;
             gun1ImgEl.src = url;
           }
           gun1ImgEl.style.display = 'block';
         } else if (label) {
           gun1SvgEl.style.display = 'none';
           gun1ImgEl.style.display = 'none';
+          delete gun1ImgEl.dataset.resolvedSrc;
           gun1FallbackEl.textContent = label.toUpperCase();
           gun1FallbackEl.style.display = 'block';
         } else {
           gun1ImgEl.style.display = 'none';
+          delete gun1ImgEl.dataset.resolvedSrc;
           gun1FallbackEl.style.display = 'none';
           gun1SvgEl.style.display = 'block';
         }
@@ -1229,13 +1292,15 @@
       }
 
       let lastConfirmedPlayer = null;
+      let lastArmorState = { key: '', helmet: null, vest: null };
 
       function applyView(view) {
         stageEl.classList.add('visible');
 
         const hp = Math.max(0, Math.min(200, Math.round(Number(view.hp ?? 200))));
         const pct = Math.max(0, Math.min(100, (hp / 200) * 100));
-        const isKnocked = String(view.state || '').toUpperCase() === 'KNOCKED';
+        const stUpper = String(view.state || '').toUpperCase();
+        const isKnocked = stUpper !== 'DEAD' && (stUpper === 'KNOCKED' || Boolean(view.isRed));
 
         nameEl.textContent = String(view.name || ('PLAYER ' + (view.slot || '')));
         killsEl.textContent = String(Math.max(0, Math.round(Number(view.kills ?? 0))));
@@ -1246,9 +1311,10 @@
         stageEl.style.setProperty('--hp-pct', pct.toFixed(2) + '%');
         hpRowEl.classList.toggle('knocked', isKnocked);
 
-        const defaultArmor = String(view.state || '').toUpperCase() === 'DEAD' ? 0 : 1;
-        setArmorLevel(helmetCellEl, helmetBarsEl, view.helmetLevel ?? view.helmet ?? defaultArmor);
-        setArmorLevel(vestCellEl, vestBarsEl, view.vestLevel ?? view.vest ?? defaultArmor);
+        const nextHelmet = view.helmetLevel ?? view.helmet;
+        const nextVest = view.vestLevel ?? view.vest;
+        setArmorLevel(helmetCellEl, helmetBarsEl, nextHelmet !== undefined && nextHelmet !== null ? nextHelmet : 0);
+        setArmorLevel(vestCellEl, vestBarsEl, nextVest !== undefined && nextVest !== null ? nextVest : 0);
 
         const weaponsObj = view.weapons && typeof view.weapons === 'object' ? view.weapons : null;
         const guns = Array.isArray(view.guns) ? view.guns : [view.primaryGun];
@@ -1260,6 +1326,24 @@
         if (initialTransparent === null && typeof view.transparentSlots === 'boolean') {
           applyTransparentMode(view.transparentSlots ? '1' : '0');
         }
+      }
+
+      function resolveArmorForPlayer(playerKey, rawHelmet, rawVest, liveState) {
+        if (lastArmorState.key !== playerKey) {
+          lastArmorState = { key: playerKey, helmet: null, vest: null };
+        }
+        if (liveState === 'DEAD') {
+          lastArmorState.helmet = 0;
+          lastArmorState.vest = 0;
+          return { helmet: 0, vest: 0 };
+        }
+        if (rawHelmet !== undefined && rawHelmet !== null && Number.isFinite(Number(rawHelmet))) {
+          lastArmorState.helmet = Number(rawHelmet);
+        }
+        if (rawVest !== undefined && rawVest !== null && Number.isFinite(Number(rawVest))) {
+          lastArmorState.vest = Number(rawVest);
+        }
+        return { helmet: lastArmorState.helmet, vest: lastArmorState.vest };
       }
 
       function resolveFromPayload(data) {
@@ -1274,6 +1358,14 @@
         if (ap && ap.slot) {
           const teamColor = String(ap.teamColor || specTeam?.colorName || '').toUpperCase();
           const slotNum = Number(ap.slot);
+          const playerKey = teamColor + ':' + slotNum;
+          const playerSwitched = Boolean(
+            lastConfirmedPlayer && (lastConfirmedPlayer.teamColor !== teamColor || lastConfirmedPlayer.slot !== slotNum)
+          );
+          if (playerSwitched) {
+            setPrimaryGunSlot(null);
+            lastArmorState = { key: playerKey, helmet: null, vest: null };
+          }
           const teamRec = leaderboard.find(function (t) {
             return String(t.colorName || '').toUpperCase() === teamColor;
           }) || (String(specTeam?.colorName || '').toUpperCase() === teamColor ? specTeam : null);
@@ -1288,7 +1380,10 @@
           const liveHp = hpEntry && typeof hpEntry.hp === 'number'
             ? Math.round(hpEntry.hp * 2)
             : (typeof ap.hp === 'number' ? Math.round(ap.hp) : (typeof ap.hpPct === 'number' ? Math.round(ap.hpPct * 2) : 200));
-          const liveState = String(hpEntry?.state || ap.state || (liveHp <= 0 ? 'DEAD' : 'ALIVE')).toUpperCase();
+          const rawState = String(hpEntry?.state || ap.state || (liveHp <= 0 ? 'DEAD' : 'ALIVE')).toUpperCase();
+          const isKnocked = rawState !== 'DEAD' && (Boolean(hpEntry && hpEntry.isRed) || rawState === 'KNOCKED');
+          const liveState = rawState === 'DEAD' ? 'DEAD' : (isKnocked ? 'KNOCKED' : rawState);
+          const armor = resolveArmorForPlayer(playerKey, ap.helmetLevel ?? ap.helmet, ap.vestLevel ?? ap.vest, liveState);
 
           const candidate = {
             teamColor: teamColor,
@@ -1297,8 +1392,9 @@
             kills: Number(matchedPlayer?.kills ?? ap.kills ?? 0),
             hp: liveState === 'DEAD' ? 0 : liveHp,
             state: liveState,
-            helmetLevel: ap.helmetLevel ?? ap.helmet ?? (liveState === 'DEAD' ? 0 : 1),
-            vestLevel: ap.vestLevel ?? ap.vest ?? (liveState === 'DEAD' ? 0 : 1),
+            isRed: isKnocked,
+            helmetLevel: armor.helmet,
+            vestLevel: armor.vest,
             weapons: ap.weapons || null,
             guns: ap.guns || [ap.primaryGun, ap.secondaryGun],
             character: ap.character || ap.characterUrl || null,
@@ -1312,6 +1408,7 @@
             return;
           }
           if (lastConfirmedPlayer && lastConfirmedPlayer.teamColor === candidate.teamColor && lastConfirmedPlayer.slot === candidate.slot) {
+            lastConfirmedPlayer = candidate;
             applyView(candidate);
             return;
           }
@@ -1326,9 +1423,12 @@
               || specHpPlayers[lastConfirmedPlayer.slot - 1]
               || null;
             if (hpEntry && typeof hpEntry.hp === 'number') {
+              const rawSt = String(hpEntry.state || 'ALIVE').toUpperCase();
+              const isK = rawSt !== 'DEAD' && (Boolean(hpEntry.isRed) || rawSt === 'KNOCKED');
               lastConfirmedPlayer = Object.assign({}, lastConfirmedPlayer, {
-                hp: hpEntry.state === 'DEAD' ? 0 : Math.round(hpEntry.hp * 2),
-                state: String(hpEntry.state || 'ALIVE').toUpperCase()
+                hp: rawSt === 'DEAD' ? 0 : Math.round(hpEntry.hp * 2),
+                state: rawSt === 'DEAD' ? 'DEAD' : (isK ? 'KNOCKED' : rawSt),
+                isRed: isK
               });
               applyView(lastConfirmedPlayer);
             }
@@ -1337,6 +1437,8 @@
           // Team switched or eliminated with no confirmed slot yet -> fade out cleanly
           if (specTeam && (teamEliminated || !sameTeamColor)) {
             lastConfirmedPlayer = null;
+            lastArmorState = { key: '', helmet: null, vest: null };
+            setPrimaryGunSlot(null);
             if (autohide) stageEl.classList.remove('visible');
           }
         }
@@ -1347,15 +1449,22 @@
           const fbSlot = Number(firstAlive?.slot || 1);
           const hpEntry = specHpPlayers.find(function (h) { return Number(h.slot) === fbSlot; }) || specHpPlayers[fbSlot - 1] || null;
           const fbHp = hpEntry && typeof hpEntry.hp === 'number' ? Math.round(hpEntry.hp * 2) : Math.round(Number(firstAlive?.hp ?? 100) * 2);
-          const fbState = String(hpEntry?.state || firstAlive?.hpState || (fbHp <= 0 ? 'DEAD' : 'ALIVE')).toUpperCase();
+          const rawFbState = String(hpEntry?.state || firstAlive?.hpState || (fbHp <= 0 ? 'DEAD' : 'ALIVE')).toUpperCase();
+          const fbKnocked = rawFbState !== 'DEAD' && (Boolean(hpEntry && hpEntry.isRed) || rawFbState === 'KNOCKED');
+          const fbState = rawFbState === 'DEAD' ? 'DEAD' : (fbKnocked ? 'KNOCKED' : rawFbState);
           if (fbState !== 'DEAD' || !autohide) {
+            const fbKey = String(specTeam.colorName || '').toUpperCase() + ':' + fbSlot;
+            const fbArmor = resolveArmorForPlayer(fbKey, null, null, fbState);
             applyView({
               teamColor: String(specTeam.colorName || '').toUpperCase(),
               slot: fbSlot,
               name: firstAlive?.name || ('Player_' + fbSlot),
               kills: Number(firstAlive?.kills || 0),
               hp: fbState === 'DEAD' ? 0 : fbHp,
-              state: fbState
+              state: fbState,
+              isRed: fbKnocked,
+              helmetLevel: fbArmor.helmet,
+              vestLevel: fbArmor.vest
             });
           }
         }
@@ -1417,6 +1526,15 @@
         } catch (_) {
           scheduleReconnect();
         }
+      }
+
+      if (params.get('preview') !== '1') {
+        fetch(streamOrigin + '/api/match' + keyQs, { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (body) {
+            if (body) resolveFromPayload(body.data ? body.data : body);
+          })
+          .catch(function () {});
       }
 
       connectStream();

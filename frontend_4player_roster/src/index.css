@@ -89,3 +89,29 @@ body,
 .status-mixed {
   background: linear-gradient(135deg, #ff4668 50%, #7a7a8c 50%);
 }
+
+@keyframes top4-elim-flash {
+  0% {
+    opacity: 1;
+    filter: grayscale(0) brightness(1.1);
+    transform: scale(1);
+  }
+  25% {
+    opacity: 0.95;
+    filter: grayscale(0.4) brightness(0.95);
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 0.28;
+    filter: grayscale(1) brightness(0.65);
+    transform: scale(0.94) translateY(6px);
+  }
+}
+
+.top4-card-eliminated {
+  animation: top4-elim-flash 1.4s ease-out forwards;
+}
+
+.top4-card-transition {
+  transition: transform 280ms ease, opacity 280ms ease;
+}
