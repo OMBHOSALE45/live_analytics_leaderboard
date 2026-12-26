@@ -603,6 +603,18 @@ export class ScoreboardStore {
     };
   }
 
+  _shouldAcceptSpectatorHp(incoming) {
+    if (!incoming || typeof incoming !== 'object') return false;
+    const cur = this.spectatorHp;
+    if (!cur || typeof cur !== 'object') return true;
+    const sameStream = String(incoming.streamId || '') === String(cur.streamId || '');
+    const sameBoot = incoming.bootId !== undefined && cur.bootId !== undefined && incoming.bootId === cur.bootId;
+    if (sameStream && sameBoot && Number.isFinite(Number(incoming.seq)) && Number.isFinite(Number(cur.seq))) {
+      return Number(incoming.seq) >= Number(cur.seq);
+    }
+    return true;
+  }
+
   _resolveActivePlayer(rawActive) {
     if (!rawActive || typeof rawActive !== 'object') return null;
     const rawColor = rawActive.teamColor || rawActive.colorName || this.spectatorTeam?.colorName;
@@ -619,10 +631,18 @@ export class ScoreboardStore {
 
     const hpList = Array.isArray(this.spectatorHp?.players) ? this.spectatorHp.players : [];
     const hpEntry = hpList.find(h => Number(h.slot) === slot) || hpList[slot - 1] || null;
-    const hpVal = hpEntry && typeof hpEntry.hp === 'number'
-      ? Math.max(0, Math.min(200, Math.round(hpEntry.hp * 2)))
-      : (typeof rawActive.hp === 'number' ? Math.max(0, Math.min(200, Math.round(rawActive.hp))) : (matchedPl?.alive === false ? 0 : 200));
-    const state = String(hpEntry?.state || rawActive.state || (hpVal <= 0 ? 'DEAD' : 'ALIVE'));
+    const rawHpPct = hpEntry && Number.isFinite(Number(hpEntry.hp)) ? Number(hpEntry.hp) : null;
+    const hpPct = rawHpPct !== null
+      ? Math.max(0, Math.min(100, rawHpPct))
+      : (Number.isFinite(Number(rawActive.hpPct))
+          ? Math.max(0, Math.min(100, Number(rawActive.hpPct)))
+          : (typeof rawActive.hp === 'number'
+              ? Math.max(0, Math.min(100, rawActive.hp / 2))
+              : (matchedPl?.alive === false ? 0 : 100)));
+    const hpVal = Math.max(0, Math.min(200, Math.round(hpPct * 2)));
+    const rawState = String(hpEntry?.state || rawActive.state || (hpVal <= 0 ? 'DEAD' : 'ALIVE')).toUpperCase();
+    const isRed = rawState !== 'DEAD' && Boolean(hpEntry?.isRed ?? rawActive.isRed ?? (rawState === 'KNOCKED'));
+    const state = rawState === 'DEAD' ? 'DEAD' : (isRed ? 'KNOCKED' : rawState);
 
     const samePrev = this.activePlayer && this.activePlayer.teamColor === teamColor && Number(this.activePlayer.slot) === slot;
     const defaultArmor = state === 'DEAD' ? 0 : 1;
@@ -652,7 +672,9 @@ export class ScoreboardStore {
       name: matchedPl?.name || resolvedIdentity.players[slot - 1] || rawActive.name || `Player_${slot}`,
       kills: Number(matchedPl?.kills ?? rawActive.kills ?? 0),
       hp: state === 'DEAD' ? 0 : hpVal,
+      hpPct: state === 'DEAD' ? 0 : Math.round(hpPct * 10) / 10,
       state,
+      isRed,
       helmetLevel: resolvedHelmet,
       vestLevel: resolvedVest,
       ...(weaponsVal ? { weapons: weaponsVal } : (samePrev && this.activePlayer.weapons ? { weapons: this.activePlayer.weapons } : {})),
@@ -675,7 +697,7 @@ export class ScoreboardStore {
       this.matchId = payload.matchId || this.matchId;
       this.status = 'LIVE';
       this.lastSyncTime = nowIso;
-      if (payload.spectatorHp) {
+      if (payload.spectatorHp && this._shouldAcceptSpectatorHp(payload.spectatorHp)) {
         this.spectatorHp = payload.spectatorHp;
       }
       if (Array.isArray(payload.spectatedPlayerNames) && payload.spectatedPlayerNames.length > 0) {
@@ -756,7 +778,7 @@ export class ScoreboardStore {
     this.matchId = payload.matchId || this.matchId;
     this.status = 'LIVE';
     this.lastSyncTime = nowIso;
-    if (payload.spectatorHp) {
+    if (payload.spectatorHp && this._shouldAcceptSpectatorHp(payload.spectatorHp)) {
       this.spectatorHp = payload.spectatorHp;
     }
 

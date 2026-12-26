@@ -2630,7 +2630,7 @@
 
 /* Shared Active Player knocked bleeding-red HP bar override across all 10 themes */
 [data-design] .hp-row.knocked {
-  background: #2b0a0d !important;
+  background: #12080a !important;
   border-top-color: #ef4444 !important;
 }
 
@@ -2653,6 +2653,738 @@
 
 [data-design] .hp-row.knocked .hp-text-dark {
   display: none !important;
+}
+
+/* ============================================================================
+   GAME & MAP CORNER BADGE (/overlays/game_badge.html)
+   Exact same diagonal folded-ribbon layout (500x135).
+   Celestial Amethyst keeps the original palette verbatim; all other 9 designs
+   swap colors, glows, crest & fonts to match their theme identity.
+   ============================================================================ */
+
+html[data-design="theme-8-celestial-amethyst"] {
+  --gb-bg-1: #1b0a38;
+  --gb-bg-2: #110625;
+  --gb-bg-3: #090316;
+  --gb-aura: #9333ea;
+  --gb-aura-op: 0.32;
+  --gb-rib-1: #f7b267;
+  --gb-rib-2: #fde68a;
+  --gb-rib-3: #f7b267;
+  --gb-rib-fold: #8a4b12;
+  --gb-rib-hi: rgba(255, 251, 235, 0.55);
+  --gb-rib-ink: #140624;
+  --gb-rib-ink-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  --gb-acc-1: #c084fc;
+  --gb-acc-2: #7e22ce;
+  --gb-acc-solid: #a855f7;
+  --gb-line-top: rgba(192, 132, 252, 0.32);
+  --gb-line-bot: rgba(247, 178, 103, 0.32);
+  --gb-topo: rgba(216, 180, 254, 0.12);
+  --gb-dots: #fde68a;
+  --gb-num-color: #faf5ff;
+  --gb-num-shadow: 0 3px 10px rgba(0, 0, 0, 0.85), 0 0 12px rgba(192, 132, 252, 0.35);
+  --gb-vert-color: #faf5ff;
+  --gb-map-color: #faf5ff;
+  --gb-map-shadow: 0 3px 12px rgba(0, 0, 0, 0.9), 0 0 18px rgba(179, 102, 255, 0.45);
+  --gb-sub-color: #fde68a;
+  --gb-sub-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  --gb-stage-shadow: drop-shadow(0 8px 18px rgba(5, 1, 14, 0.82)) drop-shadow(0 0 14px rgba(168, 85, 247, 0.26));
+  --gb-crest-bg: #180833;
+  --gb-crest-stroke: #a855f7;
+  --gb-crest-crown: #fde68a;
+  --gb-crest-gem: #f7b267;
+  --gb-font-display: 'Barlow Condensed', 'Chakra Petch', 'Segoe UI', Arial, sans-serif;
+  --gb-font-sub: 'Chakra Petch', 'Barlow Condensed', sans-serif;
+  --gb-map-style: italic;
+  --gb-map-base-px: 58;
+}
+
+html[data-design="jolly-roger"] {
+  --gb-bg-1: #2b2420;
+  --gb-bg-2: #191513;
+  --gb-bg-3: #0b0908;
+  --gb-aura: #9e1b1b;
+  --gb-aura-op: 0.3;
+  --gb-rib-1: #7d1212;
+  --gb-rib-2: #c82b2b;
+  --gb-rib-3: #8e1616;
+  --gb-rib-fold: #3c0707;
+  --gb-rib-hi: rgba(245, 242, 236, 0.42);
+  --gb-rib-ink: #f5f2ec;
+  --gb-rib-ink-shadow: 0 1px 3px rgba(0, 0, 0, 0.78);
+  --gb-acc-1: #d4af37;
+  --gb-acc-2: #8c6b1c;
+  --gb-acc-solid: #7c756d;
+  --gb-line-top: rgba(180, 170, 158, 0.46);
+  --gb-line-bot: rgba(212, 175, 55, 0.5);
+  --gb-topo: rgba(212, 175, 55, 0.14);
+  --gb-dots: #d4af37;
+  --gb-num-color: #f5f2ec;
+  --gb-num-shadow: 0 3px 10px rgba(0, 0, 0, 0.9), 0 0 10px rgba(158, 27, 27, 0.38);
+  --gb-vert-color: #d9d1c7;
+  --gb-map-color: #f5f2ec;
+  --gb-map-shadow: 0 3px 10px rgba(0, 0, 0, 0.95), 0 0 12px rgba(200, 43, 43, 0.35);
+  --gb-sub-color: #e6c66a;
+  --gb-sub-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  --gb-stage-shadow: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.88));
+  --gb-crest-bg: #181412;
+  --gb-crest-stroke: #d4af37;
+  --gb-crest-crown: #f5f2ec;
+  --gb-crest-gem: #c82b2b;
+  --gb-font-display: 'Cinzel', 'Barlow Condensed', serif;
+  --gb-font-sub: 'Barlow Condensed', sans-serif;
+  --gb-map-style: normal;
+  --gb-map-base-px: 42;
+}
+
+html[data-design="samurai"] {
+  --gb-bg-1: #faf1dc;
+  --gb-bg-2: #efe0bf;
+  --gb-bg-3: #dcc292;
+  --gb-aura: #d4ab4e;
+  --gb-aura-op: 0.28;
+  --gb-rib-1: #7d1212;
+  --gb-rib-2: #b82420;
+  --gb-rib-3: #9e1b1b;
+  --gb-rib-fold: #4a0a0a;
+  --gb-rib-hi: rgba(250, 240, 216, 0.55);
+  --gb-rib-ink: #faf0d8;
+  --gb-rib-ink-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  --gb-acc-1: #d4ab4e;
+  --gb-acc-2: #8c6418;
+  --gb-acc-solid: #1b1412;
+  --gb-line-top: rgba(158, 27, 27, 0.62);
+  --gb-line-bot: rgba(140, 100, 24, 0.65);
+  --gb-topo: rgba(27, 20, 18, 0.12);
+  --gb-dots: #9e1b1b;
+  --gb-num-color: #1b1412;
+  --gb-num-shadow: 0 2px 0 rgba(250, 240, 216, 0.85);
+  --gb-vert-color: #7c1717;
+  --gb-map-color: #181110;
+  --gb-map-shadow: 0 2px 0 rgba(250, 240, 216, 0.9);
+  --gb-sub-color: #8c1717;
+  --gb-sub-shadow: 0 1px 0 rgba(255, 250, 240, 0.85);
+  --gb-stage-shadow: drop-shadow(0 7px 14px rgba(18, 12, 10, 0.55));
+  --gb-crest-bg: #1b1412;
+  --gb-crest-stroke: #d4ab4e;
+  --gb-crest-crown: #faf0d8;
+  --gb-crest-gem: #c92626;
+  --gb-font-display: 'Barlow Condensed', 'Oswald', sans-serif;
+  --gb-font-sub: 'Barlow Condensed', sans-serif;
+  --gb-map-style: italic;
+  --gb-map-base-px: 56;
+}
+
+html[data-design="theme-4-frost"] {
+  --gb-bg-1: #f4fbff;
+  --gb-bg-2: #d3eefc;
+  --gb-bg-3: #9dd8f5;
+  --gb-aura: #ffffff;
+  --gb-aura-op: 0.55;
+  --gb-rib-1: #023e8a;
+  --gb-rib-2: #0077b6;
+  --gb-rib-3: #0096c7;
+  --gb-rib-fold: #02204a;
+  --gb-rib-hi: rgba(255, 255, 255, 0.72);
+  --gb-rib-ink: #ffffff;
+  --gb-rib-ink-shadow: 0 1px 3px rgba(2, 32, 74, 0.65);
+  --gb-acc-1: #90e0ef;
+  --gb-acc-2: #0096c7;
+  --gb-acc-solid: #023e8a;
+  --gb-line-top: rgba(255, 255, 255, 0.95);
+  --gb-line-bot: rgba(2, 62, 138, 0.45);
+  --gb-topo: rgba(0, 119, 182, 0.16);
+  --gb-dots: #023e8a;
+  --gb-num-color: #023e8a;
+  --gb-num-shadow: 0 2px 0 rgba(255, 255, 255, 0.9);
+  --gb-vert-color: #0077b6;
+  --gb-map-color: #062244;
+  --gb-map-shadow: 0 2px 0 rgba(255, 255, 255, 0.92);
+  --gb-sub-color: #0077b6;
+  --gb-sub-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+  --gb-stage-shadow: drop-shadow(0 8px 16px rgba(2, 62, 138, 0.34));
+  --gb-crest-bg: #023e8a;
+  --gb-crest-stroke: #ffffff;
+  --gb-crest-crown: #e0f7ff;
+  --gb-crest-gem: #48cae4;
+  --gb-font-display: 'Exo 2', 'Barlow Condensed', sans-serif;
+  --gb-font-sub: 'Exo 2', sans-serif;
+  --gb-map-style: italic;
+  --gb-map-base-px: 48;
+}
+
+html[data-design="theme-ff-old-winterlands"] {
+  --gb-bg-1: #1e4675;
+  --gb-bg-2: #112a4a;
+  --gb-bg-3: #08172b;
+  --gb-aura: #6ce5ff;
+  --gb-aura-op: 0.28;
+  --gb-rib-1: #b91c1c;
+  --gb-rib-2: #ef4444;
+  --gb-rib-3: #d92638;
+  --gb-rib-fold: #6b0f1a;
+  --gb-rib-hi: rgba(255, 240, 200, 0.65);
+  --gb-rib-ink: #ffffff;
+  --gb-rib-ink-shadow: 0 1px 3px rgba(60, 4, 10, 0.72);
+  --gb-acc-1: #9be1ff;
+  --gb-acc-2: #0284c7;
+  --gb-acc-solid: #ffb703;
+  --gb-line-top: rgba(244, 250, 255, 0.85);
+  --gb-line-bot: rgba(108, 229, 255, 0.55);
+  --gb-topo: rgba(155, 225, 255, 0.16);
+  --gb-dots: #ffe082;
+  --gb-num-color: #f4faff;
+  --gb-num-shadow: 0 3px 10px rgba(0, 0, 0, 0.82), 0 0 12px rgba(108, 229, 255, 0.42);
+  --gb-vert-color: #9be1ff;
+  --gb-map-color: #ffffff;
+  --gb-map-shadow: 0 3px 10px rgba(0, 0, 0, 0.88), 0 0 14px rgba(108, 229, 255, 0.35);
+  --gb-sub-color: #ffe082;
+  --gb-sub-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  --gb-stage-shadow: drop-shadow(0 8px 18px rgba(4, 12, 24, 0.78)) drop-shadow(0 0 12px rgba(108, 229, 255, 0.25));
+  --gb-crest-bg: #0f2542;
+  --gb-crest-stroke: #9be1ff;
+  --gb-crest-crown: #ffe082;
+  --gb-crest-gem: #d92638;
+  --gb-font-display: 'Oswald', 'Barlow Condensed', sans-serif;
+  --gb-font-sub: 'Montserrat', sans-serif;
+  --gb-map-style: italic;
+  --gb-map-base-px: 52;
+}
+
+html[data-design="vice-city"] {
+  --gb-bg-1: #47125c;
+  --gb-bg-2: #22083d;
+  --gb-bg-3: #0e0320;
+  --gb-aura: #ff2e97;
+  --gb-aura-op: 0.36;
+  --gb-rib-1: #ff9a44;
+  --gb-rib-2: #ff2e97;
+  --gb-rib-3: #b5179e;
+  --gb-rib-fold: #4f093d;
+  --gb-rib-hi: rgba(255, 232, 163, 0.72);
+  --gb-rib-ink: #160324;
+  --gb-rib-ink-shadow: 0 1px 0 rgba(255, 224, 102, 0.48);
+  --gb-acc-1: #00f5d4;
+  --gb-acc-2: #00a8c6;
+  --gb-acc-solid: #00f5d4;
+  --gb-line-top: rgba(255, 154, 68, 0.7);
+  --gb-line-bot: rgba(0, 245, 212, 0.65);
+  --gb-topo: rgba(0, 245, 212, 0.16);
+  --gb-dots: #ffe066;
+  --gb-num-color: #ffffff;
+  --gb-num-shadow: 0 3px 10px rgba(0, 0, 0, 0.85), 0 0 14px rgba(255, 46, 151, 0.55);
+  --gb-vert-color: #00f5d4;
+  --gb-map-color: #fff8e7;
+  --gb-map-shadow: 0 3px 12px rgba(0, 0, 0, 0.9), 0 0 16px rgba(0, 245, 212, 0.48);
+  --gb-sub-color: #ffe066;
+  --gb-sub-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+  --gb-stage-shadow: drop-shadow(0 8px 18px rgba(10, 2, 24, 0.86)) drop-shadow(0 0 14px rgba(255, 46, 151, 0.3));
+  --gb-crest-bg: #21073c;
+  --gb-crest-stroke: #00f5d4;
+  --gb-crest-crown: #ffe066;
+  --gb-crest-gem: #ff2e97;
+  --gb-font-display: 'Teko', 'Bebas Neue', sans-serif;
+  --gb-font-sub: 'Rajdhani', sans-serif;
+  --gb-map-style: italic;
+  --gb-map-base-px: 66;
+}
+
+html[data-design="arctic-titanium"] {
+  --gb-bg-1: #1f3d63;
+  --gb-bg-2: #0f213b;
+  --gb-bg-3: #060f1d;
+  --gb-aura: #38bdf8;
+  --gb-aura-op: 0.32;
+  --gb-rib-1: #0284c7;
+  --gb-rib-2: #7dd3fc;
+  --gb-rib-3: #e0f2fe;
+  --gb-rib-fold: #063963;
+  --gb-rib-hi: rgba(255, 255, 255, 0.8);
+  --gb-rib-ink: #041322;
+  --gb-rib-ink-shadow: 0 1px 0 rgba(255, 255, 255, 0.48);
+  --gb-acc-1: #e2e8f0;
+  --gb-acc-2: #64748b;
+  --gb-acc-solid: #38bdf8;
+  --gb-line-top: rgba(224, 242, 254, 0.65);
+  --gb-line-bot: rgba(56, 189, 248, 0.55);
+  --gb-topo: rgba(125, 211, 252, 0.16);
+  --gb-dots: #e0f2fe;
+  --gb-num-color: #f0f9ff;
+  --gb-num-shadow: 0 3px 10px rgba(0, 0, 0, 0.82), 0 0 12px rgba(56, 189, 248, 0.45);
+  --gb-vert-color: #7dd3fc;
+  --gb-map-color: #f0f9ff;
+  --gb-map-shadow: 0 3px 12px rgba(0, 0, 0, 0.88), 0 0 14px rgba(56, 189, 248, 0.4);
+  --gb-sub-color: #7dd3fc;
+  --gb-sub-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  --gb-stage-shadow: drop-shadow(0 8px 18px rgba(3, 10, 22, 0.85)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.28));
+  --gb-crest-bg: #0b192e;
+  --gb-crest-stroke: #38bdf8;
+  --gb-crest-crown: #e0f2fe;
+  --gb-crest-gem: #0284c7;
+  --gb-font-display: 'Exo 2', 'Rajdhani', sans-serif;
+  --gb-font-sub: 'Rajdhani', sans-serif;
+  --gb-map-style: italic;
+  --gb-map-base-px: 48;
+}
+
+html[data-design="hyper-street"] {
+  --gb-bg-1: #2a175a;
+  --gb-bg-2: #160c2e;
+  --gb-bg-3: #0a0518;
+  --gb-aura: #ff2e63;
+  --gb-aura-op: 0.34;
+  --gb-rib-1: #f59e0b;
+  --gb-rib-2: #ffe600;
+  --gb-rib-3: #ffea33;
+  --gb-rib-fold: #9a3412;
+  --gb-rib-hi: rgba(255, 255, 255, 0.68);
+  --gb-rib-ink: #140c29;
+  --gb-rib-ink-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  --gb-acc-1: #ff2e63;
+  --gb-acc-2: #be123c;
+  --gb-acc-solid: #00f5d4;
+  --gb-line-top: rgba(255, 230, 0, 0.82);
+  --gb-line-bot: rgba(255, 46, 99, 0.78);
+  --gb-topo: rgba(0, 245, 212, 0.16);
+  --gb-dots: #ffe600;
+  --gb-num-color: #ffe600;
+  --gb-num-shadow: 3px 3px 0 #ff2e63;
+  --gb-vert-color: #00f5d4;
+  --gb-map-color: #ffffff;
+  --gb-map-shadow: 3px 3px 0 #ff2e63;
+  --gb-sub-color: #00f5d4;
+  --gb-sub-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+  --gb-stage-shadow: drop-shadow(4px 4px 0 rgba(255, 46, 99, 0.62)) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.75));
+  --gb-crest-bg: #140c29;
+  --gb-crest-stroke: #ffe600;
+  --gb-crest-crown: #00f5d4;
+  --gb-crest-gem: #ff2e63;
+  --gb-font-display: 'Chakra Petch', 'Teko', sans-serif;
+  --gb-font-sub: 'Chakra Petch', sans-serif;
+  --gb-map-style: italic;
+  --gb-map-base-px: 44;
+}
+
+html[data-design="obsidian-gold"] {
+  --gb-bg-1: #292014;
+  --gb-bg-2: #14100a;
+  --gb-bg-3: #070504;
+  --gb-aura: #f59e0b;
+  --gb-aura-op: 0.28;
+  --gb-rib-1: #b45309;
+  --gb-rib-2: #fef08a;
+  --gb-rib-3: #f59e0b;
+  --gb-rib-fold: #572b05;
+  --gb-rib-hi: rgba(255, 252, 230, 0.75);
+  --gb-rib-ink: #1a1002;
+  --gb-rib-ink-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  --gb-acc-1: #fbbf24;
+  --gb-acc-2: #78350f;
+  --gb-acc-solid: #d97706;
+  --gb-line-top: rgba(254, 240, 138, 0.6);
+  --gb-line-bot: rgba(245, 158, 11, 0.58);
+  --gb-topo: rgba(245, 158, 11, 0.14);
+  --gb-dots: #fef08a;
+  --gb-num-color: #fef08a;
+  --gb-num-shadow: 0 3px 10px rgba(0, 0, 0, 0.92), 0 0 12px rgba(245, 158, 11, 0.4);
+  --gb-vert-color: #f59e0b;
+  --gb-map-color: #fefce8;
+  --gb-map-shadow: 0 3px 12px rgba(0, 0, 0, 0.95), 0 0 14px rgba(245, 158, 11, 0.36);
+  --gb-sub-color: #fbbf24;
+  --gb-sub-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  --gb-stage-shadow: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 12px rgba(245, 158, 11, 0.22));
+  --gb-crest-bg: #110d08;
+  --gb-crest-stroke: #f59e0b;
+  --gb-crest-crown: #fef08a;
+  --gb-crest-gem: #b45309;
+  --gb-font-display: 'Cinzel', 'Barlow Condensed', serif;
+  --gb-font-sub: 'Rajdhani', sans-serif;
+  --gb-map-style: normal;
+  --gb-map-base-px: 42;
+}
+
+html[data-design="valkyrie-aero"] {
+  --gb-bg-1: #1f2533;
+  --gb-bg-2: #111520;
+  --gb-bg-3: #07090e;
+  --gb-aura: #ff2a4b;
+  --gb-aura-op: 0.3;
+  --gb-rib-1: #9f1239;
+  --gb-rib-2: #ff2a4b;
+  --gb-rib-3: #e11d48;
+  --gb-rib-fold: #4c0519;
+  --gb-rib-hi: rgba(248, 250, 252, 0.58);
+  --gb-rib-ink: #ffffff;
+  --gb-rib-ink-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+  --gb-acc-1: #f8fafc;
+  --gb-acc-2: #64748b;
+  --gb-acc-solid: #ff2a4b;
+  --gb-line-top: rgba(248, 250, 252, 0.42);
+  --gb-line-bot: rgba(255, 42, 75, 0.62);
+  --gb-topo: rgba(248, 250, 252, 0.1);
+  --gb-dots: #ff2a4b;
+  --gb-num-color: #ffffff;
+  --gb-num-shadow: 0 3px 10px rgba(0, 0, 0, 0.9), 0 0 12px rgba(255, 42, 75, 0.38);
+  --gb-vert-color: #cbd5e1;
+  --gb-map-color: #f8fafc;
+  --gb-map-shadow: 0 3px 12px rgba(0, 0, 0, 0.92), 0 0 14px rgba(255, 42, 75, 0.35);
+  --gb-sub-color: #fda4af;
+  --gb-sub-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  --gb-stage-shadow: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 12px rgba(255, 42, 75, 0.24));
+  --gb-crest-bg: #111520;
+  --gb-crest-stroke: #ff2a4b;
+  --gb-crest-crown: #f8fafc;
+  --gb-crest-gem: #e11d48;
+  --gb-font-display: 'Barlow Condensed', 'Chakra Petch', sans-serif;
+  --gb-font-sub: 'Chakra Petch', sans-serif;
+  --gb-map-style: italic;
+  --gb-map-base-px: 58;
+}
+
+/* ============================================================================
+   UNDER-MAP RECTANGULAR AD BANNER (/overlays/under_map_ad.html)
+   Clean broadcast rectangular frame themed distinctly for all 10 presets.
+   ============================================================================ */
+
+html[data-design="theme-8-celestial-amethyst"] {
+  --um-radius: 3px;
+  --um-bg: linear-gradient(125deg, #27104d 0%, #14072b 58%, #090316 100%);
+  --um-texture: radial-gradient(circle at 18% 50%, rgba(179, 102, 255, 0.24) 0%, transparent 56%), radial-gradient(circle at 92% 18%, rgba(247, 178, 103, 0.16) 0%, transparent 45%);
+  --um-border: 1.5px solid rgba(247, 178, 103, 0.78);
+  --um-inner-frame: rgba(192, 132, 252, 0.24);
+  --um-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.4), inset 0 -2px 0 rgba(76, 29, 149, 0.8);
+  --um-top-bar: linear-gradient(90deg, #9333ea 0%, #f7b267 45%, #fde68a 60%, #9333ea 100%);
+  --um-corner: #fde68a;
+  --um-logo-bg: linear-gradient(145deg, rgba(88, 28, 135, 0.58) 0%, rgba(16, 6, 36, 0.9) 100%);
+  --um-logo-glow: radial-gradient(circle at 50% 50%, rgba(192, 132, 252, 0.34) 0%, transparent 72%);
+  --um-logo-border: rgba(247, 178, 103, 0.45);
+  --um-divider: linear-gradient(180deg, transparent 0%, #f7b267 28%, #c084fc 72%, transparent 100%);
+  --um-accent: #f7b267;
+  --um-accent-2: #c084fc;
+  --um-tag-bg: rgba(147, 51, 234, 0.3);
+  --um-tag-border: rgba(247, 178, 103, 0.65);
+  --um-tag-text: #fde68a;
+  --um-text: #faf5ff;
+  --um-text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 14px rgba(179, 102, 255, 0.38);
+  --um-muted: rgba(216, 180, 254, 0.82);
+  --um-rule: rgba(247, 178, 103, 0.3);
+  --um-track-bg: rgba(255, 255, 255, 0.14);
+  --um-track-fill: linear-gradient(90deg, #b366ff 0%, #f7b267 60%, #fde68a 100%);
+  --um-glint: linear-gradient(110deg, transparent 32%, rgba(253, 230, 138, 0.24) 50%, transparent 68%);
+  --um-crest-bg: #210a46;
+  --um-crest-inner: #120529;
+  --um-crest-stroke: #fde68a;
+  --um-crest-accent: #a855f7;
+  --um-crest-fill: #f7b267;
+  --um-font-display: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
+  --um-font-sub: 'Chakra Petch', sans-serif;
+}
+
+html[data-design="jolly-roger"] {
+  --um-radius: 2px;
+  --um-bg: linear-gradient(135deg, #27211d 0%, #171311 55%, #0c0a09 100%);
+  --um-texture: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 14px), radial-gradient(circle at 18% 50%, rgba(158, 27, 27, 0.28) 0%, transparent 56%);
+  --um-border: 2px solid #7c756d;
+  --um-inner-frame: rgba(212, 175, 55, 0.24);
+  --um-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.9);
+  --um-top-bar: linear-gradient(90deg, #5c0d0d 0%, #c82b2b 36%, #d4af37 50%, #c82b2b 64%, #5c0d0d 100%);
+  --um-corner: #d4af37;
+  --um-logo-bg: linear-gradient(155deg, rgba(158, 27, 27, 0.28) 0%, rgba(10, 8, 7, 0.92) 100%);
+  --um-logo-glow: radial-gradient(circle at 50% 50%, rgba(200, 43, 43, 0.28) 0%, transparent 72%);
+  --um-logo-border: rgba(212, 175, 55, 0.45);
+  --um-divider: linear-gradient(180deg, transparent 0%, #9e1b1b 24%, #d4af37 50%, #9e1b1b 76%, transparent 100%);
+  --um-accent: #e03c31;
+  --um-accent-2: #d4af37;
+  --um-tag-bg: rgba(158, 27, 27, 0.36);
+  --um-tag-border: rgba(212, 175, 55, 0.65);
+  --um-tag-text: #f5f2ec;
+  --um-text: #f5f2ec;
+  --um-text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+  --um-muted: #c2bcb2;
+  --um-rule: rgba(194, 188, 178, 0.28);
+  --um-track-bg: rgba(255, 255, 255, 0.14);
+  --um-track-fill: linear-gradient(90deg, #9e1b1b 0%, #e03c31 55%, #d4af37 100%);
+  --um-glint: linear-gradient(110deg, transparent 32%, rgba(212, 175, 55, 0.2) 50%, transparent 68%);
+  --um-crest-bg: #181412;
+  --um-crest-inner: #0d0a09;
+  --um-crest-stroke: #d4af37;
+  --um-crest-accent: #9e1b1b;
+  --um-crest-fill: #f5f2ec;
+  --um-font-display: 'Cinzel', 'Barlow Condensed', serif;
+  --um-font-sub: 'Barlow Condensed', sans-serif;
+}
+
+html[data-design="samurai"] {
+  --um-radius: 1px;
+  --um-bg: linear-gradient(135deg, #fbf3e2 0%, #f1e2c2 58%, #e2cb9f 100%);
+  --um-texture: repeating-linear-gradient(90deg, rgba(124, 92, 32, 0.04) 0px, rgba(124, 92, 32, 0.04) 2px, transparent 2px, transparent 10px), radial-gradient(circle at 18% 50%, rgba(158, 27, 27, 0.1) 0%, transparent 60%);
+  --um-border: 2px solid #9e1b1b;
+  --um-inner-frame: rgba(212, 171, 78, 0.68);
+  --um-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.9), inset 0 -2px 0 rgba(124, 92, 32, 0.45);
+  --um-top-bar: linear-gradient(90deg, #1b1412 0%, #9e1b1b 22%, #d4ab4e 50%, #9e1b1b 78%, #1b1412 100%);
+  --um-corner: #9e1b1b;
+  --um-logo-bg: linear-gradient(150deg, #241917 0%, #140e0d 100%);
+  --um-logo-glow: radial-gradient(circle at 50% 50%, rgba(212, 171, 78, 0.25) 0%, transparent 72%);
+  --um-logo-border: rgba(212, 171, 78, 0.78);
+  --um-divider: linear-gradient(180deg, transparent 0%, #9e1b1b 25%, #d4ab4e 55%, #9e1b1b 80%, transparent 100%);
+  --um-accent: #9e1b1b;
+  --um-accent-2: #c89b3c;
+  --um-tag-bg: #9e1b1b;
+  --um-tag-border: #7c1717;
+  --um-tag-text: #faf0d8;
+  --um-text: #1a1210;
+  --um-text-shadow: 0 1px 0 rgba(255, 250, 240, 0.85);
+  --um-muted: #6e4f1c;
+  --um-rule: rgba(158, 27, 27, 0.28);
+  --um-track-bg: rgba(27, 20, 18, 0.16);
+  --um-track-fill: linear-gradient(90deg, #7c1717 0%, #b82420 65%, #d4ab4e 100%);
+  --um-glint: linear-gradient(110deg, transparent 32%, rgba(212, 171, 78, 0.32) 50%, transparent 68%);
+  --um-crest-bg: #2a1816;
+  --um-crest-inner: #140e0d;
+  --um-crest-stroke: #d4ab4e;
+  --um-crest-accent: #c92626;
+  --um-crest-fill: #faf0d8;
+  --um-font-display: 'Barlow Condensed', 'Oswald', sans-serif;
+  --um-font-sub: 'Barlow Condensed', sans-serif;
+}
+
+html[data-design="theme-4-frost"] {
+  --um-radius: 4px;
+  --um-bg: linear-gradient(135deg, #f4fbff 0%, #d8f0fc 56%, #ade0f7 100%);
+  --um-texture: linear-gradient(125deg, rgba(255, 255, 255, 0.65) 0%, transparent 28%, rgba(255, 255, 255, 0.35) 54%, transparent 72%);
+  --um-border: 2px solid #ffffff;
+  --um-inner-frame: rgba(0, 119, 182, 0.32);
+  --um-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 -2px 0 rgba(2, 62, 138, 0.35);
+  --um-top-bar: linear-gradient(90deg, #023e8a 0%, #0096c7 45%, #48cae4 62%, #023e8a 100%);
+  --um-corner: #023e8a;
+  --um-logo-bg: linear-gradient(145deg, #034599 0%, #022b61 100%);
+  --um-logo-glow: radial-gradient(circle at 50% 50%, rgba(72, 202, 228, 0.38) 0%, transparent 72%);
+  --um-logo-border: rgba(255, 255, 255, 0.85);
+  --um-divider: linear-gradient(180deg, transparent 0%, #0096c7 30%, #023e8a 70%, transparent 100%);
+  --um-accent: #0077b6;
+  --um-accent-2: #023e8a;
+  --um-tag-bg: #023e8a;
+  --um-tag-border: #0077b6;
+  --um-tag-text: #ffffff;
+  --um-text: #062244;
+  --um-text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92);
+  --um-muted: #1e4b72;
+  --um-rule: rgba(2, 62, 138, 0.24);
+  --um-track-bg: rgba(2, 62, 138, 0.16);
+  --um-track-fill: linear-gradient(90deg, #023e8a 0%, #0096c7 65%, #48cae4 100%);
+  --um-glint: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, 0.65) 50%, transparent 68%);
+  --um-crest-bg: #023e8a;
+  --um-crest-inner: #012554;
+  --um-crest-stroke: #ffffff;
+  --um-crest-accent: #48cae4;
+  --um-crest-fill: #90e0ef;
+  --um-font-display: 'Exo 2', 'Barlow Condensed', sans-serif;
+  --um-font-sub: 'Exo 2', sans-serif;
+}
+
+html[data-design="theme-ff-old-winterlands"] {
+  --um-radius: 4px;
+  --um-bg: linear-gradient(160deg, #1b426f 0%, #0f2745 58%, #09182b 100%);
+  --um-texture: radial-gradient(circle at 15% 18%, rgba(244, 250, 255, 0.22) 0%, transparent 32%), radial-gradient(circle at 82% 24%, rgba(108, 229, 255, 0.22) 0%, transparent 40%), radial-gradient(circle at 52% 88%, rgba(217, 38, 56, 0.16) 0%, transparent 45%);
+  --um-border: 2px solid #9be1ff;
+  --um-inner-frame: rgba(255, 224, 130, 0.26);
+  --um-shadow: inset 0 3px 0 rgba(244, 250, 255, 0.85), inset 0 -2px 0 rgba(9, 24, 43, 0.9);
+  --um-top-bar: linear-gradient(90deg, #f4faff 0%, #d92638 28%, #ffb703 50%, #d92638 72%, #f4faff 100%);
+  --um-corner: #ffe082;
+  --um-logo-bg: linear-gradient(155deg, rgba(217, 38, 56, 0.28) 0%, rgba(12, 28, 48, 0.92) 100%);
+  --um-logo-glow: radial-gradient(circle at 50% 50%, rgba(108, 229, 255, 0.3) 0%, transparent 72%);
+  --um-logo-border: rgba(155, 225, 255, 0.6);
+  --um-divider: linear-gradient(180deg, transparent 0%, #6ce5ff 26%, #ffb703 55%, #d92638 82%, transparent 100%);
+  --um-accent: #ffb703;
+  --um-accent-2: #6ce5ff;
+  --um-tag-bg: rgba(217, 38, 56, 0.88);
+  --um-tag-border: #ffe082;
+  --um-tag-text: #ffffff;
+  --um-text: #f4faff;
+  --um-text-shadow: 0 2px 8px rgba(0, 0, 0, 0.88), 0 0 10px rgba(108, 229, 255, 0.3);
+  --um-muted: #9be1ff;
+  --um-rule: rgba(155, 225, 255, 0.3);
+  --um-track-bg: rgba(255, 255, 255, 0.16);
+  --um-track-fill: linear-gradient(90deg, #d92638 0%, #ffb703 55%, #6ce5ff 100%);
+  --um-glint: linear-gradient(110deg, transparent 32%, rgba(244, 250, 255, 0.3) 50%, transparent 68%);
+  --um-crest-bg: #102948;
+  --um-crest-inner: #081629;
+  --um-crest-stroke: #9be1ff;
+  --um-crest-accent: #d92638;
+  --um-crest-fill: #ffe082;
+  --um-font-display: 'Oswald', 'Barlow Condensed', sans-serif;
+  --um-font-sub: 'Montserrat', sans-serif;
+}
+
+html[data-design="vice-city"] {
+  --um-radius: 3px;
+  --um-bg: linear-gradient(135deg, #431157 0%, #20073a 55%, #0d031f 100%);
+  --um-texture: repeating-linear-gradient(0deg, rgba(0, 245, 212, 0.04) 0px, rgba(0, 245, 212, 0.04) 1px, transparent 1px, transparent 4px), radial-gradient(circle at 85% 20%, rgba(255, 154, 68, 0.25) 0%, transparent 48%), radial-gradient(circle at 18% 55%, rgba(255, 46, 151, 0.28) 0%, transparent 55%);
+  --um-border: 1.5px solid rgba(255, 92, 168, 0.88);
+  --um-inner-frame: rgba(0, 245, 212, 0.28);
+  --um-shadow: inset 0 1px 0 rgba(255, 224, 102, 0.45), inset 0 -2px 0 rgba(0, 245, 212, 0.45);
+  --um-top-bar: linear-gradient(90deg, #ffe066 0%, #ff9a44 26%, #ff2e97 58%, #00f5d4 100%);
+  --um-corner: #00f5d4;
+  --um-logo-bg: linear-gradient(150deg, rgba(255, 46, 151, 0.28) 0%, rgba(18, 4, 38, 0.92) 100%);
+  --um-logo-glow: radial-gradient(circle at 50% 50%, rgba(0, 245, 212, 0.28) 0%, transparent 72%);
+  --um-logo-border: rgba(0, 245, 212, 0.55);
+  --um-divider: linear-gradient(180deg, transparent 0%, #ff9a44 22%, #ff2e97 52%, #00f5d4 82%, transparent 100%);
+  --um-accent: #00f5d4;
+  --um-accent-2: #ff2e97;
+  --um-tag-bg: rgba(255, 46, 151, 0.34);
+  --um-tag-border: #ff9a44;
+  --um-tag-text: #ffe066;
+  --um-text: #fff8e7;
+  --um-text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 14px rgba(255, 46, 151, 0.45);
+  --um-muted: #72efdd;
+  --um-rule: rgba(255, 46, 151, 0.36);
+  --um-track-bg: rgba(255, 255, 255, 0.14);
+  --um-track-fill: linear-gradient(90deg, #ffe066 0%, #ff2e97 52%, #00f5d4 100%);
+  --um-glint: linear-gradient(110deg, transparent 32%, rgba(0, 245, 212, 0.24) 50%, transparent 68%);
+  --um-crest-bg: #260740;
+  --um-crest-inner: #120324;
+  --um-crest-stroke: #00f5d4;
+  --um-crest-accent: #ff2e97;
+  --um-crest-fill: #ffe066;
+  --um-font-display: 'Teko', 'Bebas Neue', sans-serif;
+  --um-font-sub: 'Rajdhani', sans-serif;
+}
+
+html[data-design="arctic-titanium"] {
+  --um-radius: 2px;
+  --um-bg: linear-gradient(135deg, #1e3b60 0%, #0f213b 54%, #071120 100%);
+  --um-texture: linear-gradient(118deg, rgba(224, 242, 254, 0.12) 0%, transparent 32%, rgba(56, 189, 248, 0.12) 60%, transparent 80%);
+  --um-border: 1.5px solid #6aaae6;
+  --um-inner-frame: rgba(224, 242, 254, 0.22);
+  --um-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -2px 0 rgba(2, 132, 199, 0.55);
+  --um-top-bar: linear-gradient(90deg, #0284c7 0%, #38bdf8 40%, #e0f2fe 56%, #0284c7 100%);
+  --um-corner: #e0f2fe;
+  --um-logo-bg: linear-gradient(145deg, rgba(56, 189, 248, 0.22) 0%, rgba(6, 13, 25, 0.92) 100%);
+  --um-logo-glow: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.32) 0%, transparent 72%);
+  --um-logo-border: rgba(125, 211, 252, 0.52);
+  --um-divider: linear-gradient(180deg, transparent 0%, #e0f2fe 28%, #38bdf8 72%, transparent 100%);
+  --um-accent: #38bdf8;
+  --um-accent-2: #e0f2fe;
+  --um-tag-bg: rgba(2, 132, 199, 0.42);
+  --um-tag-border: #7dd3fc;
+  --um-tag-text: #e0f2fe;
+  --um-text: #f0f9ff;
+  --um-text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 12px rgba(56, 189, 248, 0.35);
+  --um-muted: #bae6fd;
+  --um-rule: rgba(125, 211, 252, 0.32);
+  --um-track-bg: rgba(255, 255, 255, 0.14);
+  --um-track-fill: linear-gradient(90deg, #0284c7 0%, #38bdf8 60%, #e0f2fe 100%);
+  --um-glint: linear-gradient(110deg, transparent 32%, rgba(224, 242, 254, 0.28) 50%, transparent 68%);
+  --um-crest-bg: #0c1d35;
+  --um-crest-inner: #060f1c;
+  --um-crest-stroke: #38bdf8;
+  --um-crest-accent: #94a3b8;
+  --um-crest-fill: #e0f2fe;
+  --um-font-display: 'Exo 2', 'Rajdhani', sans-serif;
+  --um-font-sub: 'Rajdhani', sans-serif;
+}
+
+html[data-design="hyper-street"] {
+  --um-radius: 0px;
+  --um-bg: linear-gradient(135deg, #271552 0%, #140c29 62%, #0c061b 100%);
+  --um-texture: radial-gradient(rgba(255, 230, 0, 0.14) 1px, transparent 1px) 0 0 / 10px 10px;
+  --um-border: 2px solid #ffe600;
+  --um-inner-frame: rgba(255, 46, 99, 0.42);
+  --um-shadow: inset 0 0 0 1px rgba(0, 245, 212, 0.35), inset 0 -3px 0 #ff2e63;
+  --um-top-bar: linear-gradient(90deg, #ff2e63 0%, #ff2e63 34%, #ffe600 34%, #ffe600 68%, #00f5d4 68%, #00f5d4 100%);
+  --um-corner: #00f5d4;
+  --um-logo-bg: linear-gradient(145deg, rgba(255, 46, 99, 0.28) 0%, rgba(16, 8, 34, 0.94) 100%);
+  --um-logo-glow: radial-gradient(circle at 50% 50%, rgba(255, 230, 0, 0.22) 0%, transparent 72%);
+  --um-logo-border: #ffe600;
+  --um-divider: linear-gradient(180deg, #ff2e63 0%, #ffe600 50%, #00f5d4 100%);
+  --um-accent: #ffe600;
+  --um-accent-2: #ff2e63;
+  --um-tag-bg: #ff2e63;
+  --um-tag-border: #ffe600;
+  --um-tag-text: #ffffff;
+  --um-text: #ffffff;
+  --um-text-shadow: 2px 2px 0 #ff2e63;
+  --um-muted: #00f5d4;
+  --um-rule: rgba(255, 230, 0, 0.38);
+  --um-track-bg: rgba(255, 255, 255, 0.16);
+  --um-track-fill: linear-gradient(90deg, #ff2e63 0%, #ffe600 55%, #00f5d4 100%);
+  --um-glint: linear-gradient(110deg, transparent 32%, rgba(255, 230, 0, 0.26) 50%, transparent 68%);
+  --um-crest-bg: #140c29;
+  --um-crest-inner: #0b0618;
+  --um-crest-stroke: #ffe600;
+  --um-crest-accent: #ff2e63;
+  --um-crest-fill: #00f5d4;
+  --um-font-display: 'Chakra Petch', 'Teko', sans-serif;
+  --um-font-sub: 'Chakra Petch', sans-serif;
+}
+
+html[data-design="obsidian-gold"] {
+  --um-radius: 2px;
+  --um-bg: linear-gradient(135deg, #241b10 0%, #110d08 55%, #070504 100%);
+  --um-texture: repeating-linear-gradient(45deg, rgba(245, 158, 11, 0.04) 0px, rgba(245, 158, 11, 0.04) 2px, transparent 2px, transparent 8px), radial-gradient(circle at 20% 50%, rgba(245, 158, 11, 0.2) 0%, transparent 56%);
+  --um-border: 1.5px solid #f59e0b;
+  --um-inner-frame: rgba(254, 240, 138, 0.28);
+  --um-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.42), inset 0 -2px 0 rgba(120, 53, 15, 0.85);
+  --um-top-bar: linear-gradient(90deg, #78350f 0%, #f59e0b 35%, #fef08a 52%, #f59e0b 68%, #78350f 100%);
+  --um-corner: #fef08a;
+  --um-logo-bg: linear-gradient(145deg, rgba(180, 83, 9, 0.28) 0%, rgba(10, 8, 5, 0.94) 100%);
+  --um-logo-glow: radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.28) 0%, transparent 72%);
+  --um-logo-border: rgba(245, 158, 11, 0.62);
+  --um-divider: linear-gradient(180deg, transparent 0%, #b45309 22%, #fef08a 50%, #b45309 78%, transparent 100%);
+  --um-accent: #f59e0b;
+  --um-accent-2: #fef08a;
+  --um-tag-bg: rgba(180, 83, 9, 0.34);
+  --um-tag-border: rgba(254, 240, 138, 0.68);
+  --um-tag-text: #fef08a;
+  --um-text: #fefce8;
+  --um-text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 12px rgba(245, 158, 11, 0.3);
+  --um-muted: #fcd34d;
+  --um-rule: rgba(245, 158, 11, 0.34);
+  --um-track-bg: rgba(255, 255, 255, 0.12);
+  --um-track-fill: linear-gradient(90deg, #b45309 0%, #f59e0b 55%, #fef08a 100%);
+  --um-glint: linear-gradient(110deg, transparent 32%, rgba(254, 240, 138, 0.26) 50%, transparent 68%);
+  --um-crest-bg: #171109;
+  --um-crest-inner: #0b0804;
+  --um-crest-stroke: #fef08a;
+  --um-crest-accent: #b45309;
+  --um-crest-fill: #f59e0b;
+  --um-font-display: 'Cinzel', 'Barlow Condensed', serif;
+  --um-font-sub: 'Rajdhani', sans-serif;
+}
+
+html[data-design="valkyrie-aero"] {
+  --um-radius: 0px;
+  --um-bg: linear-gradient(135deg, #1b202c 0%, #0d1018 58%, #06080c 100%);
+  --um-texture: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.028) 0px, rgba(255, 255, 255, 0.028) 2px, transparent 2px, transparent 6px), radial-gradient(circle at 18% 50%, rgba(255, 42, 75, 0.24) 0%, transparent 56%);
+  --um-border: 1.5px solid #ff2a4b;
+  --um-inner-frame: rgba(248, 250, 252, 0.16);
+  --um-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 0 rgba(159, 18, 57, 0.72);
+  --um-top-bar: linear-gradient(90deg, #ff2a4b 0%, #f8fafc 46%, #ff2a4b 100%);
+  --um-corner: #f8fafc;
+  --um-logo-bg: linear-gradient(150deg, rgba(255, 42, 75, 0.22) 0%, rgba(8, 10, 15, 0.94) 100%);
+  --um-logo-glow: radial-gradient(circle at 50% 50%, rgba(255, 42, 75, 0.28) 0%, transparent 72%);
+  --um-logo-border: rgba(255, 42, 75, 0.55);
+  --um-divider: linear-gradient(180deg, transparent 0%, #ff2a4b 24%, #f8fafc 50%, #ff2a4b 76%, transparent 100%);
+  --um-accent: #ff2a4b;
+  --um-accent-2: #f8fafc;
+  --um-tag-bg: #e11d48;
+  --um-tag-border: #ff6b81;
+  --um-tag-text: #ffffff;
+  --um-text: #f8fafc;
+  --um-text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92);
+  --um-muted: #94a3b8;
+  --um-rule: rgba(248, 250, 252, 0.2);
+  --um-track-bg: rgba(255, 255, 255, 0.14);
+  --um-track-fill: linear-gradient(90deg, #9f1239 0%, #ff2a4b 60%, #f8fafc 100%);
+  --um-glint: linear-gradient(110deg, transparent 32%, rgba(248, 250, 252, 0.22) 50%, transparent 68%);
+  --um-crest-bg: #111520;
+  --um-crest-inner: #080a0f;
+  --um-crest-stroke: #ff2a4b;
+  --um-crest-accent: #f8fafc;
+  --um-crest-fill: #ff2a4b;
+  --um-font-display: 'Barlow Condensed', 'Chakra Petch', sans-serif;
+  --um-font-sub: 'Chakra Petch', sans-serif;
 }
 
 
