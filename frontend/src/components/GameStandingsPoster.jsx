@@ -1,4 +1,5 @@
 import React from 'react';
+import AmbientSnowDust from './AmbientSnowDust';
 import { resolveStandingsLogo } from '../utils/authApi';
 import {
   getTournamentInitials,
@@ -13,6 +14,7 @@ import ValkyrieAeroFinalPoster from './ValkyrieAeroFinalPoster';
 import HyperStreetFinalPoster from './HyperStreetFinalPoster';
 import SamuraiFinalPoster from './SamuraiFinalPoster';
 import JollyRogerFinalPoster from './JollyRogerFinalPoster';
+import ElectricVoltFinalPoster from './ElectricVoltFinalPoster';
 
 function getOrdinal(n) {
   const s = ['TH', 'ST', 'ND', 'RD'];
@@ -46,6 +48,18 @@ export default function GameStandingsPoster({
     : /final/i.test(`${resolvedHeader?.title || ''} ${viewLabel || ''}`);
   const docDesign = typeof document !== 'undefined' ? (document.documentElement?.getAttribute('data-design') || '') : '';
   const activeDesign = String(designPresetId || docDesign || '').trim();
+  if (activeDesign === 'electric-volt') {
+    return (
+      <ElectricVoltFinalPoster
+        header={resolvedHeader}
+        rows={rows}
+        gamesBanked={gamesBanked}
+        viewLabel={viewLabel}
+        obsCompact={obsCompact}
+        showBooyahsCol={showBooyahsCol}
+      />
+    );
+  }
   if (activeDesign === 'jolly-roger') {
     return (
       <JollyRogerFinalPoster
@@ -142,6 +156,12 @@ export default function GameStandingsPoster({
       <div
         className="pointer-events-none absolute bottom-0 left-1/3 h-64 w-56 bg-indigo-500/10"
         style={{ transform: 'skewX(-22deg)' }}
+      />
+      <AmbientSnowDust
+        count={40}
+        fallDistance={660}
+        colors={['rgba(255,255,255,0.8)', 'rgba(196,181,253,0.65)']}
+        className="z-[1]"
       />
 
       <div className={`relative z-10 ${obsCompact ? 'p-3.5 flex-1 flex flex-col justify-between gap-2 min-h-0' : 'p-4 md:p-6 space-y-5'}`}>

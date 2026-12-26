@@ -2863,6 +2863,7 @@ async function startServer() {
     console.log(` Stream Starts:   http://localhost:${PORT}/?view=starting${keySuffix}`);
     console.log(` Casters Desk:    http://localhost:${PORT}/?view=casters${keySuffix}`);
     console.log(` All Teams:       http://localhost:${PORT}/?view=teams${keySuffix}`);
+    console.log(` Map & Game Feed: http://localhost:${PORT}/?view=split${keySuffix}`);
     console.log(` Admin Console:   http://localhost:${PORT}/admin`);
     console.log(` Health Bar HUD:  http://localhost:${PORT}/healthbar/${keyQuery}`);
     console.log(` Top-4 HUD:       http://localhost:${PORT}/top4/${keyQuery}`);
@@ -2885,6 +2886,7 @@ async function startServer() {
       console.log(`   Stream Starts: ${wanBase}/?view=starting${keySuffix}`);
       console.log(`   Casters Desk:  ${wanBase}/?view=casters${keySuffix}`);
       console.log(`   All Teams:     ${wanBase}/?view=teams${keySuffix}`);
+      console.log(`   Map & Feed:    ${wanBase}/?view=split${keySuffix}`);
       console.log(`   Health / Top4: ${wanBase}/healthbar/${keyQuery}  |  ${wanBase}/top4/${keyQuery}`);
       console.log(`   Top-Bar/Zone:  ${wanBase}/overlays/topbar.html${keyQuery}  |  ${wanBase}/overlays/zone_status.html${keyQuery}`);
       console.log(`   Player/Ad/G7:  ${wanBase}/overlays/active_player.html${keyQuery}  |  ${wanBase}/overlays/under_map_ad.html${keyQuery}  |  ${wanBase}/overlays/game_badge.html${keyQuery}`);

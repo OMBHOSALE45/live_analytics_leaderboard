@@ -127,3 +127,11 @@
   );
   background-size: 100% 4px;
 }
+
+/* Drifting snow/dust particles behind Game Standings & Caster Desk */
+@keyframes evAmbientDrift {
+  0%   { transform: translate3d(0, -16px, 0); opacity: 0; }
+  12%  { opacity: var(--p-op, 0.45); }
+  88%  { opacity: var(--p-op, 0.45); }
+  100% { transform: translate3d(var(--p-dx, 28px), var(--p-dy, 660px), 0); opacity: 0; }
+}

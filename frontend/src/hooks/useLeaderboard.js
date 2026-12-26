@@ -72,12 +72,39 @@ export function useLeaderboard({ token = '' } = {}) {
   const [flashTeamId, setFlashTeamId] = useState(null);
   const [lastSyncMs, setLastSyncMs] = useState(null);
   const prevElimsRef = useRef({});
+  const killSeqRef = useRef(0);
+  const killSeqByTeamRef = useRef({});
+  const lastEpochRef = useRef(null);
   const overlayKey = getOverlayKeyFromLocation();
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    window.recordTeamKill = function recordTeamKill(teamObj, delta = 1) {
+      if (!teamObj) return;
+      const next = (teamObj.elims ?? teamObj.kills ?? 0) + delta;
+      teamObj.elims = next;
+      teamObj.kills = next;
+      if (delta > 0) {
+        killSeqRef.current += 1;
+        teamObj.killSeq = killSeqRef.current;
+        if (teamObj.id) killSeqByTeamRef.current[teamObj.id] = killSeqRef.current;
+      }
+    };
+    return () => {
+      try { delete window.recordTeamKill; } catch { /* noop */ }
+    };
+  }, []);
 
   const applyServerState = useCallback((payload) => {
     if (!payload) return;
     const epoch = payload.match?.resetEpoch ?? payload.resetEpoch;
     if (typeof epoch === 'number') {
+      if (lastEpochRef.current !== null && epoch !== lastEpochRef.current) {
+        prevElimsRef.current = {};
+        killSeqRef.current = 0;
+        killSeqByTeamRef.current = {};
+      }
+      lastEpochRef.current = epoch;
       setResetEpoch(epoch);
     }
     const nextHp = payload.spectatorHp !== undefined ? payload.spectatorHp : payload.match?.spectatorHp;
@@ -100,13 +127,18 @@ export function useLeaderboard({ token = '' } = {}) {
       : (Array.isArray(payload.teams) ? payload.teams : null);
     if (incomingTeams) {
       const normalized = normalizeStatePayload(incomingTeams);
-      // Detect kill increases for flash feedback
+      // Detect kill increases for flash feedback & monotonic recency tie-breaker
       for (const t of normalized) {
         const prevVal = prevElimsRef.current[t.id];
         if (prevVal !== undefined && t.elims > prevVal) {
+          killSeqRef.current += 1;
+          killSeqByTeamRef.current[t.id] = killSeqRef.current;
           setFlashTeamId(t.id);
           setTimeout(() => setFlashTeamId((cur) => (cur === t.id ? null : cur)), 850);
+        } else if (t.elims < (prevVal ?? 0)) {
+          killSeqByTeamRef.current[t.id] = 0;
         }
+        t.killSeq = Math.max(Number(t.killSeq || 0), killSeqByTeamRef.current[t.id] || 0);
         prevElimsRef.current[t.id] = t.elims;
       }
       setTeams(normalized);
@@ -172,6 +204,8 @@ export function useLeaderboard({ token = '' } = {}) {
           }
         } else if (msg.type === 'MATCH_RESET' || msg.type === 'match_reset') {
           prevElimsRef.current = {};
+          killSeqRef.current = 0;
+          killSeqByTeamRef.current = {};
           fetchMatchSnapshot();
         } else if (msg.type === 'KILL_EVENT' && msg.data?.state) {
           applyServerState(msg.data.state);
@@ -264,6 +298,7 @@ export function useLeaderboard({ token = '' } = {}) {
   return {
     teams: sortedTeams,
     rawTeams: teams,
+    hasLoaded: teams.length > 0,
     killEvents,
     spectatorHp,
     spectatorTeam,

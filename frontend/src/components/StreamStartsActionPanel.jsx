@@ -1,11 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  SLASH_PARTICLES,
   resolveBroadcastMediaUrl,
   resolveBroadcastSlateTheme,
   resolveMapSwatchGradient,
   splitHeadlineTwoTone
 } from '../utils/broadcastThemes';
+import {
+  BoundaryCometBox,
+  BroadcastBackdropCanvas,
+  BroadcastHudRules,
+  CornerReticles
+} from './BroadcastStageAtmosphere';
 
 function resolveYoutubeEmbed(rawUrl) {
   if (!rawUrl) return '';
@@ -56,6 +61,8 @@ export default function StreamStartsActionPanel({
   designPresetId = ''
 }) {
   const theme = resolveBroadcastSlateTheme(designPresetId);
+  const cd = theme.casterDesk || {};
+  const cometEnd = cd.cometStops?.[2] || '#ffe8ad';
   const [nowMs, setNowMs] = useState(() => Date.now());
   const previewWrapRef = useRef(null);
   const videoRef = useRef(null);
@@ -175,7 +182,7 @@ export default function StreamStartsActionPanel({
       data-design={theme.id}
       className="relative w-[1085px] h-[610px] overflow-hidden select-none box-border"
       style={{
-        backgroundColor: isTransparent && obsMode ? 'transparent' : '#09090b',
+        backgroundColor: isTransparent && obsMode ? 'transparent' : (cd.bgVoid || '#07020f'),
         fontFamily: theme.fontBody
       }}
     >
@@ -186,55 +193,11 @@ export default function StreamStartsActionPanel({
         }
       `}</style>
 
-      {/* Diagonal Slash Full-Colour Backdrop */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          backgroundImage: theme.bgGrad,
-          clipPath: cutoutClipPath
-        }}
-      >
-        {theme.bgPhoto && (
-          <div
-            className="absolute inset-0 bg-cover bg-center"
-            style={{
-              backgroundImage: `url('${theme.bgPhoto}')`,
-              opacity: theme.bgPhotoOpacity,
-              mixBlendMode: 'luminosity'
-            }}
-          />
-        )}
+      {/* Caster-Window Animated Backdrop: Arena Bands, Drifting Grid, Beams, 60fps Particles & Vignette */}
+      <BroadcastBackdropCanvas theme={theme} clipPath={cutoutClipPath} />
 
-        <svg viewBox="0 0 1085 610" className="absolute inset-0 w-full h-full" preserveAspectRatio="none" aria-hidden="true">
-          <polygon points="100,0 290,0 110,610 -80,610" fill={theme.slashDeep} />
-          <polygon points="460,0 740,0 530,610 250,610" fill={theme.slashColor} />
-          <polygon points="820,0 1085,0 915,610 650,610" fill={theme.slashDeep} />
-        </svg>
-
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: `linear-gradient(${theme.gridLine} 1px, transparent 1px), linear-gradient(90deg, ${theme.gridLine} 1px, transparent 1px)`,
-            backgroundSize: '36px 36px',
-            opacity: 0.35
-          }}
-        />
-
-        {SLASH_PARTICLES.map((p, idx) => (
-          <span
-            key={idx}
-            className="absolute rounded-full"
-            style={{
-              left: `${p.x}%`,
-              top: `${p.y}%`,
-              width: `${p.s}px`,
-              height: `${p.s}px`,
-              backgroundColor: theme.particle,
-              opacity: 0.5
-            }}
-          />
-        ))}
-      </div>
+      {/* HUD Top & Bottom Hairline Rules */}
+      <BroadcastHudRules theme={theme} insetX={28} insetY={18} />
 
       {/* Left Slanted Schedule Cards Column (ALL daily matches from Schedule!) */}
       <aside
@@ -254,14 +217,23 @@ export default function StreamStartsActionPanel({
                 transform: 'skewX(-12deg)',
                 backgroundColor: theme.cardBg,
                 border: isHighlight
-                  ? `2px solid ${theme.accent}`
+                  ? `2px solid ${cd.frameBorderColor || theme.accent}`
                   : '1.5px solid rgba(255,255,255,0.65)',
                 boxShadow: isHighlight
-                  ? `0 0 16px ${theme.frameGlow}, 4px 5px 0px ${theme.cardShadow}`
+                  ? `0 0 18px ${theme.frameGlow}, 4px 5px 0px ${theme.cardShadow}`
                   : `4px 5px 0px ${theme.cardShadow}`,
                 maxHeight: totalMatches <= 4 ? '78px' : totalMatches <= 6 ? '64px' : undefined
               }}
             >
+              {isHighlight && (
+                <div
+                  className="absolute inset-y-0 left-0 w-[45%] pointer-events-none z-10"
+                  style={{
+                    background: 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent)',
+                    animation: 'cdFrameSheen 5.5s ease-in-out infinite'
+                  }}
+                />
+              )}
               {/* Left color-coded map swatch / uploaded map thumbnail */}
               <div
                 className="w-[36%] relative overflow-hidden flex-shrink-0"
@@ -325,34 +297,62 @@ export default function StreamStartsActionPanel({
         })}
       </aside>
 
-      {/* Right Top Headline + Skewed Countdown Box */}
+      {/* Right Top Shimmer Headline + Skewed Countdown Box */}
       <header
         className="absolute z-20 flex items-center justify-center gap-4"
-        style={{ left: `${VID_X}px`, width: `${VID_W}px`, top: '86px', height: '54px' }}
+        style={{ left: `${VID_X}px`, width: `${VID_W}px`, top: '84px', height: '56px' }}
       >
+        <div
+          className="h-[2px] w-[46px] flex-shrink-0"
+          style={{ background: `linear-gradient(90deg, transparent, ${theme.accent})` }}
+        />
         <h1
-          className="text-[36px] font-black italic uppercase tracking-[0.04em] leading-none whitespace-nowrap"
+          className="text-[38px] font-black italic uppercase tracking-[0.05em] leading-none whitespace-nowrap"
           style={{
             fontFamily: theme.fontDisplay,
-            textShadow: '0 3px 10px rgba(0,0,0,0.28)'
+            filter: 'drop-shadow(0 4px 14px rgba(0,0,0,0.62))'
           }}
         >
-          <span style={{ color: theme.titlePrimary }}>{titleFirst}</span>
+          <span
+            style={{
+              backgroundImage: cd.shimmerLeft || 'linear-gradient(110deg, #ffffff 30%, #ffe9b8 50%, #ffffff 70%)',
+              backgroundSize: '240% 100%',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              animation: 'cdTitleShimmer 6s linear infinite'
+            }}
+          >
+            {titleFirst}
+          </span>
           {titleSecond ? (
             <>
               {' '}
-              <span style={{ color: theme.titleSecondary }}>{titleSecond}</span>
+              <span
+                style={{
+                  backgroundImage: cd.shimmerRight || 'linear-gradient(110deg, #d89632 25%, #fff5d1 50%, #e5a846 75%)',
+                  backgroundSize: '240% 100%',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  animation: 'cdTitleShimmer 6s linear infinite'
+                }}
+              >
+                {titleSecond}
+              </span>
             </>
           ) : null}
         </h1>
+        <div
+          className="h-[2px] w-[46px] flex-shrink-0"
+          style={{ background: `linear-gradient(90deg, ${theme.accent}, transparent)` }}
+        />
 
         <div
           className="px-5 py-1.5 flex items-center justify-center min-w-[144px]"
           style={{
             backgroundColor: isZero ? '#16a34a' : theme.timerBg,
-            border: `2px solid ${isZero ? '#bbf7d0' : theme.timerBorder}`,
+            border: `2px solid ${isZero ? '#bbf7d0' : (cd.frameBorderColor || theme.timerBorder)}`,
             transform: 'skewX(-12deg)',
-            boxShadow: `0 4px 16px ${theme.cardShadow}`,
+            boxShadow: `0 4px 18px ${theme.cardShadow}, 0 0 18px ${theme.frameGlow}`,
             animation: isZero ? 'actPulse 1s ease-in-out infinite' : undefined
           }}
         >
@@ -370,23 +370,42 @@ export default function StreamStartsActionPanel({
         </div>
       </header>
 
-      {/* Main 16:9 Highlights Video Frame (Image 1) */}
+      {/* Main 16:9 Highlights Video Frame with Caster Window Aura, Sheen, Reticles & Racing Comet */}
       <div
-        className="absolute z-20 box-border"
-        style={{
-          left: `${VID_X}px`,
-          top: `${VID_Y}px`,
-          width: `${VID_W}px`,
-          height: `${VID_H}px`,
-          border: `2px solid ${theme.frameBorder}`,
-          boxShadow: `0 0 30px ${theme.frameGlow}, inset 0 0 0 1px rgba(255,255,255,0.1)`,
-          backgroundColor: isTransparent
-            ? (obsMode ? 'transparent' : 'rgba(10, 10, 14, 0.72)')
-            : theme.frameTint
-        }}
+        className="absolute z-20"
+        style={{ left: `${VID_X}px`, top: `${VID_Y}px`, width: `${VID_W}px`, height: `${VID_H}px` }}
       >
-        {/* Video content */}
-        <div className="relative w-full h-full overflow-hidden flex items-center justify-center">
+        {/* Pulsing Backlight Aura Halo */}
+        <div
+          className="absolute -inset-6 rounded-xl pointer-events-none"
+          style={{
+            background: `radial-gradient(ellipse at 50% 50%, ${cd.auraA || theme.frameGlow} 0%, ${cd.auraB || 'transparent'} 55%, transparent 78%)`,
+            filter: 'blur(24px)',
+            animation: 'cdAuraPulse 4.8s ease-in-out infinite alternate',
+            zIndex: 0
+          }}
+        />
+
+        <div
+          className="relative w-full h-full box-border overflow-hidden flex items-center justify-center z-10"
+          style={{
+            border: `3px solid ${cd.frameBorderColor || theme.frameBorder}`,
+            boxShadow: `0 0 28px ${theme.frameGlow}, inset 0 0 0 1px rgba(255,255,255,0.14)`,
+            backgroundColor: isTransparent
+              ? (obsMode ? 'transparent' : 'rgba(10, 10, 14, 0.72)')
+              : theme.frameTint
+          }}
+        >
+          {/* Interior Diagonal Light Sheen Sweep */}
+          {!isTransparent && (
+            <div
+              className="absolute inset-y-0 left-0 w-[45%] pointer-events-none z-20"
+              style={{
+                background: 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent)',
+                animation: 'cdFrameSheen 7.5s ease-in-out infinite'
+              }}
+            />
+          )}
           {isTransparent ? (
             obsMode ? null : (
               <div className="text-center px-6 space-y-1">
@@ -446,20 +465,19 @@ export default function StreamStartsActionPanel({
               </div>
             </div>
           )}
+          {/* Animated Viewfinder Corner Reticles */}
+          <CornerReticles color={cometEnd} size={22} inset={10} />
         </div>
 
-        {/* Crisp L-Shaped Viewfinder Corner Brackets */}
-        <span className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 pointer-events-none z-20" style={{ borderColor: theme.titlePrimary }} />
-        <span className="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 pointer-events-none z-20" style={{ borderColor: theme.titlePrimary }} />
-        <span className="absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 pointer-events-none z-20" style={{ borderColor: theme.titlePrimary }} />
-        <span className="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 pointer-events-none z-20" style={{ borderColor: theme.titlePrimary }} />
+        {/* Racing Boundary Comet Around Highlights Frame */}
+        <BoundaryCometBox width={VID_W} height={VID_H} theme={theme} pad={12} dashLen={250} durationSec={5.2} />
 
         {/* Bottom-Right Skewed Game Tag Badge ("GAME 1") */}
         <div
-          className="absolute bottom-3 right-4 px-3.5 py-1 z-30 pointer-events-none"
+          className="absolute bottom-3 right-4 px-3.5 py-1 z-40 pointer-events-none"
           style={{
             backgroundColor: theme.badgeBg,
-            border: `1.5px solid ${theme.frameBorder}`,
+            border: `1.5px solid ${cd.frameBorderColor || theme.frameBorder}`,
             transform: 'skewX(-12deg)',
             boxShadow: `0 3px 10px ${theme.cardShadow}`
           }}

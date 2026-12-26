@@ -7,9 +7,18 @@
   <title>Game &amp; Map Corner Badge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
   <script src="/api/design/sync.js"></script>
   <style>
+    :root {
+      --badge-dark: #141418;
+      --badge-yellow: #FFE500;
+      --badge-blue: #1D52FF;
+      --badge-white: #FFFFFF;
+      --gb-w: 500px;
+      --gb-h: 135px;
+    }
+
     *,
     *::before,
     *::after {
@@ -28,12 +37,155 @@
       font-family: 'Barlow Condensed', 'Chakra Petch', 'Segoe UI', Arial, sans-serif;
     }
 
+    html[data-design="electric-volt"],
+    html[data-design="electric-volt"] body {
+      width: var(--gb-w);
+      height: var(--gb-h);
+      overflow: hidden;
+      background: transparent !important;
+    }
+
     .gb-stage {
       position: relative;
       width: 500px;
       height: 135px;
       pointer-events: none;
       filter: drop-shadow(0 8px 18px rgba(5, 1, 14, 0.82)) drop-shadow(0 0 14px rgba(168, 85, 247, 0.26));
+    }
+
+    .gb-stage-cv {
+      display: none;
+      position: relative;
+      width: var(--gb-w);
+      height: var(--gb-h);
+      background: transparent;
+      filter: none;
+      font-family: 'Barlow Condensed', sans-serif;
+      text-transform: uppercase;
+      overflow: hidden;
+    }
+
+    html[data-design="electric-volt"] .gb-stage-celestial,
+    html[data-design="theme-8-celestial-amethyst"] .gb-stage-celestial,
+    html[data-design="valkyrie-aero"] .gb-stage-celestial {
+      display: none;
+    }
+
+    html[data-design="electric-volt"] .gb-stage-cv {
+      display: block;
+    }
+
+    .gb-stage-cel-new,
+    .gb-stage-va {
+      display: none;
+      position: relative;
+      width: var(--gb-w);
+      height: var(--gb-h);
+      background: transparent;
+      filter: none;
+      overflow: hidden;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .gb-stage-cel-new,
+    html[data-design="valkyrie-aero"] .gb-stage-va {
+      display: block;
+    }
+
+    .gb-stage-cel-new svg,
+    .gb-stage-va svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .gb-stage-cv .gb-art-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .gb-cv-game {
+      position: absolute;
+      left: 16%;
+      top: 26%;
+      width: 52%;
+      height: 41%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      overflow: hidden;
+    }
+
+    .gb-cv-game-text {
+      font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+      font-size: calc(var(--gb-h) * 0.365);
+      font-weight: 900;
+      font-style: italic;
+      line-height: 0.9;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--badge-white);
+      text-shadow: 0 2px 4px rgba(20, 20, 24, 0.35);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 6px;
+    }
+
+    .gb-cv-map {
+      position: absolute;
+      left: 13%;
+      top: 70%;
+      width: 62%;
+      height: 19.5%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      overflow: hidden;
+    }
+
+    .gb-cv-map-text {
+      font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+      font-size: calc(var(--gb-h) * 0.165);
+      font-weight: 800;
+      font-style: italic;
+      line-height: 1;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--badge-white);
+      -webkit-text-stroke: 1px #E5CC00;
+      paint-order: stroke fill;
+      text-shadow: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 4px;
+    }
+
+    .gb-cv-crest-slot {
+      position: absolute;
+      left: 87.2%;
+      top: 32%;
+      width: 8.2%;
+      height: 32%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      filter: none;
+    }
+
+    .gb-cv-crest-slot img,
+    .gb-cv-crest-slot svg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
 
     .gb-art-svg {
@@ -180,7 +332,7 @@
 </head>
 
 <body>
-  <div class="gb-stage" role="status" aria-label="Current Game and Map">
+  <div class="gb-stage gb-stage-celestial" role="status" aria-label="Current Game and Map">
     <!-- Reference-Matched Diagonal Folded Ribbon Badge in Celestial Amethyst Palette -->
     <svg class="gb-art-svg" viewBox="0 0 500 135" fill="none" aria-hidden="true">
       <defs>
@@ -280,6 +432,206 @@
     </div>
   </div>
 
+  <!-- Celestial Amethyst Game Badge: game_badge.svg geometry recolored to #0B0618 / #1C0936 / #B366FF / #F7B267 -->
+  <div class="gb-stage gb-stage-cel-new" role="status" aria-label="Current Game and Map">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 300" preserveAspectRatio="xMidYMid meet">
+      <path d="M196 5H784L812 38C850 42 870 44 884 50L975 132L872 222C800 224 690 236 620 258L490 295L360 258C290 236 180 224 108 222L5 132L108 42C140 38 160 36 168 38Z" fill="#0B0618" />
+      <path d="M205 17H775L798 44H182Z" fill="#B366FF" />
+      <path d="M112 48H790L866 132L790 214H112L32 132Z" fill="#F7B267" />
+      <path d="M124 60H778L842 132L778 202H124L58 132Z" fill="none" stroke="#0B0618" stroke-width="3" />
+      <path d="M112 222C230 228 300 244 366 264M868 222C750 228 680 244 614 264" fill="none" stroke="#B366FF" stroke-width="6" />
+      <text id="cel-new-game-text" x="445" y="177" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="128" letter-spacing="0" fill="#0B0618">GAME 1</text>
+      <path d="M344 222H636L612 264H368Z" fill="#1C0936" stroke="#F7B267" stroke-width="3" />
+      <text id="cel-new-map-text" x="490" y="255" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="32" letter-spacing="8" fill="#FAF5FF">BERMUDA</text>
+      <path d="M932.0 132.0L885.0 213.4L791.0 213.4L744.0 132.0L791.0 50.6L885.0 50.6Z" fill="#0B0618" stroke="none" stroke-width="0" />
+      <path d="M920.0 132.0L879.0 203.0L797.0 203.0L756.0 132.0L797.0 61.0L879.0 61.0Z" fill="#0B0618" stroke="#B366FF" stroke-width="7" />
+      <path d="M902.0 132.0L870.0 187.4L806.0 187.4L774.0 132.0L806.0 76.6L870.0 76.6Z" fill="#1C0936" stroke="#F7B267" stroke-width="4" />
+      <path d="M806 108L820 134L838 100L856 134L870 108L864 160H812Z" fill="#F7B267" />
+      <path d="M812 168H864" fill="none" stroke="#FAF5FF" stroke-width="5" />
+      <path d="M121 132h14M128 125v14" fill="none" stroke="#0B0618" stroke-width="3" />
+      <circle cx="458" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+      <circle cx="474" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+      <circle cx="490" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+      <circle cx="506" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+      <circle cx="522" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+      <path d="M466 274L490 284L514 274" fill="none" stroke="#F7B267" stroke-width="4" />
+      <path d="M196 5H784L812 38C850 42 870 44 884 50L975 132L872 222C800 224 690 236 620 258L490 295L360 258C290 236 180 224 108 222L5 132L108 42C140 38 160 36 168 38Z" fill="none" stroke="#B366FF" stroke-width="8" />
+    </svg>
+  </div>
+
+  <!-- Valkyrie Aero Game Badge: game_badge.svg geometry recolored to Carbon Weave / Razor Crimson / Aero White -->
+  <div class="gb-stage gb-stage-va" role="status" aria-label="Current Game and Map">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 160" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="va-gb-rim" x1="0" y1="0" x2="0.25" y2="1">
+          <stop offset="0" stop-color="#ff8fa3"/>
+          <stop offset="0.3" stop-color="#ff2a4b"/>
+          <stop offset="0.52" stop-color="#881337"/>
+          <stop offset="0.7" stop-color="#e11d48"/>
+          <stop offset="1" stop-color="#641026"/>
+        </linearGradient>
+        <linearGradient id="va-gb-body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1f2533"/>
+          <stop offset="0.48" stop-color="#111520"/>
+          <stop offset="1" stop-color="#080a0f"/>
+        </linearGradient>
+        <linearGradient id="va-gb-num" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="0.5" stop-color="#f8fafc"/>
+          <stop offset="1" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="va-gb-accent" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#f8fafc"/>
+          <stop offset="0.5" stop-color="#ff2a4b"/>
+          <stop offset="1" stop-color="#9f1239"/>
+        </linearGradient>
+        <linearGradient id="va-gb-glow">
+          <stop offset="0" stop-color="#ff2a4b" stop-opacity="0"/>
+          <stop offset="1" stop-color="#9f1239" stop-opacity=".46"/>
+        </linearGradient>
+        <clipPath id="va-gb-c">
+          <path d="M37 12H337L349 22H629L641 12H925L968 55V105L925 148H641L629 138H349L337 148H37L12 123V103L22 93V67L12 57V37Z"/>
+        </clipPath>
+      </defs>
+      <path d="M34 4H340L352 14H626L638 4H928L976 52V108L928 156H638L626 146H352L340 156H34L4 126V100L14 90V70L4 60V34Z" fill="url(#va-gb-rim)"/>
+      <path d="M37 12H337L349 22H629L641 12H925L968 55V105L925 148H641L629 138H349L337 148H37L12 123V103L22 93V67L12 57V37Z" fill="url(#va-gb-body)" stroke="#06080d" stroke-width="3"/>
+      <g clip-path="url(#va-gb-c)">
+        <path d="M560 0H980V160H480Z" fill="url(#va-gb-glow)"/>
+        <path d="M650 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M672 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M694 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M716 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M738 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M760 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M782 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M804 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M826 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M848 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M870 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M892 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
+        <path d="M0 0H300L252 160H0Z" fill="#4c0519"/>
+        <path d="M0 0H286L238 160H0Z" fill="#080a0f"/>
+        <path d="M0 0H980V68Q490 92 0 68Z" fill="#f8fafc" opacity=".04"/>
+      </g>
+      <path d="M300 14L260 147" stroke="url(#va-gb-rim)" stroke-width="7"/>
+      <path d="M316 22L282 138" stroke="#ff2a4b" stroke-width="8" opacity=".28"/>
+      <path d="M316 22L282 138" stroke="#f8fafc" stroke-width="2.5"/>
+      <path d="M329 22L316 66" stroke="#ff2a4b" stroke-width="5"/>
+      <text id="va-gb-word-text" x="142" y="46" text-anchor="middle" font-family="Orbitron" font-weight="700" font-size="20" letter-spacing="4" fill="#fda4af">GAME NO.</text>
+      <text id="va-gb-num-text" x="142" y="129" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="86" letter-spacing="4" fill="url(#va-gb-num)">01</text>
+      <path d="M42 62L30 78V110L46 128" fill="none" stroke="url(#va-gb-rim)" stroke-width="3"/>
+      <path d="M242 62L250 74L238 114L224 128" fill="none" stroke="url(#va-gb-rim)" stroke-width="3"/>
+      <path d="M30 40l8-8 8 8-8 8Z" fill="#ff2a4b"/>
+      <path d="M354 42h12l-7 16h-12Z M372 42h6l-7 16h-6Z" fill="#ff2a4b"/>
+      <text x="390.0" y="57" font-family="Orbitron" font-weight="700" font-size="20" letter-spacing="6" fill="#f8fafc">MAP NAME</text>
+      <path d="M556 50H778" stroke="url(#va-gb-accent)" stroke-width="2"/>
+      <path d="M786 46h8v8h-8Z M800 46h8v8h-8Z" fill="#ff2a4b"/>
+      <text id="va-gb-map-text" x="348.0" y="109" font-family="Orbitron" font-weight="900" font-size="44" letter-spacing="1" fill="#f8fafc">BERMUDA</text>
+      <path d="M346 122H666L674 129H346Z" fill="url(#va-gb-accent)"/>
+      <path d="M690 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="1.00"/>
+      <path d="M703 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.87"/>
+      <path d="M716 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.74"/>
+      <path d="M729 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.61"/>
+      <path d="M742 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.48"/>
+      <path d="M755 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.35"/>
+      <path d="M768 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.22"/>
+      <g fill="none">
+        <path d="M890 34L930 57V103L890 126L850 103V57Z" fill="#080a0f" stroke="url(#va-gb-rim)" stroke-width="4"/>
+        <circle cx="890" cy="80" r="27" stroke="#ff2a4b" stroke-width="2" stroke-dasharray="32 10.4"/>
+        <path d="M890 44V60M890 100V116M854 80H870M910 80H926" stroke="#f8fafc" stroke-width="2.5"/>
+      </g>
+      <path d="M890 62L904 80L890 98L876 80Z" fill="url(#va-gb-num)"/>
+      <path d="M890 72L896 80L890 88L884 80Z" fill="#ff2a4b"/>
+      <path d="M942 66L954 80L942 94" fill="none" stroke="#f8fafc" stroke-width="4"/>
+      <path d="M364 18H614" stroke="url(#va-gb-accent)" stroke-width="3"/>
+      <path d="M364 142H614" stroke="url(#va-gb-rim)" stroke-width="3"/>
+      <path d="M60 8H190" stroke="#f8fafc" stroke-width="1.5"/>
+      <path d="M790 152H900" stroke="#f8fafc" stroke-width="2.5"/>
+    </svg>
+  </div>
+
+  <!-- Electric Volt Game Badge (9.8:3 Interlocking Shape — Upper Yellow Sweep + Lower Dark Map Strip) -->
+  <div class="gb-stage gb-stage-cv" role="status" aria-label="Current Game and Map">
+    <svg class="gb-art-svg" viewBox="0 0 980 300" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <defs>
+        <clipPath id="gbEvOuterClip">
+          <polygon points="14,58 210,58 254,24 460,24 500,58 966,58 966,212 906,272 74,272 14,212" />
+        </clipPath>
+      </defs>
+
+      <!-- Main Matte Charcoal #141418 Interlocking Chassis -->
+      <polygon points="14,58 210,58 254,24 460,24 500,58 966,58 966,212 906,272 74,272 14,212" fill="#141418" />
+
+      <!-- Top Raised Plateau #1D52FF 3px Outer Trim & Dark Inner Backing Lip (21%–51%) -->
+      <polyline points="208,58 253,23 461,23 502,58" stroke="#1D52FF" stroke-width="5" fill="none" stroke-linejoin="miter" />
+      <polyline points="210,63 255,28 459,28 498,63" stroke="#0B0C0E" stroke-width="6" fill="none" stroke-linejoin="miter" />
+
+      <!-- Clipped Internal Upper/Lower Layout -->
+      <g clip-path="url(#gbEvOuterClip)">
+        <!-- Upper-Left #1D52FF Vertical Edge Strip -->
+        <polygon points="14,58 26,58 26,104 14,122" fill="#1D52FF" />
+        <!-- Angled #1D52FF Diagonal Slash Bordering Left Side of Yellow Sweep -->
+        <polygon points="75,132 158,82 184,82 75,162" fill="#1D52FF" />
+
+        <!-- Right Trailing #1D52FF Diagonal Slash Bordering Right Side of Yellow Sweep -->
+        <polygon points="684,205 712,205 796,142 796,120" fill="#1D52FF" />
+
+        <!-- Vibrant Electric Yellow #FFE500 Diagonal Trapezoid Sweep -->
+        <polygon points="22,205 262,36 454,36 494,72 764,72 778,62 878,62 684,205" fill="#FFE500" />
+
+        <!-- Subtle Recessed Dark Top Step Lip Right of Raised Plateau -->
+        <polygon points="494,58 778,58 764,72 494,72" fill="#141418" />
+
+        <!-- Fine Dark-Yellow (#C9B500) Geometric Circuit Trace Lines -->
+        <g stroke="#C9B500" stroke-width="1.8" fill="none">
+          <polyline points="82,148 178,148 214,120 264,120" />
+          <polyline points="144,114 226,114 260,88 312,88" />
+          <line x1="252" y1="112" x2="348" y2="36" />
+          <polyline points="622,162 678,162 742,108 784,108" />
+          <polyline points="614,132 658,132 728,72" />
+          <line x1="698" y1="138" x2="778" y2="62" />
+        </g>
+
+        <!-- Minimal Crisp Dark-Charcoal Crosshair Reticle (+) Markers on Yellow -->
+        <g stroke="#141418" stroke-width="1.8" stroke-opacity="0.88">
+          <line x1="99" y1="174" x2="123" y2="174" /><line x1="111" y1="162" x2="111" y2="186" />
+          <line x1="258" y1="80" x2="282" y2="80" /><line x1="270" y1="68" x2="270" y2="92" />
+          <line x1="798" y1="94" x2="822" y2="94" /><line x1="810" y1="82" x2="810" y2="106" />
+        </g>
+
+        <!-- Lower Dark Panel Subtle Crisp 1px Horizontal Divider (~65% / ~35%) -->
+        <line x1="14" y1="205" x2="966" y2="205" stroke="rgba(255,255,255,0.22)" stroke-width="1.8" />
+
+        <!-- Subtle Dark-Gray Crosshair (+) Reticle on Right Flank of Lower Strip -->
+        <g stroke="rgba(255,255,255,0.18)" stroke-width="1.5">
+          <line x1="836" y1="224" x2="862" y2="224" /><line x1="849" y1="211" x2="849" y2="237" />
+        </g>
+
+        <!-- Three Tiny Horizontal #FFE500 Square Indicator Dots at Top-Right -->
+        <g fill="#FFE500">
+          <rect x="920" y="72" width="7" height="7" />
+          <rect x="935" y="72" width="7" height="7" />
+          <rect x="950" y="72" width="7" height="7" />
+        </g>
+      </g>
+
+      <!-- Bottom-Left Outer #FFE500 Angled Corner Bracket + Wing Foot + Detached #1D52FF Triangle -->
+      <polygon points="14,166 24,182 24,212 78,266 138,266 126,282 66,282 14,230" fill="#FFE500" />
+      <polygon points="14,246 14,274 42,274" fill="#1D52FF" />
+
+      <!-- Bottom-Right Outer #FFE500 Angled Corner Bracket + Wing Foot + Detached #1D52FF Triangle -->
+      <polygon points="966,166 956,182 956,212 902,266 842,266 854,282 914,282 966,230" fill="#FFE500" />
+      <polygon points="966,246 966,274 938,274" fill="#1D52FF" />
+    </svg>
+    <div class="gb-cv-game">
+      <div id="cv-game-text" class="gb-cv-game-text">GAME 1</div>
+    </div>
+    <div class="gb-cv-map">
+      <div id="cv-map-text" class="gb-cv-map-text">BERMUDA</div>
+    </div>
+    <div id="cv-crest-slot" class="gb-cv-crest-slot"></div>
+  </div>
+
   <script>
     (function () {
       const params = new URLSearchParams(window.location.search);
@@ -296,6 +648,16 @@
 
       const gameOverride = (params.get('game') || '').trim();
       const mapOverride = (params.get('map') || '').trim();
+      const wParam = Number(params.get('w') || 0);
+      const hParam = Number(params.get('h') || 0);
+      if (wParam >= 220) {
+        document.documentElement.style.setProperty('--gb-w', wParam + 'px');
+      }
+      if (hParam >= 60) {
+        document.documentElement.style.setProperty('--gb-h', hParam + 'px');
+      } else if (wParam >= 220) {
+        document.documentElement.style.setProperty('--gb-h', Math.round((wParam * 135) / 500) + 'px');
+      }
 
       const gameNumEl = document.getElementById('game-num');
       const gameWordEl = document.getElementById('game-word');
@@ -303,6 +665,14 @@
       const ribbonTextEl = document.getElementById('ribbon-text');
       const mapEl = document.getElementById('map-text');
       const mapSubEl = document.getElementById('map-sub');
+      const cvGameEl = document.getElementById('cv-game-text');
+      const cvMapEl = document.getElementById('cv-map-text');
+      const cvCrestSlotEl = document.getElementById('cv-crest-slot');
+      const celNewGameEl = document.getElementById('cel-new-game-text');
+      const celNewMapEl = document.getElementById('cel-new-map-text');
+      const vaGameNumEl = document.getElementById('va-gb-num-text');
+      const vaGameWordEl = document.getElementById('va-gb-word-text');
+      const vaMapEl = document.getElementById('va-gb-map-text');
 
       const DEFAULT_CREST_SVG =
         '<svg viewBox="0 0 64 72" width="44" height="50" fill="none" aria-hidden="true">' +
@@ -325,18 +695,21 @@
 
       function renderCrest(logoRaw) {
         const url = resolveLogoUrl(logoRaw);
-        if (!url) {
-          crestSlotEl.innerHTML = DEFAULT_CREST_SVG;
-          return;
-        }
-        const img = document.createElement('img');
-        img.alt = 'Tournament Logo';
-        img.src = url;
-        img.onerror = function () {
-          crestSlotEl.innerHTML = DEFAULT_CREST_SVG;
-        };
-        crestSlotEl.innerHTML = '';
-        crestSlotEl.appendChild(img);
+        [crestSlotEl, cvCrestSlotEl].forEach(function (slotEl) {
+          if (!slotEl) return;
+          if (!url) {
+            slotEl.innerHTML = DEFAULT_CREST_SVG;
+            return;
+          }
+          const img = document.createElement('img');
+          img.alt = 'Tournament Logo';
+          img.src = url;
+          img.onerror = function () {
+            slotEl.innerHTML = DEFAULT_CREST_SVG;
+          };
+          slotEl.innerHTML = '';
+          slotEl.appendChild(img);
+        });
       }
 
       function fitElementText(el, basePx, minPx) {
@@ -352,7 +725,10 @@
       }
 
       function refitBadgeText() {
+        const curH = hParam >= 60 ? hParam : (wParam >= 220 ? Math.round((wParam * 135) / 500) : 135);
         fitElementText(mapEl, 58, 22);
+        fitElementText(cvGameEl, Math.round(curH * 0.365), 18);
+        fitElementText(cvMapEl, Math.round(curH * 0.165), 12);
       }
 
       function applyBadge(gameLabel, mapName, logoRaw) {
@@ -368,6 +744,26 @@
         ribbonTextEl.textContent = 'MATCH ' + numStr;
         mapEl.textContent = m;
         mapSubEl.textContent = 'MAP ' + numStr + ' • ' + m;
+        if (cvGameEl) cvGameEl.textContent = wordOnly.slice(0, 6) + ' ' + Number(numStr);
+        if (cvMapEl) cvMapEl.textContent = m;
+        if (celNewGameEl) {
+          const gLabel = wordOnly.slice(0, 6) + ' ' + Number(numStr);
+          celNewGameEl.textContent = gLabel;
+          celNewGameEl.setAttribute('font-size', gLabel.length > 7 ? '100' : '128');
+        }
+        if (celNewMapEl) {
+          celNewMapEl.textContent = m;
+          const mLen = m.length;
+          celNewMapEl.setAttribute('font-size', mLen > 9 ? '22' : (mLen > 7 ? '26' : '32'));
+          celNewMapEl.setAttribute('letter-spacing', mLen > 9 ? '4' : (mLen > 7 ? '5' : '8'));
+        }
+        if (vaGameNumEl) vaGameNumEl.textContent = numStr;
+        if (vaGameWordEl) vaGameWordEl.textContent = wordOnly.slice(0, 6) + ' NO.';
+        if (vaMapEl) {
+          vaMapEl.textContent = m;
+          const mLen = m.length;
+          vaMapEl.setAttribute('font-size', mLen > 12 ? '34' : (mLen > 9 ? '39' : '44'));
+        }
 
         if (logoRaw !== undefined) renderCrest(logoRaw);
         refitBadgeText();

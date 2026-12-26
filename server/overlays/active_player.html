@@ -6,7 +6,7 @@
   <title>FFWS Active Spectated Player Card</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/api/design/themes.css" />
   <script src="/api/design/sync.js"></script>
   <style>
@@ -362,6 +362,454 @@
     .transparent-slot .slot-content {
       display: none !important;
     }
+
+    /* Electric Volt Exact Tactical HUD */
+    .ev-hud-svg,
+    .ev-ribbon-svg,
+    .ev-weapon-slashes,
+    .ev-cam-svg,
+    .ev-cam-interior-svg,
+    .ev-hp-tab-tl,
+    .ev-hp-tab-br,
+    .ev-elim-tick {
+      display: none;
+      pointer-events: none;
+    }
+
+    html[data-design="electric-volt"] {
+      overflow: visible !important;
+      background: transparent !important;
+    }
+
+    html[data-design="electric-volt"] body {
+      overflow: visible !important;
+      background: transparent !important;
+    }
+
+    html[data-design="electric-volt"] .hud-stage {
+      padding: 0;
+      width: 600px;
+      height: 200px;
+      overflow: hidden !important;
+      background: #0B0C0E !important;
+    }
+
+    html[data-design="electric-volt"] .ev-hud-svg,
+    html[data-design="electric-volt"] .ev-ribbon-svg,
+    html[data-design="electric-volt"] .ev-weapon-slashes,
+    html[data-design="electric-volt"] .ev-cam-svg,
+    html[data-design="electric-volt"] .ev-cam-interior-svg,
+    html[data-design="electric-volt"] .ev-hp-tab-tl,
+    html[data-design="electric-volt"] .ev-hp-tab-br,
+    html[data-design="electric-volt"] .ev-elim-tick {
+      display: block;
+    }
+
+    html[data-design="electric-volt"] .player-card {
+      position: relative;
+      width: 600px;
+      height: 200px;
+      padding: 9px 10px 9px 8px;
+      grid-template-columns: 390px 176px;
+      column-gap: 16px;
+      align-items: stretch;
+      background: #0B0C0E !important;
+      filter: none !important;
+      overflow: hidden !important;
+    }
+
+    html[data-design="electric-volt"] .main-block {
+      position: relative;
+      width: 390px;
+      height: 182px;
+      gap: 7px;
+      z-index: 2;
+      overflow: visible !important;
+      background: #0B0C0E !important;
+    }
+
+    /* Row 1: Top Bar — Layered Folded Yellow/Blue Ribbon */
+    html[data-design="electric-volt"] .header-row {
+      position: relative;
+      height: 46px;
+      background: transparent !important;
+      border: none !important;
+      overflow: visible !important;
+    }
+
+    html[data-design="electric-volt"] .ev-name-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    html[data-design="electric-volt"] .ev-ribbon-svg {
+      position: absolute;
+      top: -5px;
+      left: 0;
+      width: 100%;
+      height: 55px;
+      overflow: visible;
+      z-index: 2;
+    }
+
+    html[data-design="electric-volt"] .ev-elim-tick {
+      position: absolute;
+      right: -6px;
+      bottom: 0;
+      width: 3.5px;
+      height: 14px;
+      background: #2356E8;
+      z-index: 3;
+    }
+
+    html[data-design="electric-volt"] .name-cell {
+      flex: 0 0 228px !important;
+      background: transparent !important;
+      border: none !important;
+      padding: 0 12px 0 16px !important;
+      position: relative;
+      z-index: 4;
+    }
+
+    html[data-design="electric-volt"] .player-name {
+      font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important;
+      font-size: 29px !important;
+      font-weight: 900 !important;
+      font-style: italic !important;
+      line-height: 1 !important;
+      letter-spacing: 0.015em !important;
+      color: #FFFFFF !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="electric-volt"] .elim-cell {
+      flex: 1 1 auto !important;
+      margin-left: 0 !important;
+      padding: 0 28px 0 32px !important;
+      background: transparent !important;
+      clip-path: none !important;
+      border: none !important;
+      box-shadow: none !important;
+      justify-content: center !important;
+      gap: 5px !important;
+      position: relative;
+      z-index: 4;
+      overflow: visible !important;
+    }
+
+    html[data-design="electric-volt"] .elim-label,
+    html[data-design="electric-volt"] .elim-count {
+      color: #141517 !important;
+      font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important;
+      font-weight: 900 !important;
+      font-style: italic !important;
+      text-transform: uppercase !important;
+      font-size: 25px !important;
+      line-height: 1 !important;
+      letter-spacing: 0.015em !important;
+      font-variant-numeric: tabular-nums !important;
+      text-shadow: none !important;
+    }
+
+    /* Row 2: Health Bar with Slanted Empty Segments & Micro Corner Tabs */
+    html[data-design="electric-volt"] .hp-row {
+      position: relative;
+      height: 33px;
+      background: #202226 !important;
+      border: 2.5px solid #0B0C0E !important;
+      box-shadow: none !important;
+      overflow: visible !important;
+    }
+
+    html[data-design="electric-volt"] .hp-track-inner {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background:
+        repeating-linear-gradient(
+          106deg,
+          #2B2E35 0px,
+          #2B2E35 12.5px,
+          #0B0C0E 12.5px,
+          #0B0C0E 15px
+        ),
+        #202226;
+    }
+
+    html[data-design="electric-volt"] .hp-track-inner::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 14px;
+      background: #141517;
+      clip-path: polygon(100% 0, 100% 100%, 0 100%);
+      pointer-events: none;
+    }
+
+    html[data-design="electric-volt"] .ev-hp-tab-tl {
+      position: absolute;
+      top: -2.5px;
+      left: -2.5px;
+      width: 18px;
+      height: 15px;
+      background: #FFE600;
+      clip-path: polygon(0 0, 100% 0, 0 100%);
+      z-index: 5;
+    }
+
+    html[data-design="electric-volt"] .ev-hp-tab-br {
+      position: absolute;
+      right: -2.5px;
+      bottom: -2.5px;
+      width: 15px;
+      height: 15px;
+      background: #2356E8;
+      clip-path: polygon(100% 0, 100% 100%, 0 100%);
+      z-index: 5;
+    }
+
+    html[data-design="electric-volt"] .hp-ghost {
+      background: rgba(255, 230, 0, 0.25) !important;
+      z-index: 1;
+    }
+
+    html[data-design="electric-volt"] .hp-fill {
+      background: #FFE600 !important;
+      border-right: none !important;
+      z-index: 2;
+    }
+
+    html[data-design="electric-volt"] .hp-row.knocked .hp-fill {
+      background: #E53935 !important;
+    }
+
+    html[data-design="electric-volt"] .hp-text {
+      font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif !important;
+      font-style: italic !important;
+      font-size: 20px !important;
+      font-weight: 900 !important;
+      letter-spacing: 0.02em !important;
+      padding-left: 12px !important;
+      font-variant-numeric: tabular-nums !important;
+      z-index: 4;
+    }
+
+    html[data-design="electric-volt"] .hp-text-light { color: #FFFFFF !important; }
+    html[data-design="electric-volt"] .hp-text-dark { color: #141517 !important; }
+
+    /* Row 3: Armor Column + Chamfered Weapon Stage */
+    html[data-design="electric-volt"] .equip-row {
+      height: 89px;
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      border: none !important;
+      column-gap: 0;
+      overflow: visible !important;
+      background: transparent !important;
+    }
+
+    html[data-design="electric-volt"] .armor-col {
+      background: #141517 !important;
+      border: none !important;
+      border-right: 3.5px solid #FFE600 !important;
+      padding: 5px 0;
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      overflow: visible !important;
+    }
+
+    html[data-design="electric-volt"] .armor-cell {
+      padding: 0 9px 0 10px;
+      border: none !important;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    html[data-design="electric-volt"] .armor-cell:first-child {
+      border-bottom: none !important;
+    }
+
+    html[data-design="electric-volt"] .armor-cell.is-empty {
+      opacity: 0.35;
+    }
+
+    html[data-design="electric-volt"] .armor-icon {
+      width: 30px;
+      height: 30px;
+      color: #FFE600 !important;
+      filter: none !important;
+    }
+
+    html[data-design="electric-volt"] .lvl-bars {
+      width: 24px;
+      gap: 2px;
+    }
+
+    html[data-design="electric-volt"] .lvl-bar {
+      height: 6px !important;
+      border-radius: 0 !important;
+      transform: none !important;
+      border: none !important;
+      background: #2C2F36 !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="electric-volt"] .lvl-bar.active {
+      background: #FFFFFF !important;
+      border: 1.5px solid #FFE600 !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="electric-volt"] .weapons-col {
+      position: relative;
+      padding-left: 4px;
+      background: transparent !important;
+      overflow: visible !important;
+    }
+
+    html[data-design="electric-volt"] .ev-weapon-slashes {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      z-index: 4;
+    }
+
+    html[data-design="electric-volt"] .gun-slot {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #141517 !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 8px 18px !important;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%) !important;
+      overflow: hidden !important;
+      z-index: 2;
+    }
+
+    html[data-design="electric-volt"] .gun-slot::before,
+    html[data-design="electric-volt"] .gun-slot::after {
+      display: none !important;
+    }
+
+    html[data-design="electric-volt"] .gun-slot > .ev-hud-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    html[data-design="electric-volt"] .gun-slot .slot-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    html[data-design="electric-volt"] .gun-img {
+      width: 72% !important;
+      max-width: 78% !important;
+      max-height: 70px !important;
+      height: auto !important;
+      object-fit: contain !important;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7)) !important;
+    }
+
+    html[data-design="electric-volt"] .gun-svg {
+      width: 70% !important;
+      height: 48px !important;
+      color: rgba(255, 255, 255, 0.34) !important;
+      filter: none !important;
+    }
+
+    html[data-design="electric-volt"] .gun-slot.is-empty .gun-svg {
+      color: rgba(255, 255, 255, 0.28) !important;
+    }
+
+    /* Right Column: Full-Height Chamfered Avatar / Webcam Frame */
+    html[data-design="electric-volt"] .char-box {
+      position: relative;
+      width: 176px !important;
+      height: 182px !important;
+      align-self: stretch;
+      border: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      overflow: visible !important;
+      display: block !important;
+    }
+
+    html[data-design="electric-volt"] .ev-cam-svg {
+      position: absolute;
+      inset: 0;
+      width: 176px;
+      height: 182px;
+      overflow: visible;
+      z-index: 3;
+    }
+
+    html[data-design="electric-volt"] .char-box .slot-content {
+      position: absolute !important;
+      inset: 3.5px !important;
+      width: auto !important;
+      height: auto !important;
+      background: #141517 !important;
+      clip-path: polygon(32px 0, 100% 0, 100% calc(100% - 32px), calc(100% - 32px) 100%, 0 100%, 0 32px) !important;
+      overflow: hidden !important;
+      display: flex !important;
+      align-items: flex-end !important;
+      justify-content: center !important;
+      z-index: 2;
+    }
+
+    html[data-design="electric-volt"] .ev-cam-interior-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    html[data-design="electric-volt"] .char-box.transparent-slot .slot-content,
+    html[data-design="electric-volt"] .char-box.transparent-slot .ev-cam-interior-svg {
+      display: none !important;
+    }
+
+    html[data-design="electric-volt"] .char-img {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    html[data-design="electric-volt"] .char-svg {
+      position: relative;
+      z-index: 2;
+      width: 90% !important;
+      height: 82% !important;
+      color: #7D828A !important;
+      filter: none !important;
+      display: block;
+    }
+
+    /* Non-electric-volt base guard for .hp-track-inner */
+    .hp-track-inner {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
   </style>
 </head>
 <body>
@@ -369,8 +817,61 @@
     <div class="player-card">
       <!-- Left Main Block -->
       <div class="main-block">
-        <!-- Row 1: Player Name + Angled Elim Badge -->
+        <!-- Row 1: Player Name + Angled Folded Ribbon Elim Badge -->
         <div class="header-row">
+          <svg class="ev-hud-svg ev-name-bg" viewBox="0 0 446 50" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <rect x="0" y="0" width="318" height="50" fill="#141517" />
+            <!-- Faint Topographic Contours -->
+            <g stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1">
+              <path d="M-8,14 C28,2 56,28 96,12 C132,-2 162,22 198,8 C226,-2 248,18 288,4" />
+              <path d="M-6,32 C34,14 68,44 114,24 C150,8 176,38 220,18 C248,6 270,28 302,16" />
+              <path d="M18,52 C52,28 92,48 134,30 C172,14 196,46 244,30" />
+              <path d="M88,48 C118,32 146,50 182,36 C210,26 232,48 264,38" />
+              <path d="M148,-4 C168,14 198,2 222,20 C244,34 268,12 296,26" />
+              <ellipse cx="64" cy="24" rx="22" ry="12" />
+              <ellipse cx="64" cy="24" rx="11" ry="6" />
+            </g>
+            <!-- Left outer 4px vertical royal blue accent strip (80% height from top) -->
+            <rect x="0" y="0" width="4" height="40" fill="#2356E8" />
+            <!-- Upper-right yellow + crosshair -->
+            <g stroke="#FFE600" stroke-width="1" stroke-opacity="0.88">
+              <line x1="252" y1="12" x2="262" y2="12" /><line x1="257" y1="7" x2="257" y2="17" />
+            </g>
+            <!-- Bottom-right stair-stepped yellow dot triangle -->
+            <g fill="#FFE600">
+              <rect x="225" y="42" width="2.5" height="2.5" /><rect x="232" y="42" width="2.5" height="2.5" /><rect x="239" y="42" width="2.5" height="2.5" />
+              <rect x="232" y="35" width="2.5" height="2.5" /><rect x="239" y="35" width="2.5" height="2.5" />
+              <rect x="239" y="28" width="2.5" height="2.5" />
+            </g>
+          </svg>
+          <svg class="ev-ribbon-svg" viewBox="0 0 446 60" preserveAspectRatio="none" overflow="visible" fill="none" aria-hidden="true">
+            <!-- Staggered Blue Diagonal Parallelogram #1 (outer left, higher) -->
+            <polygon points="282,6 293,6 263,36 252,36" fill="#2356E8" />
+            <!-- Main Yellow ELIM Panel (right ~42% width) -->
+            <polygon points="299,6 446,6 446,56 260,56" fill="#FFE600" />
+            <!-- Staggered Blue Diagonal Parallelogram #2 (offset lower-mid) -->
+            <polygon points="301,24 311,24 282,54 272,54" fill="#2356E8" />
+            <!-- 3D-Style Folded Yellow Ribbon popping -6px above & overhanging +3px below -->
+            <polygon points="297,0 321,0 264,59 238,59" fill="#FFE600" />
+            <!-- Solid Beveled Fold Crease Shadow (left edge & bottom overhang lip) -->
+            <polygon points="297,0 301,5 245,56 240,56" fill="#D6B800" />
+            <polygon points="238,56 264,56 261,59 235,59" fill="#D6B800" />
+            <!-- Dark micro + crosshair on clean yellow area left of ELIM -->
+            <g stroke="#141517" stroke-width="1.1" stroke-opacity="0.88">
+              <line x1="286" y1="45" x2="296" y2="45" /><line x1="291" y1="40" x2="291" y2="50" />
+            </g>
+            <!-- Dark 3x3 dot grid top-right -->
+            <g fill="#141517">
+              <rect x="421" y="10" width="2.5" height="2.5" /><rect x="428" y="10" width="2.5" height="2.5" /><rect x="435" y="10" width="2.5" height="2.5" />
+              <rect x="421" y="17" width="2.5" height="2.5" /><rect x="428" y="17" width="2.5" height="2.5" /><rect x="435" y="17" width="2.5" height="2.5" />
+              <rect x="421" y="24" width="2.5" height="2.5" /><rect x="428" y="24" width="2.5" height="2.5" /><rect x="435" y="24" width="2.5" height="2.5" />
+            </g>
+            <!-- Small dark triangle notch bottom-left of yellow block -->
+            <polygon points="262,56 271,56 267,49" fill="#141517" />
+            <!-- Small dark triangle accent bottom-right -->
+            <polygon points="434,52 442,52 442,43" fill="#141517" />
+          </svg>
+          <span class="ev-elim-tick" aria-hidden="true"></span>
           <div class="name-cell">
             <span id="player-name" class="player-name">WAITING...</span>
           </div>
@@ -382,19 +883,26 @@
 
         <!-- Row 2: Live Health Bar -->
         <div id="hp-row" class="hp-row">
-          <div id="hp-ghost" class="hp-ghost"></div>
-          <div id="hp-fill" class="hp-fill"></div>
+          <span class="ev-hp-tab-tl" aria-hidden="true"></span>
+          <span class="ev-hp-tab-br" aria-hidden="true"></span>
+          <div class="hp-track-inner">
+            <div id="hp-ghost" class="hp-ghost"></div>
+            <div id="hp-fill" class="hp-fill"></div>
+          </div>
           <div id="hp-text-light" class="hp-text hp-text-light">200/200</div>
           <div id="hp-text-dark" class="hp-text hp-text-dark">200/200</div>
         </div>
 
-        <!-- Row 3: Armor Stack (Helmet + Vest) + Primary/Secondary Gun Slots -->
+        <!-- Row 3: Armor Stack (Helmet + Vest) + Chamfered Weapon Stage -->
         <div class="equip-row">
           <div class="armor-col">
             <!-- Helmet (Lv. 1 default at match start, max Lv. 5) -->
             <div id="armor-helmet" class="armor-cell" title="Helmet Level">
-              <svg class="armor-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 3C7.2 3 3.5 6.7 3.5 11.4v3.1c0 .9.5 1.7 1.3 2.1l2.7 1.3c.7.3 1.5-.2 1.5-1v-2.6h6v2.6c0 .8.8 1.3 1.5 1l2.7-1.3c.8-.4 1.3-1.2 1.3-2.1v-3.1C20.5 6.7 16.8 3 12 3Zm-5.5 8.5c0-2.8 2.4-5 5.5-5s5.5 2.2 5.5 5v.8H6.5v-.8Z" />
+              <svg class="armor-icon" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true">
+                <!-- Tactical ballistic helmet (3/4 profile with brim, ear cut & chin strap) -->
+                <path fill-rule="evenodd" d="M19.5 5C12.1 5 6.4 10.3 6 17.4L4.2 19.6c-.4.5 0 1.2.6 1.2h4.6c.4 3.4 2.1 6.7 5.2 9l2.4 1.7c.7.5 1.7.1 1.8-.8l.2-1.5c.1-.6-.3-1.2-.9-1.3-2.6-.5-4.7-2.2-5.9-4.7H23c3.5 0 6.5-2.1 7.6-5.2l1.6-1.1c.6-.4.5-1.4-.2-1.7L30.8 14C29.7 8.8 25.1 5 19.5 5ZM9.2 18.2h18.1c-.4-1.3-1.3-2.4-2.5-3.1H11.4c-.9.8-1.7 1.8-2.2 3.1Zm10.6 2.1h6.3c-.6 1.1-1.7 1.8-3.1 1.8h-3.2v-1.8Z" />
+                <rect x="20" y="9.2" width="5.2" height="1.5" rx="0.5" fill="#141517" opacity="0.28" />
+                <path d="M10.4 20.3h6.4v2.1h-5.6c-.4-.6-.6-1.3-.8-2.1Z" fill="#141517" opacity="0.45" />
               </svg>
               <div id="helmet-bars" class="lvl-bars">
                 <span class="lvl-bar active"></span>
@@ -407,8 +915,8 @@
 
             <!-- Vest (Lv. 1 default at match start, max Lv. 5) -->
             <div id="armor-vest" class="armor-cell" title="Vest Level">
-              <svg class="armor-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M7.5 3 5 6.2V10l-1.5 1.8V19c0 1.1.9 2 2 2h13c1.1 0 2-.9 2-2v-7.2L19 10V6.2L16.5 3h-2.4c-.3 1.3-1.1 2.2-2.1 2.2S10.2 4.3 9.9 3H7.5Zm1.5 7.5h6v2H9v-2Zm0 4h6v2H9v-2Z" />
+              <svg class="armor-icon" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M10.4 4.2 6.8 6.4V12l-2.1 2.8V28c0 1.9 1.5 3.5 3.5 3.5h19.6c1.9 0 3.5-1.6 3.5-3.5V14.8L29.2 12V6.4l-3.6-2.2h-3.8c-.4 2.5-1.9 4.3-3.8 4.3s-3.4-1.8-3.8-4.3h-3.8Zm2.4 7.4h10.4v2.3H12.8v-2.3Zm-3.1 4.6h16.6v1.9H9.7v-1.9Zm0 4.4h5.1v6.2H9.7v-6.2Zm6.4 0h3.8v6.2h-3.8v-6.2Zm5.1 0h5.1v6.2h-5.1v-6.2ZM11.8 29h12.4v1.4H11.8V29Z" />
               </svg>
               <div id="vest-bars" class="lvl-bars">
                 <span class="lvl-bar active"></span>
@@ -421,11 +929,53 @@
           </div>
 
           <div class="weapons-col">
+            <!-- Detached Outer Bottom-Right Corner Slashes (outside clip-path) -->
+            <svg class="ev-weapon-slashes" viewBox="0 0 344 96" preserveAspectRatio="none" overflow="visible" fill="none" aria-hidden="true">
+              <!-- Yellow horizontal-to-diagonal detached bar floating 5px outside 26px chamfer -->
+              <polygon points="301,98 319,98 349,68 349,74 322,102 298,102" fill="#FFE600" />
+              <!-- Smaller parallel royal blue slash outside yellow bar -->
+              <polygon points="334,102 351,85 351,92 340,102" fill="#2356E8" />
+            </svg>
             <!-- Single Primary Weapon Slot -->
             <div id="slot-gun-1" class="gun-slot is-empty" title="Primary Weapon">
+              <svg class="ev-hud-svg" viewBox="0 0 340 96" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                <!-- Dense Faint Topographic Contour Lines -->
+                <g stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1">
+                  <path d="M-8,20 C42,0 82,34 138,14 C186,-4 224,28 278,10 C310,0 328,18 352,6" />
+                  <path d="M-8,46 C36,20 76,58 134,34 C184,12 222,50 278,28 C312,16 330,36 352,24" />
+                  <path d="M-6,74 C44,44 92,82 152,58 C198,38 238,76 292,50 C316,38 334,54 352,44" />
+                  <path d="M40,98 C82,66 132,96 184,72 C226,52 264,88 314,68" />
+                  <path d="M128,98 C166,74 206,96 248,78 C276,66 298,84 328,74" />
+                  <ellipse cx="92" cy="48" rx="34" ry="18" />
+                  <ellipse cx="92" cy="48" rx="20" ry="10" />
+                  <ellipse cx="242" cy="52" rx="38" ry="20" />
+                  <ellipse cx="242" cy="52" rx="22" ry="11" />
+                </g>
+                <!-- Top-left tiny solid yellow corner triangle -->
+                <polygon points="7,7 17,7 7,17" fill="#FFE600" />
+                <!-- 4 balanced small yellow + crosshairs framing center -->
+                <g stroke="#FFE600" stroke-width="1" stroke-opacity="0.88">
+                  <line x1="60" y1="22" x2="70" y2="22" /><line x1="65" y1="17" x2="65" y2="27" />
+                  <line x1="258" y1="22" x2="268" y2="22" /><line x1="263" y1="17" x2="263" y2="27" />
+                  <line x1="60" y1="74" x2="70" y2="74" /><line x1="65" y1="69" x2="65" y2="79" />
+                  <line x1="258" y1="74" x2="268" y2="74" /><line x1="263" y1="69" x2="263" y2="79" />
+                </g>
+                <!-- Top-right 3x3 yellow dot cluster -->
+                <g fill="#FFE600">
+                  <rect x="316" y="7" width="2.4" height="2.4" /><rect x="323" y="7" width="2.4" height="2.4" /><rect x="330" y="7" width="2.4" height="2.4" />
+                  <rect x="316" y="14" width="2.4" height="2.4" /><rect x="323" y="14" width="2.4" height="2.4" /><rect x="330" y="14" width="2.4" height="2.4" />
+                  <rect x="316" y="21" width="2.4" height="2.4" /><rect x="323" y="21" width="2.4" height="2.4" /><rect x="330" y="21" width="2.4" height="2.4" />
+                </g>
+                <!-- Bottom-left tiny L-shaped yellow dot triangle -->
+                <g fill="#FFE600">
+                  <rect x="8" y="85" width="2.4" height="2.4" /><rect x="15" y="85" width="2.4" height="2.4" /><rect x="22" y="85" width="2.4" height="2.4" />
+                  <rect x="8" y="78" width="2.4" height="2.4" /><rect x="15" y="78" width="2.4" height="2.4" />
+                  <rect x="8" y="71" width="2.4" height="2.4" />
+                </g>
+              </svg>
               <div id="gun-1-content" class="slot-content">
-                <svg id="gun-primary-svg" class="gun-svg" viewBox="0 0 120 34" fill="currentColor" aria-hidden="true">
-                  <path d="M6 12h42l4-4h26v4h24l4 2v3H88l-3 5H68v7h-7v-7H47l-6 9H28l4-10H12l-6 5V12Zm69-2v2h7v-2h-7Z" />
+                <svg id="gun-primary-svg" class="gun-svg" viewBox="0 0 180 42" fill="currentColor" aria-hidden="true">
+                  <path d="M12 13h58l4-3h26l2 3h40v-1.5h4V13h22v3.5h-22v2h-22l-3 4h-12l-1 4h-13l-2.5 10h-6l1.5-10h-9l-4 11h-9.5l3-11H58L19 30c-3.5 0-6-2.5-5.5-6l1-7.5H12V13Zm90 1v2.5h9V14h-9Zm-26 6h9v3h-9v-3Z" />
                 </svg>
                 <img id="gun-primary-img" class="gun-img" alt="Primary Weapon" style="display:none" decoding="sync" />
                 <span id="gun-primary-fallback" class="gun-name-fallback" style="display:none"></span>
@@ -435,12 +985,47 @@
         </div>
       </div>
 
-      <!-- Right Side: Character Portrait Box -->
+      <!-- Right Side: Full-Height Chamfered Avatar / Webcam Frame -->
       <div id="slot-character" class="char-box" title="Active Character">
+        <svg class="ev-cam-svg" viewBox="0 0 194 198" preserveAspectRatio="none" overflow="visible" fill="none" aria-hidden="true">
+          <!-- Detached Top-Left Outer Yellow Bar (above top edge) -->
+          <polygon points="27,-7 64,-7 60,-3 31,-3" fill="#FFE600" />
+          <!-- Detached Top-Left Parallel Royal Blue Diagonal Slash (outside 34px chamfer) -->
+          <polygon points="-5,19 19,-5 25,-5 -5,25" fill="#2356E8" />
+          <!-- Crisp 3.5px Chamfered Yellow Border Perimeter (top-left & bottom-right 34px cuts, sharp TR & BL) -->
+          <polygon points="34,1.75 192.25,1.75 192.25,164 160,196.25 1.75,196.25 1.75,34" stroke="#FFE600" stroke-width="3.5" fill="none" stroke-linejoin="miter" />
+          <!-- Detached Bottom-Right Outer Yellow Bar (below bottom edge) -->
+          <polygon points="130,201 167,201 163,205 134,205" fill="#FFE600" />
+          <!-- Detached Bottom-Right Parallel Royal Blue Diagonal Slash (outside 34px chamfer) -->
+          <polygon points="199,179 175,203 169,203 199,173" fill="#2356E8" />
+          <!-- Top-right 3x3 yellow dot cluster -->
+          <g fill="#FFE600">
+            <rect x="167" y="13" width="2.6" height="2.6" /><rect x="174" y="13" width="2.6" height="2.6" /><rect x="181" y="13" width="2.6" height="2.6" />
+            <rect x="167" y="20" width="2.6" height="2.6" /><rect x="174" y="20" width="2.6" height="2.6" /><rect x="181" y="20" width="2.6" height="2.6" />
+            <rect x="167" y="27" width="2.6" height="2.6" /><rect x="174" y="27" width="2.6" height="2.6" /><rect x="181" y="27" width="2.6" height="2.6" />
+          </g>
+          <!-- Bottom-left stair-step / L-shaped yellow dot cluster -->
+          <g fill="#FFE600">
+            <rect x="12" y="182" width="2.6" height="2.6" /><rect x="19" y="182" width="2.6" height="2.6" /><rect x="26" y="182" width="2.6" height="2.6" />
+            <rect x="12" y="175" width="2.6" height="2.6" /><rect x="19" y="175" width="2.6" height="2.6" />
+            <rect x="12" y="168" width="2.6" height="2.6" />
+          </g>
+        </svg>
         <div id="char-content" class="slot-content">
-          <svg class="char-svg" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
-            <circle cx="32" cy="22" r="12" />
-            <path d="M11 60c1.4-12.5 9.8-20 21-20s19.6 7.5 21 20H11Z" />
+          <svg class="ev-cam-interior-svg" viewBox="0 0 187 191" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <g stroke="#FFFFFF" stroke-opacity="0.085" stroke-width="1">
+              <path d="M-8,28 C34,6 68,42 118,16 C150,0 168,26 198,12" />
+              <path d="M-10,64 C32,36 74,78 128,48 C158,32 174,60 198,46" />
+              <path d="M-8,104 C38,76 80,118 134,88 C162,72 178,98 198,86" />
+              <path d="M-8,144 C34,116 78,158 132,126 C160,110 178,138 198,124" />
+              <path d="M12,194 C54,158 98,190 144,162 C168,148 184,170 198,162" />
+              <ellipse cx="94" cy="94" rx="56" ry="42" />
+              <ellipse cx="94" cy="94" rx="38" ry="26" />
+            </g>
+          </svg>
+          <svg class="char-svg" viewBox="0 0 120 120" preserveAspectRatio="xMidYMax meet" fill="currentColor" aria-hidden="true">
+            <circle cx="60" cy="40" r="24" />
+            <path d="M10 120c2-26 22-46 50-46s48 20 50 46H10Z" />
           </svg>
         </div>
       </div>

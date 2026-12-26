@@ -6,7 +6,8 @@
   <title>Team Eliminated Notification Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@500;700&family=Orbitron:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&family=Rajdhani:wght@700&display=swap" rel="stylesheet" />
+  <script src="/api/design/sync.js"></script>
   <style>
     :root {
       --cel-bg-1: #230e47;
@@ -22,6 +23,45 @@
       --cel-ink: #140624;
       --cel-text: #faf5ff;
     }
+
+    html[data-design="electric-volt"] {
+      --cel-bg-1: #1e1e24;
+      --cel-bg-2: #141418;
+      --cel-bg-3: #141418;
+      --cel-gold-light: #ffe500;
+      --cel-gold-mid: #ffe500;
+      --cel-gold-deep: #d6bf00;
+      --cel-gold-fold: #1d52ff;
+      --cel-purple-1: #1d52ff;
+      --cel-purple-2: #1d52ff;
+      --cel-purple-3: #141418;
+      --cel-ink: #141418;
+      --cel-text: #ffffff;
+    }
+
+    html[data-design="electric-volt"] .elim-notif-shell {
+      filter: none;
+    }
+
+    html[data-design="electric-volt"] .elim-ribbon-label {
+      color: #141418;
+      text-shadow: none;
+    }
+
+    html[data-design="electric-volt"] .team-logo-fallback {
+      background: #1e1e24;
+      border-color: #ffe500;
+      box-shadow: none;
+      color: #ffe500;
+    }
+
+    html[data-design="electric-volt"] #celPanelBg stop { stop-color: #141418; }
+    html[data-design="electric-volt"] #celLeftGlow stop,
+    html[data-design="electric-volt"] #celRightGlow stop { stop-opacity: 0; }
+    html[data-design="electric-volt"] #celGoldRibbon stop,
+    html[data-design="electric-volt"] #celCornerGold stop { stop-color: #ffe500; }
+    html[data-design="electric-volt"] #celPurpleStripe stop { stop-color: #1d52ff; }
+    html[data-design="electric-volt"] polygon[fill="#8a4b12"] { fill: #1d52ff; }
 
     *, *::before, *::after {
       box-sizing: border-box;
@@ -110,6 +150,197 @@
     }
 
     /* Left Team Logo Slot centered inside left dark panel (x: 42..300, y: 90..310) */
+    .cel-elim-svg {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: 58px;
+      width: 1200px;
+      height: 283px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .banner-art-svg {
+      display: none;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .cel-elim-svg {
+      display: block;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .sweep-mask {
+      left: 0;
+      top: 58px;
+      width: 1200px;
+      height: 283px;
+      clip-path: polygon(13.59% 3.09%, 92.23% 3.09%, 99.27% 26.8%, 99.27% 72.16%, 93.69% 96.91%, 13.59% 96.91%, 0.73% 50%);
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .elim-logo-slot {
+      left: 64px;
+      top: 114px;
+      width: 198px;
+      height: 171px;
+      clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+      background: #1C0936;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .team-logo-img {
+      width: 146px;
+      height: 146px;
+      max-width: 82%;
+      max-height: 82%;
+      object-fit: contain;
+      mix-blend-mode: lighten;
+      filter: none;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .team-logo-fallback {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      font-family: 'Chakra Petch', sans-serif;
+      font-style: normal;
+      font-size: 46px;
+      color: #FDE68A;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .team-name-area {
+      left: 328px;
+      top: 80px;
+      width: 780px;
+      height: 122px;
+      padding: 4px 18px;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .elim-team-name {
+      font-family: 'Chakra Petch', 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-style: normal;
+      color: #FAF5FF;
+      letter-spacing: 0.02em;
+      padding-right: 0;
+      text-shadow:
+        0 4px 14px rgba(0, 0, 0, 0.88),
+        0 0 18px rgba(179, 102, 255, 0.42);
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .elim-ribbon-label-wrap {
+      left: 344px;
+      top: 227px;
+      width: 830px;
+      height: 91px;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .elim-ribbon-label {
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      font-size: 67px;
+      letter-spacing: 14px;
+      color: #140624;
+      transform: none;
+      text-shadow: none;
+    }
+
+    .va-elim-svg {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: 58px;
+      width: 1200px;
+      height: 283px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="valkyrie-aero"] .banner-art-svg,
+    html[data-design="valkyrie-aero"] .cel-elim-svg {
+      display: none;
+    }
+
+    html[data-design="valkyrie-aero"] .va-elim-svg {
+      display: block;
+    }
+
+    html[data-design="valkyrie-aero"] .sweep-mask {
+      left: 0;
+      top: 58px;
+      width: 1200px;
+      height: 283px;
+      clip-path: polygon(4.13% 4.12%, 30.34% 4.12%, 31.8% 10.31%, 68.2% 10.31%, 69.66% 4.12%, 94.17% 4.12%, 99.27% 25.77%, 99.27% 36.08%, 98.06% 41.24%, 98.06% 58.76%, 99.27% 63.92%, 99.27% 74.23%, 94.17% 95.88%, 69.66% 95.88%, 68.2% 89.69%, 31.8% 89.69%, 30.34% 95.88%, 4.13% 95.88%, 0.73% 81.44%, 0.73% 65.98%, 2.18% 59.79%, 2.18% 40.21%, 0.73% 34.02%, 0.73% 18.56%);
+    }
+
+    html[data-design="valkyrie-aero"] .elim-logo-slot {
+      left: 74px;
+      top: 112px;
+      width: 155px;
+      height: 175px;
+      clip-path: polygon(50% 0%, 100% 25.4%, 100% 74.6%, 50% 100%, 0% 74.6%, 0% 25.4%);
+      background: #080a0f;
+    }
+
+    html[data-design="valkyrie-aero"] .team-logo-img {
+      width: 122px;
+      height: 122px;
+      max-width: 80%;
+      max-height: 80%;
+      object-fit: contain;
+      mix-blend-mode: lighten;
+      filter: none;
+    }
+
+    html[data-design="valkyrie-aero"] .team-logo-fallback {
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      font-family: 'Orbitron', sans-serif;
+      font-style: normal;
+      font-size: 34px;
+      color: #f8fafc;
+    }
+
+    html[data-design="valkyrie-aero"] .team-name-area {
+      left: 338px;
+      top: 100px;
+      width: 824px;
+      height: 109px;
+      padding: 4px 18px;
+    }
+
+    html[data-design="valkyrie-aero"] .elim-team-name {
+      font-family: 'Orbitron', 'Barlow Condensed', sans-serif;
+      font-weight: 900;
+      font-style: normal;
+      color: #f8fafc;
+      letter-spacing: 0.05em;
+      padding-right: 0;
+      text-shadow: none;
+    }
+
+    html[data-design="valkyrie-aero"] .elim-ribbon-label-wrap {
+      left: 367px;
+      top: 215px;
+      width: 730px;
+      height: 67px;
+    }
+
+    html[data-design="valkyrie-aero"] .elim-ribbon-label {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 45px;
+      letter-spacing: 11px;
+      color: #f8fafc;
+      transform: none;
+      text-shadow: none;
+    }
+
     .elim-logo-slot {
       position: absolute;
       left: 44px;
@@ -329,6 +560,55 @@
         <!-- 8. Bottom-Right Chamfered Celestial Gold Chevron + Amethyst Accent -->
         <polygon points="1170,204 1170,264 1106,328 1068,328 1158,238 1158,216" fill="url(#celCornerGold)" />
         <polygon points="1160,296 1160,328 1128,328" fill="#a855f7" />
+      </svg>
+
+      <!-- Celestial Amethyst: elimination.svg geometry matched to Celestial obsidian-violet + luminous gold + amethyst -->
+      <svg class="cel-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 824 194" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id="celElimBodyGrad" x1="0" y1="0" x2="824" y2="194" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3B1366" />
+            <stop offset="52%" stop-color="#1C0936" />
+            <stop offset="100%" stop-color="#0B0618" />
+          </linearGradient>
+          <linearGradient id="celElimGoldGrad" x1="214" y1="116" x2="806" y2="178" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FDE68A" />
+            <stop offset="50%" stop-color="#F7B267" />
+            <stop offset="100%" stop-color="#C27832" />
+          </linearGradient>
+        </defs>
+        <path d="M112 6H760L818 52V140L772 188H112L6 97Z" fill="url(#celElimBodyGrad)" />
+        <path d="M192 16H755L806 56V62H214Z" fill="#2E1259" fill-opacity="0.88" />
+        <path d="M214 116H806V136L766 178H214L236 147Z" fill="url(#celElimGoldGrad)" />
+        <path d="M232 108H806" fill="none" stroke="#B366FF" stroke-width="6" />
+        <path d="M200.0 97.0L156.0 173.2L68.0 173.2L24.0 97.0L68.0 20.8L156.0 20.8Z" fill="#120628" stroke="#B366FF" stroke-width="7" />
+        <path d="M184.0 97.0L148.0 159.4L76.0 159.4L40.0 97.0L76.0 34.6L148.0 34.6Z" fill="#1C0936" stroke="url(#celElimGoldGrad)" stroke-width="4" />
+        <path d="M112 6H760L818 52V140L772 188H112L6 97Z" fill="none" stroke="#B366FF" stroke-width="7" />
+      </svg>
+
+      <!-- Valkyrie Aero: elimination_ui.svg geometry matched to Carbon Weave / Razor Crimson / Aero White -->
+      <svg class="va-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 824 194" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id="va-elim-rim" x1="0" y1="0" x2="0.25" y2="1">
+            <stop offset="0" stop-color="#ff8fa3"/>
+            <stop offset="0.3" stop-color="#ff2a4b"/>
+            <stop offset="0.52" stop-color="#881337"/>
+            <stop offset="0.7" stop-color="#e11d48"/>
+            <stop offset="1" stop-color="#641026"/>
+          </linearGradient>
+          <linearGradient id="va-elim-body" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1f2533"/>
+            <stop offset="0.48" stop-color="#111520"/>
+            <stop offset="1" stop-color="#080a0f"/>
+          </linearGradient>
+        </defs>
+        <path d="M34 8H250L262 20H562L574 8H776L818 50V70L808 80V114L818 124V144L776 186H574L562 174H262L250 186H34L6 158V128L18 116V78L6 66V36Z" fill="url(#va-elim-rim)" />
+        <path d="M39 17H246L258 29H566L578 17H772L809 54V66L799 76V118L809 128V140L772 177H578L566 165H258L246 177H39L15 154V132L27 120V74L15 62V40Z" fill="url(#va-elim-body)" stroke="#06080d" stroke-width="3" />
+        <path d="M15 40L39 17H210L164 177H39L15 154Z" fill="#080a0f" />
+        <path d="M216 14L168 180" fill="none" stroke="url(#va-elim-rim)" stroke-width="7" />
+        <path d="M232 30L196 156" fill="none" stroke="#f8fafc" stroke-width="3" />
+        <path d="M104 34L160 66V128L104 160L48 128V66Z" fill="#080a0f" stroke="url(#va-elim-rim)" stroke-width="5" />
+        <path d="M262 108H762L742 154H242Z" fill="#e11d48" />
+        <path d="M262 108H762" fill="none" stroke="url(#va-elim-rim)" stroke-width="3" />
       </svg>
 
       <div class="sweep-mask" aria-hidden="true"></div>
