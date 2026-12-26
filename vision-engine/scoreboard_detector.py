@@ -218,6 +218,8 @@ class ThreadedScoreboardDetector(
     self.latest_result = None
     self.latest_hp_result = None
     self.latest_spectator_hp = None
+    self._hp_stream_boot_id = int(time.time() * 1000)
+    self._spectator_hp_seq = 0
     self.latest_spectated_team = None
     self.spectated_row: Optional[int] = None
     self.spectated_color: Optional[str] = None
@@ -996,7 +998,13 @@ class ThreadedScoreboardDetector(
             'streamId': self.stream_id,
             'teams': ranked_teams
           }
-          if spectator_hp is not None:
+          hp_worker_active = (
+            self.enable_hp
+            and self.hp_pipeline is not None
+            and getattr(self, 'hp_thread', None) is not None
+            and self.hp_thread.is_alive()
+          )
+          if spectator_hp is not None and not hp_worker_active:
             sync_body['spectatorHp'] = spectator_hp
           ok = self._post_sync_fast(sync_body)
           if ok:

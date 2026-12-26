@@ -112,8 +112,13 @@ class SpectatorHudMixin:
   def _build_spectator_hp(self, hp_result: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     if not hp_result or not hp_result.get('players'):
       return None
+    seq = int(getattr(self, '_spectator_hp_seq', 0)) + 1
+    self._spectator_hp_seq = seq
+    boot_id = getattr(self, '_hp_stream_boot_id', 0)
     return {
       'streamId': self.stream_id,
+      'bootId': boot_id,
+      'seq': seq,
       'isLocked': bool(hp_result.get('is_locked', False)),
       'latencyMs': float(hp_result.get('latency_ms', 0.0)),
       'players': [
@@ -803,11 +808,13 @@ class SpectatorHudMixin:
 
   @staticmethod
   def _quantize_hp_sig_val(player_entry: Dict[str, Any]) -> int:
-    """Quantizes alive HP (0..200) into 2-HP buckets to eliminate 1-HP shimmer spam."""
+    """Quantizes ALIVE HP into 2-HP buckets to cut shimmer, keeping KNOCKED at exact 1-HP resolution."""
     st = str(player_entry.get('state', 'ALIVE')).upper()
     raw = float(player_entry.get('hp', 0.0)) * 2.0
     if st == 'DEAD' or raw <= 0.0:
       return 0
+    if st == 'KNOCKED':
+      return max(1, min(200, int(round(raw))))
     if raw >= 199.0:
       return 200
     return max(1, int(round(raw / 2.0)) * 2)
@@ -993,6 +1000,7 @@ class SpectatorHudMixin:
                 'hp': int(round(slot_hp_pct * 2.0)),
                 'hpPct': round(slot_hp_pct, 1),
                 'state': slot_state,
+                'isRed': bool(slot_p.get('isRed', False)) if slot_p is not None else False,
                 'weapons': weapons_info,
                 **({'helmetLevel': int(helmet_level)} if helmet_level is not None else {}),
                 **({'vestLevel': int(vest_level)} if vest_level is not None else {}),

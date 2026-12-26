@@ -7,7 +7,9 @@
   <title>Game &amp; Map Corner Badge</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;900&display=swap"
+    rel="stylesheet" />
   <script src="/api/design/sync.js"></script>
   <style>
     :root {
@@ -197,6 +199,98 @@
       z-index: 1;
     }
 
+    /* Theme-driven SVG gradient stops & strokes (keeps exact geometry) */
+    .gb-stop-bg-1 {
+      stop-color: var(--gb-bg-1);
+    }
+
+    .gb-stop-bg-2 {
+      stop-color: var(--gb-bg-2);
+    }
+
+    .gb-stop-bg-3 {
+      stop-color: var(--gb-bg-3);
+    }
+
+    .gb-stop-aura {
+      stop-color: var(--gb-aura);
+      stop-opacity: var(--gb-aura-op);
+    }
+
+    .gb-stop-aura-end {
+      stop-color: var(--gb-bg-3);
+      stop-opacity: 0;
+    }
+
+    .gb-stop-rib-1 {
+      stop-color: var(--gb-rib-1);
+    }
+
+    .gb-stop-rib-2 {
+      stop-color: var(--gb-rib-2);
+    }
+
+    .gb-stop-rib-3 {
+      stop-color: var(--gb-rib-3);
+    }
+
+    .gb-stop-acc-1 {
+      stop-color: var(--gb-acc-1);
+    }
+
+    .gb-stop-acc-2 {
+      stop-color: var(--gb-acc-2);
+    }
+
+    .gb-el-line-top {
+      stroke: var(--gb-line-top);
+    }
+
+    .gb-el-line-bot {
+      stroke: var(--gb-line-bot);
+    }
+
+    .gb-el-topo {
+      stroke: var(--gb-topo);
+    }
+
+    .gb-el-rib-fold {
+      fill: var(--gb-rib-fold);
+    }
+
+    .gb-el-rib-hi {
+      stroke: var(--gb-rib-hi);
+    }
+
+    .gb-el-rib-ink-fill {
+      fill: var(--gb-rib-ink);
+    }
+
+    .gb-el-rib-ink-stroke {
+      stroke: var(--gb-rib-ink);
+    }
+
+    .gb-el-dots {
+      fill: var(--gb-dots);
+    }
+
+    .gb-el-acc-solid {
+      fill: var(--gb-acc-solid);
+    }
+
+    .gb-crest-shield {
+      fill: var(--gb-crest-bg);
+      stroke: var(--gb-crest-stroke);
+    }
+
+    .gb-crest-crown {
+      fill: var(--gb-crest-crown);
+    }
+
+    .gb-crest-gem {
+      fill: var(--gb-crest-gem);
+    }
+
     /* Left 01 + Vertical GAME + Shield Crest */
     .gb-left-zone {
       position: absolute;
@@ -212,25 +306,25 @@
     }
 
     .gb-num {
-      font-family: 'Barlow Condensed', sans-serif;
+      font-family: var(--gb-font-display);
       font-size: 64px;
       font-weight: 900;
       line-height: 0.84;
       letter-spacing: -0.02em;
-      color: #faf5ff;
-      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85), 0 0 12px rgba(192, 132, 252, 0.35);
+      color: var(--gb-num-color);
+      text-shadow: var(--gb-num-shadow);
       font-variant-numeric: tabular-nums;
     }
 
     .gb-vert-word {
       writing-mode: vertical-rl;
-      font-family: 'Chakra Petch', 'Barlow Condensed', sans-serif;
+      font-family: var(--gb-font-sub);
       font-size: 13px;
       font-weight: 700;
       line-height: 1;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #faf5ff;
+      color: var(--gb-vert-color);
       opacity: 0.94;
       margin-right: 4px;
     }
@@ -242,7 +336,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.85));
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.72));
     }
 
     .gb-crest-slot img {
@@ -271,10 +365,10 @@
       line-height: 1;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #140624;
+      color: var(--gb-rib-ink);
       transform: rotate(-45deg);
       white-space: nowrap;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+      text-shadow: var(--gb-rib-ink-shadow);
     }
 
     /* Right Map Name + Subtext ("BERMUDA" / "MAP 01 • BERMUDA") */
@@ -296,17 +390,15 @@
     .gb-map-title {
       width: 100%;
       text-align: right;
-      font-family: 'Barlow Condensed', sans-serif;
+      font-family: var(--gb-font-display);
       font-size: 58px;
       font-weight: 900;
-      font-style: italic;
+      font-style: var(--gb-map-style);
       line-height: 0.88;
       letter-spacing: 0.02em;
       text-transform: uppercase;
-      color: #faf5ff;
-      text-shadow:
-        0 3px 12px rgba(0, 0, 0, 0.9),
-        0 0 18px rgba(179, 102, 255, 0.45);
+      color: var(--gb-map-color);
+      text-shadow: var(--gb-map-shadow);
       white-space: nowrap;
       padding-right: 4px;
     }
@@ -316,19 +408,21 @@
       text-align: right;
       margin-top: 3px;
       padding-right: 12px;
-      font-family: 'Chakra Petch', 'Barlow Condensed', sans-serif;
+      font-family: var(--gb-font-sub);
       font-size: 11px;
       font-weight: 700;
       line-height: 1;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      color: #fde68a;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      color: var(--gb-sub-color);
+      text-shadow: var(--gb-sub-shadow);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
   </style>
+  <link rel="stylesheet" href="/api/design/themes.css" />
+  <script src="/api/design/sync.js"></script>
 </head>
 
 <body>
@@ -337,58 +431,58 @@
     <svg class="gb-art-svg" viewBox="0 0 500 135" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="gbPanelBg" x1="18" y1="24" x2="482" y2="111" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#1b0a38" />
-          <stop offset="50%" stop-color="#110625" />
-          <stop offset="100%" stop-color="#090316" />
+          <stop offset="0%" class="gb-stop-bg-1" />
+          <stop offset="50%" class="gb-stop-bg-2" />
+          <stop offset="100%" class="gb-stop-bg-3" />
         </linearGradient>
         <radialGradient id="gbLeftAura" cx="90" cy="68" r="95" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#9333ea" stop-opacity="0.32" />
-          <stop offset="100%" stop-color="#090316" stop-opacity="0" />
+          <stop offset="0%" class="gb-stop-aura" />
+          <stop offset="100%" class="gb-stop-aura-end" />
         </radialGradient>
         <linearGradient id="gbGoldRibbon" x1="120" y1="118" x2="268" y2="14" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#f7b267" />
-          <stop offset="50%" stop-color="#fde68a" />
-          <stop offset="100%" stop-color="#f7b267" />
+          <stop offset="0%" class="gb-stop-rib-1" />
+          <stop offset="50%" class="gb-stop-rib-2" />
+          <stop offset="100%" class="gb-stop-rib-3" />
         </linearGradient>
         <linearGradient id="gbPurpleAccent" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#c084fc" />
-          <stop offset="100%" stop-color="#7e22ce" />
+          <stop offset="0%" class="gb-stop-acc-1" />
+          <stop offset="100%" class="gb-stop-acc-2" />
         </linearGradient>
       </defs>
 
-      <!-- Main Dark Astral Obsidian Bar (bottom-right chamfered) -->
+      <!-- Main Panel Bar (bottom-right chamfered) -->
       <polygon points="18,24 482,24 482,84 455,111 18,111" fill="url(#gbPanelBg)" />
       <polygon points="18,24 482,24 482,84 455,111 18,111" fill="url(#gbLeftAura)" />
 
-      <!-- Top & bottom hairline celestial accents -->
-      <line x1="18" y1="24.6" x2="482" y2="24.6" stroke="#c084fc" stroke-opacity="0.32" stroke-width="1.2" />
-      <line x1="18" y1="110.4" x2="455" y2="110.4" stroke="#f7b267" stroke-opacity="0.32" stroke-width="1.2" />
+      <!-- Top & bottom hairline accents -->
+      <line x1="18" y1="24.6" x2="482" y2="24.6" class="gb-el-line-top" stroke-width="1.2" />
+      <line x1="18" y1="110.4" x2="455" y2="110.4" class="gb-el-line-bot" stroke-width="1.2" />
 
       <!-- Subtle Map Topography Line-Art Watermark on Right Panel -->
-      <g stroke="#d8b4fe" stroke-opacity="0.12" stroke-width="1" fill="none">
+      <g class="gb-el-topo" stroke-width="1" fill="none">
         <path d="M352,24 C362,38 354,52 372,62 C388,70 382,88 398,96" />
         <path d="M372,24 C378,40 398,38 408,52 C416,64 404,78 422,88" />
         <path d="M396,24 C405,36 426,34 434,48 C440,60 430,72 448,80" />
         <path d="M242,111 C254,96 276,102 290,90 C304,78 320,86 334,74" />
       </g>
 
-      <!-- Far-Left Vertical Amethyst Accent Bar -->
+      <!-- Far-Left Vertical Accent Bar -->
       <polygon points="18,24 24,24 24,52 18,62" fill="url(#gbPurpleAccent)" />
 
       <!-- Ribbon 3D Fold Shadow Tabs -->
-      <polygon points="268,14 278,24 258,24" fill="#8a4b12" />
-      <polygon points="110,118 100,111 120,111" fill="#8a4b12" />
+      <polygon points="268,14 278,24 258,24" class="gb-el-rib-fold" />
+      <polygon points="110,118 100,111 120,111" class="gb-el-rib-fold" />
 
-      <!-- Secondary Diagonal Amethyst Under-Stripe -->
+      <!-- Secondary Diagonal Under-Stripe -->
       <polygon points="216,66 230,66 185,111 171,111" fill="url(#gbPurpleAccent)" />
 
-      <!-- Main Celestial Gold Diagonal Ribbon -->
+      <!-- Main Diagonal Ribbon -->
       <polygon points="154,24 200,24 210,14 268,14 164,118 110,118 154,74" fill="url(#gbGoldRibbon)" />
-      <polyline points="154,74 154,24 200,24 210,14 268,14" stroke="#fffbeb" stroke-opacity="0.55" stroke-width="1" fill="none" />
+      <polyline points="154,74 154,24 200,24 210,14 268,14" class="gb-el-rib-hi" stroke-width="1" fill="none" />
 
-      <!-- Upper-Left Dark Notch & Dual Crosshairs Inside Ribbon -->
-      <polygon points="160,30 168,30 160,38" fill="#140624" />
-      <g stroke="#140624" stroke-width="1.1" stroke-linecap="round">
+      <!-- Upper-Left Notch & Dual Crosshairs Inside Ribbon -->
+      <polygon points="160,30 168,30 160,38" class="gb-el-rib-ink-fill" />
+      <g class="gb-el-rib-ink-stroke" stroke-width="1.1" stroke-linecap="round">
         <line x1="220" y1="30" x2="225" y2="30" />
         <line x1="229" y1="30" x2="234" y2="30" />
         <line x1="227" y1="23" x2="227" y2="28" />
@@ -399,8 +493,8 @@
         <line x1="148" y1="103" x2="148" y2="108" />
       </g>
 
-      <!-- Top-Right Gold Dot Matrix -->
-      <g fill="#fde68a">
+      <!-- Top-Right Dot Matrix -->
+      <g class="gb-el-dots">
         <rect x="456" y="31" width="2.5" height="2.5" />
         <rect x="464" y="31" width="2.5" height="2.5" />
         <rect x="472" y="31" width="2.5" height="2.5" />
@@ -408,9 +502,9 @@
         <rect x="472" y="48" width="2.5" height="2.5" />
       </g>
 
-      <!-- Bottom-Right Chamfered Celestial Gold Chevron + Amethyst Accent -->
+      <!-- Bottom-Right Chamfered Chevron + Corner Accent -->
       <polygon points="482,66 482,92 454,120 437,120 476,81 476,72" fill="url(#gbGoldRibbon)" />
-      <polygon points="477,104 477,120 461,120" fill="#a855f7" />
+      <polygon points="477,104 477,120 461,120" class="gb-el-acc-solid" />
     </svg>
 
     <!-- Left: 01 + Vertical GAME + Tournament Logo / Crest -->
@@ -435,27 +529,37 @@
   <!-- Celestial Amethyst Game Badge: game_badge.svg geometry recolored to #0B0618 / #1C0936 / #B366FF / #F7B267 -->
   <div class="gb-stage gb-stage-cel-new" role="status" aria-label="Current Game and Map">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 300" preserveAspectRatio="xMidYMid meet">
-      <path d="M196 5H784L812 38C850 42 870 44 884 50L975 132L872 222C800 224 690 236 620 258L490 295L360 258C290 236 180 224 108 222L5 132L108 42C140 38 160 36 168 38Z" fill="#0B0618" />
+      <path
+        d="M196 5H784L812 38C850 42 870 44 884 50L975 132L872 222C800 224 690 236 620 258L490 295L360 258C290 236 180 224 108 222L5 132L108 42C140 38 160 36 168 38Z"
+        fill="#0B0618" />
       <path d="M205 17H775L798 44H182Z" fill="#B366FF" />
       <path d="M112 48H790L866 132L790 214H112L32 132Z" fill="#F7B267" />
       <path d="M124 60H778L842 132L778 202H124L58 132Z" fill="none" stroke="#0B0618" stroke-width="3" />
-      <path d="M112 222C230 228 300 244 366 264M868 222C750 228 680 244 614 264" fill="none" stroke="#B366FF" stroke-width="6" />
-      <text id="cel-new-game-text" x="445" y="177" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="128" letter-spacing="0" fill="#0B0618">GAME 1</text>
+      <path d="M112 222C230 228 300 244 366 264M868 222C750 228 680 244 614 264" fill="none" stroke="#B366FF"
+        stroke-width="6" />
+      <text id="cel-new-game-text" x="445" y="177" text-anchor="middle" font-family="Chakra Petch" font-weight="700"
+        font-size="128" letter-spacing="0" fill="#0B0618">GAME 1</text>
       <path d="M344 222H636L612 264H368Z" fill="#1C0936" stroke="#F7B267" stroke-width="3" />
-      <text id="cel-new-map-text" x="490" y="255" text-anchor="middle" font-family="Chakra Petch" font-weight="700" font-size="32" letter-spacing="8" fill="#FAF5FF">BERMUDA</text>
-      <path d="M932.0 132.0L885.0 213.4L791.0 213.4L744.0 132.0L791.0 50.6L885.0 50.6Z" fill="#0B0618" stroke="none" stroke-width="0" />
-      <path d="M920.0 132.0L879.0 203.0L797.0 203.0L756.0 132.0L797.0 61.0L879.0 61.0Z" fill="#0B0618" stroke="#B366FF" stroke-width="7" />
-      <path d="M902.0 132.0L870.0 187.4L806.0 187.4L774.0 132.0L806.0 76.6L870.0 76.6Z" fill="#1C0936" stroke="#F7B267" stroke-width="4" />
+      <text id="cel-new-map-text" x="490" y="255" text-anchor="middle" font-family="Chakra Petch" font-weight="700"
+        font-size="32" letter-spacing="8" fill="#FAF5FF">BERMUDA</text>
+      <path d="M932.0 132.0L885.0 213.4L791.0 213.4L744.0 132.0L791.0 50.6L885.0 50.6Z" fill="#0B0618" stroke="none"
+        stroke-width="0" />
+      <path d="M920.0 132.0L879.0 203.0L797.0 203.0L756.0 132.0L797.0 61.0L879.0 61.0Z" fill="#0B0618" stroke="#B366FF"
+        stroke-width="7" />
+      <path d="M902.0 132.0L870.0 187.4L806.0 187.4L774.0 132.0L806.0 76.6L870.0 76.6Z" fill="#1C0936" stroke="#F7B267"
+        stroke-width="4" />
       <path d="M806 108L820 134L838 100L856 134L870 108L864 160H812Z" fill="#F7B267" />
       <path d="M812 168H864" fill="none" stroke="#FAF5FF" stroke-width="5" />
       <path d="M121 132h14M128 125v14" fill="none" stroke="#0B0618" stroke-width="3" />
-      <circle cx="458" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none"/>
-      <circle cx="474" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none"/>
-      <circle cx="490" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none"/>
-      <circle cx="506" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none"/>
-      <circle cx="522" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none"/>
+      <circle cx="458" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none" />
+      <circle cx="474" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none" />
+      <circle cx="490" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none" />
+      <circle cx="506" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none" />
+      <circle cx="522" cy="30" r="3" fill="#FAF5FF" stroke="none" stroke-width="0" stroke-dasharray="none" />
       <path d="M466 274L490 284L514 274" fill="none" stroke="#F7B267" stroke-width="4" />
-      <path d="M196 5H784L812 38C850 42 870 44 884 50L975 132L872 222C800 224 690 236 620 258L490 295L360 258C290 236 180 224 108 222L5 132L108 42C140 38 160 36 168 38Z" fill="none" stroke="#B366FF" stroke-width="8" />
+      <path
+        d="M196 5H784L812 38C850 42 870 44 884 50L975 132L872 222C800 224 690 236 620 258L490 295L360 258C290 236 180 224 108 222L5 132L108 42C140 38 160 36 168 38Z"
+        fill="none" stroke="#B366FF" stroke-width="8" />
     </svg>
   </div>
 
@@ -464,89 +568,97 @@
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 160" preserveAspectRatio="xMidYMid meet">
       <defs>
         <linearGradient id="va-gb-rim" x1="0" y1="0" x2="0.25" y2="1">
-          <stop offset="0" stop-color="#ff8fa3"/>
-          <stop offset="0.3" stop-color="#ff2a4b"/>
-          <stop offset="0.52" stop-color="#881337"/>
-          <stop offset="0.7" stop-color="#e11d48"/>
-          <stop offset="1" stop-color="#641026"/>
+          <stop offset="0" stop-color="#ff8fa3" />
+          <stop offset="0.3" stop-color="#ff2a4b" />
+          <stop offset="0.52" stop-color="#881337" />
+          <stop offset="0.7" stop-color="#e11d48" />
+          <stop offset="1" stop-color="#641026" />
         </linearGradient>
         <linearGradient id="va-gb-body" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#1f2533"/>
-          <stop offset="0.48" stop-color="#111520"/>
-          <stop offset="1" stop-color="#080a0f"/>
+          <stop offset="0" stop-color="#1f2533" />
+          <stop offset="0.48" stop-color="#111520" />
+          <stop offset="1" stop-color="#080a0f" />
         </linearGradient>
         <linearGradient id="va-gb-num" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffffff"/>
-          <stop offset="0.5" stop-color="#f8fafc"/>
-          <stop offset="1" stop-color="#cbd5e1"/>
+          <stop offset="0" stop-color="#ffffff" />
+          <stop offset="0.5" stop-color="#f8fafc" />
+          <stop offset="1" stop-color="#cbd5e1" />
         </linearGradient>
         <linearGradient id="va-gb-accent" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#f8fafc"/>
-          <stop offset="0.5" stop-color="#ff2a4b"/>
-          <stop offset="1" stop-color="#9f1239"/>
+          <stop offset="0" stop-color="#f8fafc" />
+          <stop offset="0.5" stop-color="#ff2a4b" />
+          <stop offset="1" stop-color="#9f1239" />
         </linearGradient>
         <linearGradient id="va-gb-glow">
-          <stop offset="0" stop-color="#ff2a4b" stop-opacity="0"/>
-          <stop offset="1" stop-color="#9f1239" stop-opacity=".46"/>
+          <stop offset="0" stop-color="#ff2a4b" stop-opacity="0" />
+          <stop offset="1" stop-color="#9f1239" stop-opacity=".46" />
         </linearGradient>
         <clipPath id="va-gb-c">
-          <path d="M37 12H337L349 22H629L641 12H925L968 55V105L925 148H641L629 138H349L337 148H37L12 123V103L22 93V67L12 57V37Z"/>
+          <path
+            d="M37 12H337L349 22H629L641 12H925L968 55V105L925 148H641L629 138H349L337 148H37L12 123V103L22 93V67L12 57V37Z" />
         </clipPath>
       </defs>
-      <path d="M34 4H340L352 14H626L638 4H928L976 52V108L928 156H638L626 146H352L340 156H34L4 126V100L14 90V70L4 60V34Z" fill="url(#va-gb-rim)"/>
-      <path d="M37 12H337L349 22H629L641 12H925L968 55V105L925 148H641L629 138H349L337 148H37L12 123V103L22 93V67L12 57V37Z" fill="url(#va-gb-body)" stroke="#06080d" stroke-width="3"/>
+      <path d="M34 4H340L352 14H626L638 4H928L976 52V108L928 156H638L626 146H352L340 156H34L4 126V100L14 90V70L4 60V34Z"
+        fill="url(#va-gb-rim)" />
+      <path
+        d="M37 12H337L349 22H629L641 12H925L968 55V105L925 148H641L629 138H349L337 148H37L12 123V103L22 93V67L12 57V37Z"
+        fill="url(#va-gb-body)" stroke="#06080d" stroke-width="3" />
       <g clip-path="url(#va-gb-c)">
-        <path d="M560 0H980V160H480Z" fill="url(#va-gb-glow)"/>
-        <path d="M650 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M672 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M694 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M716 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M738 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M760 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M782 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M804 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M826 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M848 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M870 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M892 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7"/>
-        <path d="M0 0H300L252 160H0Z" fill="#4c0519"/>
-        <path d="M0 0H286L238 160H0Z" fill="#080a0f"/>
-        <path d="M0 0H980V68Q490 92 0 68Z" fill="#f8fafc" opacity=".04"/>
+        <path d="M560 0H980V160H480Z" fill="url(#va-gb-glow)" />
+        <path d="M650 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M672 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M694 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M716 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M738 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M760 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M782 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M804 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M826 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M848 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M870 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M892 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
+        <path d="M0 0H300L252 160H0Z" fill="#4c0519" />
+        <path d="M0 0H286L238 160H0Z" fill="#080a0f" />
+        <path d="M0 0H980V68Q490 92 0 68Z" fill="#f8fafc" opacity=".04" />
       </g>
-      <path d="M300 14L260 147" stroke="url(#va-gb-rim)" stroke-width="7"/>
-      <path d="M316 22L282 138" stroke="#ff2a4b" stroke-width="8" opacity=".28"/>
-      <path d="M316 22L282 138" stroke="#f8fafc" stroke-width="2.5"/>
-      <path d="M329 22L316 66" stroke="#ff2a4b" stroke-width="5"/>
-      <text id="va-gb-word-text" x="142" y="46" text-anchor="middle" font-family="Orbitron" font-weight="700" font-size="20" letter-spacing="4" fill="#fda4af">GAME NO.</text>
-      <text id="va-gb-num-text" x="142" y="129" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="86" letter-spacing="4" fill="url(#va-gb-num)">01</text>
-      <path d="M42 62L30 78V110L46 128" fill="none" stroke="url(#va-gb-rim)" stroke-width="3"/>
-      <path d="M242 62L250 74L238 114L224 128" fill="none" stroke="url(#va-gb-rim)" stroke-width="3"/>
-      <path d="M30 40l8-8 8 8-8 8Z" fill="#ff2a4b"/>
-      <path d="M354 42h12l-7 16h-12Z M372 42h6l-7 16h-6Z" fill="#ff2a4b"/>
-      <text x="390.0" y="57" font-family="Orbitron" font-weight="700" font-size="20" letter-spacing="6" fill="#f8fafc">MAP NAME</text>
-      <path d="M556 50H778" stroke="url(#va-gb-accent)" stroke-width="2"/>
-      <path d="M786 46h8v8h-8Z M800 46h8v8h-8Z" fill="#ff2a4b"/>
-      <text id="va-gb-map-text" x="348.0" y="109" font-family="Orbitron" font-weight="900" font-size="44" letter-spacing="1" fill="#f8fafc">BERMUDA</text>
-      <path d="M346 122H666L674 129H346Z" fill="url(#va-gb-accent)"/>
-      <path d="M690 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="1.00"/>
-      <path d="M703 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.87"/>
-      <path d="M716 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.74"/>
-      <path d="M729 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.61"/>
-      <path d="M742 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.48"/>
-      <path d="M755 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.35"/>
-      <path d="M768 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.22"/>
+      <path d="M300 14L260 147" stroke="url(#va-gb-rim)" stroke-width="7" />
+      <path d="M316 22L282 138" stroke="#ff2a4b" stroke-width="8" opacity=".28" />
+      <path d="M316 22L282 138" stroke="#f8fafc" stroke-width="2.5" />
+      <path d="M329 22L316 66" stroke="#ff2a4b" stroke-width="5" />
+      <text id="va-gb-word-text" x="142" y="46" text-anchor="middle" font-family="Orbitron" font-weight="700"
+        font-size="20" letter-spacing="4" fill="#fda4af">GAME NO.</text>
+      <text id="va-gb-num-text" x="142" y="129" text-anchor="middle" font-family="Orbitron" font-weight="900"
+        font-size="86" letter-spacing="4" fill="url(#va-gb-num)">01</text>
+      <path d="M42 62L30 78V110L46 128" fill="none" stroke="url(#va-gb-rim)" stroke-width="3" />
+      <path d="M242 62L250 74L238 114L224 128" fill="none" stroke="url(#va-gb-rim)" stroke-width="3" />
+      <path d="M30 40l8-8 8 8-8 8Z" fill="#ff2a4b" />
+      <path d="M354 42h12l-7 16h-12Z M372 42h6l-7 16h-6Z" fill="#ff2a4b" />
+      <text x="390.0" y="57" font-family="Orbitron" font-weight="700" font-size="20" letter-spacing="6"
+        fill="#f8fafc">MAP NAME</text>
+      <path d="M556 50H778" stroke="url(#va-gb-accent)" stroke-width="2" />
+      <path d="M786 46h8v8h-8Z M800 46h8v8h-8Z" fill="#ff2a4b" />
+      <text id="va-gb-map-text" x="348.0" y="109" font-family="Orbitron" font-weight="900" font-size="44"
+        letter-spacing="1" fill="#f8fafc">BERMUDA</text>
+      <path d="M346 122H666L674 129H346Z" fill="url(#va-gb-accent)" />
+      <path d="M690 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="1.00" />
+      <path d="M703 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.87" />
+      <path d="M716 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.74" />
+      <path d="M729 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.61" />
+      <path d="M742 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.48" />
+      <path d="M755 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.35" />
+      <path d="M768 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.22" />
       <g fill="none">
-        <path d="M890 34L930 57V103L890 126L850 103V57Z" fill="#080a0f" stroke="url(#va-gb-rim)" stroke-width="4"/>
-        <circle cx="890" cy="80" r="27" stroke="#ff2a4b" stroke-width="2" stroke-dasharray="32 10.4"/>
-        <path d="M890 44V60M890 100V116M854 80H870M910 80H926" stroke="#f8fafc" stroke-width="2.5"/>
+        <path d="M890 34L930 57V103L890 126L850 103V57Z" fill="#080a0f" stroke="url(#va-gb-rim)" stroke-width="4" />
+        <circle cx="890" cy="80" r="27" stroke="#ff2a4b" stroke-width="2" stroke-dasharray="32 10.4" />
+        <path d="M890 44V60M890 100V116M854 80H870M910 80H926" stroke="#f8fafc" stroke-width="2.5" />
       </g>
-      <path d="M890 62L904 80L890 98L876 80Z" fill="url(#va-gb-num)"/>
-      <path d="M890 72L896 80L890 88L884 80Z" fill="#ff2a4b"/>
-      <path d="M942 66L954 80L942 94" fill="none" stroke="#f8fafc" stroke-width="4"/>
-      <path d="M364 18H614" stroke="url(#va-gb-accent)" stroke-width="3"/>
-      <path d="M364 142H614" stroke="url(#va-gb-rim)" stroke-width="3"/>
-      <path d="M60 8H190" stroke="#f8fafc" stroke-width="1.5"/>
-      <path d="M790 152H900" stroke="#f8fafc" stroke-width="2.5"/>
+      <path d="M890 62L904 80L890 98L876 80Z" fill="url(#va-gb-num)" />
+      <path d="M890 72L896 80L890 88L884 80Z" fill="#ff2a4b" />
+      <path d="M942 66L954 80L942 94" fill="none" stroke="#f8fafc" stroke-width="4" />
+      <path d="M364 18H614" stroke="url(#va-gb-accent)" stroke-width="3" />
+      <path d="M364 142H614" stroke="url(#va-gb-rim)" stroke-width="3" />
+      <path d="M60 8H190" stroke="#f8fafc" stroke-width="1.5" />
+      <path d="M790 152H900" stroke="#f8fafc" stroke-width="2.5" />
     </svg>
   </div>
 
@@ -563,8 +675,10 @@
       <polygon points="14,58 210,58 254,24 460,24 500,58 966,58 966,212 906,272 74,272 14,212" fill="#141418" />
 
       <!-- Top Raised Plateau #1D52FF 3px Outer Trim & Dark Inner Backing Lip (21%–51%) -->
-      <polyline points="208,58 253,23 461,23 502,58" stroke="#1D52FF" stroke-width="5" fill="none" stroke-linejoin="miter" />
-      <polyline points="210,63 255,28 459,28 498,63" stroke="#0B0C0E" stroke-width="6" fill="none" stroke-linejoin="miter" />
+      <polyline points="208,58 253,23 461,23 502,58" stroke="#1D52FF" stroke-width="5" fill="none"
+        stroke-linejoin="miter" />
+      <polyline points="210,63 255,28 459,28 498,63" stroke="#0B0C0E" stroke-width="6" fill="none"
+        stroke-linejoin="miter" />
 
       <!-- Clipped Internal Upper/Lower Layout -->
       <g clip-path="url(#gbEvOuterClip)">
@@ -594,9 +708,12 @@
 
         <!-- Minimal Crisp Dark-Charcoal Crosshair Reticle (+) Markers on Yellow -->
         <g stroke="#141418" stroke-width="1.8" stroke-opacity="0.88">
-          <line x1="99" y1="174" x2="123" y2="174" /><line x1="111" y1="162" x2="111" y2="186" />
-          <line x1="258" y1="80" x2="282" y2="80" /><line x1="270" y1="68" x2="270" y2="92" />
-          <line x1="798" y1="94" x2="822" y2="94" /><line x1="810" y1="82" x2="810" y2="106" />
+          <line x1="99" y1="174" x2="123" y2="174" />
+          <line x1="111" y1="162" x2="111" y2="186" />
+          <line x1="258" y1="80" x2="282" y2="80" />
+          <line x1="270" y1="68" x2="270" y2="92" />
+          <line x1="798" y1="94" x2="822" y2="94" />
+          <line x1="810" y1="82" x2="810" y2="106" />
         </g>
 
         <!-- Lower Dark Panel Subtle Crisp 1px Horizontal Divider (~65% / ~35%) -->
@@ -604,7 +721,8 @@
 
         <!-- Subtle Dark-Gray Crosshair (+) Reticle on Right Flank of Lower Strip -->
         <g stroke="rgba(255,255,255,0.18)" stroke-width="1.5">
-          <line x1="836" y1="224" x2="862" y2="224" /><line x1="849" y1="211" x2="849" y2="237" />
+          <line x1="836" y1="224" x2="862" y2="224" />
+          <line x1="849" y1="211" x2="849" y2="237" />
         </g>
 
         <!-- Three Tiny Horizontal #FFE500 Square Indicator Dots at Top-Right -->
@@ -676,10 +794,10 @@
 
       const DEFAULT_CREST_SVG =
         '<svg viewBox="0 0 64 72" width="44" height="50" fill="none" aria-hidden="true">' +
-          '<path d="M8 12 L32 24 L56 12 L51 48 L32 66 L13 48 Z" fill="#180833" stroke="#a855f7" stroke-width="3" stroke-linejoin="round"/>' +
-          '<path d="M18 22 L25 30 L32 18 L39 30 L46 22 L43 38 L21 38 Z" fill="#fde68a"/>' +
-          '<path d="M21 42 L30 45 L30 56 L22 49 Z" fill="#f7b267"/>' +
-          '<path d="M43 42 L34 45 L34 56 L42 49 Z" fill="#f7b267"/>' +
+        '<path class="gb-crest-shield" d="M8 12 L32 24 L56 12 L51 48 L32 66 L13 48 Z" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path class="gb-crest-crown" d="M18 22 L25 30 L32 18 L39 30 L46 22 L43 38 L21 38 Z"/>' +
+        '<path class="gb-crest-gem" d="M21 42 L30 45 L30 56 L22 49 Z"/>' +
+        '<path class="gb-crest-gem" d="M43 42 L34 45 L34 56 L42 49 Z"/>' +
         '</svg>';
 
       let socket = null;
@@ -721,6 +839,34 @@
         while (size > minPx && el.scrollWidth > maxW) {
           size -= 1;
           el.style.fontSize = size + 'px';
+        }
+      }
+
+      const SVG_STOP_MAP = [
+        ['.gb-stop-bg-1', '--gb-bg-1', null],
+        ['.gb-stop-bg-2', '--gb-bg-2', null],
+        ['.gb-stop-bg-3', '--gb-bg-3', null],
+        ['.gb-stop-aura', '--gb-aura', '--gb-aura-op'],
+        ['.gb-stop-aura-end', '--gb-bg-3', '0'],
+        ['.gb-stop-rib-1', '--gb-rib-1', null],
+        ['.gb-stop-rib-2', '--gb-rib-2', null],
+        ['.gb-stop-rib-3', '--gb-rib-3', null],
+        ['.gb-stop-acc-1', '--gb-acc-1', null],
+        ['.gb-stop-acc-2', '--gb-acc-2', null]
+      ];
+
+      function syncSvgGradientColors() {
+        const cs = getComputedStyle(document.documentElement);
+        for (const [sel, colorVar, opVar] of SVG_STOP_MAP) {
+          const val = cs.getPropertyValue(colorVar).trim();
+          const els = document.querySelectorAll(sel);
+          for (const el of els) {
+            if (val) el.setAttribute('stop-color', val);
+            if (opVar !== null) {
+              const op = opVar.startsWith('--') ? cs.getPropertyValue(opVar).trim() : opVar;
+              if (op !== '') el.setAttribute('stop-opacity', op);
+            }
+          }
         }
       }
 
@@ -769,8 +915,17 @@
         refitBadgeText();
       }
 
+      if (typeof MutationObserver === 'function') {
+        new MutationObserver(function () {
+          syncSvgGradientColors();
+          requestAnimationFrame(refitBadgeText);
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-design'] });
+      }
+      window.addEventListener('load', refitBadgeText);
+      setTimeout(refitBadgeText, 120);
+
       if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(refitBadgeText).catch(function () {});
+        document.fonts.ready.then(refitBadgeText).catch(function () { });
         if (typeof document.fonts.addEventListener === 'function') {
           document.fonts.addEventListener('loadingdone', refitBadgeText);
         }

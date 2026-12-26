@@ -175,7 +175,7 @@
       bottom: 0;
       width: var(--hp-pct, 100%);
       background: linear-gradient(180deg, #f5f3ee 0%, #e4e0d8 100%);
-      transition: width 120ms linear, background 150ms ease;
+      transition: width 75ms linear, background 150ms ease;
     }
 
     @keyframes ap-knocked-bleed-sweep {
@@ -190,7 +190,7 @@
     }
 
     .hp-row.knocked {
-      background: #2b0a0d !important;
+      background: #12080a !important;
       border-top-color: #ef4444 !important;
       animation: ap-knocked-row-pulse 1.0s ease-in-out infinite !important;
     }
@@ -1124,6 +1124,8 @@
       const nameEl = document.getElementById('player-name');
       const killsEl = document.getElementById('player-kills');
       const hpRowEl = document.getElementById('hp-row');
+      const hpGhostEl = document.getElementById('hp-ghost');
+      const hpFillEl = document.getElementById('hp-fill');
       const hpLightEl = document.getElementById('hp-text-light');
       const hpDarkEl = document.getElementById('hp-text-dark');
       const helmetCellEl = document.getElementById('armor-helmet');
@@ -1297,18 +1299,27 @@
       function applyView(view) {
         stageEl.classList.add('visible');
 
-        const hp = Math.max(0, Math.min(200, Math.round(Number(view.hp ?? 200))));
-        const pct = Math.max(0, Math.min(100, (hp / 200) * 100));
         const stUpper = String(view.state || '').toUpperCase();
-        const isKnocked = stUpper !== 'DEAD' && (stUpper === 'KNOCKED' || Boolean(view.isRed));
+        const rawPct = Number.isFinite(Number(view.hpPct))
+          ? Number(view.hpPct)
+          : (Number.isFinite(Number(view.hp)) ? Number(view.hp) / 2 : 100);
+        const pct = stUpper === 'DEAD' ? 0 : Math.max(0, Math.min(100, rawPct));
+        const hp = stUpper === 'DEAD'
+          ? 0
+          : (Number.isFinite(Number(view.hp)) ? Math.max(0, Math.min(200, Math.round(Number(view.hp)))) : Math.round(pct * 2));
+        const isKnocked = stUpper !== 'DEAD' && pct > 0 && (stUpper === 'KNOCKED' || Boolean(view.isRed));
 
         nameEl.textContent = String(view.name || ('PLAYER ' + (view.slot || '')));
         killsEl.textContent = String(Math.max(0, Math.round(Number(view.kills ?? 0))));
 
         const hpLabel = hp + '/200';
+        const pctStr = pct.toFixed(2) + '%';
         hpLightEl.textContent = hpLabel;
         hpDarkEl.textContent = hpLabel;
-        stageEl.style.setProperty('--hp-pct', pct.toFixed(2) + '%');
+        stageEl.style.setProperty('--hp-pct', pctStr);
+        hpFillEl.style.width = pctStr;
+        hpGhostEl.style.width = pctStr;
+        hpDarkEl.style.clipPath = 'inset(0 ' + (100 - pct).toFixed(2) + '% 0 0)';
         hpRowEl.classList.toggle('knocked', isKnocked);
 
         const nextHelmet = view.helmetLevel ?? view.helmet;
@@ -1377,11 +1388,15 @@
             || specHpPlayers[slotNum - 1]
             || null;
 
-          const liveHp = hpEntry && typeof hpEntry.hp === 'number'
-            ? Math.round(hpEntry.hp * 2)
-            : (typeof ap.hp === 'number' ? Math.round(ap.hp) : (typeof ap.hpPct === 'number' ? Math.round(ap.hpPct * 2) : 200));
+          const hpEntryNum = hpEntry && hpEntry.hp !== undefined && hpEntry.hp !== null ? Number(hpEntry.hp) : NaN;
+          const livePct = Number.isFinite(hpEntryNum)
+            ? Math.max(0, Math.min(100, hpEntryNum))
+            : (Number.isFinite(Number(ap.hpPct))
+                ? Math.max(0, Math.min(100, Number(ap.hpPct)))
+                : (Number.isFinite(Number(ap.hp)) ? Math.max(0, Math.min(100, Number(ap.hp) / 2)) : 100));
+          const liveHp = Math.round(livePct * 2);
           const rawState = String(hpEntry?.state || ap.state || (liveHp <= 0 ? 'DEAD' : 'ALIVE')).toUpperCase();
-          const isKnocked = rawState !== 'DEAD' && (Boolean(hpEntry && hpEntry.isRed) || rawState === 'KNOCKED');
+          const isKnocked = rawState !== 'DEAD' && (Boolean(hpEntry && hpEntry.isRed) || Boolean(ap.isRed) || rawState === 'KNOCKED');
           const liveState = rawState === 'DEAD' ? 'DEAD' : (isKnocked ? 'KNOCKED' : rawState);
           const armor = resolveArmorForPlayer(playerKey, ap.helmetLevel ?? ap.helmet, ap.vestLevel ?? ap.vest, liveState);
 
@@ -1391,6 +1406,7 @@
             name: matchedPlayer?.name || ap.name || ('Player_' + slotNum),
             kills: Number(matchedPlayer?.kills ?? ap.kills ?? 0),
             hp: liveState === 'DEAD' ? 0 : liveHp,
+            hpPct: liveState === 'DEAD' ? 0 : livePct,
             state: liveState,
             isRed: isKnocked,
             helmetLevel: armor.helmet,
@@ -1422,11 +1438,13 @@
             const hpEntry = specHpPlayers.find(function (h) { return Number(h.slot) === lastConfirmedPlayer.slot; })
               || specHpPlayers[lastConfirmedPlayer.slot - 1]
               || null;
-            if (hpEntry && typeof hpEntry.hp === 'number') {
+            if (hpEntry && hpEntry.hp !== undefined && hpEntry.hp !== null && Number.isFinite(Number(hpEntry.hp))) {
+              const occlPct = Math.max(0, Math.min(100, Number(hpEntry.hp)));
               const rawSt = String(hpEntry.state || 'ALIVE').toUpperCase();
               const isK = rawSt !== 'DEAD' && (Boolean(hpEntry.isRed) || rawSt === 'KNOCKED');
               lastConfirmedPlayer = Object.assign({}, lastConfirmedPlayer, {
-                hp: rawSt === 'DEAD' ? 0 : Math.round(hpEntry.hp * 2),
+                hp: rawSt === 'DEAD' ? 0 : Math.round(occlPct * 2),
+                hpPct: rawSt === 'DEAD' ? 0 : occlPct,
                 state: rawSt === 'DEAD' ? 'DEAD' : (isK ? 'KNOCKED' : rawSt),
                 isRed: isK
               });
@@ -1448,7 +1466,9 @@
           const firstAlive = specTeam.players.find(function (p) { return p && p.alive !== false; }) || specTeam.players[0];
           const fbSlot = Number(firstAlive?.slot || 1);
           const hpEntry = specHpPlayers.find(function (h) { return Number(h.slot) === fbSlot; }) || specHpPlayers[fbSlot - 1] || null;
-          const fbHp = hpEntry && typeof hpEntry.hp === 'number' ? Math.round(hpEntry.hp * 2) : Math.round(Number(firstAlive?.hp ?? 100) * 2);
+          const fbEntryNum = hpEntry && hpEntry.hp !== undefined && hpEntry.hp !== null ? Number(hpEntry.hp) : NaN;
+          const fbPct = Number.isFinite(fbEntryNum) ? Math.max(0, Math.min(100, fbEntryNum)) : Math.max(0, Math.min(100, Number(firstAlive?.hp ?? 100)));
+          const fbHp = Math.round(fbPct * 2);
           const rawFbState = String(hpEntry?.state || firstAlive?.hpState || (fbHp <= 0 ? 'DEAD' : 'ALIVE')).toUpperCase();
           const fbKnocked = rawFbState !== 'DEAD' && (Boolean(hpEntry && hpEntry.isRed) || rawFbState === 'KNOCKED');
           const fbState = rawFbState === 'DEAD' ? 'DEAD' : (fbKnocked ? 'KNOCKED' : rawFbState);
@@ -1461,6 +1481,7 @@
               name: firstAlive?.name || ('Player_' + fbSlot),
               kills: Number(firstAlive?.kills || 0),
               hp: fbState === 'DEAD' ? 0 : fbHp,
+              hpPct: fbState === 'DEAD' ? 0 : fbPct,
               state: fbState,
               isRed: fbKnocked,
               helmetLevel: fbArmor.helmet,
