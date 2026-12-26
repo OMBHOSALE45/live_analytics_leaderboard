@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { resolveBroadcastSlateTheme } from '../utils/broadcastThemes';
+import ElectricVoltCasterDesk from './ElectricVoltCasterDesk';
 import {
   formatDayWeekTitle,
   resolveTournamentBrand,
@@ -244,6 +245,24 @@ export default function CastersDeskPanel({
   const cometGradEnd = cd.cometStops?.[2] || '#ffe8ad';
   const cometGlow = cd.cometGlow || 'rgba(245, 190, 103, 0.78)';
   const cometPath = 'M 794 238 L 794 462 L 14 462 L 14 14 L 794 14 Z';
+
+  if (theme.id === 'electric-volt') {
+    return (
+      <ElectricVoltCasterDesk
+        tournament={tournament}
+        obsMode={obsMode}
+        stageScale={stageScale}
+        previewWrapRef={previewWrapRef}
+        overrides={overrides}
+        setOverrides={setOverrides}
+        transparentCams={transparentCams}
+        setTransparentCams={setTransparentCams}
+        uiHidden={uiHidden}
+        setUiHidden={setUiHidden}
+        handlePhotoUpload={handlePhotoUpload}
+      />
+    );
+  }
 
   const stage = (
     <div

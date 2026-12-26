@@ -1,5 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import StreamStartsActionPanel from './StreamStartsActionPanel';
+import ElectricVoltScheduleAndStartPoster from './ElectricVoltScheduleAndStartPoster';
+import { resolveBroadcastSlateTheme } from '../utils/broadcastThemes';
+import {
+  resolveTournamentBrand,
+  resolveTournamentLogoUrl,
+  resolveTournamentSubtitle
+} from '../utils/tournamentMeta';
+import {
+  BoundaryCometBox,
+  BroadcastBackdropCanvas,
+  CornerReticles
+} from './BroadcastStageAtmosphere';
 
 function resolveYoutubeEmbed(rawUrl) {
   if (!rawUrl) return '';
@@ -231,25 +243,25 @@ const THEME_CONFIGS = {
     headlineStroke: '#07040F',
     motto: 'NEO-TOKYO LIVE'
   },
-  'obsidian-gold': {
-    id: 'obsidian-gold',
-    label: 'IMPERIAL GOLD',
-    bgBase: '#0C0906',
-    bgGrad: 'linear-gradient(135deg, #332009 0%, #0E0B07 48%, #7C4106 100%)',
-    p1: '#F59E0B', // molten gold
-    p2: '#FEF08A', // bright champagne gold
-    p3: '#B45309', // antique bronze
-    ink: '#050402',
-    paper: '#FFFBEB',
-    panelDark: '#151009',
-    tape: 'rgba(245, 158, 11, 0.72)',
-    halftone: 'rgba(254, 240, 138, 0.13)',
-    fontDisplay: "'Cinzel', 'Syne', serif",
-    fontBody: "'Rajdhani', 'Space Grotesk', sans-serif",
+  'electric-volt': {
+    id: 'electric-volt',
+    label: 'ELECTRIC VOLT',
+    bgBase: '#141418',
+    bgGrad: 'linear-gradient(135deg, #1E1E24 0%, #141418 55%, #0e0e12 100%)',
+    p1: '#FFE500',
+    p2: '#1D52FF',
+    p3: '#FFFFFF',
+    ink: '#0e0e12',
+    paper: '#FFFFFF',
+    panelDark: '#141418',
+    tape: 'rgba(255, 229, 0, 0.85)',
+    halftone: 'rgba(255, 229, 0, 0.14)',
+    fontDisplay: "'Barlow Condensed', 'Teko', sans-serif",
+    fontBody: "'Inter', 'Barlow Condensed', sans-serif",
     fontMono: "'Space Mono', monospace",
-    timerText: '#140B02',
-    headlineStroke: '#050402',
-    motto: 'CROWNED GLORY'
+    timerText: '#141418',
+    headlineStroke: '#0e0e12',
+    motto: 'HIGH VOLTAGE'
   },
   'valkyrie-aero': {
     id: 'valkyrie-aero',
@@ -345,12 +357,11 @@ function ThemeSketchEmblem({ theme }) {
           <circle cx="55" cy="55" r="8" fill={p1} stroke={ink} strokeWidth="3" />
         </svg>
       );
-    case 'obsidian-gold':
+    case 'electric-volt':
       return (
-        <svg viewBox="0 0 110 110" className="w-24 h-24 drop-shadow-[4px_4px_0px_rgba(5,4,2,0.92)]" aria-hidden="true">
-          <polygon points="55,10 95,55 55,100 15,55" fill="#1C1308" stroke={p1} strokeWidth="4.5" />
-          <path d="M28 68 L32 38 L47 52 L55 30 L63 52 L78 38 L82 68 Z" fill={p2} stroke={ink} strokeWidth="3.5" strokeLinejoin="round" />
-          <rect x="30" y="70" width="50" height="8" rx="1" fill={p1} stroke={ink} strokeWidth="3" />
+        <svg viewBox="0 0 110 110" className="w-24 h-24" aria-hidden="true">
+          <polygon points="55,10 95,55 55,100 15,55" fill="#141418" stroke={p1} strokeWidth="4.5" />
+          <polygon points="58,24 38,60 54,60 50,86 72,48 56,48" fill={p1} stroke={p2} strokeWidth="2.5" strokeLinejoin="round" />
         </svg>
       );
     case 'valkyrie-aero':
@@ -496,6 +507,9 @@ function StreamStartsSketchyPanel({
     : undefined;
 
   const eqHeights = [45, 92, 62, 100, 38, 84, 58, 95, 48, 76];
+  const casterTheme = resolveBroadcastSlateTheme(designPresetId);
+  const cd = casterTheme.casterDesk || {};
+  const cometEnd = cd.cometStops?.[2] || '#fecdd3';
 
   const stage = (
     <div
@@ -624,6 +638,14 @@ function StreamStartsSketchyPanel({
           }}
         />
       </div>
+
+      {/* Caster-Window Animated Grid, Sweeping Beams & 60fps Canvas Particles */}
+      <BroadcastBackdropCanvas
+        theme={casterTheme}
+        clipPath={cutoutClipPath}
+        showBands={false}
+        particleCount={44}
+      />
 
       {/* OUTER SKETCHY DOUBLE INK BORDER + CORNER MASKING TAPE */}
       <svg viewBox="0 0 1085 610" className="absolute inset-0 w-full h-full pointer-events-none z-20" aria-hidden="true">
@@ -831,6 +853,18 @@ function StreamStartsSketchyPanel({
         className="absolute z-20"
         style={{ left: `${VID_X}px`, top: `${VID_Y}px`, width: `${VID_W}px`, height: `${VID_H}px` }}
       >
+        {/* Pulsing Backlight Aura Halo + Boundary Comet Around Video Stage */}
+        <div
+          className="absolute -inset-6 rounded-xl pointer-events-none"
+          style={{
+            background: `radial-gradient(ellipse at 50% 50%, ${cd.auraA || theme.p1} 0%, ${cd.auraB || 'transparent'} 55%, transparent 78%)`,
+            filter: 'blur(22px)',
+            animation: 'cdAuraPulse 4.8s ease-in-out infinite alternate',
+            zIndex: 0
+          }}
+        />
+        <BoundaryCometBox width={VID_W} height={VID_H} theme={casterTheme} pad={12} dashLen={220} durationSec={5.2} />
+
         {/* Outer Thick Painty Glow/Splash Frame behind edges */}
         <svg
           viewBox={`-20 -20 ${VID_W + 40} ${VID_H + 40}`}
@@ -869,6 +903,16 @@ function StreamStartsSketchyPanel({
             backgroundPosition: '0 0, 10px 10px'
           }}
         >
+          {!isTransparent && (
+            <div
+              className="absolute inset-y-0 left-0 w-[45%] pointer-events-none z-20"
+              style={{
+                background: 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent)',
+                animation: 'cdFrameSheen 7.5s ease-in-out infinite'
+              }}
+            />
+          )}
+          <CornerReticles color={cometEnd} size={20} inset={10} />
           {isTransparent ? (
             obsMode ? null : (
               <div className="text-center px-6 space-y-1">
@@ -1176,6 +1220,24 @@ function StreamStartsSketchyPanel({
 export default function StreamStartsPanel(props) {
   const docDesign = typeof document !== 'undefined' ? (document.documentElement?.getAttribute('data-design') || '') : '';
   const presetKey = String(props.designPresetId || docDesign || 'jolly-roger').trim();
+  if (presetKey === 'electric-volt') {
+    const details = props.tournamentDetails || {};
+    const schedHdr = props.schedule?.header || {};
+    const header = {
+      brand: resolveTournamentBrand(schedHdr, details),
+      logo: resolveTournamentLogoUrl(schedHdr, details),
+      subtitle: schedHdr.subtitle || resolveTournamentSubtitle(schedHdr, details)
+    };
+    return (
+      <ElectricVoltScheduleAndStartPoster
+        variant="starting"
+        streamStarts={props.streamStarts}
+        schedule={props.schedule}
+        header={header}
+        obsMode={props.obsMode}
+      />
+    );
+  }
   if (presetKey === 'valkyrie-aero') {
     return <StreamStartsSketchyPanel {...props} designPresetId={presetKey} />;
   }

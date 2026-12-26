@@ -216,13 +216,57 @@ function TeamRosterCard({ team, isFavorite, isExiting = false }) {
       }`}
       data-purpose="team-card"
     >
+      {/* Decorative Electric Volt layered SVG geometry (hidden on other themes) */}
+      <svg className="ev-top4-bg-svg" viewBox="0 0 306 84" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <g stroke="#FFFFFF" strokeOpacity="0.075" strokeWidth="1">
+          <path d="M98,14 C138,0 176,28 226,10 C258,0 282,22 314,8" />
+          <path d="M88,36 C132,16 178,48 228,28 C262,14 286,38 314,24" />
+          <path d="M82,58 C126,38 176,68 230,48 C264,34 286,58 314,44" />
+          <path d="M108,82 C148,54 196,80 246,58 C272,46 292,66 314,58" />
+          <ellipse cx="192" cy="38" rx="34" ry="18" />
+          <ellipse cx="192" cy="38" rx="18" ry="9" />
+          <ellipse cx="264" cy="48" rx="26" ry="14" />
+        </g>
+        {/* Upper-right L-shaped yellow micro dot cluster */}
+        <g fill="#FFE600">
+          <rect x="281" y="7" width="2.5" height="2.5" />
+          <rect x="288" y="7" width="2.5" height="2.5" />
+          <rect x="295" y="7" width="2.5" height="2.5" />
+          <rect x="295" y="14" width="2.5" height="2.5" />
+          <rect x="295" y="21" width="2.5" height="2.5" />
+        </g>
+      </svg>
+      <svg className="ev-top4-wedge-svg" viewBox="0 0 306 84" preserveAspectRatio="none" overflow="visible" fill="none" aria-hidden="true">
+        {/* Diagonal royal blue offset slash connecting beneath lower yellow seam into WIN bar */}
+        <polygon points="73,84 89,84 128,30 112,30" fill="#2356E8" />
+        {/* Folded yellow ribbon panel with stepped 7px top overhang */}
+        <polygon points="0,0 74,0 84,-7 142,-7 78,84 0,84" fill="#FFE600" />
+        {/* Beveled fold crease shadow behind top-right overhang */}
+        <polygon points="134,0 142,-7 147,0" fill="#D6B800" />
+        {/* Far-left thin royal blue outer sliver (upper ~30%, tapered bottom) */}
+        <polygon points="0,0 4,0 4,23 0,29" fill="#2356E8" />
+        {/* Upper-left tiny dark right triangle notch */}
+        <polygon points="10,7 18,7 10,15" fill="#141517" />
+        {/* Micro dark + crosshairs: lower-left & upper-right near fold */}
+        <g stroke="#141517" strokeWidth="1.05" strokeOpacity="0.88">
+          <line x1="13" y1="71" x2="23" y2="71" /><line x1="18" y1="66" x2="18" y2="76" />
+          <line x1="106" y1="14" x2="116" y2="14" /><line x1="111" y1="9" x2="111" y2="19" />
+        </g>
+      </svg>
+      <svg className="ev-top4-outer-svg" viewBox="0 0 306 84" preserveAspectRatio="none" overflow="visible" fill="none" aria-hidden="true">
+        {/* Detached yellow corner bar floating ~4.5px outside bottom-right 18px chamfer */}
+        <polygon points="262,85 289,85 310,64 310,69 291,89 258,89" fill="#FFE600" />
+        {/* Smaller parallel royal blue slash outside bottom-right chamfer */}
+        <polygon points="297,89 313,73 313,79 303,89" fill="#2356E8" />
+      </svg>
+
       {/* Left Icy-Cyan Triangular Badge spanning flush alongside all stacked bars */}
       <div className="ice-badge relative z-20 w-[86px] h-[98px] flex items-center justify-center shrink-0">
         <TeamLogoBadge team={team} />
       </div>
 
       {/* Right Seamlessly Stacked Angled Bars */}
-      <div className="flex flex-col justify-start -ml-6 w-[228px] z-10">
+      <div className="top4-bars-stack flex flex-col justify-start -ml-6 w-[228px] z-10">
         {/* Top Bar: Large Centered 4 Player Status Triangles */}
         <div className="angled-bar-top h-[36px] pl-9 pr-5 flex items-center justify-center gap-3.5 shadow-lg">
           {[0, 1, 2, 3].map((idx) => {

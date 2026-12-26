@@ -1,15 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
-import {
-  SLASH_PARTICLES,
-  resolveBroadcastSlateTheme
-} from '../utils/broadcastThemes';
+import { resolveBroadcastSlateTheme } from '../utils/broadcastThemes';
 import {
   resolveTournamentBrand,
   resolveTournamentGroup,
   resolveTournamentLogoUrl,
   resolveTournamentSubtitle
 } from '../utils/tournamentMeta';
+import {
+  BoundaryCometBox,
+  BroadcastBackdropCanvas,
+  BroadcastHudRules,
+  CornerReticles
+} from './BroadcastStageAtmosphere';
+import ElectricVoltTeamsPlaying from './ElectricVoltTeamsPlaying';
 
 /**
  * All Teams / "TEAMS PLAYING" (Image 3 layout) across ALL 10 designs.
@@ -25,6 +29,7 @@ export default function AllTeamsPanel({
   titleSecond = 'PLAYING'
 }) {
   const theme = resolveBroadcastSlateTheme(designPresetId);
+  const cd = theme.casterDesk || {};
   const previewWrapRef = useRef(null);
   const [previewScale, setPreviewScale] = useState(0.65);
 
@@ -85,87 +90,138 @@ export default function AllTeamsPanel({
   const tourneySub = resolveTournamentSubtitle(tournament?.schedule?.header || {}, details).toUpperCase();
   const tourneyGroup = resolveTournamentGroup(tournament?.leaderboard?.header || {}, details).toUpperCase();
 
+  const cometEnd = cd.cometStops?.[2] || '#ffe8ad';
+
+  if (theme.id === 'electric-volt') {
+    const evStage = (
+      <ElectricVoltTeamsPlaying
+        orderedTeams={orderedTeams}
+        tournament={tournament}
+        obsMode={obsMode}
+        titleFirst={titleFirst}
+        titleSecond={titleSecond}
+      />
+    );
+    if (obsMode) return evStage;
+    return (
+      <div
+        ref={previewWrapRef}
+        className="relative w-full overflow-hidden rounded-md border border-[#FFE500]/50 bg-[#141418]"
+        style={{ aspectRatio: '16 / 9' }}
+      >
+        <div
+          className="absolute top-0 left-0 origin-top-left"
+          style={{ width: '1920px', height: '1080px', transform: `scale(${(previewScale * 1085) / 1920})` }}
+        >
+          {evStage}
+        </div>
+      </div>
+    );
+  }
+
   const stage = (
     <div
       data-design={theme.id}
       className="relative w-[1085px] h-[610px] overflow-hidden select-none box-border"
       style={{
-        backgroundImage: theme.bgGrad,
+        backgroundColor: cd.bgVoid || '#07020f',
         fontFamily: theme.fontBody
       }}
     >
-      {/* Optional theme photo texture */}
-      {theme.bgPhoto && (
-        <div
-          className="absolute inset-0 bg-cover bg-center pointer-events-none"
-          style={{
-            backgroundImage: `url('${theme.bgPhoto}')`,
-            opacity: theme.bgPhotoOpacity,
-            mixBlendMode: 'luminosity'
-          }}
-        />
-      )}
+      {/* Caster-Window Animated Backdrop: Arena Bands, Drifting Grid, Beams, 60fps Particles & Vignette */}
+      <BroadcastBackdropCanvas theme={theme} />
 
-      {/* Sweeping Diagonal Graphic Slashes */}
-      <svg viewBox="0 0 1085 610" className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none" aria-hidden="true">
-        <polygon points="120,0 320,0 130,610 -70,610" fill={theme.slashDeep} />
-        <polygon points="500,0 790,0 590,610 300,610" fill={theme.slashColor} />
-        <polygon points="840,0 1085,0 910,610 665,610" fill={theme.slashDeep} />
-      </svg>
+      {/* HUD Top & Bottom Hairline Rules */}
+      <BroadcastHudRules theme={theme} insetX={28} insetY={18} />
 
-      {/* Subtle Micro Grid */}
+      {/* Perimeter Framing Bezel with Pulsing Corner Reticles & Racing Boundary Comet */}
       <div
-        className="absolute inset-0 pointer-events-none"
+        className="absolute pointer-events-none z-20"
         style={{
-          backgroundImage: `linear-gradient(${theme.gridLine} 1px, transparent 1px), linear-gradient(90deg, ${theme.gridLine} 1px, transparent 1px)`,
-          backgroundSize: '36px 36px',
-          opacity: 0.35
+          left: '18px',
+          top: '18px',
+          width: '1049px',
+          height: '574px',
+          border: `1.5px solid ${cd.frameBorderColor || theme.frameBorder}`
+        }}
+      >
+        <CornerReticles color={cometEnd} size={22} inset={10} />
+        <BoundaryCometBox width={1049} height={574} theme={theme} pad={8} dashLen={280} durationSec={6.4} />
+      </div>
+
+      {/* Top-Left Shimmer Title "TEAMS PLAYING" */}
+      <header className="absolute top-[64px] left-[54px] z-20 flex items-center gap-4">
+        <div
+          className="h-[2px] w-[42px] flex-shrink-0"
+          style={{ background: `linear-gradient(90deg, transparent, ${theme.accent})` }}
+        />
+        <h1
+          className="text-[42px] font-black italic uppercase tracking-[0.05em] leading-none"
+          style={{
+            fontFamily: theme.fontDisplay,
+            filter: 'drop-shadow(0 4px 14px rgba(0,0,0,0.62))'
+          }}
+        >
+          <span
+            style={{
+              backgroundImage: cd.shimmerLeft || 'linear-gradient(110deg, #ffffff 30%, #ffe9b8 50%, #ffffff 70%)',
+              backgroundSize: '240% 100%',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              animation: 'cdTitleShimmer 6s linear infinite'
+            }}
+          >
+            {titleFirst}
+          </span>{' '}
+          <span
+            style={{
+              backgroundImage: cd.shimmerRight || 'linear-gradient(110deg, #d89632 25%, #fff5d1 50%, #e5a846 75%)',
+              backgroundSize: '240% 100%',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              animation: 'cdTitleShimmer 6s linear infinite'
+            }}
+          >
+            {titleSecond}
+          </span>
+        </h1>
+        <div
+          className="h-[2px] w-[96px] flex-shrink-0"
+          style={{ background: `linear-gradient(90deg, ${theme.accent}, transparent)` }}
+        />
+      </header>
+
+      {/* Pulsing Backlight Aura Halo Behind 4x3 Team Roster Grid */}
+      <div
+        className="absolute left-[42px] top-[134px] w-[754px] h-[422px] rounded-xl pointer-events-none z-10"
+        style={{
+          background: `radial-gradient(ellipse at 50% 50%, ${cd.auraA || theme.frameGlow} 0%, ${cd.auraB || 'transparent'} 58%, transparent 80%)`,
+          filter: 'blur(26px)',
+          animation: 'cdAuraPulse 4.8s ease-in-out infinite alternate'
         }}
       />
 
-      {/* Floating Spark Particles */}
-      {SLASH_PARTICLES.map((p, idx) => (
-        <span
-          key={idx}
-          className="absolute rounded-full pointer-events-none"
-          style={{
-            left: `${p.x}%`,
-            top: `${p.y}%`,
-            width: `${p.s}px`,
-            height: `${p.s}px`,
-            backgroundColor: theme.particle,
-            opacity: 0.45
-          }}
-        />
-      ))}
-
-      {/* Top-Left Bold Italic Title "TEAMS PLAYING" */}
-      <header className="absolute top-[74px] left-[54px] z-20">
-        <h1
-          className="text-[40px] font-black italic uppercase tracking-[0.04em] leading-none"
-          style={{
-            fontFamily: theme.fontDisplay,
-            textShadow: '0 3px 12px rgba(0,0,0,0.28)'
-          }}
-        >
-          <span style={{ color: theme.titlePrimary }}>{titleFirst}</span>{' '}
-          <span style={{ color: theme.titleSecondary }}>{titleSecond}</span>
-        </h1>
-      </header>
-
-      {/* 4x3 Slanted Parallelogram Team Grid (matching Image 3!) */}
+      {/* 4x3 Slanted Parallelogram Team Grid */}
       <div className="absolute left-[56px] top-[146px] w-[726px] grid grid-cols-4 gap-x-4 gap-y-4 z-20">
-        {orderedTeams.map((team) => (
+        {orderedTeams.map((team, idx) => (
           <div
             key={team.key}
-            className="relative h-[122px] flex flex-col items-center justify-between py-2.5 px-2.5 transition-transform"
+            className="relative h-[122px] flex flex-col items-center justify-between py-2.5 px-2.5 overflow-hidden transition-transform"
             style={{
               backgroundColor: theme.cardBg,
               transform: 'skewX(-10deg)',
-              border: '1.5px solid rgba(255,255,255,0.65)',
-              boxShadow: `6px 8px 0px ${theme.cardShadow}`
+              border: `1.5px solid ${cd.frameBorderColor || 'rgba(255,255,255,0.65)'}`,
+              boxShadow: `6px 8px 0px ${theme.cardShadow}, 0 0 14px ${theme.frameGlow}`
             }}
           >
+            {/* Staggered Diagonal Light Sheen Sweep Across Cards */}
+            <div
+              className="absolute inset-y-0 left-0 w-[45%] pointer-events-none"
+              style={{
+                background: 'linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent)',
+                animation: `cdFrameSheen 7.5s ease-in-out ${(idx % 4) * 0.45}s infinite`
+              }}
+            />
             {/* Team Slot Color Accent Bar along top */}
             <span
               className="absolute top-0 left-0 right-0 h-[4px]"
@@ -265,7 +321,7 @@ export default function AllTeamsPanel({
         {(tourneySub || tourneyGroup) && (
           <div
             className="text-[11px] font-bold uppercase tracking-[0.16em]"
-            style={{ color: theme.accent, fontFamily: theme.fontMono }}
+            style={{ color: cd.subtitleColor || theme.accent, fontFamily: theme.fontMono }}
           >
             {[tourneySub, tourneyGroup].filter(Boolean).join(' • ')}
           </div>
@@ -275,8 +331,8 @@ export default function AllTeamsPanel({
           style={{ backgroundColor: theme.accent }}
         />
         <div
-          className="text-[11px] font-bold uppercase tracking-[0.22em] opacity-75"
-          style={{ color: theme.titlePrimary, fontFamily: theme.fontMono }}
+          className="text-[11px] font-bold uppercase tracking-[0.22em] opacity-80"
+          style={{ color: cd.watermarkColor || theme.titlePrimary, fontFamily: theme.fontMono }}
         >
           {theme.label}
         </div>
