@@ -1,57 +1,37 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=405, height=112, initial-scale=1.0" />
   <title>Under-Map Sponsor &amp; Tournament Ad Banner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&family=Rajdhani:wght@700&display=swap"
+    rel="stylesheet" />
+  <script src="/api/design/sync.js"></script>
   <style>
     /* Default rectangular broadcast tokens (Celestial Amethyst 3D fallback); :where() keeps specificity 0 so themes always win */
     :where(:root) {
       --ad-w: 405px;
       --ad-h: 112px;
-      --ad-switch-ms: 1500ms;
-
-      --um-radius: 3px;
-      --um-bg: linear-gradient(125deg, #27104d 0%, #14072b 58%, #090316 100%);
-      --um-texture: radial-gradient(circle at 18% 50%, rgba(179, 102, 255, 0.24) 0%, transparent 56%), radial-gradient(circle at 92% 18%, rgba(247, 178, 103, 0.16) 0%, transparent 45%);
-      --um-border: 1.5px solid rgba(247, 178, 103, 0.72);
-      --um-inner-frame: rgba(192, 132, 252, 0.22);
-      --um-shadow: 0 10px 24px rgba(5, 1, 14, 0.85), 0 0 18px rgba(168, 85, 247, 0.28), inset 0 1px 0 rgba(253, 230, 138, 0.35);
-      --um-top-bar: linear-gradient(90deg, #9333ea 0%, #f7b267 45%, #fde68a 60%, #9333ea 100%);
-      --um-corner: #fde68a;
-      --um-logo-bg: linear-gradient(145deg, rgba(88, 28, 135, 0.55) 0%, rgba(16, 6, 36, 0.88) 100%);
-      --um-logo-glow: radial-gradient(circle at 50% 50%, rgba(192, 132, 252, 0.32) 0%, transparent 72%);
-      --um-logo-border: rgba(247, 178, 103, 0.42);
-      --um-divider: linear-gradient(180deg, transparent 0%, #f7b267 28%, #c084fc 72%, transparent 100%);
-      --um-accent: #f7b267;
-      --um-accent-2: #c084fc;
-      --um-tag-bg: rgba(147, 51, 234, 0.28);
-      --um-tag-border: rgba(247, 178, 103, 0.65);
-      --um-tag-text: #fde68a;
-      --um-text: #faf5ff;
-      --um-text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 14px rgba(179, 102, 255, 0.36);
-      --um-muted: rgba(216, 180, 254, 0.8);
-      --um-rule: rgba(247, 178, 103, 0.28);
-      --um-track-bg: rgba(255, 255, 255, 0.14);
-      --um-track-fill: linear-gradient(90deg, #b366ff 0%, #f7b267 60%, #fde68a 100%);
-      --um-glint: linear-gradient(110deg, transparent 32%, rgba(253, 230, 138, 0.22) 50%, transparent 68%);
-      --um-crest-bg: #210a46;
-      --um-crest-inner: #120529;
-      --um-crest-stroke: #fde68a;
-      --um-crest-accent: #a855f7;
-      --um-crest-fill: #f7b267;
-      --um-font-display: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
-      --um-font-sub: 'Chakra Petch', 'Barlow Condensed', sans-serif;
+      --seam-notch: 13px;
+      --notch-x1: 22%;
+      --notch-x2: 25.5%;
+      --notch-x3: 42.5%;
+      --notch-x4: 46%;
+      --ad-text: #faf5ff;
     }
 
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
-    html, body {
+    html,
+    body {
       margin: 0;
       padding: 0;
       width: var(--ad-w);
@@ -81,53 +61,428 @@
       box-shadow: var(--um-shadow);
     }
 
-    .um-texture {
+    .um-cv-art-svg {
+      display: none;
       position: absolute;
       inset: 0;
-      background: var(--um-texture);
+      width: 100%;
+      height: 100%;
       pointer-events: none;
       z-index: 1;
     }
 
-    /* Subtle inset hairline frame */
-    .um-inner-frame {
+    /* Celestial Amethyst only: exact ad_ui.svg frame fitted transparently inside 405x112 */
+    .um-cel-ad-svg {
+      display: none;
       position: absolute;
-      inset: 4px;
-      border: 1px solid var(--um-inner-frame);
-      border-radius: max(0px, calc(var(--um-radius) - 2px));
+      inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
-      z-index: 2;
+      z-index: 1;
     }
 
-    /* Top edge precision accent strip */
-    .um-top-bar {
-      position: absolute;
+    html[data-design="theme-8-celestial-amethyst"] .um-banner {
+      background: transparent;
+      box-shadow: none;
+      overflow: hidden;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-art-svg,
+    html[data-design="theme-8-celestial-amethyst"] .um-ribbon-zone,
+    html[data-design="theme-8-celestial-amethyst"] .loop-bar,
+    html[data-design="theme-8-celestial-amethyst"] .sweep-glint,
+    html[data-design="theme-8-celestial-amethyst"] .um-ev-carbon-body,
+    html[data-design="theme-8-celestial-amethyst"] .um-ev-outer-svg,
+    html[data-design="theme-8-celestial-amethyst"] .um-cv-art-svg,
+    html[data-design="theme-8-celestial-amethyst"] .um-cv-watermark {
+      display: none !important;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-cel-ad-svg {
+      display: block;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-banner.mode-banner .um-cel-ad-svg {
+      display: none !important;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-logo-slot {
+      left: 4.1%;
+      top: 40.3%;
+      width: 6.0%;
+      height: 19.4%;
+      padding: 0;
+      filter: none;
+      display: none;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-logo-slot.has-logo {
+      display: flex;
+      background: #1C0936;
+      clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-right-zone {
+      left: 18%;
       top: 0;
+      width: 64%;
+      height: 100%;
+      display: block;
+      z-index: 4;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-cel-eyebrow {
+      display: block;
+      position: absolute;
+      top: 20.5%;
       left: 0;
       right: 0;
-      height: 3px;
-      background: var(--um-top-bar);
+      text-align: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 500;
+      font-size: calc(var(--ad-h) * 0.06);
+      letter-spacing: 0.34em;
+      color: #FDE68A;
+      text-transform: uppercase;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-name {
+      position: absolute;
+      top: 38%;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 700;
+      color: #FAF5FF;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85), 0 0 12px rgba(179, 102, 255, 0.35);
+      letter-spacing: 0;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-subtag-row {
+      position: absolute;
+      top: 72%;
+      left: 50%;
+      transform: translateX(-50%);
+      gap: 0;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-subtag-pill {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      transform: none;
+      padding: 0;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-subtag-text {
+      transform: none;
+      font-family: 'Chakra Petch', sans-serif;
+      font-weight: 500;
+      color: #E9D5FF;
+      letter-spacing: 0.02em;
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] .um-subtag-slash,
+    .um-cel-eyebrow {
+      display: none;
+    }
+
+    /* Valkyrie Aero only: ad_ui.svg geometry matched to Carbon Weave / Razor Crimson / Aero White */
+    .um-va-ad-svg {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="valkyrie-aero"] .um-banner {
+      background: transparent;
+      box-shadow: none;
+      overflow: hidden;
+    }
+
+    html[data-design="valkyrie-aero"] .um-art-svg,
+    html[data-design="valkyrie-aero"] .um-ribbon-zone,
+    html[data-design="valkyrie-aero"] .loop-bar,
+    html[data-design="valkyrie-aero"] .sweep-glint,
+    html[data-design="valkyrie-aero"] .um-ev-carbon-body,
+    html[data-design="valkyrie-aero"] .um-ev-outer-svg,
+    html[data-design="valkyrie-aero"] .um-cv-art-svg,
+    html[data-design="valkyrie-aero"] .um-cv-watermark,
+    html[data-design="valkyrie-aero"] .um-cel-ad-svg {
+      display: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .um-va-ad-svg {
+      display: block;
+    }
+
+    html[data-design="valkyrie-aero"] .um-banner.mode-banner .um-va-ad-svg {
+      display: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .um-logo-slot {
+      left: 6.1%;
+      top: 27.6%;
+      width: 8.6%;
+      height: 43.8%;
+      padding: 0;
+      filter: none;
+      display: none;
+    }
+
+    html[data-design="valkyrie-aero"] .um-logo-slot.has-logo {
+      display: flex;
+      background: #080a0f;
+      clip-path: polygon(50% 0%, 100% 22.3%, 100% 77.7%, 50% 100%, 0% 77.7%, 0% 22.3%);
+    }
+
+    html[data-design="valkyrie-aero"] .um-right-zone {
+      left: 28.4%;
+      top: 0;
+      width: 45.2%;
+      height: 100%;
+      display: block;
       z-index: 4;
+    }
+
+    html[data-design="valkyrie-aero"] .um-cel-eyebrow {
+      display: block;
+      position: absolute;
+      top: 19.5%;
+      left: 0;
+      right: 0;
+      text-align: left;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: calc(var(--ad-h) * 0.068);
+      letter-spacing: 0.16em;
+      color: #fda4af;
+      text-transform: uppercase;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    html[data-design="valkyrie-aero"] .um-name {
+      position: absolute;
+      top: 35%;
+      left: 0;
+      right: 0;
+      padding: 0;
+      text-align: left;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      color: #f8fafc;
+      text-shadow: none;
+      letter-spacing: 0;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    html[data-design="valkyrie-aero"] .um-subtag-row {
+      position: absolute;
+      top: 64.5%;
+      left: 0;
+      transform: none;
+      gap: 0;
+      max-width: 100%;
+    }
+
+    html[data-design="valkyrie-aero"] .um-subtag-pill {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      transform: none;
+      padding: 0;
+    }
+
+    html[data-design="valkyrie-aero"] .um-subtag-text {
+      transform: none;
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      color: #d5dfef;
+      letter-spacing: 0.04em;
+    }
+
+    html[data-design="valkyrie-aero"] .um-subtag-slash {
+      display: none;
+    }
+
+    html[data-design="electric-volt"] .um-banner {
+      background: transparent;
+      box-shadow: none;
+      overflow: visible;
+    }
+
+    html[data-design="electric-volt"] .um-art-svg,
+    html[data-design="electric-volt"] .um-ribbon-zone,
+    html[data-design="electric-volt"] .loop-bar,
+    html[data-design="electric-volt"] .sweep-glint {
+      display: none !important;
+    }
+
+    html[data-design="electric-volt"] .um-cv-art-svg {
+      display: block;
+    }
+
+    html[data-design="electric-volt"] .um-cv-watermark {
+      display: flex;
+    }
+
+    html[data-design="electric-volt"] .um-banner.mode-banner .um-cv-art-svg,
+    html[data-design="electric-volt"] .um-banner.mode-banner .um-cv-watermark {
+      display: none;
+    }
+
+    html[data-design="electric-volt"] .um-logo-slot {
+      left: 7.4%;
+      top: 22%;
+      width: 14.5%;
+      height: 46%;
+      padding: 0;
+      filter: none;
+    }
+
+    html[data-design="electric-volt"] .um-right-zone {
+      left: 29%;
+      top: 16%;
+      width: 63.5%;
+      height: 60%;
+      gap: clamp(4px, calc(var(--ad-h) * 0.055), 8px);
+      z-index: 4;
+    }
+
+    html[data-design="electric-volt"] .um-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-style: italic;
+      font-weight: 800;
+      color: #FFFFFF;
+      text-shadow: none;
+      letter-spacing: 0.025em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    html[data-design="electric-volt"] .um-subtag-row {
+      gap: 0;
+    }
+
+    html[data-design="electric-volt"] .um-subtag-pill {
+      background: #FFE500;
+      border: none;
+      transform: skewX(-18deg);
+      box-shadow: none;
+      padding: clamp(2px, calc(var(--ad-h) * 0.025), 4px) clamp(10px, calc(var(--ad-w) * 0.028), 18px);
+    }
+
+    html[data-design="electric-volt"] .um-subtag-text {
+      transform: skewX(18deg);
+      color: #141418;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-style: normal;
+      letter-spacing: 0.04em;
+    }
+
+    html[data-design="electric-volt"] .um-subtag-slash {
+      display: none;
+    }
+
+    .um-cv-watermark {
+      display: none;
+      position: absolute;
+      left: 29%;
+      top: 10%;
+      width: 63.5%;
+      height: 62%;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-style: italic;
+      font-weight: 900;
+      font-size: calc(var(--ad-h) * 0.64);
+      line-height: 0.85;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.055);
+      text-transform: uppercase;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .um-ev-carbon-body {
+      position: absolute;
+      inset: 0;
+      display: none;
+      background-color: #141418;
+      background-image:
+        repeating-linear-gradient(0deg,
+          rgba(255, 255, 255, 0.022) 0px,
+          rgba(255, 255, 255, 0.022) 1px,
+          transparent 1px,
+          transparent 3px);
+      clip-path: polygon(calc(var(--ad-w) * 0.053) 6px,
+          calc(100% - var(--ad-w) * 0.053) 6px,
+          calc(100% - 6px) calc(var(--ad-w) * 0.053),
+          calc(100% - 6px) calc(100% - 3px),
+          var(--notch-x4) calc(100% - 3px),
+          var(--notch-x3) calc(100% - var(--seam-notch) - 3px),
+          var(--notch-x2) calc(100% - var(--seam-notch) - 3px),
+          var(--notch-x1) calc(100% - 3px),
+          6px calc(100% - 3px),
+          6px calc(var(--ad-w) * 0.053));
+      z-index: 1;
       pointer-events: none;
     }
 
-    /* 4 crisp geometric L-bracket corner ticks */
-    .um-corner {
+    html[data-design="electric-volt"] .um-ev-carbon-body {
+      display: block;
+    }
+
+    html[data-design="electric-volt"] .um-banner.mode-banner .um-ev-carbon-body {
+      display: none;
+    }
+
+    html[data-design="electric-volt"] .um-ev-outer-svg {
+      display: block;
+    }
+
+    .um-ev-outer-svg {
+      display: none;
       position: absolute;
-      width: 9px;
-      height: 9px;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
       z-index: 5;
-      border-color: var(--um-corner);
-      border-style: solid;
-      opacity: 0.92;
     }
-    .um-corner.tl { top: 4px; left: 4px; border-width: 2px 0 0 2px; }
-    .um-corner.tr { top: 4px; right: 4px; border-width: 2px 2px 0 0; }
-    .um-corner.bl { bottom: 6px; left: 4px; border-width: 0 0 2px 2px; }
-    .um-corner.br { bottom: 6px; right: 4px; border-width: 0 2px 2px 0; }
 
-    /* Custom full-bleed banner mode */
+    .um-art-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
     .custom-banner-img {
       position: relative;
       z-index: 8;
@@ -166,8 +521,13 @@
     }
 
     @keyframes umGlintSweep {
-      0% { transform: translateX(-125%); }
-      100% { transform: translateX(125%); }
+      0% {
+        transform: translateX(-125%);
+      }
+
+      100% {
+        transform: translateX(125%);
+      }
     }
 
     /* Slide container */
@@ -261,64 +621,10 @@
       height: 100%;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      align-items: stretch;
-      padding: 2px 2px 2px 0;
-      overflow: hidden;
-    }
-
-    .um-eyebrow-row {
-      display: flex;
       align-items: center;
-      gap: 6px;
-      width: 100%;
-      min-width: 0;
-    }
-
-    .um-eyebrow-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 2px 7px;
-      background: var(--um-tag-bg);
-      border: 1px solid var(--um-tag-border);
-      border-radius: max(1px, calc(var(--um-radius) - 1px));
-      flex-shrink: 0;
-    }
-
-    .um-live-pip {
-      width: 5px;
-      height: 5px;
-      border-radius: 999px;
-      background: var(--um-accent);
-      box-shadow: 0 0 6px var(--um-accent);
-      flex-shrink: 0;
-    }
-
-    .um-eyebrow-text {
-      font-family: var(--um-font-sub);
-      font-size: clamp(7.5px, calc(var(--ad-h) * 0.08), 10px);
-      font-weight: 700;
-      letter-spacing: 0.11em;
-      line-height: 1;
-      text-transform: uppercase;
-      color: var(--um-tag-text);
-      white-space: nowrap;
-    }
-
-    .um-eyebrow-rule {
-      flex: 1;
-      height: 1px;
-      background: var(--um-rule);
-      min-width: 8px;
-    }
-
-    .um-title-wrap {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
+      justify-content: center;
+      text-align: center;
+      gap: clamp(3px, calc(var(--ad-h) * 0.045), 6px);
       overflow: hidden;
       padding: 2px 0;
     }
@@ -358,97 +664,382 @@
       text-overflow: ellipsis;
     }
 
-    .um-meta-index {
-      font-family: var(--um-font-sub);
-      font-size: clamp(7px, calc(var(--ad-h) * 0.072), 9px);
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      color: var(--um-accent);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      flex-shrink: 0;
+    .um-subtag-slash {
+      width: clamp(3px, calc(var(--ad-w) * 0.01), 5px);
+      background: linear-gradient(180deg, #fde68a 0%, #f7b267 100%);
+      transform: skewX(-24deg);
+      box-shadow: 0 0 6px rgba(253, 230, 138, 0.35);
     }
 
-    /* Bottom 2-segment animated loop progress rail */
-    .um-progress-rail {
+    /* Bottom slim indicator dots showing 2-slide loop */
+    .loop-bar {
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 3px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 3px;
-      background: rgba(0, 0, 0, 0.28);
-      z-index: 6;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4px;
+      opacity: 0.85;
+      z-index: 5;
     }
 
-    .um-prog-seg {
-      position: relative;
-      height: 100%;
-      background: var(--um-track-bg);
-      overflow: hidden;
+    .loop-dot {
+      width: 9px;
+      height: 2px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      transition: background 200ms ease, width 200ms ease;
     }
 
-    .um-prog-fill {
-      position: absolute;
-      inset: 0;
-      width: 0%;
-      background: var(--um-track-fill);
-      transform-origin: left center;
+    .loop-dot.on {
+      width: 15px;
+      background: #fde68a;
     }
-
-    .um-prog-seg.is-running .um-prog-fill {
-      animation: umProgFill var(--ad-switch-ms) linear forwards;
-    }
-
-    .um-prog-seg.is-solid .um-prog-fill {
-      width: 100%;
-    }
-
-    @keyframes umProgFill {
-      from { width: 0%; }
-      to { width: 100%; }
-    }
-
-    /* Theme-driven fallback crest SVG classes */
-    .um-crest-shield { fill: var(--um-crest-bg); stroke: var(--um-crest-stroke); }
-    .um-crest-inner { fill: var(--um-crest-inner); stroke: var(--um-crest-accent); }
-    .um-crest-primary { fill: var(--um-crest-fill); }
-    .um-crest-hi { fill: var(--um-crest-stroke); }
   </style>
   <link rel="stylesheet" href="/api/design/themes.css" />
   <script src="/api/design/sync.js"></script>
 </head>
+
 <body>
   <div class="um-stage" aria-label="Under-Map Organizer &amp; Tournament Banner">
     <div id="ad-banner" class="um-banner">
       <img id="custom-banner-img" class="custom-banner-img" alt="Sponsor Banner" />
 
-      <div class="um-texture" aria-hidden="true"></div>
-      <div class="um-inner-frame" aria-hidden="true"></div>
-      <div class="um-top-bar" aria-hidden="true"></div>
-      <span class="um-corner tl" aria-hidden="true"></span>
-      <span class="um-corner tr" aria-hidden="true"></span>
-      <span class="um-corner bl" aria-hidden="true"></span>
-      <span class="um-corner br" aria-hidden="true"></span>
+      <!-- Celestial Amethyst: ad_ui.svg geometry matched to Celestial obsidian-violet + luminous gold + amethyst -->
+      <svg class="um-cel-ad-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 400"
+        preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <clipPath id="cel-ad-k">
+            <path
+              d="M150 5H990L1020 30H1408L1455 77V236C1398 254 1398 322 1455 340V395H430L402 370H62L5 313V150C5 70 70 5 150 5Z" />
+          </clipPath>
+          <linearGradient id="celAdBodyGrad" x1="0" y1="0" x2="1460" y2="400" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3B1366" />
+            <stop offset="52%" stop-color="#1C0936" />
+            <stop offset="100%" stop-color="#0B0618" />
+          </linearGradient>
+          <linearGradient id="celAdGoldGrad" x1="0" y1="0" x2="1460" y2="400" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FDE68A" />
+            <stop offset="50%" stop-color="#F7B267" />
+            <stop offset="100%" stop-color="#C27832" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M150 5H990L1020 30H1408L1455 77V236C1398 254 1398 322 1455 340V395H430L402 370H62L5 313V150C5 70 70 5 150 5Z"
+          fill="url(#celAdBodyGrad)" />
+        <g clip-path="url(#cel-ad-k)">
+          <circle cx="10" cy="200" r="190" fill="#120628" stroke="none" stroke-width="0" stroke-dasharray="none" />
+          <circle cx="10" cy="200" r="190" fill="none" stroke="url(#celAdGoldGrad)" stroke-width="18"
+            stroke-dasharray="150 24 90 24" />
+          <circle cx="10" cy="200" r="158" fill="none" stroke="#B366FF" stroke-width="8" stroke-dasharray="60 14" />
+          <circle cx="10" cy="200" r="130" fill="none" stroke="#E9D5FF" stroke-width="2" stroke-dasharray="3 8" />
+          <path d="M1455 0H1340L1280 60V150L1340 210H1455Z" fill="#120628" />
+          <path d="M1384.0 88.0L1367.0 117.4L1333.0 117.4L1316.0 88.0L1333.0 58.6L1367.0 58.6Z" fill="none"
+            stroke="#B366FF" stroke-width="3" />
+          <path d="M1436.0 118.0L1419.0 147.4L1385.0 147.4L1368.0 118.0L1385.0 88.6L1419.0 88.6Z"
+            fill="url(#celAdGoldGrad)" stroke="none" stroke-width="3" />
+          <path d="M1384.0 148.0L1367.0 177.4L1333.0 177.4L1316.0 148.0L1333.0 118.6L1367.0 118.6Z" fill="none"
+            stroke="#E9D5FF" stroke-width="3" />
+          <circle cx="1455" cy="288" r="92" fill="none" stroke="#B366FF" stroke-width="12" stroke-dasharray="110 16" />
+        </g>
+        <path d="M160 20H984L1014 45H1400L1440 85V228" fill="none" stroke="#E9D5FF" stroke-opacity="0.7"
+          stroke-width="1.5" />
+        <path d="M1440 352V380H436L408 355H70L24 309" fill="none" stroke="#B366FF" stroke-width="3" />
+        <path d="M152.0 200.0L128.0 241.6L80.0 241.6L56.0 200.0L80.0 158.4L128.0 158.4Z" fill="#1C0936"
+          stroke="url(#celAdGoldGrad)" stroke-width="5" />
+        <path d="M112 168L84 205H103L96 234L126 192H106Z" fill="url(#celAdGoldGrad)" />
+        <path d="M263 68h14M270 61v14" fill="none" stroke="#C084FC" stroke-width="3" />
+        <path d="M1218 335h14M1225 328v14" fill="none" stroke="#FDE68A" stroke-width="3" />
+        <circle cx="1100" cy="62" r="3" fill="#E9D5FF" stroke="none" stroke-width="0" stroke-dasharray="none" />
+        <circle cx="1116" cy="62" r="3" fill="#E9D5FF" stroke="none" stroke-width="0" stroke-dasharray="none" />
+        <circle cx="1132" cy="62" r="3" fill="#E9D5FF" stroke="none" stroke-width="0" stroke-dasharray="none" />
+        <circle cx="1148" cy="62" r="3" fill="#E9D5FF" stroke="none" stroke-width="0" stroke-dasharray="none" />
+        <circle cx="1164" cy="62" r="3" fill="#E9D5FF" stroke="none" stroke-width="0" stroke-dasharray="none" />
+        <circle cx="300" cy="335" r="3" fill="#FDE68A" stroke="none" stroke-width="0" stroke-dasharray="none" />
+        <circle cx="316" cy="335" r="3" fill="#FDE68A" stroke="none" stroke-width="0" stroke-dasharray="none" />
+        <circle cx="332" cy="335" r="3" fill="#FDE68A" stroke="none" stroke-width="0" stroke-dasharray="none" />
+        <circle cx="348" cy="335" r="3" fill="#FDE68A" stroke="none" stroke-width="0" stroke-dasharray="none" />
+        <circle cx="364" cy="335" r="3" fill="#FDE68A" stroke="none" stroke-width="0" stroke-dasharray="none" />
+        <path d="M1205 130v110M1220 150v70" fill="none" stroke="#B366FF" stroke-width="4" />
+        <path d="M520 252H940" fill="none" stroke="#B366FF" stroke-width="5" />
+        <path d="M700 246h60l-8 12h-44Z" fill="url(#celAdGoldGrad)" />
+        <path
+          d="M150 5H990L1020 30H1408L1455 77V236C1398 254 1398 322 1455 340V395H430L402 370H62L5 313V150C5 70 70 5 150 5Z"
+          fill="none" stroke="url(#celAdGoldGrad)" stroke-width="5" />
+      </svg>
+
+      <!-- Valkyrie Aero: ad_ui.svg geometry matched to Carbon Weave / Razor Crimson / Aero White -->
+      <svg class="um-va-ad-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 400"
+        preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id="va-ad-rim" x1="0" y1="0" x2="0.25" y2="1">
+            <stop offset="0" stop-color="#ff8fa3" />
+            <stop offset="0.3" stop-color="#ff2a4b" />
+            <stop offset="0.52" stop-color="#881337" />
+            <stop offset="0.7" stop-color="#e11d48" />
+            <stop offset="1" stop-color="#641026" />
+          </linearGradient>
+          <linearGradient id="va-ad-body" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1f2533" />
+            <stop offset="0.48" stop-color="#111520" />
+            <stop offset="1" stop-color="#080a0f" />
+          </linearGradient>
+          <linearGradient id="va-ad-num" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff" />
+            <stop offset="0.5" stop-color="#f8fafc" />
+            <stop offset="1" stop-color="#cbd5e1" />
+          </linearGradient>
+          <linearGradient id="va-ad-accent" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#f8fafc" />
+            <stop offset="0.5" stop-color="#ff2a4b" />
+            <stop offset="1" stop-color="#9f1239" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M60 6H520L540 30H920L940 6H1400L1454 62V150L1438 170V232L1454 252V338L1400 394H940L920 370H540L520 394H60L6 338V252L22 232V170L6 150V62Z"
+          fill="url(#va-ad-rim)" />
+        <path
+          d="M66 20H514L534 44H926L946 20H1394L1440 68V145L1424 164V238L1440 258V332L1394 380H946L926 356H534L514 380H66L20 332V258L36 238V164L20 145V68Z"
+          fill="url(#va-ad-body)" stroke="#06080d" stroke-width="4" />
+        <path d="M20 68L66 20H330L232 380H66L20 332Z" fill="#080a0f" />
+        <path d="M340 20L242 380" fill="none" stroke="url(#va-ad-rim)" stroke-width="9" />
+        <path d="M366 44L292 318" fill="none" stroke="#f8fafc" stroke-width="3" />
+        <path d="M388 44L372 104" fill="none" stroke="#ff2a4b" stroke-width="7" />
+        <path d="M152 104L222 146V250L152 292L82 250V146Z" fill="#080a0f" stroke="url(#va-ad-rim)" stroke-width="6" />
+        <circle cx="152" cy="198" r="52" fill="none" stroke="#ff2a4b" stroke-width="3" stroke-dasharray="62 19.7" />
+        <path d="M152 162L182 198L152 234L122 198Z" fill="url(#va-ad-num)" />
+        <path d="M152 182L165 198L152 214L139 198Z" fill="#ff2a4b" />
+        <path d="M414 222H760L750 232H414Z" fill="url(#va-ad-accent)" />
+        <path d="M1130 168H1378L1404 194L1384 256H1116L1098 238Z" fill="url(#va-ad-rim)" />
+        <text x="1250" y="224" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="32"
+          letter-spacing="2" fill="#f8fafc">EXPLORE</text>
+        <path d="M1140 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="1.00" />
+        <path d="M1170 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.89" />
+        <path d="M1200 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.78" />
+        <path d="M1230 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.67" />
+        <path d="M1260 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.56" />
+        <path d="M1290 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.45" />
+        <path d="M1320 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.34" />
+        <path d="M1350 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.23" />
+        <path d="M560 58H900" fill="none" stroke="url(#va-ad-accent)" stroke-width="4" />
+        <path d="M560 342H900" fill="none" stroke="url(#va-ad-rim)" stroke-width="4" />
+        <path d="M1080 362H1300" fill="none" stroke="#f8fafc" stroke-width="4" />
+      </svg>
+
+      <!-- Dual-Panel Split Tech Banner in Celestial Amethyst Palette -->
+      <svg class="um-art-svg" viewBox="0 0 405 112" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="umLeftChamberBg" x1="0" y1="0" x2="180" y2="112" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2e1065" />
+            <stop offset="58%" stop-color="#1d0944" />
+            <stop offset="100%" stop-color="#12042c" />
+          </linearGradient>
+          <linearGradient id="umRightChamberBg" x1="210" y1="0" x2="405" y2="112" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#170830" />
+            <stop offset="60%" stop-color="#0f0521" />
+            <stop offset="100%" stop-color="#080214" />
+          </linearGradient>
+          <linearGradient id="umCenterGold" x1="150" y1="112" x2="255" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f7b267" />
+            <stop offset="50%" stop-color="#fde68a" />
+            <stop offset="100%" stop-color="#f7b267" />
+          </linearGradient>
+        </defs>
+
+        <!-- Outer Deep Celestial Frame -->
+        <rect x="0" y="0" width="405" height="112" fill="#080212" />
+
+        <!-- Left Celestial Violet Compartment (Logo Chamber) -->
+        <polygon points="5,4.5 196,4.5 130,107.5 5,107.5" fill="url(#umLeftChamberBg)" />
+        <!-- Top-left beveled amethyst highlight shard -->
+        <polygon points="5,4.5 52,4.5 23,33 5,50" fill="#6d28d9" fill-opacity="0.34" />
+        <!-- Subtle inner tech facet -->
+        <polygon points="108,4.5 162,4.5 112,107.5 64,107.5" fill="#9333ea" fill-opacity="0.06" />
+
+        <!-- Right Astral Obsidian Compartment (Organizer Name Chamber) -->
+        <polygon points="254,4.5 400,4.5 400,107.5 192,107.5" fill="url(#umRightChamberBg)" />
+        <!-- Subtle diagonal amethyst sheen -->
+        <polygon points="274,4.5 326,4.5 268,107.5 220,107.5" fill="#a855f7" fill-opacity="0.06" />
+
+        <!-- Amethyst Glow Edges Flanking Center Diagonal Ribbon -->
+        <polygon points="191,4.5 197,4.5 131,107.5 125,107.5" fill="#9333ea" fill-opacity="0.82" />
+        <polygon points="254,4.5 260,4.5 198,107.5 192,107.5" fill="#a855f7" fill-opacity="0.82" />
+
+        <!-- Center Notched Diagonal Celestial Gold Ribbon -->
+        <polygon points="196,4.5 254,4.5 231,42 236,42 223,64 218,64 192,107.5 130,107.5 152,72 147,72 162,48 167,48"
+          fill="url(#umCenterGold)" />
+
+        <!-- Top & Bottom Segmented Edge Trim Wedges (Amethyst + Celestial Gold) -->
+        <!-- Top Edge -->
+        <polygon points="28,0 68,0 64,4.5 28,4.5" fill="#581c87" />
+        <polygon points="71,0 138,0 133,4.5 66,4.5" fill="#fde68a" />
+        <polygon points="196,0 264,0 258,4.5 192,4.5" fill="#fde68a" />
+        <polygon points="310,0 342,0 337,4.5 305,4.5" fill="#f7b267" />
+        <polygon points="344,0 382,0 378,4.5 340,4.5" fill="#9333ea" />
+
+        <!-- Bottom Edge -->
+        <polygon points="28,107.5 64,107.5 60,112 24,112" fill="#581c87" />
+        <polygon points="66,107.5 128,107.5 124,112 62,112" fill="#f7b267" />
+        <polygon points="130,107.5 194,107.5 190,112 126,112" fill="#fde68a" />
+        <polygon points="204,107.5 252,107.5 248,112 200,112" fill="#7e22ce" />
+        <polygon points="288,107.5 328,107.5 324,112 284,112" fill="#fde68a" />
+        <polygon points="330,107.5 376,107.5 372,112 326,112" fill="#9333ea" />
+
+        <!-- Left & Right Center Edge Vertical Amethyst Tabs -->
+        <polygon points="0,37 4.5,41 4.5,71 0,75" fill="#a855f7" />
+        <polygon points="405,37 400.5,41 400.5,71 405,75" fill="#a855f7" />
+
+        <!-- Center Gold Ribbon PCB Trace Lines & Crosshairs (matching reference) -->
+        <g stroke="#140624" stroke-width="0.95" stroke-opacity="0.72">
+          <!-- Top trace line + node -->
+          <polyline points="200,8 190,23 206,23" fill="none" />
+          <line x1="216" y1="8" x2="232" y2="23" />
+          <!-- Top + reticle -->
+          <line x1="201" y1="30" x2="201" y2="39" />
+          <line x1="196.5" y1="34.5" x2="205.5" y2="34.5" />
+          <!-- Bottom + reticle -->
+          <line x1="184" y1="73" x2="184" y2="82" />
+          <line x1="179.5" y1="77.5" x2="188.5" y2="77.5" />
+          <!-- Bottom trace lines -->
+          <polyline points="164,89 180,89 170,104" fill="none" />
+          <line x1="184" y1="104" x2="194" y2="90" />
+        </g>
+        <g fill="#140624" fill-opacity="0.78">
+          <circle cx="206" cy="23" r="1.25" />
+          <circle cx="232" cy="23" r="1.25" />
+          <circle cx="164" cy="89" r="1.25" />
+        </g>
+
+        <!-- Inner Chamfered Wireframe for Left Compartment -->
+        <polygon points="10,19 21,8 188,8 128,104 16,104 10,98" fill="none" stroke="#7e22ce" stroke-opacity="0.78"
+          stroke-width="1.1" />
+        <line x1="16" y1="98" x2="40" y2="98" stroke="#9333ea" stroke-opacity="0.55" stroke-width="1.2" />
+        <polygon points="14,91 20,96 14,96" fill="#9333ea" fill-opacity="0.55" />
+
+        <!-- Inner Chamfered Wireframe for Right Compartment -->
+        <polygon points="256,8 389,8 395,14 395,98 389,104 198,104" fill="none" stroke="#7e22ce" stroke-opacity="0.75"
+          stroke-width="1.1" />
+        <line x1="364" y1="98" x2="388" y2="98" stroke="#9333ea" stroke-opacity="0.55" stroke-width="1.2" />
+        <polygon points="384,15 390,15 390,21" fill="#9333ea" fill-opacity="0.55" />
+
+        <!-- Micro Dot Clusters Along Left/Right Wireframes (matching reference) -->
+        <!-- Top-right of left chamber (4 dots) -->
+        <g>
+          <rect x="159" y="10" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="165" y="10" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="171" y="10" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="177" y="10" width="2.4" height="2.4" fill="#fde68a" />
+        </g>
+        <!-- Bottom-right of left chamber (3 dots) -->
+        <g>
+          <rect x="108" y="99" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="114" y="99" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="120" y="99" width="2.4" height="2.4" fill="#fde68a" />
+        </g>
+        <!-- Top-left of right chamber (3 dots) -->
+        <g>
+          <rect x="259" y="10" width="2.4" height="2.4" fill="#fde68a" />
+          <rect x="265" y="10" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="271" y="10" width="2.4" height="2.4" fill="#9333ea" />
+        </g>
+        <!-- Bottom-left of right chamber (4 dots) -->
+        <g>
+          <rect x="206" y="99" width="2.4" height="2.4" fill="#fde68a" />
+          <rect x="212" y="99" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="218" y="99" width="2.4" height="2.4" fill="#9333ea" />
+          <rect x="224" y="99" width="2.4" height="2.4" fill="#9333ea" />
+        </g>
+
+        <!-- Four Outer Corner L-Brackets + Crisp Outer Celestial Border -->
+        <g stroke="#c084fc" stroke-opacity="0.72" stroke-width="1">
+          <polyline points="7,12 7,7 12,7" fill="none" />
+          <polyline points="393,7 398,7 398,12" fill="none" />
+          <polyline points="7,100 7,105 12,105" fill="none" />
+          <polyline points="393,105 398,105 398,100" fill="none" />
+        </g>
+        <rect x="0.75" y="0.75" width="403.5" height="110.5" fill="none" stroke="#6d28d9" stroke-opacity="0.88"
+          stroke-width="1.5" />
+      </svg>
+
+      <!-- Electric Volt Dark Brushed-Carbon Interlocking Ad Banner (Recessed Bottom Notch) -->
+      <div class="um-ev-carbon-body" aria-hidden="true"></div>
+      <div id="ev-watermark" class="um-cv-watermark" aria-hidden="true">EVE</div>
+      <svg class="um-cv-art-svg" viewBox="0 0 560 153" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <!-- Faint angled geometric circuit lines inside carbon body (no dot grid, no center slash) -->
+        <g stroke="rgba(255,255,255,0.06)" stroke-width="1.2" fill="none">
+          <polyline points="118,8 164,54 222,54 268,8" />
+          <polyline points="132,8 172,46 218,46 254,8" />
+          <polyline points="148,118 188,78 242,78 278,118" />
+          <polyline points="116,134 166,84 196,84" />
+          <circle cx="196" cy="84" r="2.8" />
+          <circle cx="242" cy="78" r="2.5" />
+          <polyline points="356,149 396,109 448,109" />
+          <polyline points="392,149 418,123 464,123" />
+          <circle cx="448" cy="109" r="2.5" />
+        </g>
+        <!-- Subtle top center armor step line -->
+        <polyline points="26,7 180,7 190,15 370,15 380,7 534,7" stroke="rgba(255,255,255,0.14)" stroke-width="1"
+          fill="none" />
+        <!-- Royal blue geometric plate backing left pentagonal eye emblem -->
+        <polygon points="82,25 123,46 123,88 82,115 41,88 41,46" fill="#1D52FF" />
+        <!-- Chamfered dark #141418 pentagonal badge -->
+        <polygon points="82,19 119,46 105,103 59,103 45,46" fill="#141418" stroke="#9AA1AF" stroke-width="2.2"
+          stroke-linejoin="miter" />
+        <polygon points="82,28 110,49 99,95 65,95 54,49" fill="#191B20" stroke="#D1D5DB" stroke-width="1.3"
+          stroke-linejoin="miter" />
+      </svg>
+      <svg class="um-ev-outer-svg" viewBox="0 0 560 153" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <!-- Top-Left & Top-Right #FFE500 Angled Outer Brackets + Detached #1D52FF Triangles -->
+        <polygon points="0,28 28,0 56,0 52,4 30,4 4,30 4,56 0,60" fill="#FFE500" />
+        <polygon points="2,2 18,2 2,18" fill="#1D52FF" />
+        <polygon points="560,28 532,0 504,0 508,4 530,4 556,30 556,56 560,60" fill="#FFE500" />
+        <polygon points="558,2 542,2 558,18" fill="#1D52FF" />
+        <!-- Subtle inner white-gray perimeter bevel along top wings & sides -->
+        <polyline points="8,144 8,30 30,8 178,8" stroke="rgba(255,255,255,0.22)" stroke-width="1" fill="none" />
+        <polyline points="552,144 552,30 530,8 382,8" stroke="rgba(255,255,255,0.22)" stroke-width="1" fill="none" />
+        <!-- Thin #1D52FF Hairline Tracing Entire Bottom Edge & Stepping UP Into Recessed Notch -->
+        <polyline points="8,149 123.2,149 142.8,131 238,131 257.6,149 552,149" stroke="#1D52FF" stroke-width="2"
+          fill="none" stroke-linejoin="miter" />
+        <!-- Bottom-Left & Bottom-Right Thin #FFE500 Horizontal Corner Rail Strips -->
+        <polygon points="0,104 4,108 4,149 44,149 48,153 0,153" fill="#FFE500" />
+        <polygon points="560,104 556,108 556,149 516,149 512,153 560,153" fill="#FFE500" />
+        <!-- Far-Right Vertical #FFE500 + #1D52FF Bar Accents -->
+        <rect x="546" y="48" width="3.5" height="28" fill="#FFE500" />
+        <rect x="546" y="80" width="3.5" height="14" fill="#1D52FF" />
+        <rect x="551" y="56" width="3" height="34" fill="#1D52FF" />
+        <!-- Minimal Corner #FFE500 Crosshair (+) Reticles -->
+        <g stroke="#FFE500" stroke-width="1" stroke-opacity="0.88">
+          <line x1="20" y1="28" x2="30" y2="28" />
+          <line x1="25" y1="23" x2="25" y2="33" />
+          <line x1="528" y1="28" x2="538" y2="28" />
+          <line x1="533" y1="23" x2="533" y2="33" />
+          <line x1="20" y1="126" x2="30" y2="126" />
+          <line x1="25" y1="121" x2="25" y2="131" />
+          <line x1="528" y1="126" x2="538" y2="126" />
+          <line x1="533" y1="121" x2="533" y2="131" />
+        </g>
+      </svg>
+
+      <!-- Center Diagonal Gold Band Text -->
+      <div class="um-ribbon-zone" aria-hidden="true">
+        <div id="ribbon-line-1" class="um-ribbon-line">OFFICIAL</div>
+        <div id="ribbon-line-2" class="um-ribbon-line">PARTNER</div>
+      </div>
 
       <div id="sweep-glint" class="sweep-glint" aria-hidden="true"></div>
 
       <div class="slide-track">
         <!-- Slide 0: Organizer / Partner -->
         <div id="slide-0" class="ad-slide is-active">
-          <div class="um-logo-bay">
-            <div id="company-logo-slot" class="um-logo-slot"></div>
-          </div>
-          <div class="um-divider" aria-hidden="true"></div>
-          <div class="um-copy-col">
-            <div class="um-eyebrow-row">
-              <div class="um-eyebrow-pill">
-                <span class="um-live-pip" aria-hidden="true"></span>
-                <span class="um-eyebrow-text">OFFICIAL PARTNER</span>
+          <div id="company-logo-slot" class="um-logo-slot"></div>
+          <div class="um-right-zone">
+            <div class="um-cel-eyebrow">TOURNAMENT PARTNER</div>
+            <div id="company-name" class="um-name">ESPORTS VISION</div>
+            <div class="um-subtag-row">
+              <div class="um-subtag-pill">
+                <div class="um-subtag-text">OFFICIAL PARTNER</div>
               </div>
-              <span class="um-eyebrow-rule" aria-hidden="true"></span>
+              <div class="um-subtag-slash" aria-hidden="true"></div>
             </div>
             <div class="um-title-wrap">
               <div id="company-name" class="um-name">F COMMUNITY</div>
@@ -462,17 +1053,15 @@
 
         <!-- Slide 1: Tournament -->
         <div id="slide-1" class="ad-slide">
-          <div class="um-logo-bay">
-            <div id="tournament-logo-slot" class="um-logo-slot"></div>
-          </div>
-          <div class="um-divider" aria-hidden="true"></div>
-          <div class="um-copy-col">
-            <div class="um-eyebrow-row">
-              <div class="um-eyebrow-pill">
-                <span class="um-live-pip" aria-hidden="true"></span>
-                <span class="um-eyebrow-text">OFFICIAL EVENT</span>
+          <div id="tournament-logo-slot" class="um-logo-slot"></div>
+          <div class="um-right-zone">
+            <div class="um-cel-eyebrow">TOURNAMENT SPOTLIGHT</div>
+            <div id="tournament-name" class="um-name">TOURNAMENT</div>
+            <div class="um-subtag-row">
+              <div class="um-subtag-pill">
+                <div class="um-subtag-text">TOURNAMENT</div>
               </div>
-              <span class="um-eyebrow-rule" aria-hidden="true"></span>
+              <div class="um-subtag-slash" aria-hidden="true"></div>
             </div>
             <div class="um-title-wrap">
               <div id="tournament-name" class="um-name">TOURNAMENT</div>
@@ -522,20 +1111,24 @@
       const tournamentLogoSlot = document.getElementById('tournament-logo-slot');
       const tournamentNameEl = document.getElementById('tournament-name');
 
+      const seamOverride = Number(params.get('seam') || 0);
       const COMPANY_FALLBACK_SVG =
-        '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
-          '<path class="um-crest-shield" d="M32 4L56 14V34C56 47.5 45.2 56.8 32 60C18.8 56.8 8 47.5 8 34V14L32 4Z" stroke-width="2.6"/>' +
-          '<path class="um-crest-inner" d="M32 10L50 18V33.5C50 43.8 42 50.8 32 53.5C22 50.8 14 43.8 14 33.5V18L32 10Z" stroke-width="1.4"/>' +
-          '<polygon class="um-crest-primary" points="32,18 42,27 38,42 26,42 22,27"/>' +
-          '<polygon class="um-crest-hi" points="32,22 38,28 35,38 29,38 26,28"/>' +
+        '<svg viewBox="0 0 64 48" fill="none" aria-hidden="true">' +
+        '<defs><linearGradient id="evEyeMetal" x1="0" y1="0" x2="0" y2="48" gradientUnits="userSpaceOnUse">' +
+        '<stop offset="0%" stop-color="#E5E7EB"/><stop offset="50%" stop-color="#9CA3AF"/><stop offset="100%" stop-color="#4B5563"/>' +
+        '</linearGradient></defs>' +
+        '<path d="M4 24 C12 10 22 6 32 6 C42 6 52 10 60 24 C52 38 42 42 32 42 C22 42 12 38 4 24 Z" fill="#141418" stroke="url(#evEyeMetal)" stroke-width="3.2"/>' +
+        '<circle cx="32" cy="24" r="12" fill="#1E2026" stroke="url(#evEyeMetal)" stroke-width="2.2"/>' +
+        '<path d="M32 13 L39 20 L35 20 Z M43 24 L36 31 L36 27 Z M32 35 L25 28 L29 28 Z M21 24 L28 17 L28 21 Z" fill="#D1D5DB"/>' +
+        '<circle cx="32" cy="24" r="4.5" fill="#141418" stroke="#E5E7EB" stroke-width="1.4"/>' +
         '</svg>';
 
       const TOURNAMENT_FALLBACK_SVG =
         '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
-          '<polygon class="um-crest-shield" points="32,4 58,23 48,55 16,55 6,23" stroke-width="2.6"/>' +
-          '<polygon class="um-crest-inner" points="32,12 49,25 42,48 22,48 15,25" stroke-width="1.4"/>' +
-          '<polygon class="um-crest-primary" points="32,18 41,28 32,43 23,28"/>' +
-          '<circle class="um-crest-hi" cx="32" cy="28" r="3.5"/>' +
+        '<polygon class="um-crest-shield" points="32,4 58,23 48,55 16,55 6,23" stroke-width="2.6"/>' +
+        '<polygon class="um-crest-inner" points="32,12 49,25 42,48 22,48 15,25" stroke-width="1.4"/>' +
+        '<polygon class="um-crest-primary" points="32,18 41,28 32,43 23,28"/>' +
+        '<circle class="um-crest-hi" cx="32" cy="28" r="3.5"/>' +
         '</svg>';
 
       let adConfig = {
@@ -576,7 +1169,7 @@
       function renderLogoSlot(slotEl, url, fallbackSvg, altText) {
         const resolved = resolveLogoUrl(url);
         if (!resolved) {
-          slotEl.dataset.resolvedSrc = '';
+          slotEl.classList.remove('has-logo');
           slotEl.innerHTML = fallbackSvg;
           return;
         }
@@ -587,33 +1180,53 @@
         img.alt = altText;
         img.decoding = 'async';
         img.src = resolved;
+        img.onload = function () {
+          slotEl.classList.add('has-logo');
+        };
         img.onerror = function () {
-          slotEl.dataset.resolvedSrc = '';
+          slotEl.classList.remove('has-logo');
           slotEl.innerHTML = fallbackSvg;
         };
         slotEl.innerHTML = '';
         slotEl.appendChild(img);
       }
 
-      function fitSlideText(nameEl) {
-        if (!nameEl) return;
-        const wrap = nameEl.parentElement;
-        if (!wrap) return;
-        const maxW = Math.max(80, wrap.clientWidth - 2);
-        const maxH = Math.max(24, wrap.clientHeight - 2);
+      function fitSlideText(slideEl, nameEl, subtagEl) {
+        if (!slideEl || !nameEl) return;
+        const zone = nameEl.parentElement;
+        if (!zone) return;
+        const maxW = Math.max(70, zone.clientWidth - 6);
+        const maxH = Math.max(30, zone.clientHeight - 4);
+
+        if (subtagEl) {
+          let subSize = Math.max(7.5, Math.min(11, Math.round((adConfig.heightPx || 112) * 0.082)));
+          subtagEl.style.fontSize = subSize + 'px';
+          while (subtagEl.scrollWidth > (maxW * 0.78) && subSize > 6.5) {
+            subSize -= 0.5;
+            subtagEl.style.fontSize = subSize + 'px';
+          }
+        }
+
+        const pillRow = subtagEl ? subtagEl.closest('.um-subtag-row') : null;
+        const subH = pillRow ? pillRow.offsetHeight + 6 : 0;
+        const maxTitleH = Math.max(20, maxH - subH);
+        const isEv = document.documentElement.getAttribute('data-design') === 'electric-volt';
+        const isCel = document.documentElement.getAttribute('data-design') === 'theme-8-celestial-amethyst';
+        const isVa = document.documentElement.getAttribute('data-design') === 'valkyrie-aero';
+        const singleLineOnly = isEv || isCel || isVa;
         const text = (nameEl.textContent || '').trim();
-        const preferWrap = text.includes(' ') && text.length > 13;
+        const preferWrap = !singleLineOnly && text.includes(' ') && text.length > 8;
 
         if (!preferWrap) {
-          let size = Math.max(18, Math.min(40, Math.round((adConfig.heightPx || 112) * 0.34)));
+          let size = Math.max(14, Math.min(40, Math.round((adConfig.heightPx || 112) * (isVa ? 0.17 : (isCel ? 0.2 : (isEv ? 0.25 : 0.34))))));
           nameEl.style.whiteSpace = 'nowrap';
           nameEl.style.lineHeight = '0.92';
           nameEl.style.fontSize = size + 'px';
-          while (size > 14 && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxH)) {
+          while (size > (singleLineOnly ? (isVa ? 9.5 : 11) : 14) && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxTitleH)) {
             size -= 0.5;
             nameEl.style.fontSize = size + 'px';
           }
-          if (nameEl.scrollWidth <= maxW && nameEl.offsetHeight <= maxH) return;
+          if (singleLineOnly || (nameEl.scrollWidth <= maxW && nameEl.offsetHeight <= maxTitleH)) return;
         }
 
         nameEl.style.whiteSpace = 'normal';
@@ -631,20 +1244,36 @@
         fitSlideText(tournamentNameEl);
       }
 
-      function updateProgressRail(idx) {
-        const isStatic = adConfig.displayMode && adConfig.displayMode !== 'rotate';
-        [seg0, seg1].forEach(function (seg, i) {
-          if (!seg) return;
-          seg.classList.remove('is-running', 'is-solid');
-          if (i === idx) {
-            if (isStatic) {
-              seg.classList.add('is-solid');
-            } else {
-              void seg.offsetWidth;
-              seg.classList.add('is-running');
-            }
-          }
-        });
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(refitAllSlides).catch(function () { });
+        if (typeof document.fonts.addEventListener === 'function') {
+          document.fonts.addEventListener('loadingdone', refitAllSlides);
+        }
+      }
+
+      const evWatermarkEl = document.getElementById('ev-watermark');
+      function updateEvWatermark(idx) {
+        if (!evWatermarkEl) return;
+        const src = String((idx === 0 ? adConfig.companyName : adConfig.tournamentName) || 'EVE').trim();
+        const initials = src.split(/\s+/).filter(Boolean).slice(0, 3).map(function (w) { return w[0]; }).join('').toUpperCase();
+        evWatermarkEl.textContent = initials || 'EVE';
+      }
+
+      function applyTextFit(el, text) {
+        const val = String(text || '').trim() || 'LIVE BROADCAST';
+        el.textContent = val;
+      }
+
+      function updateRibbonText(slideIdx) {
+        updateEvWatermark(slideIdx);
+        if (!ribbonLine1 || !ribbonLine2) return;
+        if (slideIdx === 0) {
+          ribbonLine1.textContent = 'OFFICIAL';
+          ribbonLine2.textContent = 'PARTNER';
+        } else {
+          ribbonLine1.textContent = 'OFFICIAL';
+          ribbonLine2.textContent = 'EVENT';
+        }
       }
 
       function applyAdConfig(nextCfg) {
@@ -675,7 +1304,8 @@
 
         document.documentElement.style.setProperty('--ad-w', adConfig.widthPx + 'px');
         document.documentElement.style.setProperty('--ad-h', adConfig.heightPx + 'px');
-        document.documentElement.style.setProperty('--ad-switch-ms', adConfig.switchIntervalMs + 'ms');
+        document.documentElement.style.setProperty('--seam-notch', (seamOverride >= 6 ? seamOverride : Math.round(adConfig.heightPx * 0.118)) + 'px');
+        document.documentElement.style.setProperty('--ad-text', adConfig.textColor);
 
         const isBanner = adConfig.displayMode === 'banner' && adConfig.customBannerUrl;
         adBannerEl.classList.toggle('mode-banner', Boolean(isBanner));
@@ -748,7 +1378,7 @@
       }
 
       if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(refitAllSlides).catch(function () {});
+        document.fonts.ready.then(refitAllSlides).catch(function () { });
         if (typeof document.fonts.addEventListener === 'function') {
           document.fonts.addEventListener('loadingdone', refitAllSlides);
         }
@@ -771,7 +1401,7 @@
               tournamentLogo: data.tournamentDetails?.logo || ''
             });
           }
-        } catch (_) {}
+        } catch (_) { }
       }
 
       function scheduleReconnect() {
@@ -786,7 +1416,7 @@
 
       function connectStream() {
         if (socket) {
-          try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) {}
+          try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) { }
           socket = null;
         }
         try {
@@ -812,7 +1442,7 @@
                   applyAdConfig({ tournamentName: msg.data.leaderboard.header.brandTitle });
                 }
               }
-            } catch (_) {}
+            } catch (_) { }
           };
           ws.onclose = function () {
             if (socket !== ws) return;
@@ -833,4 +1463,5 @@
     })();
   </script>
 </body>
+
 </html>

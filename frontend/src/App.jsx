@@ -8,6 +8,7 @@ import GameSchedulePoster from './components/GameSchedulePoster';
 import StreamStartsPanel from './components/StreamStartsPanel';
 import CastersDeskPanel from './components/CastersDeskPanel';
 import AllTeamsPanel from './components/AllTeamsPanel';
+import TacticalMapSplitPanel from './components/TacticalMapSplitPanel';
 import AdminDashboard from './pages/AdminDashboard';
 import ObsOverlay from './pages/ObsOverlay';
 import { useLeaderboard } from './hooks/useLeaderboard';
@@ -28,6 +29,7 @@ function resolveRouteMode() {
   if (viewParam === 'starting' || viewParam === 'stream-starts' || obsParam === 'starting') return 'starting';
   if (viewParam === 'casters' || viewParam === 'desk' || obsParam === 'casters' || obsParam === 'desk') return 'casters';
   if (viewParam === 'teams' || viewParam === 'all-teams' || obsParam === 'teams') return 'teams';
+  if (viewParam === 'split' || viewParam === 'map-split' || obsParam === 'split') return 'split';
   if (obsParam === '1' || obsParam === 'true') return 'obs';
   const p = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
   const h = window.location.hash.toLowerCase();
@@ -38,6 +40,7 @@ function resolveRouteMode() {
   if (p === '/starting' || p === '/stream-starts' || h.startsWith('#/starting')) return 'starting';
   if (p === '/casters' || p === '/desk' || h.startsWith('#/casters') || h.startsWith('#/desk')) return 'casters';
   if (p === '/teams' || p === '/all-teams' || h.startsWith('#/teams') || h.startsWith('#/all-teams')) return 'teams';
+  if (p === '/split' || p === '/map-split' || h.startsWith('#/split') || h.startsWith('#/map-split')) return 'split';
   if (p === '/obs' || h.startsWith('#/obs')) return 'obs';
   if (p.startsWith('/admin') || h.startsWith('#/admin') || h.startsWith('#/referee')) {
     return 'admin';
@@ -236,10 +239,44 @@ function AllTeamsBroadcastRoute() {
   );
 }
 
+function TacticalSplitBroadcastRoute() {
+  const { tournament, loading, authRequired } = useTournamentState();
+  const { teams, matchInfo } = useLeaderboard();
+  if (authRequired) {
+    return (
+      <div className="w-[1085px] h-[610px] ff-bg-mesh flex items-center justify-center p-4 text-amber-300 font-esports text-2xl uppercase overflow-hidden">
+        Valid ?key= required to view Tactical Map Split
+      </div>
+    );
+  }
+  if (loading || !tournament) {
+    return (
+      <div className="w-[1085px] h-[610px] bg-[#141418] flex items-center justify-center text-[#FFE500] font-esports text-2xl uppercase overflow-hidden">
+        Loading Tactical Map Split...
+      </div>
+    );
+  }
+  const liveState = {
+    leaderboard: teams,
+    match: matchInfo,
+    spectatorTeam: teams?.find((t) => t?.isSpectated) || teams?.[0] || null
+  };
+  return (
+    <div className="w-[1085px] h-[610px] bg-transparent p-0 m-0 overflow-hidden">
+      <TacticalMapSplitPanel
+        tournament={tournament}
+        liveState={liveState}
+        obsMode
+        designPresetId={tournament?.designTheme?.presetId || ''}
+      />
+    </div>
+  );
+}
+
 function ObsRoute() {
-  const { teams, flashTeamId } = useLeaderboard();
+  const { teams, flashTeamId, hasLoaded } = useLeaderboard();
   const { tournament } = useTournamentState();
-  return <ObsOverlay teams={teams} flashTeamId={flashTeamId} tournament={tournament} />;
+  return <ObsOverlay teams={teams} flashTeamId={flashTeamId} tournament={tournament} liveReady={hasLoaded} />;
 }
 
 function PublicRoute() {
@@ -444,6 +481,7 @@ export default function App() {
   if (mode === 'starting') return <StreamStartsBroadcastRoute />;
   if (mode === 'casters') return <CastersDeskBroadcastRoute />;
   if (mode === 'teams') return <AllTeamsBroadcastRoute />;
+  if (mode === 'split') return <TacticalSplitBroadcastRoute />;
   if (mode === 'admin') return <AdminRoute />;
   return <PublicRoute />;
 }

@@ -67,12 +67,12 @@ const FALLBACK_DESIGN_PRESETS = [
     folder: 'Selected ui/hyper street'
   },
   {
-    id: 'obsidian-gold',
-    name: 'Imperial Obsidian & Molten Gold',
-    tagline: 'Carbon Weave Obsidian, Molten Gold Filigree & Championship Luxury',
-    palette: ['#0C0A08', '#B45309', '#F59E0B', '#FEF08A'],
-    fonts: 'Cinzel / Teko / Rajdhani',
-    folder: 'Selected ui/obsidian gold'
+    id: 'electric-volt',
+    name: 'Electric Volt',
+    tagline: 'Matte Charcoal (#141418), Electric Yellow (#FFE500) & Royal Cobalt (#1D52FF)',
+    palette: ['#141418', '#FFE500', '#1D52FF', '#FFFFFF'],
+    fonts: 'Barlow Condensed / Inter',
+    folder: 'Electric Volt Spec Pack'
   },
   {
     id: 'valkyrie-aero',
@@ -92,6 +92,7 @@ const TARGET_OVERLAYS = [
   { label: 'Stream Starts In', path: '/?view=starting' },
   { label: 'Casters Desk', path: '/?view=casters' },
   { label: 'All Teams', path: '/?view=teams' },
+  { label: 'Map & Game Feed', path: '/?view=split', previewPath: '/split' },
   { label: 'Top-4 Roster', path: '/top4/' },
   { label: 'Spectator HP', path: '/healthbar/' },
   { label: 'Spectator Top-Bar', path: '/overlays/topbar.html' },

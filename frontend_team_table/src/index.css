@@ -3,10 +3,10 @@ body,
 #root {
   margin: 0;
   padding: 0;
-  width: fit-content;
-  height: fit-content;
+  width: 500px;
+  height: 420px;
   background: transparent !important;
-  overflow: hidden;
+  overflow: hidden !important;
 }
 
 .font-hud {
@@ -54,6 +54,69 @@ body,
 
 .ffws-hp-knocked {
   background: linear-gradient(90deg, #dc2626 0%, #ef4444 50%, #dc2626 100%);
+}
+
+/* 3-Column Player Row Grid: Slot (46px) | HP Track (1fr) | Kill Column (56px) */
+.hb-rows-wrap {
+  gap: 2px;
+  border-top: 2px solid rgba(255, 255, 255, 0.22);
+}
+
+.hb-row {
+  grid-template-columns: 46px 1fr 56px;
+  column-gap: 2px;
+  background: transparent;
+}
+
+.hb-kill-col {
+  background: #141418;
+  color: #ffffff;
+}
+
+.hb-row-dead .hb-kill-col {
+  background: #121216;
+  color: #52525b;
+}
+
+.hb-player-kills {
+  text-shadow: none;
+}
+
+.hb-weapon-slot {
+  height: 22px;
+  width: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.hb-weapon-svg {
+  height: 21px;
+  width: auto;
+  max-width: 68px;
+  fill: #ffffff;
+  object-fit: contain;
+}
+
+.hb-weapon-fist {
+  height: 22px;
+}
+
+.hb-row-dead .hb-weapon-svg {
+  fill: #52525b;
+}
+
+.hb-badge-knocked {
+  background: rgba(239, 43, 50, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
+
+.hb-badge-dead {
+  background: transparent;
+  border: 1px solid rgba(82, 82, 91, 0.7);
+  color: #52525b;
 }
 
 .glow-gold {

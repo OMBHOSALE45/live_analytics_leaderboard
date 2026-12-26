@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const preloadedHealthLogos = new Set();
 function preloadHealthLogos(teams) {
@@ -37,26 +37,26 @@ function WeaponIcon({ weapon }) {
   if (!weapon) return null;
   if (weapon === 'fist') {
     return (
-      <div className="w-16 h-7 flex items-center justify-center text-white" title="Melee / Fist">
-        <svg className="w-7 h-7 fill-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]" viewBox="0 0 24 24">
-          <path d="M19.5 7.5a2.5 2.5 0 0 0-2.5-2.5c-.3 0-.6.1-.8.2-.5-.7-1.3-1.2-2.2-1.2-.5 0-.9.1-1.3.4-.5-.9-1.4-1.4-2.5-1.4-1.4 0-2.5 1-2.7 2.3-.3-.1-.7-.1-1-.1-2.2 0-4 1.8-4 4 0 .9.3 1.8.8 2.5L2 14.5V20c0 1.1.9 2 2 2h8.5c2.4 0 4.6-1.3 5.8-3.4l2.7-4.7c.3-.5.5-1.1.5-1.7V7.5z" />
+      <div className="hb-weapon-slot" title="Melee / Fist">
+        <svg className="hb-weapon-svg hb-weapon-fist" viewBox="0 0 28 24" aria-hidden="true">
+          <path d="M10.2 3.2c-1.2 0-2.1.8-2.3 1.9-.5-.2-1.1-.3-1.6-.1-1.1.3-1.8 1.3-1.8 2.4v2.3c-.9.3-1.5 1.1-1.5 2.1v2.8c0 1.3.6 2.5 1.6 3.3l2.6 2.1c.9.7 2 1.1 3.2 1.1h6.9c1.9 0 3.7-.9 4.8-2.4l2.2-3.1c.4-.6.7-1.4.7-2.2V8.6c0-1.5-1.2-2.7-2.7-2.7-.4 0-.8.1-1.1.2-.3-1.2-1.4-2.1-2.7-2.1-.6 0-1.2.2-1.6.5-.5-.9-1.4-1.5-2.5-1.5-.6 0-1.2.2-1.6.6-.5-.3-1.1-.4-1.6-.4Zm.2 2.4c.5 0 .9.4.9.9v2.8h-1.8V6.5c0-.5.4-.9.9-.9Zm4.1-.2c.5 0 .9.4.9.9v3h-1.8v-3c0-.5.4-.9.9-.9Zm4.1 1c.5 0 .9.4.9.9v2h-1.8v-2c0-.5.4-.9.9-.9Z" />
         </svg>
       </div>
     );
   }
   if (weapon === 'sniper') {
     return (
-      <div className="w-16 h-7 flex items-center justify-center" title="Sniper Rifle (AWM / Kar98k)">
-        <svg className="w-16 h-6 fill-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]" viewBox="0 0 64 20">
-          <path d="M2 14h10l3-4h18v2h-12l-2 3h-8v3H1l1-4zm24-6h12v2H26V8zm14 2h14v2H40v-2zm15 0h8v1h-8v-1zM28 12h14l4 4h-6l-3-2h-8l-1-2z" />
+      <div className="hb-weapon-slot" title="Sniper Rifle (AWM / Kar98k)">
+        <svg className="hb-weapon-svg" viewBox="0 0 96 24" aria-hidden="true">
+          <path d="M29 4.5c0-.6.4-1 1-1h20c.6 0 1 .4 1 1v.8l2.5-.5c.5-.1 1 .3 1 .8v2.2c0 .5-.5.9-1 .8L51 8.1v.4c0 .4-.3.8-.7.9H46v1.3h12.2l1.2-1h22l1.5 1.1H94v1.6H82.9l-1 .8H60.8l-1 .8H50v3.2c0 .6-.4 1-1 1h-6.8l-.8-3.2h-4.5l-.8 3.6c-.2.7-.8 1.2-1.5 1.2h-3.2c-.6 0-1.1-.6-.9-1.2l1.1-3.8c-1.8-.3-3.9-.3-5.8.2L15.4 18.8c-.7.2-1.4.3-2.1.3H4.6c-1.2 0-2-.9-1.9-2.1l.4-4.2c.1-1 .9-1.8 1.9-1.8h12.8c1.5 0 3-.5 4.2-1.3l1.6-1.1H29v-4.1Zm8.6 10.6h2.2l1.1 2.2h3.4v-2.2h-6.7Zm12.4-6.9h-1.8v2.5H50V8.2Z" />
         </svg>
       </div>
     );
   }
   return (
-    <div className="w-16 h-7 flex items-center justify-center" title="Assault Rifle">
-      <svg className="w-14 h-5 fill-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]" viewBox="0 0 48 18">
-        <path d="M2 12h7l2-4h18v2h-8l-2 4h-5v3H2v-5zm22-3h16v2H24V9zm16 1h6v1h-6v-1zM27 12h8l2 5h-4l-2-3h-4v-2z" />
+    <div className="hb-weapon-slot" title="Assault Rifle">
+      <svg className="hb-weapon-svg" viewBox="0 0 80 24" aria-hidden="true">
+        <path d="M3.2 8.2c-1 0-1.8.8-1.8 1.8v7.6c0 1 .9 1.7 1.9 1.5l14.2-3.2c.8-.2 1.6-.2 2.4-.1l2.8.5-1.3 4.8c-.2.7.3 1.4 1 1.4h3.5c.6 0 1.2-.4 1.3-1l1.4-4.6h6.8c.7 0 1.4.2 1.9.7l1.8 4.4c.2.5.8.8 1.3.7l3.1-.5c.7-.1 1.1-.8.9-1.4l-1.9-4.7c-.2-.6-.1-1.3.4-1.7h12.1c.6 0 1.2-.3 1.6-.8l1.2-1.4h12.2v1.2h4.2V8.8h-4.2V10H64.5l-1.3-2.9h-2.1v2.6h-5.2V8.1c0-.6-.5-1.1-1.1-1.1H25.2c-.5 0-1-.2-1.3-.6l-1-1h-2.2v1.8h-3.6L3.2 8.2Zm29.2 6.8h4.9v2.1h-4.9V15Z" />
       </svg>
     </div>
   );
@@ -161,10 +161,62 @@ function getHpBarClass(hp, hpState) {
   return `ffws-hp-frosted ${hp < 99.5 ? 'border-r-2 border-white/80' : ''}`;
 }
 
+function getTeamById(teams, id) {
+  if (!Array.isArray(teams) || id === null || id === undefined || String(id).trim() === '') return null;
+  const target = String(id).trim();
+  return teams.find((t) => t && t.id !== null && t.id !== undefined && String(t.id).trim() === target) || null;
+}
+
+function getTeamElims(team) {
+  if (!team) return 0;
+  if (typeof team.elims === 'number' && Number.isFinite(team.elims)) return team.elims;
+  if (typeof team.kills === 'number' && Number.isFinite(team.kills)) return team.kills;
+  if (Array.isArray(team.players)) {
+    return team.players.reduce((sum, p) => sum + (Number(p?.kills) || 0), 0);
+  }
+  return 0;
+}
+
+function teamMatchKey(team) {
+  if (!team) return '';
+  if (team.id !== undefined && team.id !== null && String(team.id).trim() !== '') {
+    return String(team.id).trim();
+  }
+  return '';
+}
+
+function getCurrentKillLeader(teams, seqMap) {
+  if (!Array.isArray(teams) || !teams.length) return null;
+  const ranked = teams.slice().sort((a, b) => {
+    const diff = getTeamElims(b) - getTeamElims(a);
+    if (diff !== 0) return diff;
+    const aSeq = typeof a?.killSeq === 'number' ? a.killSeq : (seqMap?.[teamMatchKey(a)] || 0);
+    const bSeq = typeof b?.killSeq === 'number' ? b.killSeq : (seqMap?.[teamMatchKey(b)] || 0);
+    return bSeq - aSeq;
+  });
+  const top = ranked[0];
+  return top && getTeamElims(top) >= 4 ? top : null;
+}
+
 export default function App() {
   const [liveData, setLiveData] = useState(null);
   const [hpLive, setHpLive] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
+  const [spectatedTeamId, setSpectatedTeamId] = useState(null);
+  const [overrideTeam, setOverrideTeam] = useState(null);
+  const upperRef = useRef(null);
+  const logoBoxRef = useRef(null);
+  const nameBarRef = useRef(null);
+  const slideClipRef = useRef(null);
+  const outlineSvgRef = useRef(null);
+  const outlinePathRef = useRef(null);
+  const spectatedTeamIdRef = useRef(null);
+  const latestTeamsRef = useRef([]);
+  const prevElimsRef = useRef({});
+  const killSeqRef = useRef(0);
+  const killSeqByTeamRef = useRef({});
+  const lastEpochRef = useRef(null);
+  const hasSeededElimsRef = useRef(false);
 
   useEffect(() => {
     let ws = null;
@@ -191,8 +243,73 @@ export default function App() {
 
     const applyPayload = (data) => {
       if (cancelled || !data) return;
+      const epoch = data.match?.resetEpoch ?? data.resetEpoch;
+      if (typeof epoch === 'number') {
+        if (lastEpochRef.current !== null && epoch !== lastEpochRef.current) {
+          prevElimsRef.current = {};
+          killSeqRef.current = 0;
+          killSeqByTeamRef.current = {};
+          hasSeededElimsRef.current = false;
+        }
+        lastEpochRef.current = epoch;
+      }
+      if (Array.isArray(data.leaderboard)) {
+        if (data.leaderboard.length === 0) {
+          prevElimsRef.current = {};
+          killSeqRef.current = 0;
+          killSeqByTeamRef.current = {};
+          hasSeededElimsRef.current = false;
+          latestTeamsRef.current = [];
+        } else {
+          const nextElims = {};
+          data.leaderboard.forEach((team, idx) => {
+            const key = teamMatchKey(team) || `idx:${idx}`;
+            const elims = getTeamElims(team);
+            nextElims[key] = elims;
+            if (typeof team?.killSeq === 'number' && team.killSeq > 0) {
+              killSeqByTeamRef.current[key] = team.killSeq;
+              if (team.killSeq > killSeqRef.current) killSeqRef.current = team.killSeq;
+            } else if (hasSeededElimsRef.current && elims > (prevElimsRef.current[key] ?? 0)) {
+              killSeqRef.current += 1;
+              killSeqByTeamRef.current[key] = killSeqRef.current;
+            }
+          });
+          prevElimsRef.current = nextElims;
+          hasSeededElimsRef.current = true;
+          latestTeamsRef.current = data.leaderboard;
+        }
+      }
       const specHp = data.spectatorHp || data.match?.spectatorHp || null;
       const specTeam = data.spectatorTeam || data.match?.spectatorTeam || null;
+      const explicitFlagged = Array.isArray(data.leaderboard)
+        ? data.leaderboard.find((t) => Boolean(t?.isSpectated)) || null
+        : null;
+      // Update spectatedTeamId ONLY from a real spectator/POV switch — never from leader/leaderboard[0]
+      const realSpecTeam = specTeam || explicitFlagged;
+      if (realSpecTeam && realSpecTeam.id !== null && realSpecTeam.id !== undefined) {
+        const nextSpecId = String(realSpecTeam.id).trim();
+        if (nextSpecId && nextSpecId !== spectatedTeamIdRef.current) {
+          spectatedTeamIdRef.current = nextSpecId;
+          setSpectatedTeamId(nextSpecId);
+          setOverrideTeam(null);
+        }
+      } else if (
+        spectatedTeamIdRef.current === null
+        && Array.isArray(data.leaderboard)
+        && data.leaderboard.length > 0
+      ) {
+        // Seed initial display ONCE by slot order (not kills) so real logo/name show without auto-switching on later updates
+        const seedTeam = data.leaderboard
+          .slice()
+          .sort((a, b) => (a?.default_rank ?? a?.defaultRank ?? 99) - (b?.default_rank ?? b?.defaultRank ?? 99))[0];
+        if (seedTeam && seedTeam.id !== null && seedTeam.id !== undefined) {
+          const seedId = String(seedTeam.id).trim();
+          if (seedId) {
+            spectatedTeamIdRef.current = seedId;
+            setSpectatedTeamId(seedId);
+          }
+        }
+      }
       const hasTeams = Array.isArray(data.leaderboard) && data.leaderboard.length > 0;
       if (hasTeams) preloadHealthLogos(data.leaderboard);
       if (specTeam) preloadHealthLogos([specTeam]);
@@ -317,6 +434,7 @@ export default function App() {
     };
   }, []);
 
+  const lobbyTeams = Array.isArray(liveData?.leaderboard) ? liveData.leaderboard : [];
   const spectatorHp = liveData?.spectatorHp || liveData?.match?.spectatorHp || null;
   const spectatorTeam = liveData?.spectatorTeam || liveData?.match?.spectatorTeam || null;
   const activeTeam = spectatorTeam || (
@@ -324,12 +442,168 @@ export default function App() {
       ? liveData.leaderboard.find((t) => t.isSpectated) || null
       : null
   );
+  const activeTeam = overrideTeam
+    ? (matchedLobbyTeam ? { ...overrideTeam, ...matchedLobbyTeam } : overrideTeam)
+    : (spectatorMatchesId
+      ? (matchedLobbyTeam ? { ...spectatorTeam, ...matchedLobbyTeam } : spectatorTeam)
+      : matchedLobbyTeam);
   const squad = buildSquadState(activeTeam, spectatorHp);
-  const totalElims = squad.players.reduce((sum, p) => sum + (p.kills || 0), 0);
+  const playerKillsSum = squad.players.reduce((sum, p) => sum + (Number(p.kills) || 0), 0);
+  const totalElims = Math.max(playerKillsSum, getTeamElims(activeTeam));
 
   useEffect(() => {
     setLogoFailed(false);
   }, [squad.logoUrl]);
+
+  // Plain 3px stepped L-outline + unified sliding sweep controller (flag excluded, player rows untouched)
+  useEffect(() => {
+    const upper = upperRef.current;
+    const logoBox = logoBoxRef.current;
+    const nameBar = nameBarRef.current;
+    const slideClip = slideClipRef.current;
+    const svg = outlineSvgRef.current;
+    const basePath = outlinePathRef.current;
+    if (!upper || !logoBox || !nameBar || !slideClip || !svg || !basePath) return undefined;
+
+    function syncLeaderLOutline() {
+      const u = upper.getBoundingClientRect();
+      const l = logoBox.getBoundingClientRect();
+      const b = nameBar.getBoundingClientRect();
+      if (!u.width || !l.width || !b.width) return;
+
+      const lx0 = +(l.left - u.left).toFixed(1);
+      const ly0 = +(l.top - u.top).toFixed(1);
+      const lr0 = +(lx0 + l.width).toFixed(1);
+      const ty0 = +(b.top - u.top).toFixed(1);
+      const tr0 = +(b.left - u.left + b.width).toFixed(1);
+      const tb0 = +Math.max(ly0 + l.height, ty0 + b.height).toFixed(1);
+
+      // Inset 3px stroke centerline by 1.5px so the outline fits cleanly inside 500x420 with zero clipping/scrollbars
+      const half = 1.5;
+      const d = `M ${+(lx0 + half).toFixed(1)} ${+(ly0 + half).toFixed(1)} H ${+(lr0 - half).toFixed(1)} V ${+(ty0 + half).toFixed(1)} H ${+(tr0 - half).toFixed(1)} V ${+(tb0 - half).toFixed(1)} H ${+(lx0 + half).toFixed(1)} Z`;
+      basePath.setAttribute('d', d);
+      slideClip.style.clipPath = `polygon(${lx0}px ${ly0}px, ${lr0}px ${ly0}px, ${lr0}px ${ty0}px, ${tr0}px ${ty0}px, ${tr0}px ${tb0}px, ${lx0}px ${tb0}px)`;
+    }
+
+    function syncSpectatorHighlightOnly(teams) {
+      syncLeaderLOutline();
+      const specId = spectatedTeamIdRef.current;
+      if (specId === null || specId === undefined || String(specId).trim() === '') {
+        upper.classList.remove('is-top-kill-team');
+        return;
+      }
+      const leader = getCurrentKillLeader(teams, killSeqByTeamRef.current);
+      const isTopKillTeam = Boolean(leader && String(leader.id).trim() === String(specId).trim());
+      upper.classList.toggle('is-top-kill-team', isTopKillTeam);
+    }
+
+    window.recordTeamKill = function recordTeamKill(teamObj, delta = 1) {
+      if (!teamObj) return;
+      const step = typeof delta === 'number' ? delta : 1;
+      const key = teamMatchKey(teamObj);
+      if (typeof teamObj.elims === 'number') teamObj.elims += step;
+      if (typeof teamObj.kills === 'number') teamObj.kills += step;
+      if (step > 0) {
+        killSeqRef.current += 1;
+        teamObj.killSeq = killSeqRef.current;
+        if (key) killSeqByTeamRef.current[key] = killSeqRef.current;
+      }
+    };
+
+    window.setSpectatorLeaderState = function setSpectatorLeaderState(isTopKillTeam) {
+      syncLeaderLOutline();
+      upper.classList.toggle('is-top-kill-team', Boolean(isTopKillTeam));
+    };
+
+    window.updateSpectatorTopKillHighlight = function updateSpectatorTopKillHighlight(nextSpecId, teams) {
+      syncLeaderLOutline();
+      const effectiveId = nextSpecId !== null && nextSpecId !== undefined ? nextSpecId : spectatedTeamIdRef.current;
+      if (!Array.isArray(teams) || !teams.length || effectiveId === null || effectiveId === undefined) {
+        upper.classList.remove('is-top-kill-team');
+        return;
+      }
+      const leader = getCurrentKillLeader(teams, killSeqByTeamRef.current);
+      const isLeader = Boolean(leader && String(leader.id).trim() === String(effectiveId).trim());
+      upper.classList.toggle('is-top-kill-team', isLeader);
+    };
+
+    // Called ONLY when real spectator/observer POV switches teams
+    window.onSpectatorTeamSwitch = function onSpectatorTeamSwitch(newTeamId, teams) {
+      const list = Array.isArray(teams) ? teams : latestTeamsRef.current;
+      const nextId = newTeamId !== null && newTeamId !== undefined ? String(newTeamId).trim() : null;
+      const targetTeam = getTeamById(list, nextId);
+      if (!targetTeam) return;
+      spectatedTeamIdRef.current = nextId;
+      setSpectatedTeamId(nextId);
+      setOverrideTeam(targetTeam);
+      if (Array.isArray(teams)) latestTeamsRef.current = teams;
+      syncSpectatorHighlightOnly(list);
+    };
+
+    // Called on ANY kill/lobby update — NEVER changes spectatedTeamId or displayed team
+    window.onLobbyKillUpdate = function onLobbyKillUpdate(teams, scoringTeamId, delta = 1) {
+      const list = Array.isArray(teams) ? teams : latestTeamsRef.current;
+      const scoringTeam = getTeamById(list, scoringTeamId);
+      if (scoringTeam && delta > 0) {
+        killSeqRef.current += 1;
+        if (typeof scoringTeam.elims === 'number') scoringTeam.elims += delta;
+        if (typeof scoringTeam.kills === 'number') scoringTeam.kills += delta;
+        scoringTeam.killSeq = killSeqRef.current;
+        const key = teamMatchKey(scoringTeam);
+        if (key) killSeqByTeamRef.current[key] = killSeqRef.current;
+      }
+      if (Array.isArray(teams)) latestTeamsRef.current = teams;
+      const currentTeam = getTeamById(list, spectatedTeamIdRef.current);
+      if (currentTeam && scoringTeam && String(currentTeam.id).trim() === String(scoringTeam.id).trim()) {
+        setOverrideTeam({ ...currentTeam });
+      }
+      syncSpectatorHighlightOnly(list);
+    };
+
+    window.syncLeaderLOutline = syncLeaderLOutline;
+
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncLeaderLOutline) : null;
+    if (ro) {
+      ro.observe(upper);
+      ro.observe(logoBox);
+      ro.observe(nameBar);
+    }
+    window.addEventListener('resize', syncLeaderLOutline);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(syncLeaderLOutline);
+    }
+    const raf = requestAnimationFrame(syncLeaderLOutline);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', syncLeaderLOutline);
+      if (ro) ro.disconnect();
+      try {
+        delete window.recordTeamKill;
+        delete window.setSpectatorLeaderState;
+        delete window.updateSpectatorTopKillHighlight;
+        delete window.onSpectatorTeamSwitch;
+        delete window.onLobbyKillUpdate;
+        delete window.syncLeaderLOutline;
+      } catch { }
+    };
+  }, []);
+
+  // Re-evaluate #01 highest-kill leader highlight ONLY (never switches displayed team)
+  useEffect(() => {
+    const upper = upperRef.current;
+    if (!upper) return;
+    if (typeof window.syncLeaderLOutline === 'function') window.syncLeaderLOutline();
+
+    if (!lobbyTeams.length || spectatedTeamId === null || spectatedTeamId === undefined) {
+      upper.classList.remove('is-top-kill-team');
+      return;
+    }
+
+    const leader = getCurrentKillLeader(lobbyTeams, killSeqByTeamRef.current);
+    const isTopKillTeam = Boolean(leader && String(leader.id).trim() === String(spectatedTeamId).trim());
+    upper.classList.toggle('is-top-kill-team', isTopKillTeam);
+  }, [liveData, lobbyTeams, spectatedTeamId]);
 
   return (
     <div
@@ -338,30 +612,30 @@ export default function App() {
       id="ffws-squad-overlay"
     >
       {/* Squad Header matching reference broadcast overlay */}
-      <div className="relative h-[116px] w-full flex-shrink-0">
-        {/* Bottom Header Banner (spans full 500px width under the circle emblem) */}
-        <div className="absolute left-0 right-0 bottom-0 h-[62px] ffws-header-bg overflow-hidden flex items-center justify-between pl-[138px] pr-5">
+      <div ref={upperRef} className="spectator-upper relative h-[116px] w-full flex-shrink-0 z-[2] overflow-visible">
+        {/* Bottom Header Banner (spans full 500px width under the logo block) */}
+        <div ref={nameBarRef} className="team-name-bar hb-header-bar absolute left-0 right-0 bottom-0 h-[62px] ffws-header-bg overflow-hidden flex items-center justify-between pl-[142px] pr-[28px] z-[1]">
           <div className="absolute inset-0 ffws-header-flare pointer-events-none" />
-          <div className="absolute top-0 left-[222px] right-0 h-[1.5px] bg-gradient-to-r from-white/75 via-purple-300/50 to-transparent pointer-events-none" />
+          <div className="hb-header-sheen absolute top-0 left-[222px] right-0 h-[1.5px] bg-gradient-to-r from-white/75 via-purple-300/50 to-transparent pointer-events-none" />
 
-          <h2 className="hb-team-title relative z-10 font-hud font-semibold text-[34px] tracking-wide text-white uppercase leading-none truncate min-w-0 max-w-full pr-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+          <h2 className="hb-team-title relative z-10 font-hud font-bold text-[34px] tracking-[0.02em] text-white uppercase leading-none truncate min-w-0 max-w-full pr-2">
             {squad.clanTag}
           </h2>
 
-          <div className="relative z-10 flex items-baseline gap-4 flex-shrink-0">
-            <span className="font-hud font-medium text-[28px] text-white/85 tracking-wide leading-none">
+          <div className="hb-header-elim relative z-10 flex items-baseline gap-3 flex-shrink-0">
+            <span className="hb-elim-label font-hud font-semibold text-[28px] text-white/85 tracking-[0.02em] leading-none">
               Elim
             </span>
-            <span className="font-tall-num text-[38px] font-semibold text-white tracking-normal tabular-nums min-w-[22px] text-right leading-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+            <span className="hb-elim-value font-tall-num text-[38px] font-bold text-white tracking-normal tabular-nums min-w-[22px] text-right leading-none">
               {totalElims}
             </span>
           </div>
         </div>
 
-        {/* Left Solid Purple Block + Oversized Circular Emblem */}
-        <div className="absolute top-0 left-0 w-[126px] h-[116px] ffws-logo-block flex items-center justify-center z-10 shadow-[4px_0_14px_rgba(12,4,26,0.45)]">
+        {/* Left Team Logo Block (flush against flag & header bar) */}
+        <div ref={logoBoxRef} className="team-logo-box absolute top-0 left-0 w-[126px] h-[116px] ffws-logo-block flex items-center justify-center z-[2]">
           <div
-            className="w-[106px] h-[106px] rounded-full bg-[#1f2f73] border-[1.5px] border-white/85 flex items-center justify-center overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.55)]"
+            className="hb-logo-ring w-[106px] h-[106px] rounded-full bg-[#1f2f73] border-[1.5px] border-white/85 flex items-center justify-center overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.55)]"
             id="teamLogoHolder"
           >
             {squad.logoUrl && !logoFailed ? (
@@ -369,7 +643,7 @@ export default function App() {
                 key={squad.logoUrl}
                 src={squad.logoUrl}
                 alt={squad.clanTag}
-                className="w-full h-full object-contain p-1.5"
+                className="hb-logo-img w-[82%] h-[82%] object-contain bg-transparent"
                 onError={() => setLogoFailed(true)}
               />
             ) : (
@@ -396,85 +670,89 @@ export default function App() {
         )}
       </div>
 
-      {/* Squad Roster Rows (4 rows x ~76px = 304px) */}
-      <div className="flex-1 flex flex-col font-hud min-h-0">
+      {/* Squad Roster Rows (3-column grid: 46px slot | 1fr HP track | 56px solid kill col) */}
+      <div className="spectator-players hb-rows-wrap flex-1 flex flex-col font-hud min-h-0">
         {squad.players.map((player) => {
           const isDead = player.hpState === 'DEAD' || player.hp <= 0;
           const isKnocked = player.hpState === 'KNOCKED';
           const hpPct = Math.max(0, Math.min(100, player.hp ?? 100));
 
+          const rowStateCls = isDead ? 'hb-row-dead' : isKnocked ? 'hb-row-knocked' : 'hb-row-alive';
+
           return (
             <div
               key={player.seat}
-              className={`${isKnocked ? 'knocked-active' : ''} flex-1 flex items-stretch relative overflow-hidden border-t-[2px] border-[#0a0316]`}
+              className={`player-row hb-row ${rowStateCls} ${isKnocked ? 'knocked-active' : ''} flex-1 grid relative overflow-hidden`}
             >
-              {/* Left Seat Number Box */}
+              {/* Left Column (46px): Slot Number */}
               <div
-                className={`hb-seat-box w-[48px] flex items-center justify-center flex-shrink-0 border-r-[2px] border-[#0a0316] ${
+                className={`hb-seat-box flex items-center justify-center ${
                   isDead
-                    ? 'bg-[#05020b] text-white/25'
+                    ? 'bg-[#121216] text-[#52525B]'
                     : isKnocked
-                      ? 'bg-[#450a0a] text-red-200'
-                      : 'bg-[#10041e] text-white'
+                      ? 'bg-[#5C0A0C] text-white'
+                      : 'bg-[#141418] text-white'
                 }`}
               >
-                <span className="font-tall-num text-[36px] font-semibold leading-none tabular-nums">
+                <span className="hb-seat-num font-tall-num text-[34px] font-bold leading-none tabular-nums">
                   {player.seat}
                 </span>
               </div>
 
-              {/* Right Solid Track + Live HP Bar */}
+              {/* Middle Column (1fr): HP Bar Track, Player Name, Status Badge & Weapon Icon */}
               <div
-                className={`flex-1 relative flex items-center justify-between pl-4 pr-5 overflow-hidden ${
+                className={`hb-hp-track relative flex items-center justify-between pl-3.5 pr-3 overflow-hidden min-w-0 ${
                   isDead
-                    ? 'bg-[#080311] border-t border-white/10'
-                    : 'ffws-player-track border-t border-white/25'
+                    ? 'bg-[#121216]'
+                    : 'ffws-player-track'
                 }`}
               >
                 {!isDead && (
                   <>
                     <div
-                      className={`absolute inset-y-0 left-0 ${isKnocked ? 'bg-red-500/35' : 'bg-white/15'} transition-[width] duration-500 ease-out pointer-events-none z-0`}
+                      className={`hb-hp-ghost absolute inset-y-0 left-0 ${isKnocked ? 'bg-red-500/35' : 'bg-white/15'} transition-[width] duration-500 ease-out pointer-events-none z-0`}
                       style={{ width: `${hpPct}%` }}
                     />
                     <div
-                      className={`absolute inset-y-0 left-0 ${getHpBarClass(hpPct, player.hpState)} transition-[width] duration-75 ease-linear pointer-events-none z-0`}
+                      className={`hb-hp-fill absolute inset-y-0 left-0 ${getHpBarClass(hpPct, player.hpState)} transition-[width] duration-75 ease-linear pointer-events-none z-0`}
                       style={{ width: `${hpPct}%` }}
                     />
                   </>
                 )}
 
-                <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                <div className="relative z-10 flex items-center gap-2 min-w-0">
                   <span
-                    className={`hb-player-name font-hud font-semibold text-[30px] tracking-wide uppercase truncate leading-none ${
+                    className={`hb-player-name font-hud font-bold text-[28px] tracking-[0.02em] uppercase truncate leading-none ${
                       isDead
-                        ? 'text-white/30'
-                        : isKnocked
-                          ? 'text-red-100 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]'
-                          : 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]'
+                        ? 'text-[#52525B]'
+                        : 'text-white'
                     }`}
                   >
                     {player.name}
                   </span>
                   {isKnocked && (
-                    <span className="px-1.5 py-0.5 rounded bg-red-600/90 border border-red-300/40 text-[10px] font-chakra font-bold text-white tracking-wider uppercase animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]">
+                    <span className="hb-status-badge hb-badge-knocked px-1.5 py-0.5 rounded-[2px] text-[10px] font-chakra font-bold tracking-wider uppercase leading-none">
                       KNOCKED
                     </span>
                   )}
                   {isDead && (
-                    <span className="px-1.5 py-0.5 rounded bg-[#140924] border border-white/15 text-[10px] font-chakra font-bold text-white/35 tracking-wider uppercase">
+                    <span className="hb-status-badge hb-badge-dead px-1.5 py-0.5 rounded-[2px] text-[10px] font-chakra font-bold tracking-wider uppercase leading-none">
                       DEAD
                     </span>
                   )}
                 </div>
 
-                <div className={`relative z-10 flex items-center gap-5 flex-shrink-0 ${isDead ? 'opacity-25 grayscale' : ''}`}>
+                <div className="hb-weapon-wrap relative z-10 flex items-center justify-end flex-shrink-0 pl-2">
                   <WeaponIcon weapon={player.weapon} />
-                  <span className="font-tall-num text-[36px] font-semibold text-white tracking-normal min-w-[22px] text-right leading-none tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
-                    {player.kills}
-                  </span>
-                  <StatusBadge status={player.status} />
                 </div>
+              </div>
+
+              {/* Right Column (56px): ALWAYS Solid Dark Kill Count Column */}
+              <div className="hb-kill-col flex items-center justify-center gap-1 flex-shrink-0">
+                <span className="hb-player-kills font-tall-num text-[34px] font-bold tracking-normal text-center leading-none tabular-nums">
+                  {player.kills}
+                </span>
+                <StatusBadge status={player.status} />
               </div>
             </div>
           );

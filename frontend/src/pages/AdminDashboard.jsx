@@ -514,6 +514,7 @@ export default function AdminDashboard({
               { label: 'Stream Starts In', path: '/?view=starting' },
               { label: 'Casters Desk', path: '/?view=casters' },
               { label: 'All Teams', path: '/?view=teams' },
+              { label: 'Map & Game Feed', path: '/?view=split' },
               { label: 'Top-4 Roster', path: '/top4/' },
               { label: 'Spectator HP', path: '/healthbar/' },
               { label: 'Spectator Top-Bar', path: '/overlays/topbar.html' },

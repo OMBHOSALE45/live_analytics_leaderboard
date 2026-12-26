@@ -8,6 +8,7 @@ import {
 import HyperStreetSchedulePoster from './HyperStreetSchedulePoster';
 import SamuraiSchedulePoster from './SamuraiSchedulePoster';
 import JollyRogerSchedulePoster from './JollyRogerSchedulePoster';
+import ElectricVoltScheduleAndStartPoster from './ElectricVoltScheduleAndStartPoster';
 
 function resolveYoutubeEmbed(rawUrl) {
   if (!rawUrl) return '';
@@ -61,6 +62,17 @@ export default function GameSchedulePoster({
   };
   const docDesign = typeof document !== 'undefined' ? (document.documentElement?.getAttribute('data-design') || '') : '';
   const activeDesign = String(designPresetId || docDesign || '').trim();
+  if (activeDesign === 'electric-volt') {
+    return (
+      <ElectricVoltScheduleAndStartPoster
+        variant="schedule"
+        header={resolvedHeader}
+        highlightConfig={highlightConfig}
+        fixtures={fixtures}
+        obsMode={obsMode}
+      />
+    );
+  }
   if (activeDesign === 'jolly-roger') {
     return (
       <JollyRogerSchedulePoster

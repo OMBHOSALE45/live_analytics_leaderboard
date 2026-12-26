@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unified Interlocking Under-Map Ad &amp; Game Badge</title>
+  <script src="/api/design/sync.js"></script>
+  <style>
+    :root {
+      --dock-w: 560px;
+      --ad-h: 153px;     /* 3.65:1 (14.6cm x 4cm) */
+      --gb-h: 91px;      /* 6.125:1 (9.8cm x 1.6cm) */
+      --seam-notch: 18px;
+      --seam-gap: 0px;
+      --notch-x1: 22%;
+      --notch-x2: 25.5%;
+      --notch-x3: 42.5%;
+      --notch-x4: 46%;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: var(--dock-w);
+      background: transparent !important;
+      overflow: hidden;
+    }
+    .dock-stack {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      background: transparent;
+      gap: 0;
+    }
+    .dock-frame {
+      display: block;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+    #ad-frame {
+      height: var(--ad-h);
+      position: relative;
+      z-index: 1;
+    }
+    #gb-frame {
+      height: var(--gb-h);
+      margin-top: calc((var(--seam-notch) - var(--seam-gap)) * -1);
+      position: relative;
+      z-index: 2;
+    }
+    .dock-stack.only-ad #gb-frame,
+    .dock-stack.only-game #ad-frame {
+      display: none;
+    }
+    .dock-stack.only-game #gb-frame {
+      margin-top: 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="dock-stack" class="dock-stack">
+    <iframe id="ad-frame" class="dock-frame" title="Under-Map Ad Banner" allowtransparency="true"></iframe>
+    <iframe id="gb-frame" class="dock-frame" title="Game &amp; Map Badge" allowtransparency="true"></iframe>
+  </div>
+  <script>
+    (function () {
+      const p = new URLSearchParams(window.location.search);
+      const w = Math.max(280, Math.min(1200, Number(p.get('w')) || 560));
+      const adH = Math.round(w / 3.65);
+      const gbH = Math.round(w / 6.125);
+      const seam = Math.max(8, Math.round(adH * 0.118));
+
+      const root = document.documentElement;
+      root.style.setProperty('--dock-w', w + 'px');
+      root.style.setProperty('--ad-h', adH + 'px');
+      root.style.setProperty('--gb-h', gbH + 'px');
+      root.style.setProperty('--seam-notch', seam + 'px');
+
+      const show = (p.get('show') || 'both').toLowerCase();
+      const stack = document.getElementById('dock-stack');
+      if (show === 'ad') stack.classList.add('only-ad');
+      if (show === 'game') stack.classList.add('only-game');
+
+      const pass = new URLSearchParams();
+      ['key', 'server', 'company', 'tournament', 'interval', 'game', 'map'].forEach(function (k) {
+        if (p.has(k)) pass.set(k, p.get(k));
+      });
+      const qsAd = new URLSearchParams(pass);
+      qsAd.set('w', String(w));
+      qsAd.set('h', String(adH));
+      qsAd.set('seam', String(seam));
+      const qsGb = new URLSearchParams(pass);
+      qsGb.set('w', String(w));
+      qsGb.set('h', String(gbH));
+      qsGb.set('seam', String(seam));
+
+      document.getElementById('ad-frame').src = '/overlays/under_map_ad.html?' + qsAd.toString();
+      document.getElementById('gb-frame').src = '/overlays/game_badge.html?' + qsGb.toString();
+    })();
+  </script>
+</body>
+</html>

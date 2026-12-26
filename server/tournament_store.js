@@ -81,11 +81,11 @@ export const DESIGN_PRESETS = [
     fonts: 'Bungee / Chakra Petch / Teko'
   },
   {
-    id: 'obsidian-gold',
-    name: 'Imperial Obsidian & Molten Gold',
-    tagline: 'Carbon Weave Obsidian, Molten Gold Filigree & Championship Luxury',
-    palette: ['#0C0A08', '#B45309', '#F59E0B', '#FEF08A'],
-    fonts: 'Cinzel / Teko / Rajdhani'
+    id: 'electric-volt',
+    name: 'Electric Volt',
+    tagline: 'Matte Charcoal (#141418), Electric Yellow (#FFE500) & Royal Cobalt (#1D52FF)',
+    palette: ['#141418', '#FFE500', '#1D52FF', '#FFFFFF'],
+    fonts: 'Barlow Condensed / Inter'
   },
   {
     id: 'valkyrie-aero',
@@ -618,7 +618,8 @@ export class TournamentStore {
         this.data.streamStarts = normalizeStreamStarts(loaded.streamStarts);
       }
       if (loaded.designTheme && typeof loaded.designTheme === 'object') {
-        const pid = String(loaded.designTheme.presetId || '').trim();
+        const rawPid = String(loaded.designTheme.presetId || '').trim();
+        const pid = (rawPid === 'obsidian-gold' || rawPid === 'cyber-volt') ? 'electric-volt' : rawPid;
         this.data.designTheme = {
           presetId: VALID_DESIGN_IDS.has(pid) ? pid : 'jolly-roger',
           updatedAt: loaded.designTheme.updatedAt || null
@@ -1348,7 +1349,8 @@ export class TournamentStore {
   }
 
   async updateDesignTheme({ presetId } = {}, teamNameMap = {}) {
-    const cleanId = String(presetId || '').trim();
+    const rawCleanId = String(presetId || '').trim();
+    const cleanId = (rawCleanId === 'obsidian-gold' || rawCleanId === 'cyber-volt') ? 'electric-volt' : rawCleanId;
     if (!VALID_DESIGN_IDS.has(cleanId)) {
       throw new Error(`Unsupported design preset: ${cleanId || '(empty)'}`);
     }
