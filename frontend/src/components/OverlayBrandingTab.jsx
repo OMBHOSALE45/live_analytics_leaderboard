@@ -397,6 +397,9 @@ function StreamStartsControlCard({
           <CastersDeskPanel
             tournament={tournament}
             designPresetId={tournament?.designTheme?.presetId || ''}
+            onUnauthorized={onUnauthorized}
+            onTournamentUpdated={onTournamentUpdated}
+            notify={notify}
           />
         </div>
 

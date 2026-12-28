@@ -204,11 +204,16 @@ export default function App() {
   const [logoFailed, setLogoFailed] = useState(false);
   const [spectatedTeamId, setSpectatedTeamId] = useState(null);
   const [overrideTeam, setOverrideTeam] = useState(null);
+  const [designId, setDesignId] = useState(() => (
+    typeof document !== 'undefined' ? (document.documentElement.getAttribute('data-design') || '') : ''
+  ));
+  const isFrostHeader = designId === 'theme-4-frost';
   const upperRef = useRef(null);
   const logoBoxRef = useRef(null);
   const nameBarRef = useRef(null);
   const slideClipRef = useRef(null);
   const outlineSvgRef = useRef(null);
+  const haloPathRef = useRef(null);
   const outlinePathRef = useRef(null);
   const spectatedTeamIdRef = useRef(null);
   const latestTeamsRef = useRef([]);
@@ -437,10 +442,9 @@ export default function App() {
   const lobbyTeams = Array.isArray(liveData?.leaderboard) ? liveData.leaderboard : [];
   const spectatorHp = liveData?.spectatorHp || liveData?.match?.spectatorHp || null;
   const spectatorTeam = liveData?.spectatorTeam || liveData?.match?.spectatorTeam || null;
-  const activeTeam = spectatorTeam || (
-    Array.isArray(liveData?.leaderboard)
-      ? liveData.leaderboard.find((t) => t.isSpectated) || null
-      : null
+  const matchedLobbyTeam = getTeamById(lobbyTeams, spectatedTeamId);
+  const spectatorMatchesId = Boolean(
+    spectatorTeam && spectatedTeamId && String(spectatorTeam.id ?? '').trim() === String(spectatedTeamId).trim()
   );
   const activeTeam = overrideTeam
     ? (matchedLobbyTeam ? { ...overrideTeam, ...matchedLobbyTeam } : overrideTeam)
@@ -455,21 +459,49 @@ export default function App() {
     setLogoFailed(false);
   }, [squad.logoUrl]);
 
-  // Plain 3px stepped L-outline + unified sliding sweep controller (flag excluded, player rows untouched)
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const syncDesign = () => setDesignId(document.documentElement.getAttribute('data-design') || '');
+    syncDesign();
+    const mo = new MutationObserver(syncDesign);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-design'] });
+    return () => mo.disconnect();
+  }, []);
+
+  // Top-kill header highlight controller (Frost uses pure CSS border-radius: inherit box; player rows untouched)
   useEffect(() => {
     const upper = upperRef.current;
     const logoBox = logoBoxRef.current;
     const nameBar = nameBarRef.current;
     const slideClip = slideClipRef.current;
     const svg = outlineSvgRef.current;
+    const haloPath = haloPathRef.current;
     const basePath = outlinePathRef.current;
-    if (!upper || !logoBox || !nameBar || !slideClip || !svg || !basePath) return undefined;
+    if (!upper || !logoBox || !nameBar || !slideClip) return undefined;
 
     function syncLeaderLOutline() {
+      const design = document.documentElement.getAttribute('data-design') || '';
+      if (design === 'theme-4-frost') {
+        slideClip.style.clipPath = '';
+        return;
+      }
+
+      if (!svg || !haloPath || !basePath) return;
       const u = upper.getBoundingClientRect();
       const l = logoBox.getBoundingClientRect();
       const b = nameBar.getBoundingClientRect();
       if (!u.width || !l.width || !b.width) return;
+
+      if (design === 'valkyrie-aero') {
+        const sX = u.width / 1000;
+        const sY = u.height / 240;
+        const half = 1.5;
+        const d = `M ${half} ${half} H ${+(u.width - half).toFixed(1)} V ${+(210 * sY - half).toFixed(1)} L ${+(970 * sX - 0.5).toFixed(1)} ${+(u.height - half).toFixed(1)} H ${+(600 * sX + 0.5).toFixed(1)} L ${+(570 * sX).toFixed(1)} ${+(215 * sY - half).toFixed(1)} H ${+(30 * sX + 0.5).toFixed(1)} L ${half} ${+(185 * sY - 0.5).toFixed(1)} Z`;
+        haloPath.setAttribute('d', d);
+        basePath.setAttribute('d', d);
+        slideClip.style.clipPath = 'polygon(0% 0%, 100% 0%, 100% 87.5%, 97% 100%, 60% 100%, 57% 89.58%, 3% 89.58%, 0% 77.08%)';
+        return;
+      }
 
       const lx0 = +(l.left - u.left).toFixed(1);
       const ly0 = +(l.top - u.top).toFixed(1);
@@ -481,6 +513,7 @@ export default function App() {
       // Inset 3px stroke centerline by 1.5px so the outline fits cleanly inside 500x420 with zero clipping/scrollbars
       const half = 1.5;
       const d = `M ${+(lx0 + half).toFixed(1)} ${+(ly0 + half).toFixed(1)} H ${+(lr0 - half).toFixed(1)} V ${+(ty0 + half).toFixed(1)} H ${+(tr0 - half).toFixed(1)} V ${+(tb0 - half).toFixed(1)} H ${+(lx0 + half).toFixed(1)} Z`;
+      haloPath.setAttribute('d', d);
       basePath.setAttribute('d', d);
       slideClip.style.clipPath = `polygon(${lx0}px ${ly0}px, ${lr0}px ${ly0}px, ${lr0}px ${ty0}px, ${tr0}px ${ty0}px, ${tr0}px ${tb0}px, ${lx0}px ${tb0}px)`;
     }
@@ -587,7 +620,7 @@ export default function App() {
         delete window.syncLeaderLOutline;
       } catch { }
     };
-  }, []);
+  }, [isFrostHeader]);
 
   // Re-evaluate #01 highest-kill leader highlight ONLY (never switches displayed team)
   useEffect(() => {
@@ -607,7 +640,7 @@ export default function App() {
 
   return (
     <div
-      className="hb-card w-[500px] h-[420px] box-border flex flex-col bg-transparent transition-all duration-300 select-none overflow-hidden"
+      className="spectator-card-wrap hb-card w-[500px] h-[420px] box-border flex flex-col bg-transparent transition-all duration-300 select-none overflow-visible"
       data-purpose="esports-squad-card"
       id="ffws-squad-overlay"
     >
@@ -667,6 +700,20 @@ export default function App() {
             </div>
             <div className="w-full h-1/3" style={{ backgroundColor: squad.flagColors[1] }} />
           </div>
+        )}
+
+        {/* Top-kill header highlight: Frost uses pure CSS border-radius: inherit border + sweep; other themes keep SVG outline */}
+        <div ref={slideClipRef} className="leader-slide-clip" aria-hidden="true">
+          <div className="leader-slide-tint" />
+          <div className="leader-slide-beam" />
+        </div>
+        {isFrostHeader ? (
+          <div className="header-aura-border" aria-hidden="true" />
+        ) : (
+          <svg ref={outlineSvgRef} className="leader-l-outline" aria-hidden="true">
+            <path ref={haloPathRef} className="outline-glow-halo" d="" />
+            <path ref={outlinePathRef} className="outline-base" d="" />
+          </svg>
         )}
       </div>
 

@@ -188,6 +188,7 @@ export default function LeaderboardCard({
                   className={`team-row flex items-stretch cursor-pointer group ${isLeader ? 'is-leader' : ''} ${isFlashing ? 'flash-score' : ''}`}
                   data-purpose={`team-row-${team.id}`}
                   data-team-id={team.id}
+                  data-rank={rankIndex + 1}
                   title={`Click to inspect squad ${team.name}`}
                   style={{
                     position: 'absolute',
@@ -197,7 +198,7 @@ export default function LeaderboardCard({
                     height: '47px',
                     transform: `translate3d(0, ${rankIndex * ROW_HEIGHT}px, 0)`,
                     transition: 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
-                    zIndex: 20 - rankIndex,
+                    zIndex: isLeader ? 25 : 20 - rankIndex,
                     '--row-index': rankIndex
                   }}
                   onClick={() => {
@@ -255,6 +256,10 @@ export default function LeaderboardCard({
                       </div>
                     )}
                   </div>
+
+                  {isLeader && (
+                    <div className="leader-aura-border" aria-hidden="true" />
+                  )}
 
                   {/* Manual Eliminate Button (only on alive teams when <= 4 squads remain alive) */}
                   {onMarkDead && aliveTeamsCount <= 4 && teamAlive && (

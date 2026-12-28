@@ -6,7 +6,7 @@
   <title>Team Eliminated Notification Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@500;700&family=Orbitron:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&family=Rajdhani:wght@700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@500;700&family=Cinzel:wght@900&family=Orbitron:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&family=Rajdhani:wght@700&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
   <script src="/api/design/sync.js"></script>
   <style>
     :root {
@@ -271,23 +271,25 @@
       top: 58px;
       width: 1200px;
       height: 283px;
-      clip-path: polygon(4.13% 4.12%, 30.34% 4.12%, 31.8% 10.31%, 68.2% 10.31%, 69.66% 4.12%, 94.17% 4.12%, 99.27% 25.77%, 99.27% 36.08%, 98.06% 41.24%, 98.06% 58.76%, 99.27% 63.92%, 99.27% 74.23%, 94.17% 95.88%, 69.66% 95.88%, 68.2% 89.69%, 31.8% 89.69%, 30.34% 95.88%, 4.13% 95.88%, 0.73% 81.44%, 0.73% 65.98%, 2.18% 59.79%, 2.18% 40.21%, 0.73% 34.02%, 0.73% 18.56%);
+      clip-path: polygon(11.65% 6.19%, 98.54% 6.19%, 98.54% 72.16%, 93.69% 93.81%, 11.65% 93.81%, 1.46% 49.5%);
     }
 
     html[data-design="valkyrie-aero"] .elim-logo-slot {
-      left: 74px;
-      top: 112px;
-      width: 155px;
-      height: 175px;
-      clip-path: polygon(50% 0%, 100% 25.4%, 100% 74.6%, 50% 100%, 0% 74.6%, 0% 25.4%);
-      background: #080a0f;
+      left: 56px;
+      top: 108px;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      overflow: hidden;
+      clip-path: none;
+      background: transparent;
     }
 
     html[data-design="valkyrie-aero"] .team-logo-img {
-      width: 122px;
-      height: 122px;
-      max-width: 80%;
-      max-height: 80%;
+      width: 146px;
+      height: 146px;
+      max-width: 82%;
+      max-height: 82%;
       object-fit: contain;
       mix-blend-mode: lighten;
       filter: none;
@@ -296,47 +298,260 @@
     html[data-design="valkyrie-aero"] .team-logo-fallback {
       width: 100%;
       height: 100%;
-      border-radius: 0;
+      border-radius: 50%;
       border: none;
       background: transparent;
       box-shadow: none;
-      font-family: 'Orbitron', sans-serif;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
       font-style: normal;
-      font-size: 34px;
-      color: #f8fafc;
+      font-size: 46px;
+      color: #e2e8f0;
     }
 
     html[data-design="valkyrie-aero"] .team-name-area {
-      left: 338px;
-      top: 100px;
-      width: 824px;
-      height: 109px;
-      padding: 4px 18px;
+      left: 699px;
+      top: 104px;
+      width: 443px;
+      height: 188px;
+      padding: 4px 10px;
     }
 
     html[data-design="valkyrie-aero"] .elim-team-name {
-      font-family: 'Orbitron', 'Barlow Condensed', sans-serif;
-      font-weight: 900;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
       font-style: normal;
       color: #f8fafc;
-      letter-spacing: 0.05em;
+      letter-spacing: 0;
       padding-right: 0;
       text-shadow: none;
     }
 
     html[data-design="valkyrie-aero"] .elim-ribbon-label-wrap {
-      left: 367px;
-      top: 215px;
-      width: 730px;
-      height: 67px;
+      left: 297px;
+      top: 151px;
+      width: 367px;
+      height: 93px;
     }
 
     html[data-design="valkyrie-aero"] .elim-ribbon-label {
-      font-family: 'Orbitron', sans-serif;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 47px;
+      letter-spacing: 0;
+      color: #080a0f;
+      transform: none;
+      text-shadow: none;
+    }
+
+    /* Frost Ice Crystal: exact eliminated.svg geometry matched to frosted ice + glacier cyan + deep navy */
+    .fr-elim-svg {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: 58px;
+      width: 1200px;
+      height: 283px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="theme-4-frost"] .elim-notif-shell {
+      filter: drop-shadow(0 12px 24px rgba(10, 37, 64, 0.28));
+    }
+
+    html[data-design="theme-4-frost"] .banner-art-svg,
+    html[data-design="theme-4-frost"] .cel-elim-svg,
+    html[data-design="theme-4-frost"] .va-elim-svg {
+      display: none;
+    }
+
+    html[data-design="theme-4-frost"] .fr-elim-svg {
+      display: block;
+    }
+
+    html[data-design="theme-4-frost"] .sweep-mask {
+      left: 9px;
+      top: 70px;
+      width: 1182px;
+      height: 259px;
+      border-radius: 128px 23px 128px 23px;
+      clip-path: none;
+    }
+
+    html[data-design="theme-4-frost"] .elim-logo-slot {
+      left: 41px;
+      top: 88px;
+      width: 221px;
+      height: 221px;
+      border-radius: 50%;
+      overflow: hidden;
+      clip-path: none;
+      background: #0A2540;
+    }
+
+    html[data-design="theme-4-frost"] .team-logo-img {
+      width: 170px;
+      height: 170px;
+      max-width: 82%;
+      max-height: 82%;
+      object-fit: contain;
+      mix-blend-mode: lighten;
+      filter: none;
+    }
+
+    html[data-design="theme-4-frost"] .team-logo-fallback {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-style: normal;
+      font-size: 56px;
+      color: #EBF8FF;
+      text-shadow: none;
+    }
+
+    html[data-design="theme-4-frost"] .team-name-area {
+      left: 340px;
+      top: 74px;
+      width: 680px;
+      height: 140px;
+      padding: 4px 12px;
+    }
+
+    html[data-design="theme-4-frost"] .elim-team-name {
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-style: normal;
+      color: #0A2540;
+      letter-spacing: 3px;
+      padding-right: 0;
+      text-shadow: none;
+    }
+
+    html[data-design="theme-4-frost"] .elim-ribbon-label-wrap {
+      left: 437px;
+      top: 221px;
+      width: 553px;
+      height: 87px;
+    }
+
+    html[data-design="theme-4-frost"] .elim-ribbon-label {
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: 62px;
+      letter-spacing: 10px;
+      color: #FFFFFF;
+      transform: none;
+      text-shadow: none;
+    }
+
+    /* Jolly Roger Pirate Black Flag: exact eliminated_pirate.svg geometry */
+    .jr-elim-svg {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: 58px;
+      width: 1200px;
+      height: 283px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="jolly-roger"] .elim-notif-shell {
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.72));
+    }
+
+    html[data-design="jolly-roger"] .banner-art-svg,
+    html[data-design="jolly-roger"] .cel-elim-svg,
+    html[data-design="jolly-roger"] .va-elim-svg,
+    html[data-design="jolly-roger"] .fr-elim-svg {
+      display: none;
+    }
+
+    html[data-design="jolly-roger"] .jr-elim-svg {
+      display: block;
+    }
+
+    html[data-design="jolly-roger"] .sweep-mask {
+      left: 9px;
+      top: 70px;
+      width: 1182px;
+      height: 259px;
+      clip-path: polygon(0 0, 100% 0, 97.5% 30%, 100% 55%, 98.5% 80%, 100% 100%, 0 100%, 1.7% 70%, 0 45%, 2.5% 20%);
+    }
+
+    html[data-design="jolly-roger"] .elim-logo-slot {
+      left: 41px;
+      top: 88px;
+      width: 221px;
+      height: 221px;
+      border-radius: 50%;
+      overflow: hidden;
+      clip-path: none;
+      background: #F5F2EC;
+    }
+
+    html[data-design="jolly-roger"] .team-logo-img {
+      width: 162px;
+      height: 162px;
+      max-width: 78%;
+      max-height: 78%;
+      object-fit: contain;
+      mix-blend-mode: normal;
+      filter: none;
+    }
+
+    html[data-design="jolly-roger"] .team-logo-fallback {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      font-family: 'Cinzel', 'Barlow Condensed', serif;
       font-weight: 900;
-      font-size: 45px;
-      letter-spacing: 11px;
-      color: #f8fafc;
+      font-style: normal;
+      font-size: 52px;
+      color: #181412;
+      text-shadow: none;
+    }
+
+    html[data-design="jolly-roger"] .team-name-area {
+      left: 437px;
+      top: 68px;
+      width: 553px;
+      height: 140px;
+      padding: 4px 12px;
+    }
+
+    html[data-design="jolly-roger"] .elim-team-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-style: normal;
+      color: #F5F2EC;
+      letter-spacing: 3px;
+      padding-right: 0;
+      text-shadow: none;
+    }
+
+    html[data-design="jolly-roger"] .elim-ribbon-label-wrap {
+      left: 437px;
+      top: 221px;
+      width: 553px;
+      height: 87px;
+    }
+
+    html[data-design="jolly-roger"] .elim-ribbon-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 62px;
+      letter-spacing: 9px;
+      color: #F5F2EC;
       transform: none;
       text-shadow: none;
     }
@@ -585,30 +800,65 @@
         <path d="M112 6H760L818 52V140L772 188H112L6 97Z" fill="none" stroke="#B366FF" stroke-width="7" />
       </svg>
 
-      <!-- Valkyrie Aero: elimination_ui.svg geometry matched to Carbon Weave / Razor Crimson / Aero White -->
-      <svg class="va-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 824 194" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <!-- Valkyrie Aero: eliminated_ui.svg geometry matched to Carbon / Razor Crimson / Aero White -->
+      <svg class="va-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 97" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <path d="M48 6H406V70L386 91H48A42 42 0 0 1 48 6Z" fill="#080a0f" stroke="#181d29" stroke-width="4" />
+        <circle cx="50" cy="48" r="43" fill="#181d29" stroke="#e2e8f0" stroke-width="4" />
+        <circle cx="50" cy="48" r="35" fill="none" stroke="#ff2a4b" stroke-width="3" stroke-dasharray="40 15" />
+        <rect x="102" y="32" width="126" height="32" rx="16" fill="#e2e8f0" />
+        <circle cx="350" cy="48" r="30" fill="none" stroke="#ff2a4b" stroke-width="3" stroke-dasharray="40 150" />
+      </svg>
+
+      <!-- Frost Ice Crystal: exact eliminated.svg geometry matched to Frosted Ice / Glacier Cyan / Deep Navy -->
+      <svg class="fr-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 97" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
-          <linearGradient id="va-elim-rim" x1="0" y1="0" x2="0.25" y2="1">
-            <stop offset="0" stop-color="#ff8fa3"/>
-            <stop offset="0.3" stop-color="#ff2a4b"/>
-            <stop offset="0.52" stop-color="#881337"/>
-            <stop offset="0.7" stop-color="#e11d48"/>
-            <stop offset="1" stop-color="#641026"/>
-          </linearGradient>
-          <linearGradient id="va-elim-body" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#1f2533"/>
-            <stop offset="0.48" stop-color="#111520"/>
-            <stop offset="1" stop-color="#080a0f"/>
+          <linearGradient id="frElimBg" x1="3" y1="4" x2="409" y2="93" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#EBF8FF" />
+            <stop offset="100%" stop-color="#BEE2F8" />
           </linearGradient>
         </defs>
-        <path d="M34 8H250L262 20H562L574 8H776L818 50V70L808 80V114L818 124V144L776 186H574L562 174H262L250 186H34L6 158V128L18 116V78L6 66V36Z" fill="url(#va-elim-rim)" />
-        <path d="M39 17H246L258 29H566L578 17H772L809 54V66L799 76V118L809 128V140L772 177H578L566 165H258L246 177H39L15 154V132L27 120V74L15 62V40Z" fill="url(#va-elim-body)" stroke="#06080d" stroke-width="3" />
-        <path d="M15 40L39 17H210L164 177H39L15 154Z" fill="#080a0f" />
-        <path d="M216 14L168 180" fill="none" stroke="url(#va-elim-rim)" stroke-width="7" />
-        <path d="M232 30L196 156" fill="none" stroke="#f8fafc" stroke-width="3" />
-        <path d="M104 34L160 66V128L104 160L48 128V66Z" fill="#080a0f" stroke="url(#va-elim-rim)" stroke-width="5" />
-        <path d="M262 108H762L742 154H242Z" fill="#e11d48" />
-        <path d="M262 108H762" fill="none" stroke="url(#va-elim-rim)" stroke-width="3" />
+        <path d="M47 4H401Q409 4 409 12V49Q409 93 365 93H11Q3 93 3 85V48Q3 4 47 4Z" fill="url(#frElimBg)" stroke="#0096C7" stroke-width="4" />
+        <circle cx="52" cy="48" r="38" fill="#0A2540" stroke="#FFFFFF" stroke-width="2" />
+        <path d="M164 56H337.2Q340 56 340 58.8V72Q340 86 326 86H152.8Q150 86 150 83.2V70Q150 56 164 56Z" fill="#0096C7" />
+        <path d="M355 40C365.0 32 371.0 48 381.0 40S391.0 36.0 395 40" fill="none" stroke="#0096C7" stroke-width="3" opacity="1.0" />
+        <path d="M355 49C365.0 41 371.0 57 381.0 49S391.0 45.0 395 49" fill="none" stroke="#0096C7" stroke-width="3" opacity="0.7" />
+        <path d="M355 58C365.0 50 371.0 66 381.0 58S391.0 54.0 395 58" fill="none" stroke="#0096C7" stroke-width="3" opacity="0.4" />
+      </svg>
+
+      <!-- Jolly Roger Pirate Black Flag: exact eliminated_pirate.svg geometry -->
+      <svg class="jr-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 97" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <path d="M3 4H409L399 30.7L409 52.95L403.0 75.2L409 93H3L10.0 66.3L3 44.050000000000004L13 21.8Z" fill="#181412" stroke="#9E1B1B" stroke-width="4" opacity="1" />
+        <path d="M35.480000000000004 30.7h89.32000000000001" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <path d="M226.3 64.52000000000001h89.32000000000001" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <path d="M124.8 80.53999999999999h89.32000000000001" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <circle cx="19" cy="15" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="393" cy="15" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="19" cy="82" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="393" cy="82" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="52" cy="48" r="38" fill="#F5F2EC" />
+        <path d="M150 56H340L336.4 65.0L340 72.5L337.84 80.0L340 86H150L152.52 77.0L150 69.5L153.6 62.0Z" fill="#9E1B1B" stroke="#7C756D" stroke-width="2" opacity="1" />
+        <path d="M355 40Q375.0 48 395 40" fill="none" stroke="#7C756D" stroke-width="7" opacity="1" />
+        <path d="M355 40Q375.0 48 395 40" fill="none" stroke="#181412" stroke-width="7" stroke-dasharray="3 9" />
+        <g transform="translate(362 48) scale(0.36)">
+          <g transform="scale(1 1)">
+            <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+            <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+            <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+          </g>
+          <g transform="scale(-1 1)">
+            <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+            <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+            <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+          </g>
+          <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" />
+          <circle cx="-13" cy="3" r="9" fill="#181412" />
+          <circle cx="13" cy="3" r="9" fill="#181412" />
+          <path d="M0 12L-5 22H5Z" fill="#181412" />
+          <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" />
+          <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" />
+          <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" />
+          <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
+        </g>
       </svg>
 
       <div class="sweep-mask" aria-hidden="true"></div>

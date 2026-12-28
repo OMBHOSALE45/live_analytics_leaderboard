@@ -101,7 +101,7 @@
   "MINT GREEN": {
     "name": "LOUD",
     "tag": "LOUD",
-    "logo": "./LOGOS/LOUD.jpeg",
+    "logo": "./LOGOS/LOUD.png",
     "players": [
       "LOUD.BZP",
       "LOUD.GUAXA",
@@ -112,7 +112,7 @@
   "RED": {
     "name": "S8UL",
     "tag": "S8UL",
-    "logo": "./LOGOS/S8UL.jpeg",
+    "logo": "./LOGOS/S8UL.png",
     "players": [
       "S8UL.PR1NXZZ",
       "S8UL.JACK07",
