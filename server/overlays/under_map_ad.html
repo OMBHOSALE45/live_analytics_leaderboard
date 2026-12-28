@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&family=Rajdhani:wght@700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&family=Rajdhani:wght@700&family=Saira+Condensed:wght@600;800&display=swap"
     rel="stylesheet" />
   <script src="/api/design/sync.js"></script>
   <style>
@@ -195,7 +195,7 @@
       display: none;
     }
 
-    /* Valkyrie Aero only: ad_ui.svg geometry matched to Carbon Weave / Razor Crimson / Aero White */
+    /* Valkyrie Aero only: under_map_ad_ui.svg geometry matched to Carbon / Razor Crimson / Aero White */
     .um-va-ad-svg {
       display: none;
       position: absolute;
@@ -208,6 +208,7 @@
 
     html[data-design="valkyrie-aero"] .um-banner {
       background: transparent;
+      border: none;
       box-shadow: none;
       overflow: hidden;
     }
@@ -232,99 +233,261 @@
       display: none !important;
     }
 
+    html[data-design="valkyrie-aero"] .ad-slide {
+      inset: 0;
+      display: block;
+      padding: 0;
+      gap: 0;
+    }
+
+    html[data-design="valkyrie-aero"] .um-cel-eyebrow,
+    html[data-design="valkyrie-aero"] .um-title-wrap,
+    html[data-design="valkyrie-aero"] .um-meta-row,
+    html[data-design="valkyrie-aero"] .um-progress-rail {
+      display: none !important;
+    }
+
     html[data-design="valkyrie-aero"] .um-logo-slot {
-      left: 6.1%;
-      top: 27.6%;
-      width: 8.6%;
-      height: 43.8%;
+      position: absolute;
+      left: 5.5%;
+      top: 25%;
+      width: 14%;
+      height: 50%;
       padding: 0;
       filter: none;
-      display: none;
-    }
-
-    html[data-design="valkyrie-aero"] .um-logo-slot.has-logo {
       display: flex;
-      background: #080a0f;
-      clip-path: polygon(50% 0%, 100% 22.3%, 100% 77.7%, 50% 100%, 0% 77.7%, 0% 22.3%);
-    }
-
-    html[data-design="valkyrie-aero"] .um-right-zone {
-      left: 28.4%;
-      top: 0;
-      width: 45.2%;
-      height: 100%;
-      display: block;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      overflow: hidden;
       z-index: 4;
     }
 
-    html[data-design="valkyrie-aero"] .um-cel-eyebrow {
-      display: block;
+    html[data-design="valkyrie-aero"] .um-logo-slot .logo-img,
+    html[data-design="valkyrie-aero"] .um-logo-slot svg {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      padding: 3px;
+    }
+
+    html[data-design="valkyrie-aero"] .um-right-zone {
       position: absolute;
-      top: 19.5%;
-      left: 0;
-      right: 0;
-      text-align: left;
-      font-family: 'Orbitron', sans-serif;
-      font-weight: 700;
-      font-size: calc(var(--ad-h) * 0.068);
-      letter-spacing: 0.16em;
-      color: #fda4af;
-      text-transform: uppercase;
-      line-height: 1.25;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      left: 29.4%;
+      top: 19%;
+      width: 62.5%;
+      height: 62%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: clamp(4px, calc(var(--ad-h) * 0.05), 7px);
+      z-index: 4;
     }
 
     html[data-design="valkyrie-aero"] .um-name {
-      position: absolute;
-      top: 35%;
-      left: 0;
-      right: 0;
+      position: static;
+      width: auto;
+      max-width: 100%;
       padding: 0;
-      text-align: left;
-      font-family: 'Orbitron', sans-serif;
-      font-weight: 900;
+      text-align: center;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
       color: #f8fafc;
       text-shadow: none;
       letter-spacing: 0;
-      max-width: 100%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     html[data-design="valkyrie-aero"] .um-subtag-row {
-      position: absolute;
-      top: 64.5%;
-      left: 0;
+      position: static;
       transform: none;
-      gap: 0;
+      display: flex;
+      justify-content: center;
+      width: 100%;
       max-width: 100%;
+      gap: 0;
     }
 
     html[data-design="valkyrie-aero"] .um-subtag-pill {
-      background: transparent;
+      background: #e2e8f0;
       border: none;
+      border-radius: 2px;
       box-shadow: none;
       transform: none;
-      padding: 0;
+      min-width: 68%;
+      padding: clamp(2px, calc(var(--ad-h) * 0.025), 4px) clamp(10px, calc(var(--ad-w) * 0.03), 16px);
+      text-align: center;
     }
 
     html[data-design="valkyrie-aero"] .um-subtag-text {
       transform: none;
-      font-family: 'Rajdhani', sans-serif;
+      font-family: 'Barlow Condensed', sans-serif;
       font-weight: 700;
-      color: #d5dfef;
-      letter-spacing: 0.04em;
+      color: #080a0f;
+      letter-spacing: 0;
+      white-space: nowrap;
+      line-height: 1.05;
     }
 
     html[data-design="valkyrie-aero"] .um-subtag-slash {
       display: none;
     }
 
+    /* Frost Ice Crystal only: exact under_map_ad.svg geometry matched to Frosted Ice / Glacier Cyan / Deep Navy */
+    .um-fr-ad-svg {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="theme-4-frost"] .um-banner {
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      overflow: hidden;
+    }
+
+    html[data-design="theme-4-frost"] .um-art-svg,
+    html[data-design="theme-4-frost"] .um-ribbon-zone,
+    html[data-design="theme-4-frost"] .loop-bar,
+    html[data-design="theme-4-frost"] .sweep-glint,
+    html[data-design="theme-4-frost"] .um-ev-carbon-body,
+    html[data-design="theme-4-frost"] .um-ev-outer-svg,
+    html[data-design="theme-4-frost"] .um-cv-art-svg,
+    html[data-design="theme-4-frost"] .um-cv-watermark,
+    html[data-design="theme-4-frost"] .um-cel-ad-svg,
+    html[data-design="theme-4-frost"] .um-va-ad-svg {
+      display: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .um-fr-ad-svg {
+      display: block;
+    }
+
+    html[data-design="theme-4-frost"] .um-banner.mode-banner .um-fr-ad-svg {
+      display: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .ad-slide {
+      inset: 0;
+      display: block;
+      padding: 0;
+      gap: 0;
+    }
+
+    html[data-design="theme-4-frost"] .um-cel-eyebrow,
+    html[data-design="theme-4-frost"] .um-title-wrap,
+    html[data-design="theme-4-frost"] .um-meta-row,
+    html[data-design="theme-4-frost"] .um-progress-rail,
+    html[data-design="theme-4-frost"] .um-subtag-slash {
+      display: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .um-logo-slot {
+      position: absolute;
+      left: 5.75%;
+      top: 20.5%;
+      width: 14.75%;
+      height: 51.8%;
+      padding: 0;
+      filter: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    html[data-design="theme-4-frost"] .um-logo-slot .logo-img,
+    html[data-design="theme-4-frost"] .um-logo-slot svg {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      padding: 2px;
+      mix-blend-mode: lighten;
+    }
+
+    html[data-design="theme-4-frost"] .um-right-zone {
+      position: absolute;
+      left: 25.5%;
+      top: 10%;
+      width: 69%;
+      height: 71%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: clamp(3px, calc(var(--ad-h) * 0.055), 7px);
+      z-index: 4;
+    }
+
+    html[data-design="theme-4-frost"] .um-name {
+      position: static;
+      width: auto;
+      max-width: 100%;
+      padding: 0;
+      text-align: center;
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif !important;
+      font-weight: 800 !important;
+      font-size: clamp(20px, calc(var(--ad-h) * 0.29), 34px);
+      line-height: 0.96 !important;
+      letter-spacing: 0.015em !important;
+      color: #FFFFFF !important;
+      text-shadow: none !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    html[data-design="theme-4-frost"] .um-subtag-row {
+      position: static;
+      transform: none;
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      max-width: 100%;
+      gap: 0;
+    }
+
+    html[data-design="theme-4-frost"] .um-subtag-pill {
+      background: #FFFFFF !important;
+      border: none !important;
+      border-radius: 11px 2px 11px 2px !important;
+      box-shadow: none !important;
+      transform: none !important;
+      padding: clamp(2px, calc(var(--ad-h) * 0.03), 4px) clamp(12px, calc(var(--ad-w) * 0.036), 18px) !important;
+      text-align: center;
+    }
+
+    html[data-design="theme-4-frost"] .um-subtag-text {
+      transform: none !important;
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif !important;
+      font-weight: 800 !important;
+      font-size: clamp(10px, calc(var(--ad-h) * 0.12), 15px);
+      letter-spacing: 0.06em !important;
+      color: #0A2540 !important;
+      white-space: nowrap;
+      line-height: 1.05;
+    }
+
     html[data-design="electric-volt"] .um-banner {
       background: transparent;
+      border: none;
       box-shadow: none;
       overflow: visible;
     }
@@ -332,8 +495,16 @@
     html[data-design="electric-volt"] .um-art-svg,
     html[data-design="electric-volt"] .um-ribbon-zone,
     html[data-design="electric-volt"] .loop-bar,
-    html[data-design="electric-volt"] .sweep-glint {
+    html[data-design="electric-volt"] .sweep-glint,
+    html[data-design="electric-volt"] .um-progress-rail {
       display: none !important;
+    }
+
+    html[data-design="electric-volt"] .ad-slide {
+      inset: 0;
+      display: block;
+      padding: 0;
+      gap: 0;
     }
 
     html[data-design="electric-volt"] .um-cv-art-svg {
@@ -350,20 +521,45 @@
     }
 
     html[data-design="electric-volt"] .um-logo-slot {
-      left: 7.4%;
-      top: 22%;
-      width: 14.5%;
-      height: 46%;
+      position: absolute;
+      left: 9.64%;
+      top: 18.3%;
+      width: 10%;
+      height: 43.8%;
       padding: 0;
       filter: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      clip-path: polygon(50% 0%, 100% 31.3%, 80.4% 100%, 19.6% 100%, 0% 31.3%);
+      z-index: 4;
+    }
+
+    html[data-design="electric-volt"] .um-logo-slot .logo-img,
+    html[data-design="electric-volt"] .um-logo-slot svg {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    html[data-design="electric-volt"] .um-logo-slot .logo-img {
+      mix-blend-mode: lighten;
     }
 
     html[data-design="electric-volt"] .um-right-zone {
-      left: 29%;
-      top: 16%;
-      width: 63.5%;
-      height: 60%;
-      gap: clamp(4px, calc(var(--ad-h) * 0.055), 8px);
+      position: absolute;
+      left: 26.5%;
+      top: 12%;
+      width: 67%;
+      height: 67%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: clamp(4px, calc(var(--ad-h) * 0.05), 7px);
       z-index: 4;
     }
 
@@ -374,12 +570,17 @@
       color: #FFFFFF;
       text-shadow: none;
       letter-spacing: 0.025em;
+      max-width: 100%;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     html[data-design="electric-volt"] .um-subtag-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
       gap: 0;
     }
 
@@ -398,6 +599,8 @@
       font-weight: 800;
       font-style: normal;
       letter-spacing: 0.04em;
+      white-space: nowrap;
+      line-height: 1.05;
     }
 
     html[data-design="electric-volt"] .um-subtag-slash {
@@ -407,10 +610,10 @@
     .um-cv-watermark {
       display: none;
       position: absolute;
-      left: 29%;
-      top: 10%;
-      width: 63.5%;
-      height: 62%;
+      left: 26.5%;
+      top: 12%;
+      width: 67%;
+      height: 67%;
       align-items: center;
       justify-content: center;
       pointer-events: none;
@@ -768,62 +971,38 @@
           fill="none" stroke="url(#celAdGoldGrad)" stroke-width="5" />
       </svg>
 
-      <!-- Valkyrie Aero: ad_ui.svg geometry matched to Carbon Weave / Razor Crimson / Aero White -->
-      <svg class="um-va-ad-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 400"
+      <!-- Valkyrie Aero: under_map_ad_ui.svg geometry matched to Carbon / Razor Crimson / Aero White -->
+      <svg class="um-va-ad-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 224"
+        preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <path d="M8 8H300L324 30H476L500 8H792V80A32 32 0 0 0 792 144V216H8V144A32 32 0 0 0 8 80Z" fill="#181d29" stroke="#e2e8f0" stroke-width="4" />
+        <path d="M640 30H730L760 60M640 194H730L760 164" fill="none" stroke="#ff2a4b" stroke-width="4" />
+        <circle cx="100" cy="112" r="84" fill="none" stroke="#ff2a4b" stroke-width="3" stroke-dasharray="120 40" />
+        <circle cx="100" cy="112" r="66" fill="#080a0f" stroke="#e2e8f0" stroke-width="3" />
+        <path d="M360 30H450M300 200H380" fill="none" stroke="#ff2a4b" stroke-width="4" />
+        <path d="M734 112h12M740 106v12" fill="none" stroke="#ff2a4b" stroke-width="2.5" />
+        <rect id="va-ad-seg-0" x="395" y="194" width="70" height="8" rx="4" fill="#ff2a4b" />
+        <rect id="va-ad-seg-1" x="475" y="194" width="50" height="8" rx="4" fill="#475569" />
+      </svg>
+
+      <!-- Frost Ice Crystal: under_map_ad.svg geometry matched to Glacier Cyan / Deep Cryo Navy / Pure White -->
+      <svg class="um-fr-ad-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 224"
         preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
-          <linearGradient id="va-ad-rim" x1="0" y1="0" x2="0.25" y2="1">
-            <stop offset="0" stop-color="#ff8fa3" />
-            <stop offset="0.3" stop-color="#ff2a4b" />
-            <stop offset="0.52" stop-color="#881337" />
-            <stop offset="0.7" stop-color="#e11d48" />
-            <stop offset="1" stop-color="#641026" />
+          <linearGradient id="frAdBodyGrad" x1="6" y1="6" x2="794" y2="218" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#023E8A" />
+            <stop offset="100%" stop-color="#0096C7" />
           </linearGradient>
-          <linearGradient id="va-ad-body" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#1f2533" />
-            <stop offset="0.48" stop-color="#111520" />
-            <stop offset="1" stop-color="#080a0f" />
-          </linearGradient>
-          <linearGradient id="va-ad-num" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#ffffff" />
-            <stop offset="0.5" stop-color="#f8fafc" />
-            <stop offset="1" stop-color="#cbd5e1" />
-          </linearGradient>
-          <linearGradient id="va-ad-accent" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stop-color="#f8fafc" />
-            <stop offset="0.5" stop-color="#ff2a4b" />
-            <stop offset="1" stop-color="#9f1239" />
-          </linearGradient>
+          <clipPath id="frAdClip">
+            <path d="M106 6H786Q794 6 794 14V118Q794 218 694 218H14Q6 218 6 210V106Q6 6 106 6Z" />
+          </clipPath>
         </defs>
-        <path
-          d="M60 6H520L540 30H920L940 6H1400L1454 62V150L1438 170V232L1454 252V338L1400 394H940L920 370H540L520 394H60L6 338V252L22 232V170L6 150V62Z"
-          fill="url(#va-ad-rim)" />
-        <path
-          d="M66 20H514L534 44H926L946 20H1394L1440 68V145L1424 164V238L1440 258V332L1394 380H946L926 356H534L514 380H66L20 332V258L36 238V164L20 145V68Z"
-          fill="url(#va-ad-body)" stroke="#06080d" stroke-width="4" />
-        <path d="M20 68L66 20H330L232 380H66L20 332Z" fill="#080a0f" />
-        <path d="M340 20L242 380" fill="none" stroke="url(#va-ad-rim)" stroke-width="9" />
-        <path d="M366 44L292 318" fill="none" stroke="#f8fafc" stroke-width="3" />
-        <path d="M388 44L372 104" fill="none" stroke="#ff2a4b" stroke-width="7" />
-        <path d="M152 104L222 146V250L152 292L82 250V146Z" fill="#080a0f" stroke="url(#va-ad-rim)" stroke-width="6" />
-        <circle cx="152" cy="198" r="52" fill="none" stroke="#ff2a4b" stroke-width="3" stroke-dasharray="62 19.7" />
-        <path d="M152 162L182 198L152 234L122 198Z" fill="url(#va-ad-num)" />
-        <path d="M152 182L165 198L152 214L139 198Z" fill="#ff2a4b" />
-        <path d="M414 222H760L750 232H414Z" fill="url(#va-ad-accent)" />
-        <path d="M1130 168H1378L1404 194L1384 256H1116L1098 238Z" fill="url(#va-ad-rim)" />
-        <text x="1250" y="224" text-anchor="middle" font-family="Orbitron" font-weight="900" font-size="32"
-          letter-spacing="2" fill="#f8fafc">EXPLORE</text>
-        <path d="M1140 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="1.00" />
-        <path d="M1170 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.89" />
-        <path d="M1200 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.78" />
-        <path d="M1230 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.67" />
-        <path d="M1260 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.56" />
-        <path d="M1290 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.45" />
-        <path d="M1320 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.34" />
-        <path d="M1350 80h16l-10 24h-16Z" fill="#ff2a4b" opacity="0.23" />
-        <path d="M560 58H900" fill="none" stroke="url(#va-ad-accent)" stroke-width="4" />
-        <path d="M560 342H900" fill="none" stroke="url(#va-ad-rim)" stroke-width="4" />
-        <path d="M1080 362H1300" fill="none" stroke="#f8fafc" stroke-width="4" />
+        <path d="M106 6H786Q794 6 794 14V118Q794 218 694 218H14Q6 218 6 210V106Q6 6 106 6Z" fill="url(#frAdBodyGrad)" />
+        <g clip-path="url(#frAdClip)">
+          <path d="M20 185C210.0 163 324.0 207 514.0 185S704.0 174.0 780 185" fill="none" stroke="#48CAE4" stroke-width="4" opacity="1.0" />
+          <path d="M20 194C210.0 172 324.0 216 514.0 194S704.0 183.0 780 194" fill="none" stroke="#48CAE4" stroke-width="4" opacity="0.7" />
+          <path d="M20 203C210.0 181 324.0 225 514.0 203S704.0 192.0 780 203" fill="none" stroke="#48CAE4" stroke-width="4" opacity="0.4" />
+        </g>
+        <circle cx="105" cy="104" r="78" fill="#0A2540" stroke="#FFFFFF" stroke-width="4" />
       </svg>
 
       <!-- Dual-Panel Split Tech Banner in Celestial Amethyst Palette -->
@@ -1041,13 +1220,6 @@
               </div>
               <div class="um-subtag-slash" aria-hidden="true"></div>
             </div>
-            <div class="um-title-wrap">
-              <div id="company-name" class="um-name">F COMMUNITY</div>
-            </div>
-            <div class="um-meta-row">
-              <span class="um-meta-label">LIVE BROADCAST</span>
-              <span class="um-meta-index">01 / 02</span>
-            </div>
           </div>
         </div>
 
@@ -1062,13 +1234,6 @@
                 <div class="um-subtag-text">TOURNAMENT</div>
               </div>
               <div class="um-subtag-slash" aria-hidden="true"></div>
-            </div>
-            <div class="um-title-wrap">
-              <div id="tournament-name" class="um-name">TOURNAMENT</div>
-            </div>
-            <div class="um-meta-row">
-              <span class="um-meta-label">CHAMPIONSHIP SERIES</span>
-              <span class="um-meta-index">02 / 02</span>
             </div>
           </div>
         </div>
@@ -1104,12 +1269,16 @@
       const slide1 = document.getElementById('slide-1');
       const seg0 = document.getElementById('seg-0');
       const seg1 = document.getElementById('seg-1');
+      const vaSeg0 = document.getElementById('va-ad-seg-0');
+      const vaSeg1 = document.getElementById('va-ad-seg-1');
       const glintEl = document.getElementById('sweep-glint');
 
       const companyLogoSlot = document.getElementById('company-logo-slot');
       const companyNameEl = document.getElementById('company-name');
       const tournamentLogoSlot = document.getElementById('tournament-logo-slot');
       const tournamentNameEl = document.getElementById('tournament-name');
+      const ribbonLine1 = document.getElementById('ribbon-line-1');
+      const ribbonLine2 = document.getElementById('ribbon-line-2');
 
       const seamOverride = Number(params.get('seam') || 0);
       const COMPANY_FALLBACK_SVG =
@@ -1178,7 +1347,7 @@
         const img = document.createElement('img');
         img.className = 'logo-img';
         img.alt = altText;
-        img.decoding = 'async';
+        img.decoding = 'sync';
         img.src = resolved;
         img.onload = function () {
           slotEl.classList.add('has-logo');
@@ -1213,16 +1382,25 @@
         const isEv = document.documentElement.getAttribute('data-design') === 'electric-volt';
         const isCel = document.documentElement.getAttribute('data-design') === 'theme-8-celestial-amethyst';
         const isVa = document.documentElement.getAttribute('data-design') === 'valkyrie-aero';
-        const singleLineOnly = isEv || isCel || isVa;
+        const isFr = document.documentElement.getAttribute('data-design') === 'theme-4-frost';
+        if (subtagEl && (isVa || isFr)) {
+          let vaSubSize = Math.max(10, Math.min(16, Math.round((adConfig.heightPx || 112) * 0.12)));
+          subtagEl.style.fontSize = vaSubSize + 'px';
+          while (subtagEl.scrollWidth > maxW && vaSubSize > 8.5) {
+            vaSubSize -= 0.5;
+            subtagEl.style.fontSize = vaSubSize + 'px';
+          }
+        }
+        const singleLineOnly = isEv || isCel || isVa || isFr;
         const text = (nameEl.textContent || '').trim();
         const preferWrap = !singleLineOnly && text.includes(' ') && text.length > 8;
 
         if (!preferWrap) {
-          let size = Math.max(14, Math.min(40, Math.round((adConfig.heightPx || 112) * (isVa ? 0.17 : (isCel ? 0.2 : (isEv ? 0.25 : 0.34))))));
+          let size = Math.max(14, Math.min(40, Math.round((adConfig.heightPx || 112) * (isFr ? 0.30 : (isVa ? 0.28 : (isCel ? 0.2 : (isEv ? 0.25 : 0.34)))))));
           nameEl.style.whiteSpace = 'nowrap';
-          nameEl.style.lineHeight = '0.92';
+          nameEl.style.lineHeight = (isVa || isFr) ? '0.96' : '0.92';
           nameEl.style.fontSize = size + 'px';
-          while (size > (singleLineOnly ? (isVa ? 9.5 : 11) : 14) && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxTitleH)) {
+          while (size > (singleLineOnly ? 11 : 14) && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxTitleH)) {
             size -= 0.5;
             nameEl.style.fontSize = size + 'px';
           }
@@ -1233,15 +1411,30 @@
         nameEl.style.lineHeight = '0.96';
         let wrapSize = Math.max(15, Math.min(28, Math.round((adConfig.heightPx || 112) * 0.23)));
         nameEl.style.fontSize = wrapSize + 'px';
-        while (wrapSize > 11 && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxH)) {
+        while (wrapSize > 11 && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxTitleH)) {
           wrapSize -= 0.5;
           nameEl.style.fontSize = wrapSize + 'px';
         }
       }
 
       function refitAllSlides() {
-        fitSlideText(companyNameEl);
-        fitSlideText(tournamentNameEl);
+        fitSlideText(slide0, companyNameEl, slide0 ? slide0.querySelector('.um-subtag-text') : null);
+        fitSlideText(slide1, tournamentNameEl, slide1 ? slide1.querySelector('.um-subtag-text') : null);
+      }
+
+      function updateProgressRail(slideIdx) {
+        updateRibbonText(slideIdx);
+        if (seg0) seg0.classList.toggle('is-active', slideIdx === 0);
+        if (seg1) seg1.classList.toggle('is-active', slideIdx === 1);
+        if (vaSeg0) {
+          vaSeg0.setAttribute('fill', slideIdx === 0 ? '#ff2a4b' : '#475569');
+          vaSeg0.setAttribute('width', slideIdx === 0 ? '70' : '50');
+        }
+        if (vaSeg1) {
+          vaSeg1.setAttribute('fill', slideIdx === 1 ? '#ff2a4b' : '#475569');
+          vaSeg1.setAttribute('x', slideIdx === 1 ? '455' : '475');
+          vaSeg1.setAttribute('width', slideIdx === 1 ? '70' : '50');
+        }
       }
 
       if (document.fonts && document.fonts.ready) {

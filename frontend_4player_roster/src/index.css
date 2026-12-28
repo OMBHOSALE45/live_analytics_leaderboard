@@ -42,10 +42,12 @@ body,
   border-bottom: 1px solid rgba(0, 240, 255, 0.35);
 }
 
-/* Electric Volt decorative SVG layers hidden on all other themes */
+/* Electric Volt, Valkyrie Aero & Frost decorative SVG layers hidden on all other themes */
 .ev-top4-bg-svg,
 .ev-top4-wedge-svg,
-.ev-top4-outer-svg {
+.ev-top4-outer-svg,
+.va-top4-svg,
+.fr-top4-svg {
   display: none;
   pointer-events: none;
 }

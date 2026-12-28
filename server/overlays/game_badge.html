@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;900&family=Saira+Condensed:wght@600;800&display=swap"
     rel="stylesheet" />
   <script src="/api/design/sync.js"></script>
   <style>
@@ -69,7 +69,8 @@
 
     html[data-design="electric-volt"] .gb-stage-celestial,
     html[data-design="theme-8-celestial-amethyst"] .gb-stage-celestial,
-    html[data-design="valkyrie-aero"] .gb-stage-celestial {
+    html[data-design="valkyrie-aero"] .gb-stage-celestial,
+    html[data-design="theme-4-frost"] .gb-stage-celestial {
       display: none;
     }
 
@@ -78,7 +79,8 @@
     }
 
     .gb-stage-cel-new,
-    .gb-stage-va {
+    .gb-stage-va,
+    .gb-stage-fr {
       display: none;
       position: relative;
       width: var(--gb-w);
@@ -89,12 +91,14 @@
     }
 
     html[data-design="theme-8-celestial-amethyst"] .gb-stage-cel-new,
-    html[data-design="valkyrie-aero"] .gb-stage-va {
+    html[data-design="valkyrie-aero"] .gb-stage-va,
+    html[data-design="theme-4-frost"] .gb-stage-fr {
       display: block;
     }
 
     .gb-stage-cel-new svg,
-    .gb-stage-va svg {
+    .gb-stage-va svg,
+    .gb-stage-fr svg {
       display: block;
       width: 100%;
       height: 100%;
@@ -563,102 +567,79 @@
     </svg>
   </div>
 
-  <!-- Valkyrie Aero Game Badge: game_badge.svg geometry recolored to Carbon Weave / Razor Crimson / Aero White -->
+  <!-- Valkyrie Aero Game Badge: game_badge_ui.svg geometry matched to Carbon / Razor Crimson / Aero White -->
   <div class="gb-stage gb-stage-va" role="status" aria-label="Current Game and Map">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 160" preserveAspectRatio="xMidYMid meet">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 270" preserveAspectRatio="xMidYMid meet">
+      <path d="M135 12H940L972 44V226L940 258H135A123 123 0 0 1 135 12Z" fill="#080a0f" stroke="#181d29" stroke-width="10" />
+      <circle cx="880" cy="40" r="2" fill="#475569" />
+      <circle cx="880" cy="54" r="2" fill="#475569" />
+      <circle cx="880" cy="68" r="2" fill="#475569" />
+      <circle cx="880" cy="82" r="2" fill="#475569" />
+      <circle cx="894" cy="40" r="2" fill="#475569" />
+      <circle cx="894" cy="54" r="2" fill="#475569" />
+      <circle cx="894" cy="68" r="2" fill="#475569" />
+      <circle cx="894" cy="82" r="2" fill="#475569" />
+      <circle cx="908" cy="40" r="2" fill="#475569" />
+      <circle cx="908" cy="54" r="2" fill="#475569" />
+      <circle cx="908" cy="68" r="2" fill="#475569" />
+      <circle cx="908" cy="82" r="2" fill="#475569" />
+      <circle cx="922" cy="40" r="2" fill="#475569" />
+      <circle cx="922" cy="54" r="2" fill="#475569" />
+      <circle cx="922" cy="68" r="2" fill="#475569" />
+      <circle cx="922" cy="82" r="2" fill="#475569" />
+      <circle cx="936" cy="40" r="2" fill="#475569" />
+      <circle cx="936" cy="54" r="2" fill="#475569" />
+      <circle cx="936" cy="68" r="2" fill="#475569" />
+      <circle cx="936" cy="82" r="2" fill="#475569" />
+      <circle cx="300" cy="30" r="2" fill="#475569" />
+      <circle cx="300" cy="44" r="2" fill="#475569" />
+      <circle cx="314" cy="30" r="2" fill="#475569" />
+      <circle cx="314" cy="44" r="2" fill="#475569" />
+      <circle cx="328" cy="30" r="2" fill="#475569" />
+      <circle cx="328" cy="44" r="2" fill="#475569" />
+      <circle cx="342" cy="30" r="2" fill="#475569" />
+      <circle cx="342" cy="44" r="2" fill="#475569" />
+      <circle cx="356" cy="30" r="2" fill="#475569" />
+      <circle cx="356" cy="44" r="2" fill="#475569" />
+      <circle cx="370" cy="30" r="2" fill="#475569" />
+      <circle cx="370" cy="44" r="2" fill="#475569" />
+      <path d="M270 258H520" fill="none" stroke="#ff2a4b" stroke-width="12" />
+      <path d="M105 40H195L240 90V180L195 230H105L60 180V90Z" fill="#181d29" stroke="#e2e8f0" stroke-width="6" />
+      <circle cx="150" cy="135" r="82" fill="none" stroke="#ff2a4b" stroke-width="6" stroke-dasharray="100 29" />
+      <path d="M110 108L150 180L190 108L150 132Z" fill="#e2e8f0" />
+      <text id="va-gb-game-text" x="570" y="138" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="108" letter-spacing="0" fill="#f8fafc">GAME 1</text>
+      <rect x="290" y="166" width="560" height="72" rx="36" fill="#e2e8f0" />
+      <text id="va-gb-map-text" x="570" y="218" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="52" letter-spacing="0" fill="#080a0f">BERMUDA</text>
+      <path d="M330 30H650" fill="none" stroke="#ff2a4b" stroke-width="5" />
+      <circle cx="890" cy="135" r="6" fill="#ff2a4b" />
+      <circle cx="912" cy="135" r="6" fill="#ff2a4b" />
+      <circle cx="934" cy="135" r="6" fill="#ff2a4b" />
+    </svg>
+  </div>
+
+  <!-- Frost Ice Crystal Game Badge: game_badge.svg geometry matched to Frosted Ice / Glacier Cyan / Deep Navy -->
+  <div class="gb-stage gb-stage-fr" role="status" aria-label="Current Game and Map">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 270" preserveAspectRatio="xMidYMid meet">
       <defs>
-        <linearGradient id="va-gb-rim" x1="0" y1="0" x2="0.25" y2="1">
-          <stop offset="0" stop-color="#ff8fa3" />
-          <stop offset="0.3" stop-color="#ff2a4b" />
-          <stop offset="0.52" stop-color="#881337" />
-          <stop offset="0.7" stop-color="#e11d48" />
-          <stop offset="1" stop-color="#641026" />
+        <linearGradient id="frGbBg" x1="8" y1="8" x2="972" y2="262" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#EBF8FF" />
+          <stop offset="100%" stop-color="#BEE2F8" />
         </linearGradient>
-        <linearGradient id="va-gb-body" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#1f2533" />
-          <stop offset="0.48" stop-color="#111520" />
-          <stop offset="1" stop-color="#080a0f" />
+        <linearGradient id="frGbTop" x1="26" y1="26" x2="954" y2="168" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#023E8A" />
+          <stop offset="100%" stop-color="#0096C7" />
         </linearGradient>
-        <linearGradient id="va-gb-num" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffffff" />
-          <stop offset="0.5" stop-color="#f8fafc" />
-          <stop offset="1" stop-color="#cbd5e1" />
-        </linearGradient>
-        <linearGradient id="va-gb-accent" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#f8fafc" />
-          <stop offset="0.5" stop-color="#ff2a4b" />
-          <stop offset="1" stop-color="#9f1239" />
-        </linearGradient>
-        <linearGradient id="va-gb-glow">
-          <stop offset="0" stop-color="#ff2a4b" stop-opacity="0" />
-          <stop offset="1" stop-color="#9f1239" stop-opacity=".46" />
-        </linearGradient>
-        <clipPath id="va-gb-c">
-          <path
-            d="M37 12H337L349 22H629L641 12H925L968 55V105L925 148H641L629 138H349L337 148H37L12 123V103L22 93V67L12 57V37Z" />
-        </clipPath>
       </defs>
-      <path d="M34 4H340L352 14H626L638 4H928L976 52V108L928 156H638L626 146H352L340 156H34L4 126V100L14 90V70L4 60V34Z"
-        fill="url(#va-gb-rim)" />
-      <path
-        d="M37 12H337L349 22H629L641 12H925L968 55V105L925 148H641L629 138H349L337 148H37L12 123V103L22 93V67L12 57V37Z"
-        fill="url(#va-gb-body)" stroke="#06080d" stroke-width="3" />
-      <g clip-path="url(#va-gb-c)">
-        <path d="M560 0H980V160H480Z" fill="url(#va-gb-glow)" />
-        <path d="M650 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M672 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M694 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M716 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M738 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M760 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M782 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M804 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M826 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M848 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M870 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M892 148l60-136" stroke="#f8fafc" stroke-opacity=".045" stroke-width="7" />
-        <path d="M0 0H300L252 160H0Z" fill="#4c0519" />
-        <path d="M0 0H286L238 160H0Z" fill="#080a0f" />
-        <path d="M0 0H980V68Q490 92 0 68Z" fill="#f8fafc" opacity=".04" />
-      </g>
-      <path d="M300 14L260 147" stroke="url(#va-gb-rim)" stroke-width="7" />
-      <path d="M316 22L282 138" stroke="#ff2a4b" stroke-width="8" opacity=".28" />
-      <path d="M316 22L282 138" stroke="#f8fafc" stroke-width="2.5" />
-      <path d="M329 22L316 66" stroke="#ff2a4b" stroke-width="5" />
-      <text id="va-gb-word-text" x="142" y="46" text-anchor="middle" font-family="Orbitron" font-weight="700"
-        font-size="20" letter-spacing="4" fill="#fda4af">GAME NO.</text>
-      <text id="va-gb-num-text" x="142" y="129" text-anchor="middle" font-family="Orbitron" font-weight="900"
-        font-size="86" letter-spacing="4" fill="url(#va-gb-num)">01</text>
-      <path d="M42 62L30 78V110L46 128" fill="none" stroke="url(#va-gb-rim)" stroke-width="3" />
-      <path d="M242 62L250 74L238 114L224 128" fill="none" stroke="url(#va-gb-rim)" stroke-width="3" />
-      <path d="M30 40l8-8 8 8-8 8Z" fill="#ff2a4b" />
-      <path d="M354 42h12l-7 16h-12Z M372 42h6l-7 16h-6Z" fill="#ff2a4b" />
-      <text x="390.0" y="57" font-family="Orbitron" font-weight="700" font-size="20" letter-spacing="6"
-        fill="#f8fafc">MAP NAME</text>
-      <path d="M556 50H778" stroke="url(#va-gb-accent)" stroke-width="2" />
-      <path d="M786 46h8v8h-8Z M800 46h8v8h-8Z" fill="#ff2a4b" />
-      <text id="va-gb-map-text" x="348.0" y="109" font-family="Orbitron" font-weight="900" font-size="44"
-        letter-spacing="1" fill="#f8fafc">BERMUDA</text>
-      <path d="M346 122H666L674 129H346Z" fill="url(#va-gb-accent)" />
-      <path d="M690 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="1.00" />
-      <path d="M703 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.87" />
-      <path d="M716 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.74" />
-      <path d="M729 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.61" />
-      <path d="M742 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.48" />
-      <path d="M755 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.35" />
-      <path d="M768 122h7l-4 7h-7Z" fill="#ff2a4b" opacity="0.22" />
-      <g fill="none">
-        <path d="M890 34L930 57V103L890 126L850 103V57Z" fill="#080a0f" stroke="url(#va-gb-rim)" stroke-width="4" />
-        <circle cx="890" cy="80" r="27" stroke="#ff2a4b" stroke-width="2" stroke-dasharray="32 10.4" />
-        <path d="M890 44V60M890 100V116M854 80H870M910 80H926" stroke="#f8fafc" stroke-width="2.5" />
-      </g>
-      <path d="M890 62L904 80L890 98L876 80Z" fill="url(#va-gb-num)" />
-      <path d="M890 72L896 80L890 88L884 80Z" fill="#ff2a4b" />
-      <path d="M942 66L954 80L942 94" fill="none" stroke="#f8fafc" stroke-width="4" />
-      <path d="M364 18H614" stroke="url(#va-gb-accent)" stroke-width="3" />
-      <path d="M364 142H614" stroke="url(#va-gb-rim)" stroke-width="3" />
-      <path d="M60 8H190" stroke="#f8fafc" stroke-width="1.5" />
-      <path d="M790 152H900" stroke="#f8fafc" stroke-width="2.5" />
+      <path d="M128 8H964Q972 8 972 16V142Q972 262 852 262H16Q8 262 8 254V128Q8 8 128 8Z" fill="url(#frGbBg)" stroke="#0096C7" stroke-width="8" />
+      <path d="M101 26H946Q954 26 954 34V93Q954 168 879 168H34Q26 168 26 160V101Q26 26 101 26Z" fill="url(#frGbTop)" />
+      <path d="M40 135C265.0 105 400.0 165 625.0 135S850.0 120.0 940 135" fill="none" stroke="#48CAE4" stroke-width="3" opacity="1.0" />
+      <path d="M40 144C265.0 114 400.0 174 625.0 144S850.0 129.0 940 144" fill="none" stroke="#48CAE4" stroke-width="3" opacity="0.7" />
+      <text id="fr-gb-game-text" x="490" y="140" font-family="Saira Condensed" font-weight="800" font-size="126" letter-spacing="3" fill="#FFFFFF" text-anchor="middle">GAME 1</text>
+      <circle cx="860" cy="97" r="48" fill="#FFFFFF" />
+      <path d="M836 80L860 120L884 80L860 96Z" fill="#023E8A" />
+      <text id="fr-gb-map-text" x="490" y="237" font-family="Saira Condensed" font-weight="800" font-size="66" letter-spacing="10" fill="#0A2540" text-anchor="middle">BERMUDA</text>
+      <circle cx="150" cy="218" r="8" fill="#0096C7" />
+      <circle cx="830" cy="218" r="8" fill="#0096C7" />
     </svg>
   </div>
 
@@ -788,9 +769,10 @@
       const cvCrestSlotEl = document.getElementById('cv-crest-slot');
       const celNewGameEl = document.getElementById('cel-new-game-text');
       const celNewMapEl = document.getElementById('cel-new-map-text');
-      const vaGameNumEl = document.getElementById('va-gb-num-text');
-      const vaGameWordEl = document.getElementById('va-gb-word-text');
+      const vaGameTextEl = document.getElementById('va-gb-game-text');
       const vaMapEl = document.getElementById('va-gb-map-text');
+      const frGameTextEl = document.getElementById('fr-gb-game-text');
+      const frMapEl = document.getElementById('fr-gb-map-text');
 
       const DEFAULT_CREST_SVG =
         '<svg viewBox="0 0 64 72" width="44" height="50" fill="none" aria-hidden="true">' +
@@ -903,12 +885,26 @@
           celNewMapEl.setAttribute('font-size', mLen > 9 ? '22' : (mLen > 7 ? '26' : '32'));
           celNewMapEl.setAttribute('letter-spacing', mLen > 9 ? '4' : (mLen > 7 ? '5' : '8'));
         }
-        if (vaGameNumEl) vaGameNumEl.textContent = numStr;
-        if (vaGameWordEl) vaGameWordEl.textContent = wordOnly.slice(0, 6) + ' NO.';
+        if (vaGameTextEl) {
+          const gLabel = wordOnly.slice(0, 6) + ' ' + Number(numStr);
+          vaGameTextEl.textContent = gLabel;
+          vaGameTextEl.setAttribute('font-size', gLabel.length > 8 ? '88' : (gLabel.length > 6 ? '100' : '108'));
+        }
         if (vaMapEl) {
           vaMapEl.textContent = m;
           const mLen = m.length;
-          vaMapEl.setAttribute('font-size', mLen > 12 ? '34' : (mLen > 9 ? '39' : '44'));
+          vaMapEl.setAttribute('font-size', mLen > 12 ? '36' : (mLen > 9 ? '44' : '52'));
+        }
+        if (frGameTextEl) {
+          const gLabel = wordOnly.slice(0, 6) + ' ' + Number(numStr);
+          frGameTextEl.textContent = gLabel;
+          frGameTextEl.setAttribute('font-size', gLabel.length > 8 ? '98' : (gLabel.length > 6 ? '114' : '126'));
+        }
+        if (frMapEl) {
+          frMapEl.textContent = m;
+          const mLen = m.length;
+          frMapEl.setAttribute('font-size', mLen > 12 ? '46' : (mLen > 9 ? '54' : '66'));
+          frMapEl.setAttribute('letter-spacing', mLen > 12 ? '4' : (mLen > 9 ? '6' : '10'));
         }
 
         if (logoRaw !== undefined) renderCrest(logoRaw);

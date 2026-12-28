@@ -14,6 +14,8 @@ import {
   CornerReticles
 } from './BroadcastStageAtmosphere';
 import ElectricVoltTeamsPlaying from './ElectricVoltTeamsPlaying';
+import ValkyrieAeroTeamsPlaying from './ValkyrieAeroTeamsPlaying';
+import FrostIceTeamsPlaying from './FrostIceTeamsPlaying';
 
 /**
  * All Teams / "TEAMS PLAYING" (Image 3 layout) across ALL 10 designs.
@@ -114,6 +116,60 @@ export default function AllTeamsPanel({
           style={{ width: '1920px', height: '1080px', transform: `scale(${(previewScale * 1085) / 1920})` }}
         >
           {evStage}
+        </div>
+      </div>
+    );
+  }
+
+  if (theme.id === 'valkyrie-aero') {
+    const vaStage = (
+      <ValkyrieAeroTeamsPlaying
+        orderedTeams={orderedTeams}
+        tournament={tournament}
+        obsMode={obsMode}
+        titleFirst={titleFirst}
+        titleSecond={titleSecond}
+      />
+    );
+    if (obsMode) return vaStage;
+    return (
+      <div
+        ref={previewWrapRef}
+        className="relative w-full overflow-hidden rounded-md border border-[#ff2a4b]/50 bg-[#080a0f]"
+        style={{ aspectRatio: '16 / 9' }}
+      >
+        <div
+          className="absolute top-0 left-0 origin-top-left"
+          style={{ width: '1920px', height: '1080px', transform: `scale(${(previewScale * 1085) / 1920})` }}
+        >
+          {vaStage}
+        </div>
+      </div>
+    );
+  }
+
+  if (theme.id === 'theme-4-frost') {
+    const frStage = (
+      <FrostIceTeamsPlaying
+        orderedTeams={orderedTeams}
+        tournament={tournament}
+        obsMode={obsMode}
+        titleFirst={titleFirst}
+        titleSecond={titleSecond}
+      />
+    );
+    if (obsMode) return frStage;
+    return (
+      <div
+        ref={previewWrapRef}
+        className="relative w-full overflow-hidden rounded-md border border-[#0096C7]/60 bg-[#EBF8FF]"
+        style={{ aspectRatio: '16 / 9' }}
+      >
+        <div
+          className="absolute top-0 left-0 origin-top-left"
+          style={{ width: '1920px', height: '1080px', transform: `scale(${(previewScale * 1085) / 1920})` }}
+        >
+          {frStage}
         </div>
       </div>
     );

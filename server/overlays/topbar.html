@@ -6,7 +6,7 @@
   <title>FFWS Match Top-Bar HUD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/api/design/themes.css" />
   <script src="/api/design/sync.js"></script>
   <style>
@@ -119,10 +119,200 @@
     html[data-design="electric-volt"] .timer-pill .hud-value {
       color: #ffe500 !important;
     }
+
+    /* Valkyrie Aero only: exact top_bar_ui.svg design (0.5x scale for 400x80) */
+    .va-topbar-art {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 400px;
+      height: 80px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="valkyrie-aero"] .va-topbar-art {
+      display: block;
+    }
+
+    html[data-design="valkyrie-aero"] .hud-top-bar {
+      position: relative;
+      padding: 0;
+      gap: 0;
+      display: block;
+    }
+
+    html[data-design="valkyrie-aero"] .hud-pill {
+      position: static !important;
+      flex: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .hud-icon,
+    html[data-design="valkyrie-aero"] .cv-pill-art {
+      display: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .hud-value {
+      position: absolute;
+      top: 0;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      line-height: 1;
+      letter-spacing: 0;
+      color: #f8fafc !important;
+      text-shadow: none !important;
+      font-variant-numeric: tabular-nums;
+      z-index: 2;
+    }
+
+    html[data-design="valkyrie-aero"] #hud-timer {
+      left: 68px;
+      width: 96px;
+      font-size: 30px;
+    }
+
+    html[data-design="valkyrie-aero"] #hud-teams-alive {
+      left: 229px;
+      width: 38px;
+      font-size: 31px;
+    }
+
+    html[data-design="valkyrie-aero"] #hud-players-alive {
+      left: 336px;
+      width: 46px;
+      font-size: 31px;
+    }
+
+    /* Frost Ice Crystal only: exact top_bar.svg design (0.5x scale for 400x80) */
+    .fr-topbar-art {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 400px;
+      height: 80px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="theme-4-frost"] .fr-topbar-art {
+      display: block;
+    }
+
+    html[data-design="theme-4-frost"] .hud-top-bar {
+      position: relative;
+      padding: 0;
+      gap: 0;
+      display: block;
+    }
+
+    html[data-design="theme-4-frost"] .hud-top-bar .hud-pill {
+      position: static !important;
+      flex: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      clip-path: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .hud-icon,
+    html[data-design="theme-4-frost"] .cv-pill-art,
+    html[data-design="theme-4-frost"] .va-topbar-art {
+      display: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .hud-value {
+      position: absolute;
+      top: 0;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif !important;
+      font-weight: 800 !important;
+      line-height: 1;
+      letter-spacing: 0;
+      text-shadow: none !important;
+      font-variant-numeric: tabular-nums;
+      z-index: 2;
+    }
+
+    html[data-design="theme-4-frost"] #hud-timer {
+      left: 59px;
+      width: 102px;
+      font-size: 26px;
+      color: #0A2540 !important;
+    }
+
+    html[data-design="theme-4-frost"] #hud-teams-alive {
+      left: 233px;
+      width: 24px;
+      font-size: 24px;
+      color: #FFFFFF !important;
+    }
+
+    html[data-design="theme-4-frost"] #hud-players-alive {
+      left: 339px;
+      width: 48px;
+      font-size: 28px;
+      color: #0A2540 !important;
+    }
   </style>
 </head>
 <body>
   <div class="hud-top-bar" role="status" aria-label="Live Match HUD">
+    <!-- Valkyrie Aero: exact top_bar_ui.svg geometry matched to Carbon / Crimson / Aero White -->
+    <svg class="va-topbar-art" viewBox="0 0 800 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <path d="M80 14H332V146H80A72 66 0 0 1 80 14Z" fill="#181d29" stroke="#ff2a4b" stroke-width="3" />
+      <circle cx="68" cy="80" r="44" fill="none" stroke="#ff2a4b" stroke-width="6" stroke-dasharray="200 76" />
+      <path d="M68 80V58M68 80l16 10" fill="none" stroke="#f8fafc" stroke-width="6" />
+      <path d="M390 14H520L550 44V116L520 146H390L360 116V44Z" fill="#080a0f" stroke="#e2e8f0" stroke-width="5" />
+      <path d="M414 108V54h38l-9 15 9 15h-28v24Z" fill="#e2e8f0" />
+      <path d="M575 14H720A72 66 0 0 1 720 146H575Z" fill="#475569" stroke="#ff2a4b" stroke-width="4" />
+      <path d="M780 30V130" fill="none" stroke="#080a0f" stroke-width="6" />
+      <circle cx="635" cy="64" r="17" fill="#080a0f" />
+      <path d="M603 112Q635 62 667 112Z" fill="#080a0f" />
+      <circle cx="345" cy="80" r="7" fill="#ff2a4b" />
+    </svg>
+    <!-- Frost Ice Crystal: exact top_bar.svg geometry matched to Frosted Ice / Glacier Cyan / Deep Navy -->
+    <svg class="fr-topbar-art" viewBox="0 0 800 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <linearGradient id="frTbIce" x1="6" y1="18" x2="336" y2="142" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#EBF8FF" />
+          <stop offset="100%" stop-color="#BEE2F8" />
+        </linearGradient>
+        <linearGradient id="frTbBlue" x1="390" y1="10" x2="530" y2="150" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#023E8A" />
+          <stop offset="100%" stop-color="#0096C7" />
+        </linearGradient>
+      </defs>
+      <path d="M66 18H328Q336 18 336 26V82Q336 142 276 142H14Q6 142 6 134V78Q6 18 66 18Z" fill="url(#frTbIce)" stroke="#0096C7" stroke-width="5" />
+      <circle cx="70" cy="80" r="32" fill="none" stroke="#0096C7" stroke-width="7" stroke-dasharray="150 50" stroke-linecap="round" />
+      <path d="M70 80V60M70 80h16" fill="none" stroke="#023E8A" stroke-width="6" />
+      <circle cx="460" cy="80" r="70" fill="url(#frTbBlue)" />
+      <circle cx="460" cy="80" r="58" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="3 10" stroke-linecap="round" />
+      <path d="M438 108V52h34l-8 13 8 13h-25v30Z" fill="#FFFFFF" />
+      <path d="M624 18H786Q794 18 794 26V82Q794 142 734 142H572Q564 142 564 134V78Q564 18 624 18Z" fill="#FFFFFF" stroke="#48CAE4" stroke-width="4" />
+      <circle cx="638" cy="62" r="17" fill="#023E8A" />
+      <path d="M606 112Q638 60 670 112Z" fill="#023E8A" />
+      <path d="M345 140C402.5 134 437.0 146 494.5 140S552.0 137.0 575 140" fill="none" stroke="#0096C7" stroke-width="3" />
+    </svg>
     <!-- 1. Match Timer (Display-Only MM:SS) -->
     <div class="hud-pill timer-pill" title="Match Timer">
       <svg class="cv-pill-art" viewBox="0 0 142 56" preserveAspectRatio="none" fill="none" aria-hidden="true">

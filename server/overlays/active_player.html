@@ -6,7 +6,7 @@
   <title>FFWS Active Spectated Player Card</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/api/design/themes.css" />
   <script src="/api/design/sync.js"></script>
   <style>
@@ -868,11 +868,623 @@
       inset: 0;
       overflow: hidden;
     }
+
+    /* Valkyrie Aero Active Player HUD — exact active_player_ui.svg design (0.5x scale for 600x200) */
+    .va-ap-bg {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 600px;
+      height: 200px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    html[data-design="valkyrie-aero"] .va-ap-bg {
+      display: block;
+    }
+
+    html[data-design="valkyrie-aero"] .hud-stage {
+      width: 600px;
+      height: 200px;
+      overflow: hidden !important;
+      background: transparent !important;
+    }
+
+    html[data-design="valkyrie-aero"] .player-card {
+      position: relative;
+      width: 600px;
+      height: 200px;
+      display: block;
+      background: transparent !important;
+      filter: none !important;
+      overflow: hidden !important;
+    }
+
+    html[data-design="valkyrie-aero"] .main-block {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 446px;
+      height: 200px;
+      display: block;
+      background: transparent !important;
+      z-index: 2;
+    }
+
+    html[data-design="valkyrie-aero"] .header-row {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 446px;
+      height: 54px;
+      display: block;
+    }
+
+    html[data-design="valkyrie-aero"] .name-cell {
+      position: absolute;
+      left: 18px;
+      top: 10px;
+      width: 280px;
+      height: 36px;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      display: flex;
+      align-items: center;
+    }
+
+    html[data-design="valkyrie-aero"] .player-name {
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 30px !important;
+      line-height: 1 !important;
+      letter-spacing: 0 !important;
+      color: #ffffff !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .elim-cell {
+      position: absolute;
+      left: 320px;
+      top: 11px;
+      width: 114px;
+      height: 34px;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-radius: 17px !important;
+      clip-path: none !important;
+      background: #e2e8f0 !important;
+      box-shadow: none !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+    }
+
+    html[data-design="valkyrie-aero"] .elim-label,
+    html[data-design="valkyrie-aero"] .elim-count {
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 24px !important;
+      line-height: 1 !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0 !important;
+      color: #080a0f !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .hp-row {
+      position: absolute;
+      left: 12px;
+      top: 59px;
+      width: 422.5px;
+      height: 27px;
+      border-radius: 13.5px !important;
+      border: none !important;
+      background: #475569 !important;
+      overflow: hidden !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .hp-ghost {
+      background: rgba(255, 42, 75, 0.25) !important;
+      border-radius: 13.5px;
+    }
+
+    html[data-design="valkyrie-aero"] .hp-fill {
+      background: #ff2a4b !important;
+      border-radius: 13.5px;
+      border-right: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .hp-row.knocked {
+      animation: none !important;
+      background: #475569 !important;
+    }
+
+    html[data-design="valkyrie-aero"] .hp-row.knocked .hp-fill {
+      background: #e2e8f0 !important;
+      border-right: none !important;
+      box-shadow: none !important;
+      animation: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .hp-text {
+      padding-left: 12px !important;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 22px !important;
+      letter-spacing: 0 !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .hp-text-light {
+      color: #080a0f !important;
+    }
+
+    html[data-design="valkyrie-aero"] .hp-text-dark {
+      color: #080a0f !important;
+    }
+
+    html[data-design="valkyrie-aero"] .hp-knocked-badge {
+      background: #080a0f !important;
+      border: none !important;
+      border-radius: 9999px !important;
+      color: #ff2a4b !important;
+      right: 8px !important;
+    }
+
+    html[data-design="valkyrie-aero"] .equip-row {
+      position: absolute;
+      left: 0;
+      top: 95px;
+      width: 446px;
+      height: 100px;
+      display: block;
+      border: none !important;
+      background: transparent !important;
+    }
+
+    html[data-design="valkyrie-aero"] .armor-col {
+      position: absolute;
+      left: 10px;
+      top: 0;
+      width: 101px;
+      height: 94px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      background: transparent !important;
+      border: none !important;
+      border-right: 2.5px solid #e2e8f0 !important;
+    }
+
+    html[data-design="valkyrie-aero"] .armor-cell {
+      padding: 0 8px 0 6px !important;
+      border: none !important;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    html[data-design="valkyrie-aero"] #armor-helmet .armor-icon {
+      color: #e2e8f0 !important;
+      width: 30px;
+      height: 30px;
+      filter: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] #armor-vest .armor-icon {
+      color: #ff2a4b !important;
+      width: 30px;
+      height: 30px;
+      filter: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .lvl-bars {
+      flex-direction: row !important;
+      width: auto !important;
+      gap: 3px !important;
+      align-items: center;
+    }
+
+    html[data-design="valkyrie-aero"] .lvl-bar {
+      width: 4.5px !important;
+      height: 21px !important;
+      border-radius: 2px !important;
+      transform: none !important;
+      background: #475569 !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .lvl-bar.active {
+      background: #f8fafc !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .weapons-col {
+      position: absolute;
+      left: 118px;
+      top: 0;
+      width: 318px;
+      height: 92px;
+      background: transparent !important;
+    }
+
+    html[data-design="valkyrie-aero"] .gun-slot {
+      width: 100%;
+      height: 100%;
+      padding: 6px 14px !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .gun-img {
+      max-width: 96% !important;
+      max-height: 78px !important;
+      filter: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .gun-svg {
+      color: rgba(226, 232, 240, 0.55) !important;
+      filter: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .char-box {
+      position: absolute !important;
+      left: 450px !important;
+      top: 46px !important;
+      width: 146px !important;
+      height: 146px !important;
+      border: 3px solid #ff2a4b !important;
+      border-radius: 0 0 42px 0 !important;
+      background-color: #181d29 !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 292 292'%3E%3Ccircle cx='146' cy='146' r='128' fill='none' stroke='%23e2e8f0' stroke-width='3' stroke-dasharray='120 30'/%3E%3C/svg%3E") !important;
+      background-size: 100% 100% !important;
+      box-shadow: none !important;
+      overflow: hidden !important;
+      z-index: 2;
+    }
+
+    html[data-design="valkyrie-aero"] .char-box .slot-content {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    html[data-design="valkyrie-aero"] .char-svg {
+      width: 68% !important;
+      height: 68% !important;
+      margin-bottom: 14px;
+      color: #475569 !important;
+      filter: none !important;
+    }
+
+    /* Frost Ice Crystal Active Player HUD — exact active_player.svg geometry (0.5x scale for 600x200) */
+    .fr-ap-bg {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 600px;
+      height: 200px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    html[data-design="theme-4-frost"] .fr-ap-bg {
+      display: block;
+    }
+
+    html[data-design="theme-4-frost"] .hud-stage {
+      width: 600px;
+      height: 200px;
+      overflow: hidden !important;
+      background: transparent !important;
+    }
+
+    html[data-design="theme-4-frost"] .player-card {
+      position: relative;
+      width: 600px;
+      height: 200px;
+      display: block;
+      background: transparent !important;
+      filter: none !important;
+      overflow: hidden !important;
+    }
+
+    html[data-design="theme-4-frost"] .main-block {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 444px;
+      height: 200px;
+      display: block;
+      background: transparent !important;
+      z-index: 2;
+    }
+
+    html[data-design="theme-4-frost"] .header-row {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 444px;
+      height: 55px;
+      display: block;
+    }
+
+    html[data-design="theme-4-frost"] .name-cell {
+      position: absolute;
+      left: 25px;
+      top: 10px;
+      width: 288px;
+      height: 38px;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      display: flex;
+      align-items: center;
+    }
+
+    html[data-design="theme-4-frost"] .player-name {
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif !important;
+      font-weight: 800 !important;
+      font-size: 36px !important;
+      line-height: 1 !important;
+      letter-spacing: 0 !important;
+      color: #0A2540 !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .elim-cell {
+      position: absolute;
+      left: 320px;
+      top: 11px;
+      width: 113px;
+      height: 37px;
+      margin: 0 !important;
+      padding: 0 !important;
+      border-radius: 17px 3.4px 17px 3.4px !important;
+      clip-path: none !important;
+      background: #023E8A !important;
+      box-shadow: none !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+    }
+
+    html[data-design="theme-4-frost"] .elim-label,
+    html[data-design="theme-4-frost"] .elim-count {
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif !important;
+      font-weight: 800 !important;
+      font-size: 26px !important;
+      line-height: 1 !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0 !important;
+      color: #FFFFFF !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .hp-row {
+      position: absolute;
+      left: 20px;
+      top: 55px;
+      width: 413px;
+      height: 24px;
+      border-radius: 11px 2.2px 11px 2.2px !important;
+      border: 1.5px solid #0096C7 !important;
+      background: #D0EBFA !important;
+      overflow: hidden !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .hp-ghost {
+      background: rgba(0, 150, 199, 0.25) !important;
+      border-radius: 9px 2px 9px 2px;
+    }
+
+    html[data-design="theme-4-frost"] .hp-fill {
+      background: linear-gradient(90deg, #0096C7 0%, #48CAE4 100%) !important;
+      border-radius: 9px 2px 9px 2px;
+      border-right: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .hp-row.knocked {
+      background: #fee2e2 !important;
+      border-color: #dc2626 !important;
+      animation: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .hp-row.knocked .hp-fill {
+      background: #dc2626 !important;
+      border-right: none !important;
+      box-shadow: none !important;
+      animation: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .hp-text {
+      padding-left: 11px !important;
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif !important;
+      font-weight: 800 !important;
+      font-size: 20px !important;
+      letter-spacing: 0 !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .hp-text-light {
+      color: #0A2540 !important;
+    }
+
+    html[data-design="theme-4-frost"] .hp-text-dark {
+      color: #FFFFFF !important;
+    }
+
+    html[data-design="theme-4-frost"] .hp-knocked-badge {
+      background: #991b1b !important;
+      border: none !important;
+      border-radius: 9999px !important;
+      color: #FFFFFF !important;
+      right: 8px !important;
+    }
+
+    html[data-design="theme-4-frost"] .equip-row {
+      position: absolute;
+      left: 0;
+      top: 86px;
+      width: 444px;
+      height: 100px;
+      display: block;
+      border: none !important;
+      background: transparent !important;
+    }
+
+    html[data-design="theme-4-frost"] .armor-col {
+      position: absolute;
+      left: 20px;
+      top: 1.5px;
+      width: 116px;
+      height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: transparent !important;
+      border: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .armor-cell {
+      height: 40px;
+      padding: 0 !important;
+      border: none !important;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 11px;
+    }
+
+    html[data-design="theme-4-frost"] .armor-cell.is-empty {
+      opacity: 0.4;
+    }
+
+    html[data-design="theme-4-frost"] .armor-icon {
+      width: 40px !important;
+      height: 40px !important;
+      padding: 9px;
+      border-radius: 50%;
+      background: #0096C7;
+      color: #FFFFFF !important;
+      filter: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .lvl-bars {
+      flex-direction: row !important;
+      width: auto !important;
+      gap: 3px !important;
+      align-items: center;
+    }
+
+    html[data-design="theme-4-frost"] .lvl-bar {
+      width: 8px !important;
+      height: 8px !important;
+      border-radius: 50% !important;
+      transform: none !important;
+      background: #B5DAF0 !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .lvl-bar.active {
+      background: #023E8A !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .lvl-bar.active:nth-child(n+2) {
+      background: #0096C7 !important;
+    }
+
+    html[data-design="theme-4-frost"] .weapons-col {
+      position: absolute;
+      left: 150px;
+      top: 19px;
+      width: 250px;
+      height: 79px;
+      background: transparent !important;
+    }
+
+    html[data-design="theme-4-frost"] .gun-slot {
+      width: 100%;
+      height: 100%;
+      padding: 2px 8px !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .gun-img {
+      max-width: 100% !important;
+      max-height: 74px !important;
+      filter: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .gun-svg {
+      color: #0A2540 !important;
+      opacity: 0.55;
+      filter: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .char-box {
+      position: absolute !important;
+      left: 452px !important;
+      top: 44px !important;
+      width: 144px !important;
+      height: 152px !important;
+      border: 2.5px solid #FFFFFF !important;
+      border-radius: 55px 4px 55px 4px !important;
+      background: linear-gradient(145deg, #023E8A 0%, #0096C7 100%) !important;
+      box-shadow: 0 4px 14px rgba(10, 37, 64, 0.25) !important;
+      overflow: hidden !important;
+      z-index: 2;
+    }
+
+    html[data-design="theme-4-frost"] .char-box .slot-content {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    html[data-design="theme-4-frost"] .char-svg {
+      width: 72% !important;
+      height: 72% !important;
+      margin-bottom: 12px;
+      color: #FFFFFF !important;
+      filter: none !important;
+    }
   </style>
 </head>
 <body>
   <div id="hud-stage" class="hud-stage visible" role="status" aria-label="Active Spectated Player">
     <div class="player-card">
+      <!-- Valkyrie Aero: exact active_player_ui.svg left frame (0.5x scale for 600x200) -->
+      <svg class="va-ap-bg" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <path d="M8 8H885V150L865 170L885 190V390H340L310 368H8Z" fill="#080a0f" stroke="#1f2533" stroke-width="6" />
+        <path d="M50 8H610Q575 100 500 104H8V50Z" fill="#181d29" />
+        <circle cx="545" cy="285" r="200" fill="none" stroke="#1f2533" stroke-width="2" stroke-dasharray="8 10" />
+      </svg>
+      <!-- Frost Ice Crystal: exact active_player.svg left frame & wave divider (0.5x scale for 600x200) -->
+      <svg class="fr-ap-bg" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <defs>
+          <linearGradient id="frApPanel" x1="8" y1="8" x2="888" y2="392" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#EBF8FF" />
+            <stop offset="100%" stop-color="#BEE2F8" />
+          </linearGradient>
+        </defs>
+        <path d="M108 8H880Q888 8 888 16V292Q888 392 788 392H16Q8 392 8 384V108Q8 8 108 8Z" fill="url(#frApPanel)" stroke="#0096C7" stroke-width="6" />
+        <path d="M280 185C420.0 173 504.0 197 644.0 185S784.0 179.0 840 185" fill="none" stroke="#0096C7" stroke-width="3" />
+      </svg>
       <!-- Left Main Block -->
       <div class="main-block">
         <!-- Row 1: Player Name + Angled Folded Ribbon Elim Badge -->

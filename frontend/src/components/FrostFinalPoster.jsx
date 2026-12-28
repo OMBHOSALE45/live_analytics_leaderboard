@@ -1,347 +1,262 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { resolveStandingsLogo } from '../utils/authApi';
 import { getTournamentInitials } from '../utils/tournamentMeta';
 
-function padTwo(n) {
-  return String(Math.max(0, Number(n) || 0)).padStart(2, '0');
+const FONT = "'Saira Condensed', 'Barlow Condensed', sans-serif";
+const ORD = ['TH', 'ST', 'ND', 'RD'];
+function ordinal(n) {
+  const v = n % 100;
+  return `${n}${ORD[(v - 20) % 10] || ORD[v] || ORD[0]}`;
 }
 
-function CrownIcon({ className = 'w-3.5 h-3.5' }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
-      <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
-    </svg>
-  );
-}
-
-function CrestDiamondBadge({ sizeClass = 'w-10 h-10 rounded-xl' }) {
-  return (
-    <div
-      className={`${sizeClass} bg-gradient-to-br from-[#F7D76E] via-[#F2C344] to-[#DDA224] flex items-center justify-center shadow-[0_6px_18px_rgba(242,195,68,0.45)] border border-[#FFF5C8]/80 flex-shrink-0`}
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="#182A3B" strokeWidth="2.1" className="w-5 h-5" aria-hidden="true">
-        <path d="M6 4h12l4 5-10 11L2 9l4-5z" strokeLinejoin="round" />
-        <path d="M2 9h20M12 4l-3 5 3 11 3-11-3-5z" strokeLinejoin="round" />
-      </svg>
-    </div>
-  );
+function pillPath(x, y, w, h, rBig, rSmall = 6) {
+  return `M${x + rBig} ${y}H${x + w - rSmall}Q${x + w} ${y} ${x + w} ${y + rSmall}V${y + h - rBig}Q${x + w} ${y + h} ${x + w - rBig} ${y + h}H${x + rSmall}Q${x} ${y + h} ${x} ${y + h - rSmall}V${y + rBig}Q${x} ${y} ${x + rBig} ${y}Z`;
 }
 
 /**
- * Frost Ice Crystal Final Standings poster matching the full-width #1 hero strip
- * and 2nd-12th glacier-teal / frosted-ice table from the reference image.
+ * Frost Ice Crystal Game & Final Standings poster (2048x1151 native SVG) built directly from
+ * final_standings.svg in #EBF8FF/#BEE2F8, #023E8A, #0096C7, #48CAE4, #0A2540, #FFFFFF.
  */
 export default function FrostFinalPoster({
   header = {},
   rows = [],
   gamesBanked = 0,
   viewLabel = '',
-  obsCompact = false
+  obsCompact = false,
+  showBooyahsCol = true
 }) {
+  const uid = useId().replace(/:/g, '');
+  const bgId = `fr-fs-bg-${uid}`;
+  const blueId = `fr-fs-bl-${uid}`;
+  const rowId = `fr-fs-rw-${uid}`;
+  const heroClipId = `fr-fs-hc-${uid}`;
+
   const ordered = Array.isArray(rows) ? rows.slice(0, 12) : [];
   const first = ordered[0] || null;
-  const rest = ordered.slice(1);
+  const rest = ordered.slice(1, 12);
+
+  const titleText = String(header.title || (showBooyahsCol ? 'FINAL STANDINGS' : 'GAME STANDINGS')).toUpperCase();
+  const brandText = String(header.brandTitle || 'TOURNAMENT').toUpperCase();
+  const initials = getTournamentInitials(brandText).slice(0, 4);
+  const yearMatch = brandText.match(/\b(20\d{2})\b/);
+  const leftTopText = yearMatch ? initials.replace(/\d+/, '') || 'FF' : initials;
+  const leftBotText = yearMatch ? yearMatch[1] : 'LIVE';
+  const groupText = String(header.groupLabel || 'OVERALL').toUpperCase();
+  const subText = String(
+    [header.subtitle, header.matchLabel || (showBooyahsCol && gamesBanked > 0 ? `ALL GAMES (${gamesBanked})` : viewLabel)]
+      .filter(Boolean)
+      .join('  •  ') || (showBooyahsCol ? `ALL GAMES (${gamesBanked})` : 'MATCH STANDINGS')
+  ).toUpperCase();
+  const bankedLabel = gamesBanked > 0
+    ? `${gamesBanked} MATCH${gamesBanked === 1 ? '' : 'ES'} BANKED`
+    : (viewLabel || 'LIVE STANDINGS').toUpperCase();
+
   const firstLogo = resolveStandingsLogo(first?.logo || first?.logoFile);
+  const firstName = String(first?.name || first?.clanTag || 'TBD').toUpperCase();
   const firstBooyahs = Number(first?.booyahs || 0);
+  const firstElims = first?.elimsPts ?? first?.elims ?? 0;
+  const firstPos = first?.placementPts ?? first?.placementPoints ?? 0;
+  const firstTotal = first?.totalPts ?? first?.points ?? 0;
+  const firstPlayers = Array.isArray(first?.players)
+    ? first.players.slice(0, 4).map((p) => String(typeof p === 'string' ? p : (p?.name || '')).toUpperCase()).filter(Boolean)
+    : [];
 
-  const rowGridClass = obsCompact
-    ? 'grid-cols-[40px_36px_minmax(0,1fr)_218px_72px] gap-1.5'
-    : 'grid-cols-[46px_42px_minmax(0,1fr)_242px_84px] gap-2';
+  const renderColHeaders = (xBase) => (
+    <g>
+      <text x={xBase + 120} y="492" fontFamily={FONT} fontWeight="800" fontSize="24" letterSpacing="3" fill="#023E8A" textAnchor="start">TEAM</text>
+      {showBooyahsCol && xBase === 30 && (
+        <text x={xBase + 515} y="492" fontFamily={FONT} fontWeight="800" fontSize="24" fill="#023E8A" textAnchor="middle">BOOYAHS</text>
+      )}
+      <text x={xBase + 650} y="492" fontFamily={FONT} fontWeight="800" fontSize="24" letterSpacing="2" fill="#023E8A" textAnchor="middle">ELIMS</text>
+      <text x={xBase + 760} y="492" fontFamily={FONT} fontWeight="800" fontSize="24" letterSpacing="2" fill="#023E8A" textAnchor="middle">PLACE</text>
+      <text x={xBase + 900} y="492" fontFamily={FONT} fontWeight="800" fontSize="24" letterSpacing="2" fill="#023E8A" textAnchor="middle">TOTAL</text>
+    </g>
+  );
 
-  const statsTripleGrid = obsCompact
-    ? 'grid-cols-[98px_60px_60px]'
-    : 'grid-cols-[110px_66px_66px]';
+  const renderRow = (team, rankNum, colIdx, rowIdx) => {
+    const x0 = colIdx === 0 ? 30 : 1034;
+    const y0 = 508 + rowIdx * 94;
+    const logo = resolveStandingsLogo(team?.logo || team?.logoFile);
+    const label = String(team?.name || team?.clanTag || `TEAM ${rankNum}`).toUpperCase();
+    const nameSize = label.length <= 7 ? 42 : label.length <= 11 ? 34 : 26;
+    const elims = team?.elimsPts ?? team?.elims ?? 0;
+    const pos = team?.placementPts ?? team?.placementPoints ?? 0;
+    const total = team?.totalPts ?? team?.points ?? 0;
+    const booyahs = Number(team?.booyahs || 0);
+    const isPodium = rankNum <= 3;
+
+    return (
+      <g key={team?.id || `row-${rankNum}`}>
+        <path d={pillPath(x0, y0, 984, 82, 38, 8)} fill={`url(#${rowId})`} stroke="#0096C7" strokeWidth="3" />
+        <text x={x0 + 55} y={y0 + 54} fontFamily={FONT} fontWeight="800" fontSize="32" fill="#0096C7" textAnchor="middle">
+          {ordinal(rankNum)}
+        </text>
+        <circle cx={x0 + 148} cy={y0 + 41} r="30" fill="#0A2540" stroke="#48CAE4" strokeWidth="2" />
+        {logo ? (
+          <image
+            x={x0 + 125.5}
+            y={y0 + 18.5}
+            width="45"
+            height="45"
+            preserveAspectRatio="xMidYMid meet"
+            href={logo}
+            style={{ mixBlendMode: 'lighten' }}
+          />
+        ) : (
+          <text x={x0 + 148} y={y0 + 49} fontFamily={FONT} fontWeight="800" fontSize="20" fill="#48CAE4" textAnchor="middle">
+            {label.slice(0, 3)}
+          </text>
+        )}
+        <text x={x0 + 205} y={y0 + 55} fontFamily={FONT} fontWeight="800" fontSize={nameSize} fill="#0A2540" textAnchor="start">
+          {label.slice(0, 13)}
+        </text>
+        {showBooyahsCol && booyahs > 0 && (
+          <g>
+            <path d={pillPath(x0 + 470, y0 + 18, 90, 46, 22, 5)} fill="#48CAE4" />
+            <text x={x0 + 515} y={y0 + 52} fontFamily={FONT} fontWeight="800" fontSize="30" fill="#0A2540" textAnchor="middle">
+              {`×${booyahs}`}
+            </text>
+          </g>
+        )}
+        <text x={x0 + 650} y={y0 + 55} fontFamily={FONT} fontWeight="800" fontSize="40" fill="#0A2540" textAnchor="middle">{elims}</text>
+        <text x={x0 + 760} y={y0 + 55} fontFamily={FONT} fontWeight="800" fontSize="40" fill="#023E8A" textAnchor="middle">{pos}</text>
+        <path
+          d={pillPath(x0 + 836, y0 + 8, 136, 66, 30, 6)}
+          fill={isPodium ? '#023E8A' : `url(#${blueId})`}
+        />
+        <text x={x0 + 904} y={y0 + 55} fontFamily={FONT} fontWeight="800" fontSize="46" fill="#FFFFFF" textAnchor="middle">{total}</text>
+      </g>
+    );
+  };
 
   return (
     <div
-      className={`frost-final-stage relative overflow-hidden rounded-xl border-2 border-white/90 bg-[#e6f6fe] text-[#092438] shadow-[0_14px_45px_rgba(9,45,74,0.45)] select-none box-border ${
-        obsCompact ? 'w-[1085px] h-[610px] flex flex-col' : 'w-full'
+      data-design="theme-4-frost"
+      className={`frost-final-stage relative overflow-hidden select-none box-border ${
+        obsCompact ? 'w-[1085px] h-[610px]' : 'w-full aspect-video rounded-lg border border-[#0096C7]/60'
       }`}
-      style={{
-        backgroundImage:
-          'radial-gradient(ellipse at 50% 0%, #ffffff 0%, #e5f5fd 28%, rgba(168,218,242,0.55) 56%, transparent 78%), linear-gradient(180deg, #f3fbff 0%, #cce8f7 32%, #76b1cf 66%, #1f4b66 88%, #102a3c 100%)'
-      }}
+      style={{ background: '#EBF8FF' }}
     >
-      {/* Frosted Ice Crystal Framing Shards on Left & Right Edges */}
-      <div
-        className="pointer-events-none absolute left-0 top-0 bottom-0 w-36 bg-gradient-to-r from-[#87c7e8]/65 via-[#d8f1fc]/35 to-transparent"
-        style={{ clipPath: 'polygon(0 0, 82% 14%, 58% 48%, 94% 78%, 42% 100%, 0 100%)' }}
-      />
-      <div
-        className="pointer-events-none absolute right-0 top-0 bottom-0 w-36 bg-gradient-to-l from-[#87c7e8]/65 via-[#d8f1fc]/35 to-transparent"
-        style={{ clipPath: 'polygon(18% 12%, 100% 0, 100% 100%, 58% 100%, 8% 76%, 44% 45%)' }}
-      />
-      {/* Top Hanging Glacial Icicle Highlights */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-20 opacity-75"
-        style={{
-          background:
-            'radial-gradient(circle at 20% 0%, rgba(255,255,255,0.95) 0%, transparent 45%), radial-gradient(circle at 80% 0%, rgba(255,255,255,0.95) 0%, transparent 45%)'
-        }}
-      />
-
-      <div
-        className={`relative z-10 w-full mx-auto ${
-          obsCompact ? 'max-w-[935px] px-4 py-2.5 flex-1 flex flex-col justify-between min-h-0' : 'max-w-[980px] p-5 space-y-3'
-        }`}
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 2048 1151"
+        preserveAspectRatio="xMidYMid meet"
+        className="w-full h-full block"
+        role="img"
+        aria-label={titleText}
       >
-        {/* TOP HEADER */}
-        <div className={`relative flex items-center justify-between gap-3 flex-shrink-0 ${obsCompact ? 'h-[66px] mb-1' : 'mb-2'}`}>
-          {/* Left Emblem Badge */}
-          <div className="flex items-center gap-2 min-w-[160px]">
-            <div className="px-2.5 py-1 rounded-md bg-gradient-to-b from-[#17465f] to-[#0d2a3d] border border-white/80 text-white shadow-md flex items-center gap-1.5">
-              {header.logo ? (
-                <img src={header.logo} alt={header.brandTitle || 'Logo'} className="w-5 h-5 object-contain" />
-              ) : (
-                <span className="font-esports font-black italic text-xs tracking-wider text-[#8be4ff]">
-                  {getTournamentInitials(header.brandTitle)}
-                </span>
-              )}
-            </div>
-            <div className="text-[10px] font-mono font-bold uppercase text-[#164159] leading-tight">
-              {viewLabel || (gamesBanked > 0 ? `${gamesBanked}G BANKED` : 'OVERALL')}
-            </div>
-          </div>
+        <defs>
+          <linearGradient id={bgId} x1="0" y1="0" x2="2048" y2="1151" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#EBF8FF" />
+            <stop offset="100%" stopColor="#BEE2F8" />
+          </linearGradient>
+          <linearGradient id={blueId} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#023E8A" />
+            <stop offset="100%" stopColor="#0096C7" />
+          </linearGradient>
+          <linearGradient id={rowId} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#DAF2FF" />
+          </linearGradient>
+          <clipPath id={heroClipId}>
+            <circle cx="170" cy="312" r="94" />
+          </clipPath>
+        </defs>
 
-          {/* Center Condensed Dark Glacial Title */}
-          <div className="flex flex-col items-center text-center flex-1 min-w-0">
-            {header.brandTitle && (
-              <div className="text-[9.5px] font-mono font-bold uppercase tracking-[0.35em] text-[#17445c]">
-                {header.brandTitle}
-              </div>
-            )}
-            <h2
-              className={`frost-final-title font-esports font-black uppercase tracking-tight leading-none truncate max-w-full ${
-                obsCompact ? 'text-[34px]' : 'text-4xl sm:text-5xl'
-              }`}
-              style={{
-                background: 'linear-gradient(180deg, #062135 0%, #154b6b 62%, #24688c 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                filter: 'drop-shadow(0 2px 6px rgba(255,255,255,0.85))'
-              }}
-            >
-              {header.title || 'FINAL STANDINGS'}
-            </h2>
-            <div className="text-[10.5px] font-esports font-bold uppercase tracking-[0.22em] text-[#0e344b]">
-              {[header.subtitle, header.groupLabel, header.matchLabel].filter(Boolean).join(' • ')}
-            </div>
-          </div>
+        {/* Background + Bottom Wave Lines */}
+        <path d="M0 0H2048V1151H0Z" fill={`url(#${bgId})`} />
+        <path d="M0 1100C512 1040 819.2 1160 1331.2 1100S1843.2 1070 2048 1100" fill="none" stroke="#0096C7" strokeWidth="4" opacity="1.0" />
+        <path d="M0 1109C512 1049 819.2 1169 1331.2 1109S1843.2 1079 2048 1109" fill="none" stroke="#0096C7" strokeWidth="4" opacity="0.7" />
+        <path d="M0 1118C512 1058 819.2 1178 1331.2 1118S1843.2 1088 2048 1118" fill="none" stroke="#0096C7" strokeWidth="4" opacity="0.4" />
 
-          {/* Right Signature Gold Diamond Crest + Rank Info */}
-          <div className="flex items-center justify-end gap-2.5 min-w-[160px]">
-            <div className="text-right leading-tight">
-              {header.groupLabel && (
-                <div className="font-esports font-black text-sm uppercase text-[#0c2d42]">
-                  {header.groupLabel}
-                </div>
-              )}
-              <div className="text-[10px] font-mono font-bold text-[#174a66]">
-                {gamesBanked > 0 ? `ALL GAMES (${gamesBanked})` : 'CUMULATIVE'}
-              </div>
-            </div>
-            <CrestDiamondBadge sizeClass={obsCompact ? 'w-10 h-10 rounded-xl' : 'w-11 h-11 rounded-xl'} />
-          </div>
-        </div>
+        {/* Top Header */}
+        <path d="M80 24H142Q150 24 150 32V94Q150 144 100 144H38Q30 144 30 136V74Q30 24 80 24Z" fill={`url(#${blueId})`} />
+        {header.logo ? (
+          <image x="42" y="36" width="96" height="96" preserveAspectRatio="xMidYMid meet" href={header.logo} />
+        ) : (
+          <>
+            <text x="90" y="82" fontFamily={FONT} fontWeight="800" fontSize="34" fill="#FFFFFF" textAnchor="middle">{leftTopText}</text>
+            <text x="90" y="120" fontFamily={FONT} fontWeight="800" fontSize="30" fill="#BEE2F8" textAnchor="middle">{leftBotText}</text>
+          </>
+        )}
+        <text x="175" y="78" fontFamily={FONT} fontWeight="800" fontSize="42" fill="#0A2540" textAnchor="start">{brandText.slice(0, 22)}</text>
+        <text x="175" y="126" fontFamily={FONT} fontWeight="600" fontSize="28" fill="#0096C7" textAnchor="start">{bankedLabel}</text>
 
-        {/* #1 HERO FULL-WIDTH STRIP (Matches top Team 1 banner in reference photo) */}
-        <div
-          className={`flex items-stretch justify-between gap-2 flex-shrink-0 ${
-            obsCompact ? 'h-[74px] mb-1.5' : 'mb-3'
-          }`}
-        >
-          {/* Left Pale Ice Square Logo Box */}
-          <div className={`relative rounded-lg bg-gradient-to-br from-[#f2fbff] to-[#cbe8f7] border-2 border-white shadow-[0_6px_18px_rgba(9,45,74,0.28)] flex items-center justify-center p-1.5 flex-shrink-0 ${
-            obsCompact ? 'w-[76px] h-[74px]' : 'w-20 h-20'
-          }`}>
-            <span className="absolute -top-1.5 -left-1.5 px-1.5 py-[1px] rounded bg-[#0e3349] border border-white/80 text-[9px] font-esports font-black text-white shadow">
-              01
-            </span>
-            {firstLogo ? (
-              <img
-                src={firstLogo}
-                alt={first?.name || '1st Place'}
-                className="w-full h-full object-contain drop-shadow"
-                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-              />
-            ) : (
-              <span className="font-esports font-black text-xl text-[#0b2b40]">
-                {first?.clanTag || '1ST'}
-              </span>
-            )}
-          </div>
+        <text x="1024" y="42" fontFamily={FONT} fontWeight="600" fontSize="22" letterSpacing="6" fill="#023E8A" textAnchor="middle">{brandText.slice(0, 32)}</text>
+        <text x="1024" y="112" fontFamily={FONT} fontWeight="800" fontSize="80" letterSpacing="3" fill="#0A2540" textAnchor="middle">{titleText}</text>
+        <text x="1024" y="152" fontFamily={FONT} fontWeight="800" fontSize="30" letterSpacing="3" fill="#0096C7" textAnchor="middle">{subText.slice(0, 48)}</text>
 
-          {/* Center Wide Glacier-Teal Team 1 Banner */}
-          <div
-            className="relative flex-1 min-w-0 rounded-lg border border-[#a5dcf5]/75 shadow-[0_8px_22px_rgba(7,31,48,0.38)] overflow-hidden flex items-center justify-center px-4"
-            style={{
-              backgroundImage:
-                'repeating-linear-gradient(125deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 2px, transparent 2px, transparent 22px), linear-gradient(135deg, #0d3247 0%, #1d5673 50%, #0f3a52 100%)'
-            }}
-          >
-            <div className="flex items-center gap-2.5 max-w-full min-w-0">
-              <span
-                className="w-3 h-3 rounded-full flex-shrink-0 ring-2 ring-white/50"
-                style={{ backgroundColor: first?.color || '#48CAE4' }}
-              />
-              {first?.clanTag && first?.clanTag !== first?.name && (
-                <span className="px-2 py-0.5 rounded bg-white/15 border border-white/25 text-xs font-mono font-bold text-[#bdeeff] flex-shrink-0">
-                  {first.clanTag}
-                </span>
-              )}
-              <span className={`font-esports font-black uppercase tracking-wide text-white truncate drop-shadow ${
-                obsCompact ? 'text-[28px] leading-none' : 'text-3xl'
-              }`}>
-                {first?.name || 'AWAITING TEAM'}
-              </span>
-            </div>
-          </div>
+        <text x="2018" y="78" fontFamily={FONT} fontWeight="800" fontSize="46" fill="#0A2540" textAnchor="end">{groupText}</text>
+        <text x="2018" y="126" fontFamily={FONT} fontWeight="600" fontSize="28" fill="#0096C7" textAnchor="end">
+          {showBooyahsCol ? `CUMULATIVE • ${gamesBanked}G` : 'SINGLE MATCH'}
+        </text>
 
-          {/* Right Stacked Pale-Ice Stat Block (Top row: Total Booyahs | Elims | Place; Bottom row: Total) */}
-          <div className={`flex flex-col justify-between gap-1 flex-shrink-0 ${obsCompact ? 'w-[296px]' : 'w-[334px]'}`}>
-            <div className="grid grid-cols-3 text-center text-[9px] font-esports font-black uppercase tracking-wider text-[#0c3148] leading-none px-1">
-              <span>TOTAL BOOYAHS</span>
-              <span>ELIMS</span>
-              <span>PLACE</span>
-            </div>
-            <div className="grid grid-cols-3 items-center rounded-md bg-gradient-to-r from-[#effaff] to-[#cce9f8] border border-white shadow-sm py-0.5 text-center tabular-nums">
-              <div className="flex items-center justify-center min-h-[20px]">
-                {firstBooyahs > 0 ? (
-                  <span className="inline-flex items-center gap-1 px-1.5 py-[1px] rounded bg-amber-400/25 border border-amber-500/60 text-[#082438] font-esports font-black text-xs leading-none">
-                    <CrownIcon className="w-3 h-3 text-amber-600" />
-                    <span>{firstBooyahs}</span>
-                  </span>
-                ) : null}
-              </div>
-              <div className="font-esports font-black text-lg leading-none text-[#082438] border-l border-[#99cde6]/70">
-                {first?.elimsPts ?? first?.elims ?? 0}
-              </div>
-              <div className="font-esports font-black text-lg leading-none text-[#082438] border-l border-[#99cde6]/70">
-                {first?.placementPts ?? first?.placementPoints ?? 0}
-              </div>
-            </div>
-            <div className="rounded-md bg-gradient-to-r from-[#effaff] to-[#cce9f8] border border-white shadow-sm py-0.5 px-3 flex items-center justify-center gap-2 tabular-nums">
-              <span className="font-esports font-bold text-[10px] uppercase tracking-wider text-[#154866]">
-                TOTAL
-              </span>
-              <span className="font-esports font-black text-xl leading-none text-[#062033]">
-                {first?.totalPts ?? first?.points ?? 0}
-              </span>
-            </div>
-          </div>
-        </div>
+        {/* Hero #1 Banner */}
+        <path d="M150 176H2010Q2018 176 2018 184V326Q2018 446 1898 446H38Q30 446 30 438V296Q30 176 150 176Z" fill={`url(#${blueId})`} />
+        <path d="M900 400C1175 355 1340 445 1615 400S1890 377.5 2000 400" fill="none" stroke="#48CAE4" strokeWidth="4" opacity="1.0" />
+        <path d="M900 409C1175 364 1340 454 1615 409S1890 386.5 2000 409" fill="none" stroke="#48CAE4" strokeWidth="4" opacity="0.7" />
+        <path d="M900 418C1175 373 1340 463 1615 418S1890 395.5 2000 418" fill="none" stroke="#48CAE4" strokeWidth="4" opacity="0.4" />
 
-        {/* TABLE HEADER ROW (Keeping all columns identical) */}
-        <div
-          className={`grid ${rowGridClass} items-center text-[10px] font-esports font-black uppercase tracking-wider text-[#092b40] flex-shrink-0 ${
-            obsCompact ? 'h-[20px] mb-1' : 'py-1'
-          }`}
-        >
-          <div className="text-center">#</div>
-          <div />
-          <div className="text-center">TEAM</div>
-          <div className={`grid ${statsTripleGrid} items-center text-center`}>
-            <span className="whitespace-nowrap text-[9.5px]">TOTAL BOOYAHS</span>
-            <span>ELIMS</span>
-            <span>PLACE</span>
-          </div>
-          <div className="text-center">TOTAL</div>
-        </div>
+        <circle cx="170" cy="312" r="100" fill="#0A2540" stroke="#FFFFFF" strokeWidth="6" />
+        {firstLogo ? (
+          <image
+            x="90"
+            y="232"
+            width="160"
+            height="160"
+            preserveAspectRatio="xMidYMid meet"
+            clipPath={`url(#${heroClipId})`}
+            href={firstLogo}
+            style={{ mixBlendMode: 'lighten' }}
+          />
+        ) : (
+          <text x="170" y="330" fontFamily={FONT} fontWeight="800" fontSize="64" fill="#48CAE4" textAnchor="middle">
+            {firstName.slice(0, 3)}
+          </text>
+        )}
+        <text x="320" y="270" fontFamily={FONT} fontWeight="800" fontSize="80" fill="#BEE2F8" textAnchor="start">1ST</text>
+        <text x="320" y="388" fontFamily={FONT} fontWeight="800" fontSize={firstName.length <= 5 ? 110 : firstName.length <= 9 ? 82 : 60} fill="#FFFFFF" textAnchor="start">
+          {firstName.slice(0, 14)}
+        </text>
+        {showBooyahsCol && firstBooyahs > 0 && (
+          <g>
+            <path d={pillPath(505, 215, 200, 52, 26, 6)} fill="#FFFFFF" />
+            <text x="605" y="252" fontFamily={FONT} fontWeight="800" fontSize="30" fill="#0A2540" textAnchor="middle">
+              {`BOOYAH ×${firstBooyahs}`}
+            </text>
+          </g>
+        )}
 
-        {/* TABLE BODY: 2ND TO 12TH (11 Frosted Rows) */}
-        <div className={obsCompact ? 'flex-1 flex flex-col justify-between gap-[3px] min-h-0' : 'space-y-1.5'}>
-          {rest.length === 0 ? (
-            <div className="p-6 text-center rounded-md bg-white/75 border border-white text-[#0d334c] font-semibold text-sm">
-              No additional teams recorded yet.
-            </div>
-          ) : (
-            rest.map((team, idx) => {
-              const rankNum = team.rank || idx + 2;
-              const logoUrl = resolveStandingsLogo(team.logo || team.logoFile);
-              const booyahCount = Number(team.booyahs || 0);
-              const elims = team.elimsPts ?? team.elims ?? 0;
-              const place = team.placementPts ?? team.placementPoints ?? 0;
-              const total = team.totalPts ?? team.points ?? 0;
-              const rowHeightClass = obsCompact ? 'flex-1 min-h-0 max-h-[34px]' : 'h-[38px]';
+        {firstPlayers.map((pName, i) => (
+          <g key={`p-${i}`}>
+            <path d={pillPath(620 + i * 170, 320, 155, 52, 24, 5)} fill="#0A2540" />
+            <text x={697 + i * 170} y="356" fontFamily={FONT} fontWeight="800" fontSize={pName.length <= 9 ? 28 : 22} fill="#FFFFFF" textAnchor="middle">
+              {pName.slice(0, 12)}
+            </text>
+          </g>
+        ))}
 
-              return (
-                <div
-                  key={team.colorName || idx}
-                  className={`frost-final-row grid ${rowGridClass} items-stretch ${rowHeightClass}`}
-                >
-                  {/* Dark Glacier Rank Pill */}
-                  <div className="rounded-md bg-gradient-to-b from-[#17465f] to-[#0d2d40] border border-[#9fdcf6]/55 flex items-center justify-center font-esports font-bold text-sm text-white tabular-nums shadow-sm">
-                    {padTwo(rankNum)}
-                  </div>
+        {/* Hero Stat Circles */}
+        <circle cx="1460" cy="300" r="86" fill="#0A2540" stroke="#48CAE4" strokeWidth="5" />
+        <text x="1460" y="322" fontFamily={FONT} fontWeight="800" fontSize="76" fill="#FFFFFF" textAnchor="middle">{firstElims}</text>
+        <text x="1460" y="424" fontFamily={FONT} fontWeight="800" fontSize="28" letterSpacing="2" fill="#FFFFFF" textAnchor="middle">ELIMS PTS</text>
 
-                  {/* Pale Ice Logo Box */}
-                  <div className="rounded-md bg-gradient-to-br from-[#effaff] to-[#cce9f8] border border-white flex items-center justify-center p-0.5 shadow-sm overflow-hidden">
-                    {logoUrl ? (
-                      <img
-                        src={logoUrl}
-                        alt={team.name}
-                        className="w-full h-full object-contain"
-                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                      />
-                    ) : (
-                      <span className="font-esports font-black text-[10px] text-[#092a40]">
-                        {(team.clanTag || '?').slice(0, 3)}
-                      </span>
-                    )}
-                  </div>
+        <circle cx="1660" cy="300" r="86" fill="#0A2540" stroke="#48CAE4" strokeWidth="5" />
+        <text x="1660" y="322" fontFamily={FONT} fontWeight="800" fontSize="76" fill="#FFFFFF" textAnchor="middle">{firstPos}</text>
+        <text x="1660" y="424" fontFamily={FONT} fontWeight="800" fontSize="28" letterSpacing="2" fill="#FFFFFF" textAnchor="middle">PLACEMENT</text>
 
-                  {/* Dark Glacier-Teal Team Name Bar */}
-                  <div
-                    className="rounded-md border border-[#8ed0ee]/60 px-2.5 flex items-center gap-2 min-w-0 shadow-sm"
-                    style={{
-                      backgroundImage:
-                        'repeating-linear-gradient(125deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 2px, transparent 2px, transparent 18px), linear-gradient(90deg, #123e54 0%, #1e5773 58%, #14435a 100%)'
-                    }}
-                  >
-                    <span
-                      className="w-2 h-2 rounded-full flex-shrink-0 ring-1 ring-white/40"
-                      style={{ backgroundColor: team.color || '#48CAE4' }}
-                    />
-                    <span className="text-[11px] font-mono font-bold text-[#a6e6ff] w-11 truncate flex-shrink-0">
-                      {team.clanTag}
-                    </span>
-                    <span className={`font-esports font-bold uppercase tracking-wide text-white truncate ${obsCompact ? 'text-base leading-none' : 'text-lg leading-none'}`}>
-                      {team.name}
-                    </span>
-                  </div>
+        <circle cx="1860" cy="300" r="86" fill="#FFFFFF" stroke="#48CAE4" strokeWidth="5" />
+        <text x="1860" y="322" fontFamily={FONT} fontWeight="800" fontSize="76" fill="#0A2540" textAnchor="middle">{firstTotal}</text>
+        <text x="1860" y="424" fontFamily={FONT} fontWeight="800" fontSize="28" letterSpacing="2" fill="#FFFFFF" textAnchor="middle">TOTAL PTS</text>
 
-                  {/* Joined Pale-Ice Block: Total Booyahs | Elims | Place */}
-                  <div className={`grid ${statsTripleGrid} items-center rounded-md bg-gradient-to-r from-[#eef9ff] via-[#ddf2fd] to-[#c9e8f8] border border-white text-[#082438] shadow-sm tabular-nums`}>
-                    <div className="flex items-center justify-center h-full">
-                      {booyahCount > 0 ? (
-                        <span
-                          className="inline-flex items-center justify-center gap-1 px-2 py-[2px] rounded bg-amber-400/25 border border-amber-500/60 text-[#082438] font-esports font-black text-xs leading-none"
-                          title={`${booyahCount} Booyah Win${booyahCount === 1 ? '' : 's'}`}
-                        >
-                          <CrownIcon className="w-3 h-3 text-amber-600 flex-shrink-0" />
-                          <span>{booyahCount}</span>
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="font-esports font-bold text-base text-center leading-none border-l border-[#a3d4ec]/70 h-full flex items-center justify-center">
-                      {elims}
-                    </div>
-                    <div className="font-esports font-bold text-base text-center leading-none border-l border-[#a3d4ec]/70 h-full flex items-center justify-center">
-                      {place}
-                    </div>
-                  </div>
+        {/* Table Column Headers */}
+        {renderColHeaders(30)}
+        {renderColHeaders(1034)}
 
-                  {/* Separate Far-Right Pale-Ice TOTAL Capsule */}
-                  <div className="rounded-md bg-gradient-to-b from-[#effaff] to-[#cbe8f7] border border-white flex items-center justify-center font-esports font-black text-lg text-[#062033] tabular-nums shadow-sm">
-                    {total}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </div>
+        {/* 2nd–7th Left Column & 8th–12th Right Column */}
+        {rest.slice(0, 6).map((team, idx) => renderRow(team, idx + 2, 0, idx))}
+        {rest.slice(6, 11).map((team, idx) => renderRow(team, idx + 8, 1, idx))}
+      </svg>
     </div>
   );
 }
-

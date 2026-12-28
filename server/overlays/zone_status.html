@@ -6,7 +6,7 @@
   <title>Safe Zone Counter &amp; Shrinking Alert HUD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/api/design/themes.css" />
   <script src="/api/design/sync.js"></script>
   <style>
@@ -245,10 +245,336 @@
     html[data-design="electric-volt"] .phase-progress-fill {
       background: linear-gradient(90deg, #1d52ff 0%, #ffe500 100%) !important;
     }
+
+    /* Valkyrie Aero only: exact safe_zone_ui.svg design (0.5x scale for 360x60) */
+    .va-zone-art {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 360px;
+      height: 60px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="valkyrie-aero"] .va-zone-art {
+      display: block;
+    }
+
+    html[data-design="valkyrie-aero"] .zone-hud-stage {
+      position: relative;
+      padding: 0;
+      gap: 0;
+      display: block;
+    }
+
+    html[data-design="valkyrie-aero"] .zone-card {
+      position: absolute;
+      top: 0;
+      height: 60px;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      padding: 0;
+      overflow: visible;
+      z-index: 2;
+    }
+
+    html[data-design="valkyrie-aero"] .zone-count-card {
+      left: 0;
+      width: 125px;
+      display: block;
+    }
+
+    html[data-design="valkyrie-aero"] .zone-count-card .zone-icon,
+    html[data-design="valkyrie-aero"] .zone-alert-card .zone-icon,
+    html[data-design="valkyrie-aero"] .phase-progress-track,
+    html[data-design="valkyrie-aero"] .cv-zone-art {
+      display: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .zone-count-value {
+      position: absolute;
+      left: 48px;
+      top: 11px;
+      width: 75px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 22px !important;
+      line-height: 1;
+      letter-spacing: 0;
+      color: #f8fafc !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="valkyrie-aero"] .zone-alert-card {
+      left: 133px;
+      width: 227px;
+      display: block;
+    }
+
+    html[data-design="valkyrie-aero"] .zone-status-lines {
+      position: absolute;
+      left: 42px;
+      right: 14px;
+      top: 5px;
+      bottom: 5px;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 3px;
+      text-align: center;
+      overflow: visible !important;
+    }
+
+    html[data-design="valkyrie-aero"] .zone-alert-card.is-delay .zone-status-lines {
+      left: 38px;
+      right: 80px;
+      align-items: flex-start !important;
+      text-align: left;
+    }
+
+    html[data-design="valkyrie-aero"] .zone-alert-card .status-top,
+    html[data-design="valkyrie-aero"] .zone-alert-card .status-bottom {
+      position: static !important;
+      max-width: 100% !important;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 19px !important;
+      line-height: 1 !important;
+      letter-spacing: 0.01em;
+      color: #080a0f !important;
+      text-shadow: none !important;
+      white-space: nowrap;
+      overflow: visible !important;
+    }
+
+    html[data-design="valkyrie-aero"] .zone-alert-card.is-delay .status-top,
+    html[data-design="valkyrie-aero"] .zone-alert-card.is-delay .status-bottom {
+      font-size: 14.5px !important;
+    }
+
+    html[data-design="valkyrie-aero"] .countdown-num {
+      position: absolute;
+      right: -68px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 64px;
+      height: 28px;
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      background: #080a0f;
+      color: #ff2a4b !important;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 19.5px !important;
+      line-height: 1;
+      letter-spacing: 0.01em;
+      text-shadow: none !important;
+      font-variant-numeric: tabular-nums;
+    }
+
+    html[data-design="valkyrie-aero"] .countdown-num.urgent {
+      color: #ffffff !important;
+      background: #ff2a4b;
+    }
+
+    html[data-design="valkyrie-aero"] .zone-alert-card.is-shrinking ~ .va-zone-art .va-zone-hourglass,
+    html[data-design="valkyrie-aero"] .zone-hud-stage:has(.is-shrinking) .va-zone-hourglass {
+      fill: #ff2a4b;
+    }
+
+    /* Frost Ice Crystal only: exact safe_zone.svg design (0.5x scale for 360x60) */
+    .fr-zone-art {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 360px;
+      height: 60px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="theme-4-frost"] .fr-zone-art {
+      display: block;
+    }
+
+    html[data-design="theme-4-frost"] .zone-hud-stage {
+      position: relative;
+      padding: 0;
+      gap: 0;
+      display: block;
+    }
+
+    html[data-design="theme-4-frost"] .zone-hud-stage .zone-card {
+      position: absolute;
+      top: 0;
+      height: 60px !important;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      clip-path: none !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      z-index: 2;
+    }
+
+    html[data-design="theme-4-frost"] .zone-count-card {
+      left: 0;
+      width: 118px;
+      display: block;
+    }
+
+    html[data-design="theme-4-frost"] .zone-count-card .zone-icon,
+    html[data-design="theme-4-frost"] .zone-alert-card .zone-icon,
+    html[data-design="theme-4-frost"] .phase-progress-track,
+    html[data-design="theme-4-frost"] .cv-zone-art,
+    html[data-design="theme-4-frost"] .va-zone-art {
+      display: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .zone-count-value {
+      position: absolute;
+      left: 51px;
+      top: 5px;
+      width: 62px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif !important;
+      font-weight: 800 !important;
+      font-size: 24px !important;
+      line-height: 1;
+      letter-spacing: 0;
+      color: #FFFFFF !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="theme-4-frost"] .zone-alert-card {
+      left: 125px;
+      width: 235px;
+      display: block;
+    }
+
+    html[data-design="theme-4-frost"] .zone-status-lines {
+      position: absolute;
+      left: 46px;
+      right: 14px;
+      top: 5px;
+      bottom: 5px;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 2px;
+      text-align: center;
+      overflow: visible !important;
+    }
+
+    html[data-design="theme-4-frost"] .zone-alert-card.is-delay .zone-status-lines {
+      left: 44px;
+      right: 88px;
+      align-items: flex-start !important;
+      text-align: left;
+    }
+
+    html[data-design="theme-4-frost"] .zone-alert-card .status-top,
+    html[data-design="theme-4-frost"] .zone-alert-card .status-bottom {
+      position: static !important;
+      max-width: 100% !important;
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif !important;
+      font-weight: 600 !important;
+      font-size: 16.5px !important;
+      line-height: 1.08 !important;
+      letter-spacing: 0;
+      color: #0A2540 !important;
+      text-shadow: none !important;
+      white-space: nowrap;
+      overflow: visible !important;
+    }
+
+    html[data-design="theme-4-frost"] .zone-alert-card.is-delay .status-top,
+    html[data-design="theme-4-frost"] .zone-alert-card.is-delay .status-bottom {
+      font-size: 13.5px !important;
+    }
+
+    html[data-design="theme-4-frost"] .countdown-num {
+      position: absolute;
+      right: -74px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 68px;
+      height: 30px;
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 13px 3px 13px 3px;
+      background: #023E8A;
+      color: #FFFFFF !important;
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif !important;
+      font-weight: 800 !important;
+      font-size: 19px !important;
+      line-height: 1;
+      letter-spacing: 0;
+      text-shadow: none !important;
+      font-variant-numeric: tabular-nums;
+    }
+
+    html[data-design="theme-4-frost"] .countdown-num.urgent {
+      background: #0096C7;
+      color: #FFFFFF !important;
+    }
+
+    html[data-design="theme-4-frost"] .zone-hud-stage:has(.is-shrinking) .fr-zone-hourglass {
+      fill: #023E8A;
+    }
+
+    html[data-design="theme-4-frost"] .zone-hud-stage:has(.is-shrinking) .fr-zone-right {
+      stroke: #023E8A;
+    }
   </style>
 </head>
 <body>
   <div class="zone-hud-stage" role="status" aria-label="Safe Zone Status HUD">
+    <!-- Valkyrie Aero: exact safe_zone_ui.svg geometry matched to Carbon / Crimson / Aero White -->
+    <svg class="va-zone-art" viewBox="0 0 720 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <path d="M8 60A52 52 0 0 1 60 8H112V112H60A52 52 0 0 1 8 60Z" fill="#080a0f" stroke="#ff2a4b" stroke-width="5" />
+      <circle cx="60" cy="60" r="40" fill="none" stroke="#e2e8f0" stroke-width="4" stroke-dasharray="40 23" />
+      <path d="M96 22H246V98H96Z" fill="#080a0f" />
+      <circle cx="60" cy="60" r="10" fill="#ff2a4b" />
+      <path d="M266 10H710V88L688 110H266Z" fill="#e2e8f0" />
+      <path class="va-zone-hourglass" d="M296 30h40l-15 30 15 30h-40l15-30Z" fill="#080a0f" />
+    </svg>
+    <!-- Frost Ice Crystal: exact safe_zone.svg geometry matched to Frosted Ice / Glacier Cyan / Deep Navy -->
+    <svg class="fr-zone-art" viewBox="0 0 720 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <linearGradient id="frSzLeft" x1="6" y1="10" x2="236" y2="110" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#023E8A" />
+          <stop offset="100%" stop-color="#0096C7" />
+        </linearGradient>
+        <linearGradient id="frSzRight" x1="250" y1="10" x2="714" y2="110" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#EBF8FF" />
+          <stop offset="100%" stop-color="#BEE2F8" />
+        </linearGradient>
+      </defs>
+      <path d="M54 10H228Q236 10 236 18V62Q236 110 188 110H14Q6 110 6 102V58Q6 10 54 10Z" fill="url(#frSzLeft)" />
+      <circle cx="66" cy="60" r="28" fill="none" stroke="#FFFFFF" stroke-width="6" />
+      <circle cx="66" cy="60" r="10" fill="#FFFFFF" />
+      <path class="fr-zone-right" d="M298 10H706Q714 10 714 18V62Q714 110 666 110H258Q250 110 250 102V58Q250 10 298 10Z" fill="url(#frSzRight)" stroke="#0096C7" stroke-width="4" />
+      <path class="fr-zone-hourglass" d="M288 34h38l-15 26 15 26h-38l15-26Z" fill="#0096C7" />
+    </svg>
     <!-- Left Card: Concentric Zone Emblem + Zones Happened / Total -->
     <div class="zone-card zone-count-card">
       <svg class="cv-zone-art" viewBox="0 0 130 52" preserveAspectRatio="none" fill="none" aria-hidden="true">

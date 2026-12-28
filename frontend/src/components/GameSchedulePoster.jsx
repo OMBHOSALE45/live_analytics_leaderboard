@@ -9,6 +9,8 @@ import HyperStreetSchedulePoster from './HyperStreetSchedulePoster';
 import SamuraiSchedulePoster from './SamuraiSchedulePoster';
 import JollyRogerSchedulePoster from './JollyRogerSchedulePoster';
 import ElectricVoltScheduleAndStartPoster from './ElectricVoltScheduleAndStartPoster';
+import ValkyrieAeroScheduleAndStartPoster from './ValkyrieAeroScheduleAndStartPoster';
+import FrostIceGameSchedule from './FrostIceGameSchedule';
 
 function resolveYoutubeEmbed(rawUrl) {
   if (!rawUrl) return '';
@@ -66,6 +68,27 @@ export default function GameSchedulePoster({
     return (
       <ElectricVoltScheduleAndStartPoster
         variant="schedule"
+        header={resolvedHeader}
+        highlightConfig={highlightConfig}
+        fixtures={fixtures}
+        obsMode={obsMode}
+      />
+    );
+  }
+  if (activeDesign === 'valkyrie-aero') {
+    return (
+      <ValkyrieAeroScheduleAndStartPoster
+        variant="schedule"
+        header={resolvedHeader}
+        highlightConfig={highlightConfig}
+        fixtures={fixtures}
+        obsMode={obsMode}
+      />
+    );
+  }
+  if (activeDesign === 'theme-4-frost') {
+    return (
+      <FrostIceGameSchedule
         header={resolvedHeader}
         highlightConfig={highlightConfig}
         fixtures={fixtures}

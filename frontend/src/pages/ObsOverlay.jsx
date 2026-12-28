@@ -12,7 +12,8 @@ const STAIRCASE_THEMES = new Set([
   'valkyrie-aero',
   'theme-8-celestial-amethyst',
   'arctic-titanium',
-  'jolly-roger'
+  'jolly-roger',
+  'theme-4-frost'
 ]);
 
 const STAGGER_MS = 65;

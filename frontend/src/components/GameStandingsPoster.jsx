@@ -95,7 +95,7 @@ export default function GameStandingsPoster({
       />
     );
   }
-  if (showBooyahsCol && activeDesign === 'theme-4-frost') {
+  if (activeDesign === 'theme-4-frost') {
     return (
       <FrostFinalPoster
         header={resolvedHeader}
@@ -103,10 +103,11 @@ export default function GameStandingsPoster({
         gamesBanked={gamesBanked}
         viewLabel={viewLabel}
         obsCompact={obsCompact}
+        showBooyahsCol={showBooyahsCol}
       />
     );
   }
-  if (showBooyahsCol && activeDesign === 'valkyrie-aero') {
+  if (activeDesign === 'valkyrie-aero') {
     return (
       <ValkyrieAeroFinalPoster
         header={resolvedHeader}
@@ -114,6 +115,7 @@ export default function GameStandingsPoster({
         gamesBanked={gamesBanked}
         viewLabel={viewLabel}
         obsCompact={obsCompact}
+        showBooyahsCol={showBooyahsCol}
       />
     );
   }

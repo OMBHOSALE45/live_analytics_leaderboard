@@ -279,17 +279,24 @@ const ROSTER_WATCH_EXTS = new Set(['.txt', '.csv', '.tsv', '.json', '.md']);
 
 function _findMatchingLogoInDir(candPath) {
   const dir = path.dirname(candPath);
-  const targetNorm = path.basename(candPath).replace(/[_\s-]+/g, '').toLowerCase();
-  if (!dir || !targetNorm || !fs.existsSync(dir)) return null;
+  const rawExt = path.extname(candPath);
+  const targetExt = rawExt.toLowerCase();
+  const targetBase = path.basename(candPath, rawExt).replace(/[_\s-]+/g, '').toLowerCase();
+  if (!dir || !targetBase || !fs.existsSync(dir)) return null;
   try {
+    let stemMatch = null;
     for (const fname of fs.readdirSync(dir)) {
-      const fExt = path.extname(fname).toLowerCase();
+      const fRawExt = path.extname(fname);
+      const fExt = fRawExt.toLowerCase();
       if (!ALLOWED_LOGO_EXTS.has(fExt)) continue;
-      if (fname.replace(/[_\s-]+/g, '').toLowerCase() === targetNorm) {
-        const full = path.join(dir, fname);
-        if (fs.statSync(full).isFile()) return full;
-      }
+      if (path.basename(fname, fRawExt).replace(/[_\s-]+/g, '').toLowerCase() !== targetBase) continue;
+      const full = path.join(dir, fname);
+      if (!fs.statSync(full).isFile()) continue;
+      // Prefer exact extension match; fall back to same stem across allowed image formats
+      if (fExt === targetExt) return full;
+      if (!stemMatch) stemMatch = full;
     }
+    return stemMatch;
   } catch {}
   return null;
 }

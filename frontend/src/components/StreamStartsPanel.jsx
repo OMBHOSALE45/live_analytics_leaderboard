@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import StreamStartsActionPanel from './StreamStartsActionPanel';
 import ElectricVoltScheduleAndStartPoster from './ElectricVoltScheduleAndStartPoster';
+import ValkyrieAeroScheduleAndStartPoster from './ValkyrieAeroScheduleAndStartPoster';
+import FrostIceStartingScreen from './FrostIceStartingScreen';
 import { resolveBroadcastSlateTheme } from '../utils/broadcastThemes';
 import {
   resolveTournamentBrand,
@@ -1239,7 +1241,39 @@ export default function StreamStartsPanel(props) {
     );
   }
   if (presetKey === 'valkyrie-aero') {
-    return <StreamStartsSketchyPanel {...props} designPresetId={presetKey} />;
+    const details = props.tournamentDetails || {};
+    const schedHdr = props.schedule?.header || {};
+    const header = {
+      brand: resolveTournamentBrand(schedHdr, details),
+      logo: resolveTournamentLogoUrl(schedHdr, details),
+      subtitle: schedHdr.subtitle || resolveTournamentSubtitle(schedHdr, details)
+    };
+    return (
+      <ValkyrieAeroScheduleAndStartPoster
+        variant="starting"
+        streamStarts={props.streamStarts}
+        schedule={props.schedule}
+        header={header}
+        obsMode={props.obsMode}
+      />
+    );
+  }
+  if (presetKey === 'theme-4-frost') {
+    const details = props.tournamentDetails || {};
+    const schedHdr = props.schedule?.header || {};
+    const header = {
+      brand: resolveTournamentBrand(schedHdr, details),
+      logo: resolveTournamentLogoUrl(schedHdr, details),
+      subtitle: schedHdr.subtitle || resolveTournamentSubtitle(schedHdr, details)
+    };
+    return (
+      <FrostIceStartingScreen
+        streamStarts={props.streamStarts}
+        schedule={props.schedule}
+        header={header}
+        obsMode={props.obsMode}
+      />
+    );
   }
   return <StreamStartsActionPanel {...props} designPresetId={presetKey} />;
 }

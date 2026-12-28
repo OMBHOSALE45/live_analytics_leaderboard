@@ -212,10 +212,25 @@ function TeamRosterCard({ team, isFavorite, isExiting = false }) {
   return (
     <article
       className={`top4-card-transition relative flex items-start w-[290px] h-[102px] select-none shrink-0 ${
+        isFavorite ? 'is-favorite' : ''
+      } ${
         isExiting ? 'top4-card-eliminated' : ''
       }`}
       data-purpose="team-card"
     >
+      {/* Decorative Valkyrie Aero SVG geometry matching top4_ui.svg (hidden on other themes) */}
+      <svg className="va-top4-svg" viewBox="0 0 508 189" preserveAspectRatio="xMidYMid meet" fill="none" aria-hidden="true">
+        <path className="va-top4-body" d="M95 8A87 87 0 0 0 95 181H470V150L500 130V8Z" strokeWidth="4" />
+        <circle cx="95" cy="95" r="86" fill="#080a0f" stroke="#475569" strokeWidth="3" />
+        <circle className="va-top4-ring" cx="95" cy="95" r="74" fill="none" strokeWidth="8" strokeDasharray="150 40" />
+        <circle cx="95" cy="95" r="49.6" fill="#080a0f" stroke="#475569" strokeWidth="2" />
+      </svg>
+      {/* Decorative Frost Ice Crystal SVG geometry matching top4.svg (hidden on other themes) */}
+      <svg className="fr-top4-svg" viewBox="0 0 512 189" preserveAspectRatio="xMidYMid meet" fill="none" aria-hidden="true">
+        <path className="fr-top4-body" d="M86 6H498Q506 6 506 14V103Q506 183 426 183H14Q6 183 6 175V86Q6 6 86 6Z" strokeWidth="5" />
+        <circle className="fr-top4-ring" cx="94" cy="94" r="66" strokeWidth="3" />
+        <path className="fr-top4-wave" d="M186 100C258.5 91 302.0 109 374.5 100S447.0 95.5 476 100" strokeWidth="3" />
+      </svg>
       {/* Decorative Electric Volt layered SVG geometry (hidden on other themes) */}
       <svg className="ev-top4-bg-svg" viewBox="0 0 306 84" preserveAspectRatio="none" fill="none" aria-hidden="true">
         <g stroke="#FFFFFF" strokeOpacity="0.075" strokeWidth="1">
