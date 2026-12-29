@@ -645,6 +645,166 @@
       line-height: 1;
     }
 
+    /* Arctic Titanium only: minimal_ad.svg geometry recolored to Deep Navy / Cryo Cyan / Ice White */
+    .um-at-ad-svg {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="arctic-titanium"] .um-banner {
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      overflow: hidden;
+    }
+
+    html[data-design="arctic-titanium"] .um-art-svg,
+    html[data-design="arctic-titanium"] .um-ribbon-zone,
+    html[data-design="arctic-titanium"] .loop-bar,
+    html[data-design="arctic-titanium"] .sweep-glint,
+    html[data-design="arctic-titanium"] .um-ev-carbon-body,
+    html[data-design="arctic-titanium"] .um-ev-outer-svg,
+    html[data-design="arctic-titanium"] .um-cv-art-svg,
+    html[data-design="arctic-titanium"] .um-cv-watermark,
+    html[data-design="arctic-titanium"] .um-cel-ad-svg,
+    html[data-design="arctic-titanium"] .um-va-ad-svg,
+    html[data-design="arctic-titanium"] .um-fr-ad-svg,
+    html[data-design="arctic-titanium"] .um-jr-ad-svg,
+    html[data-design="arctic-titanium"] .um-title-wrap,
+    html[data-design="arctic-titanium"] .um-meta-row,
+    html[data-design="arctic-titanium"] .um-progress-rail,
+    html[data-design="arctic-titanium"] .um-subtag-slash {
+      display: none !important;
+    }
+
+    html[data-design="arctic-titanium"] .um-at-ad-svg {
+      display: block;
+    }
+
+    html[data-design="arctic-titanium"] .um-banner.mode-banner .um-at-ad-svg {
+      display: none !important;
+    }
+
+    html[data-design="arctic-titanium"] .ad-slide {
+      inset: 0;
+      display: block;
+      padding: 0;
+      gap: 0;
+    }
+
+    html[data-design="arctic-titanium"] .um-logo-slot {
+      position: absolute;
+      left: 3.92%;
+      top: 29.05%;
+      width: 6.0%;
+      height: 21.9%;
+      padding: 0;
+      filter: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #0b1628;
+      border: 1.5px solid #e0f2fe;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    html[data-design="arctic-titanium"] .um-logo-slot.has-logo {
+      display: flex;
+    }
+
+    html[data-design="arctic-titanium"] .um-logo-slot .logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 3px;
+    }
+
+    html[data-design="arctic-titanium"] .um-right-zone {
+      position: absolute;
+      left: 19%;
+      top: 0;
+      width: 62%;
+      height: 100%;
+      display: block;
+      z-index: 4;
+    }
+
+    html[data-design="arctic-titanium"] .um-cel-eyebrow {
+      display: block;
+      position: absolute;
+      top: 15.5%;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: calc(var(--ad-h) * 0.068);
+      letter-spacing: 0.28em;
+      color: #38bdf8;
+      text-transform: uppercase;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    html[data-design="arctic-titanium"] .um-name {
+      position: absolute;
+      top: 29%;
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      width: auto;
+      height: 36%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 900 !important;
+      font-style: italic !important;
+      color: #f0f9ff !important;
+      text-shadow: none !important;
+      letter-spacing: 0 !important;
+      white-space: nowrap;
+      overflow: visible;
+    }
+
+    html[data-design="arctic-titanium"] .um-subtag-row {
+      position: absolute;
+      top: 68.5%;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+    }
+
+    html[data-design="arctic-titanium"] .um-subtag-pill {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      transform: none !important;
+      padding: 0 !important;
+    }
+
+    html[data-design="arctic-titanium"] .um-subtag-text {
+      transform: none !important;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.09em !important;
+      color: #bae6fd !important;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
     html[data-design="electric-volt"] .um-banner {
       background: transparent;
       border: none;
@@ -1209,6 +1369,34 @@
         </g>
       </svg>
 
+      <!-- Arctic Titanium only: minimal_ad.svg geometry recolored to Deep Navy / Cryo Cyan / Ice White -->
+      <svg class="um-at-ad-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <path d="M60 4H1402L1456 58V342L1402 396H1010L984 370H476L450 396H4V60Z" fill="#0b1628" />
+        <path d="M7 61L61 7H250L196 61V240L7 370Z" fill="#38bdf8" />
+        <path d="M208 61L262 7H282L228 61V218L208 232Z" fill="#0284c7" />
+        <path d="M1453 339L1399 393H1180L1232 341V250L1453 100Z" fill="#0284c7" />
+        <path d="M1220 341L1168 393H1150L1202 341V270L1220 258Z" fill="#38bdf8" />
+        <path d="M70 20H1396L1440 64V336L1396 380H1016L990 354H470L444 380H20V66Z" fill="none" stroke="#e0f2fe" stroke-width="1.5" opacity=".35" />
+        <circle cx="101" cy="160" r="54" fill="none" stroke="#0b1628" stroke-width="10" stroke-dasharray="255 85" />
+        <circle cx="101" cy="160" r="30" fill="none" stroke="#0b1628" stroke-width="3" />
+        <circle cx="101" cy="160" r="9" fill="#0b1628" />
+        <circle cx="1330" cy="175" r="70" fill="none" stroke="#e0f2fe" stroke-width="3" stroke-dasharray="300 140" />
+        <path d="M1323 175h14M1330 168v14" fill="none" stroke="#38bdf8" stroke-width="3" />
+        <path d="M323 70h14M330 63v14" fill="none" stroke="#38bdf8" stroke-width="3" />
+        <path d="M1133 70h14M1140 63v14" fill="none" stroke="#0284c7" stroke-width="3" />
+        <circle cx="1250" cy="52" r="3" fill="#38bdf8" />
+        <circle cx="1266" cy="52" r="3" fill="#38bdf8" />
+        <circle cx="1282" cy="52" r="3" fill="#38bdf8" />
+        <circle cx="1298" cy="52" r="3" fill="#38bdf8" />
+        <circle cx="1314" cy="52" r="3" fill="#38bdf8" />
+        <circle cx="300" cy="338" r="3" fill="#0284c7" />
+        <circle cx="316" cy="338" r="3" fill="#0284c7" />
+        <circle cx="332" cy="338" r="3" fill="#0284c7" />
+        <circle cx="348" cy="338" r="3" fill="#0284c7" />
+        <circle cx="364" cy="338" r="3" fill="#0284c7" />
+        <path d="M60 4H1402L1456 58V342L1402 396H1010L984 370H476L450 396H4V60Z" fill="none" stroke="#e0f2fe" stroke-width="5" />
+      </svg>
+
       <!-- Dual-Panel Split Tech Banner in Celestial Amethyst Palette -->
       <svg class="um-art-svg" viewBox="0 0 405 112" preserveAspectRatio="none" fill="none" aria-hidden="true">
         <defs>
@@ -1588,8 +1776,9 @@
         const isVa = document.documentElement.getAttribute('data-design') === 'valkyrie-aero';
         const isFr = document.documentElement.getAttribute('data-design') === 'theme-4-frost';
         const isJr = document.documentElement.getAttribute('data-design') === 'jolly-roger';
-        if (subtagEl && (isVa || isFr || isJr)) {
-          let vaSubSize = Math.max(10, Math.min(18, Math.round((adConfig.heightPx || 112) * (isJr ? 0.143 : 0.12))));
+        const isAt = document.documentElement.getAttribute('data-design') === 'arctic-titanium';
+        if (subtagEl && (isVa || isFr || isJr || isAt)) {
+          let vaSubSize = Math.max(10, Math.min(18, Math.round((adConfig.heightPx || 112) * (isJr ? 0.143 : (isAt ? 0.085 : 0.12)))));
           const subLimit = isJr ? (maxW * 0.48) : maxW;
           subtagEl.style.fontSize = vaSubSize + 'px';
           while (subtagEl.scrollWidth > subLimit && vaSubSize > 8.5) {
@@ -1597,12 +1786,12 @@
             subtagEl.style.fontSize = vaSubSize + 'px';
           }
         }
-        const singleLineOnly = isEv || isCel || isVa || isFr || isJr;
+        const singleLineOnly = isEv || isCel || isVa || isFr || isJr || isAt;
         const text = (nameEl.textContent || '').trim();
         const preferWrap = !singleLineOnly && text.includes(' ') && text.length > 8;
 
         if (!preferWrap) {
-          let size = Math.max(14, Math.min(40, Math.round((adConfig.heightPx || 112) * (isFr ? 0.30 : (isVa ? 0.28 : (isJr ? 0.258 : (isCel ? 0.2 : (isEv ? 0.25 : 0.34))))))));
+          let size = Math.max(14, Math.min(isAt ? 56 : 40, Math.round((adConfig.heightPx || 112) * (isAt ? 0.34 : (isFr ? 0.30 : (isVa ? 0.28 : (isJr ? 0.258 : (isCel ? 0.2 : (isEv ? 0.25 : 0.34)))))))));
           nameEl.style.whiteSpace = 'nowrap';
           nameEl.style.lineHeight = (isVa || isFr) ? '0.96' : (isJr ? '1' : '0.92');
           nameEl.style.fontSize = size + 'px';

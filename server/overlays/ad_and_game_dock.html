@@ -57,6 +57,15 @@
     .dock-stack.only-game #gb-frame {
       margin-top: 0;
     }
+    /* Arctic Titanium: 9.8x3 badge centred under 14.6x4 ad panel with ~3mm gap */
+    html[data-design="arctic-titanium"] #gb-frame {
+      width: 67.12%;
+      height: calc(var(--dock-w) * 0.2055);
+      margin: calc(var(--ad-h) * 0.075) auto 0 auto;
+    }
+    html[data-design="arctic-titanium"] .dock-stack.only-game #gb-frame {
+      margin-top: 0;
+    }
   </style>
 </head>
 <body>

@@ -52,23 +52,418 @@
     }
 
     html[data-design="electric-volt"] {
-      --kl-bg: #141418;
-      --kl-stroke: #FFE500;
-      --kl-ribbon-bg: #FFE500;
-      --kl-ribbon-stroke: #1D52FF;
-      --kl-ribbon-ink: #141418;
+      --kl-bg: transparent;
+      --kl-stroke: #FFE600;
+      --kl-ribbon-bg: #1A1C20;
+      --kl-ribbon-stroke: rgba(255, 255, 255, 0.16);
+      --kl-ribbon-ink: #FFFFFF;
       --kl-title-ink: #FFFFFF;
-      --kl-sub-ink: #FFE500;
-      --kl-badge-bg: #1D52FF;
-      --kl-badge-ink: #FFFFFF;
-      --kl-badge-sub: #FFE500;
-      --kl-logo-bg: #1E1E24;
-      --kl-logo-ink: #FFE500;
-      --kl-sweep: rgba(255, 229, 0, 0.6);
+      --kl-sub-ink: #E6E8ED;
+      --kl-badge-bg: #FFE600;
+      --kl-badge-ink: #141517;
+      --kl-badge-sub: #141517;
+      --kl-logo-bg: #141517;
+      --kl-logo-ink: #FFE600;
+      --kl-sweep: rgba(255, 230, 0, 0.55);
       --kl-font-display: 'Barlow Condensed', sans-serif;
       --kl-font-ui: 'Barlow Condensed', sans-serif;
-      --kl-clip: polygon(28px 0%, 100% 0%, calc(100% - 28px) 100%, 0% 100%);
-      --kl-shadow: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.78));
+      --kl-clip: none;
+      --kl-shadow: none;
+    }
+
+    html[data-design="electric-volt"] .kl-shell {
+      width: 1080px;
+      height: 318px;
+      overflow: visible;
+    }
+
+    html[data-design="electric-volt"] .kl-card {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      clip-path: none;
+      display: block;
+      padding: 0;
+      overflow: visible;
+    }
+
+    .kl-ev-decor,
+    .kl-ev-header,
+    .kl-ev-sub,
+    .kl-ev-kills-lbl,
+    .kl-ev-sweep-clip {
+      display: none;
+    }
+
+    html[data-design="electric-volt"] .kl-ev-decor,
+    html[data-design="electric-volt"] .kl-ev-sweep-clip {
+      display: block;
+    }
+
+    html[data-design="electric-volt"] .kl-ev-decor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    html[data-design="electric-volt"] .kl-ev-sweep-clip {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      clip-path: polygon(50px 94px, 64px 80px, 1022px 80px, 1046px 104px, 1046px 278px, 1022px 302px, 72px 302px, 50px 280px);
+      z-index: 2;
+    }
+
+    html[data-design="electric-volt"] .kl-card > .kl-sweep {
+      display: none;
+    }
+
+    html[data-design="electric-volt"] .kl-ev-header {
+      position: absolute;
+      left: 168px;
+      top: 30px;
+      width: 304px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 38px;
+      letter-spacing: 0.015em;
+      line-height: 1;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      white-space: nowrap;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    html[data-design="electric-volt"] .kl-logo-ring {
+      position: absolute;
+      left: 106px;
+      top: 106px;
+      width: 176px;
+      height: 176px;
+      margin: 0;
+      border-radius: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      clip-path: polygon(38px 0, 100% 0, 100% calc(100% - 38px), calc(100% - 38px) 100%, 0 100%, 0 38px);
+      z-index: 4;
+    }
+
+    html[data-design="electric-volt"] .kl-logo-img {
+      width: 72%;
+      height: 72%;
+      max-width: 74%;
+      max-height: 74%;
+      object-fit: contain;
+      background: transparent;
+    }
+
+    html[data-design="electric-volt"] .kl-logo-fallback {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-style: italic;
+      font-weight: 900;
+      font-size: 56px;
+      color: #FFE600;
+    }
+
+    html[data-design="electric-volt"] .kl-mid {
+      position: absolute;
+      left: 312px;
+      top: 112px;
+      width: 416px;
+      height: 164px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      z-index: 4;
+    }
+
+    html[data-design="electric-volt"] .kl-eyebrow,
+    html[data-design="electric-volt"] .kl-ribbon,
+    html[data-design="electric-volt"] .kl-kills-lbl {
+      display: none;
+    }
+
+    html[data-design="electric-volt"] .kl-team-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 84px;
+      line-height: 0.92;
+      letter-spacing: 0.015em;
+      color: #FFFFFF;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
+      padding: 0 6px;
+    }
+
+    html[data-design="electric-volt"] .kl-ev-sub {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #1A1C20;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 5px 18px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-style: italic;
+      font-size: 16px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #E6E8ED;
+      line-height: 1;
+      transform: skewX(-10deg);
+    }
+
+    html[data-design="electric-volt"] .kl-ev-sub > span {
+      transform: skewX(10deg);
+    }
+
+    html[data-design="electric-volt"] .kl-kills-box {
+      position: absolute;
+      left: 752px;
+      top: 118px;
+      width: 212px;
+      height: 152px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      justify-content: center;
+      gap: 0;
+      z-index: 4;
+    }
+
+    html[data-design="electric-volt"] .kl-kills-num {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 98px;
+      line-height: 0.82;
+      color: #141517;
+      font-variant-numeric: tabular-nums;
+      transform: translateX(4px);
+    }
+
+    html[data-design="electric-volt"] .kl-kills-num.is-wide {
+      font-size: 76px;
+      transform: translateX(6px);
+    }
+
+    html[data-design="electric-volt"] .kl-ev-kills-lbl {
+      display: block;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      font-size: 32px;
+      letter-spacing: 0.03em;
+      line-height: 0.92;
+      color: #141517;
+      text-transform: uppercase;
+      transform: translateX(-4px);
+    }
+
+    /* Valkyrie Aero: industrial-tech kill_leaders.svg geometry recolored to Carbon / Razor Crimson / Aero Silver */
+    .kl-va-decor,
+    .kl-va-sweep-clip,
+    .kl-va-ribbon-txt,
+    .kl-va-kills-lbl,
+    .kl-va-lightning {
+      display: none;
+    }
+
+    .kl-va-lightning {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1140px;
+      height: 400px;
+      transform: translate(-50%, -50%);
+      object-fit: contain;
+      pointer-events: none;
+      z-index: 12;
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-shell.is-visible:not(.is-exiting) .kl-va-lightning.is-on {
+      display: block;
+      opacity: 1;
+      visibility: visible;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-shell {
+      width: 1080px;
+      height: 300px;
+      overflow: visible;
+      filter: none;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-card {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      clip-path: none;
+      display: block;
+      padding: 0;
+      overflow: visible;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-card > .kl-sweep,
+    html[data-design="valkyrie-aero"] .kl-eyebrow,
+    html[data-design="valkyrie-aero"] .kl-ribbon,
+    html[data-design="valkyrie-aero"] .kl-kills-lbl {
+      display: none;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-va-decor,
+    html[data-design="valkyrie-aero"] .kl-va-sweep-clip {
+      display: block;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-va-decor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-va-sweep-clip {
+      position: absolute;
+      left: 18px;
+      top: 18px;
+      width: 1053px;
+      height: 264px;
+      border-radius: 132px 0 0 132px;
+      clip-path: polygon(0% 0%, 59.7% 0%, 62.5% 9.8%, 97.2% 9.8%, 100% 21.2%, 100% 89.8%, 97.4% 100%, 0% 100%);
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-va-ribbon-txt {
+      position: absolute;
+      left: 309px;
+      top: 45px;
+      width: 324px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding-left: 22px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 32px;
+      letter-spacing: 2px;
+      line-height: 1;
+      color: #080a0f;
+      white-space: nowrap;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-logo-ring {
+      position: absolute;
+      left: 78px;
+      top: 78px;
+      width: 144px;
+      height: 144px;
+      margin: 0;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      z-index: 4;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-logo-img {
+      width: 140px;
+      height: 140px;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-logo-fallback {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 54px;
+      color: #f8fafc;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-mid {
+      position: absolute;
+      left: 309px;
+      top: 120px;
+      width: 470px;
+      height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding-bottom: 10px;
+      z-index: 4;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-team-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 114px;
+      line-height: 0.88;
+      letter-spacing: 2px;
+      color: #f8fafc;
+      max-width: 100%;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-kills-box {
+      position: absolute;
+      left: 810px;
+      top: 69px;
+      width: 240px;
+      height: 189px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      justify-content: center;
+      gap: 2px;
+      z-index: 4;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-kills-num {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 128px;
+      line-height: 0.84;
+      color: #ff2a4b;
+      font-variant-numeric: tabular-nums;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-kills-num.is-wide {
+      font-size: 88px;
+    }
+
+    html[data-design="valkyrie-aero"] .kl-va-kills-lbl {
+      display: block;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 36px;
+      letter-spacing: 7px;
+      line-height: 1;
+      color: #f8fafc;
+      text-indent: 7px;
     }
 
     html[data-design="valkyrie-aero"] {
@@ -249,12 +644,210 @@
     html[data-design="jolly-roger"] .kl-jr-decor,
     html:not([data-design]) .kl-jr-frame,
     html[data-design="jolly-roger"] .kl-jr-frame {
-      display: block;
+      display: none;
+    }
+
+    /* Jolly Roger Pirate Black Flag: exact kill_leaders.svg design scaled 1.5x (1080x315) */
+    .kl-jr-new-decor,
+    .kl-jr-new-skull,
+    .kl-jr-sweep-clip,
+    .kl-jr-ribbon-txt,
+    .kl-jr-kills-lbl {
+      display: none;
+    }
+
+    html:not([data-design]) .kl-shell,
+    html[data-design="jolly-roger"] .kl-shell {
+      width: 1080px;
+      height: 315px;
+      overflow: visible;
+      filter: none;
     }
 
     html:not([data-design]) .kl-card,
     html[data-design="jolly-roger"] .kl-card {
+      background: transparent;
       border: none;
+      border-radius: 0;
+      clip-path: none;
+      display: block;
+      padding: 0;
+      overflow: visible;
+    }
+
+    html:not([data-design]) .kl-jr-new-decor,
+    html[data-design="jolly-roger"] .kl-jr-new-decor,
+    html:not([data-design]) .kl-jr-new-skull,
+    html[data-design="jolly-roger"] .kl-jr-new-skull,
+    html:not([data-design]) .kl-jr-sweep-clip,
+    html[data-design="jolly-roger"] .kl-jr-sweep-clip {
+      display: block;
+    }
+
+    html:not([data-design]) .kl-jr-new-decor,
+    html[data-design="jolly-roger"] .kl-jr-new-decor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    html:not([data-design]) .kl-jr-new-skull,
+    html[data-design="jolly-roger"] .kl-jr-new-skull {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+      overflow: visible;
+    }
+
+    html:not([data-design]) .kl-jr-sweep-clip,
+    html[data-design="jolly-roger"] .kl-jr-sweep-clip {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      clip-path: polygon(9.72% 10.48%, 98.89% 10.48%, 97.50% 32.76%, 98.89% 51.33%, 98.06% 69.90%, 98.89% 84.76%, 9.72% 84.76%, 10.69% 62.48%, 9.72% 43.90%, 11.11% 25.33%);
+      z-index: 2;
+    }
+
+    html:not([data-design]) .kl-card > .kl-sweep,
+    html[data-design="jolly-roger"] .kl-card > .kl-sweep {
+      display: none;
+    }
+
+    html:not([data-design]) .kl-jr-ribbon-txt,
+    html[data-design="jolly-roger"] .kl-jr-ribbon-txt {
+      position: absolute;
+      left: 300px;
+      top: 54px;
+      width: 348px;
+      height: 63px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', 'Barlow Condensed', serif;
+      font-weight: 900;
+      font-size: 36px;
+      line-height: 1;
+      color: #F5F2EC;
+      white-space: nowrap;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    html:not([data-design]) .kl-logo-ring,
+    html[data-design="jolly-roger"] .kl-logo-ring {
+      position: absolute;
+      left: 69px;
+      top: 69px;
+      width: 162px;
+      height: 162px;
+      margin: 0;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      z-index: 4;
+    }
+
+    html:not([data-design]) .kl-logo-img,
+    html[data-design="jolly-roger"] .kl-logo-img {
+      width: 156px;
+      height: 156px;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    html:not([data-design]) .kl-logo-fallback,
+    html[data-design="jolly-roger"] .kl-logo-fallback {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 58px;
+      color: #F5F2EC;
+    }
+
+    html:not([data-design]) .kl-mid,
+    html[data-design="jolly-roger"] .kl-mid {
+      position: absolute;
+      left: 315px;
+      top: 120px;
+      width: 330px;
+      height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding-bottom: 6px;
+      z-index: 4;
+    }
+
+    html:not([data-design]) .kl-eyebrow,
+    html[data-design="jolly-roger"] .kl-eyebrow,
+    html:not([data-design]) .kl-ribbon,
+    html[data-design="jolly-roger"] .kl-ribbon,
+    html:not([data-design]) .kl-kills-lbl,
+    html[data-design="jolly-roger"] .kl-kills-lbl {
+      display: none;
+    }
+
+    html:not([data-design]) .kl-team-name,
+    html[data-design="jolly-roger"] .kl-team-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 114px;
+      line-height: 0.88;
+      letter-spacing: 0;
+      color: #F5F2EC;
+      max-width: 100%;
+    }
+
+    html:not([data-design]) .kl-kills-box,
+    html[data-design="jolly-roger"] .kl-kills-box {
+      position: absolute;
+      left: 861px;
+      top: 21px;
+      width: 168px;
+      height: 210px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      justify-content: center;
+      gap: 4px;
+      z-index: 4;
+    }
+
+    html:not([data-design]) .kl-kills-num,
+    html[data-design="jolly-roger"] .kl-kills-num {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 132px;
+      line-height: 0.84;
+      color: #F5F2EC;
+      font-variant-numeric: tabular-nums;
+    }
+
+    html:not([data-design]) .kl-kills-num.is-wide,
+    html[data-design="jolly-roger"] .kl-kills-num.is-wide {
+      font-size: 92px;
+    }
+
+    html:not([data-design]) .kl-jr-kills-lbl,
+    html[data-design="jolly-roger"] .kl-jr-kills-lbl {
+      display: block;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 38px;
+      letter-spacing: 6px;
+      line-height: 1;
+      color: #F5F2EC;
+      text-indent: 6px;
     }
 
     .kl-jr-frame {
@@ -278,8 +871,180 @@
       z-index: 1;
     }
 
-    html[data-design="theme-4-frost"] .kl-fr-decor {
+    /* Frost Ice Crystal: exact Tidal kill_leaders.svg design scaled 1.5x (1080x300) */
+    .kl-fr-new-decor,
+    .kl-fr-sweep-clip,
+    .kl-fr-ribbon-txt,
+    .kl-fr-kills-lbl {
+      display: none;
+    }
+
+    html[data-design="theme-4-frost"] .kl-shell {
+      width: 1080px;
+      height: 300px;
+      overflow: visible;
+      filter: none;
+    }
+
+    html[data-design="theme-4-frost"] .kl-card {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      clip-path: none;
       display: block;
+      padding: 0;
+      overflow: visible;
+    }
+
+    html[data-design="theme-4-frost"] .kl-fr-decor,
+    html[data-design="theme-4-frost"] .kl-card > .kl-sweep,
+    html[data-design="theme-4-frost"] .kl-eyebrow,
+    html[data-design="theme-4-frost"] .kl-ribbon,
+    html[data-design="theme-4-frost"] .kl-kills-lbl {
+      display: none;
+    }
+
+    html[data-design="theme-4-frost"] .kl-fr-new-decor,
+    html[data-design="theme-4-frost"] .kl-fr-sweep-clip {
+      display: block;
+    }
+
+    html[data-design="theme-4-frost"] .kl-fr-new-decor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    html[data-design="theme-4-frost"] .kl-fr-sweep-clip {
+      position: absolute;
+      left: 9.72%;
+      top: 11%;
+      width: 89.44%;
+      height: 78%;
+      border-radius: 105px 12px 105px 12px;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    html[data-design="theme-4-frost"] .kl-fr-ribbon-txt {
+      position: absolute;
+      left: 309px;
+      top: 54px;
+      width: 369px;
+      height: 69px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: 34px;
+      letter-spacing: 2px;
+      line-height: 1;
+      color: #0B1628;
+      white-space: nowrap;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    html[data-design="theme-4-frost"] .kl-logo-ring {
+      position: absolute;
+      left: 69px;
+      top: 69px;
+      width: 162px;
+      height: 162px;
+      margin: 0;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      z-index: 4;
+    }
+
+    html[data-design="theme-4-frost"] .kl-logo-img {
+      width: 156px;
+      height: 156px;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    html[data-design="theme-4-frost"] .kl-logo-fallback {
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: 58px;
+      color: #E0F2FE;
+    }
+
+    html[data-design="theme-4-frost"] .kl-mid {
+      position: absolute;
+      left: 309px;
+      top: 126px;
+      width: 492px;
+      height: 112px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      padding-bottom: 14px;
+      z-index: 4;
+    }
+
+    html[data-design="theme-4-frost"] .kl-team-name {
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: 105px;
+      line-height: 0.88;
+      letter-spacing: 3px;
+      color: #E0F2FE;
+      max-width: 100%;
+    }
+
+    html[data-design="theme-4-frost"] .kl-kills-box {
+      position: absolute;
+      left: 825px;
+      top: 15px;
+      width: 225px;
+      height: 270px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      justify-content: center;
+      gap: 4px;
+      z-index: 4;
+    }
+
+    html[data-design="theme-4-frost"] .kl-kills-num {
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: 138px;
+      line-height: 0.84;
+      color: #E0F2FE;
+      font-variant-numeric: tabular-nums;
+    }
+
+    html[data-design="theme-4-frost"] .kl-kills-num.is-wide {
+      font-size: 94px;
+    }
+
+    html[data-design="theme-4-frost"] .kl-fr-kills-lbl {
+      display: block;
+      font-family: 'Saira Condensed', 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: 42px;
+      letter-spacing: 7px;
+      line-height: 1;
+      color: #E0F2FE;
+      text-indent: 7px;
+    }
+
+    html[data-design="theme-4-frost"] .kl-fr-decor {
+      display: none;
     }
 
     /* Continuous breathing sheen sweep matching Frost's 2.2s leader sweep */
@@ -448,6 +1213,176 @@
   <div class="kl-stage" role="status" aria-live="polite">
     <div id="kl-shell" class="kl-shell">
       <div class="kl-card">
+        <!-- Electric Volt Tactical Kill Leaders Layered Geometry (1080x318, transparent outer canvas) -->
+        <svg class="kl-ev-decor" viewBox="0 0 1080 318" fill="none" aria-hidden="true">
+          <defs>
+            <clipPath id="evKlBodyClip">
+              <polygon points="50,94 64,80 1022,80 1046,104 1046,278 1022,302 72,302 50,280" />
+            </clipPath>
+            <clipPath id="evKlShelfClip">
+              <polygon points="500,50 1022,50 1046,74 1046,84 500,84" />
+            </clipPath>
+          </defs>
+
+          <!-- Main Charcoal Body (#141517) + Topographic Contours + 1.5px Hairline Stroke -->
+          <polygon points="50,94 64,80 1022,80 1046,104 1046,278 1022,302 72,302 50,280" fill="#141517" />
+          <g clip-path="url(#evKlBodyClip)" stroke="rgba(255,255,255,0.068)" stroke-width="1.2" fill="none">
+            <path d="M40 164 C130 112 220 202 330 142 S540 102 680 156 S890 120 1060 168" />
+            <path d="M35 186 C140 132 238 222 348 164 S558 124 700 178 S900 144 1060 190" />
+            <path d="M35 208 C150 154 252 242 365 186 S576 146 720 200 S910 168 1060 212" />
+            <path d="M35 232 C160 178 264 264 385 208 S594 170 740 222 S920 192 1060 236" />
+            <path d="M35 256 C172 204 282 286 410 232 S612 194 762 244 S932 216 1060 260" />
+            <path d="M35 280 C184 230 302 308 432 256 S630 218 784 266 S944 240 1060 284" />
+            <path d="M88 122 C170 78 260 144 360 96 S548 64 670 118 S862 84 1048 122" />
+            <path d="M168 96 C268 136 392 68 518 112 S748 134 912 92" />
+            <path d="M620 296 C700 242 790 288 880 234 S980 214 1052 254" />
+          </g>
+          <polygon points="50,94 64,80 1022,80 1046,104 1046,278 1022,302 72,302 50,280" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+
+          <!-- Right Top Recessed Shelf Bar (#1B1D21) + Contour Lines + Two Yellow Crosshairs -->
+          <polygon points="500,50 1022,50 1046,74 1046,84 500,84" fill="#1B1D21" />
+          <g clip-path="url(#evKlShelfClip)" stroke="rgba(255,255,255,0.08)" stroke-width="1.1" fill="none">
+            <path d="M510 74 C590 48 690 88 790 60 S950 56 1048 76" />
+            <path d="M520 84 C610 58 720 96 820 68 S970 66 1048 84" />
+          </g>
+          <polyline points="500,50 1022,50 1046,74 1046,84" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" />
+          <line x1="500" y1="84" x2="1046" y2="84" stroke="rgba(255,255,255,0.18)" stroke-width="1" />
+          <rect x="656" y="80" width="390" height="5" fill="#2A2D33" opacity="0.6" />
+          <g stroke="#FFE600" stroke-width="1.5">
+            <line x1="670" y1="68" x2="682" y2="68" /><line x1="676" y1="62" x2="676" y2="74" />
+            <line x1="948" y1="68" x2="960" y2="68" /><line x1="954" y1="62" x2="954" y2="74" />
+          </g>
+
+          <!-- Top-Right, Bottom-Left & Bottom-Right Detached Floating Outer Corner Accents -->
+          <polygon points="1020,38 1054,72 1046,80 1012,46" fill="#FFE600" />
+          <polygon points="39,282 70,313 60,313 33,286" fill="#FFE600" />
+          <polygon points="932,308 1026,308 1056,278 1056,242 1048,250 1048,274 1022,300 940,300" fill="#2356E8" />
+
+          <!-- Interior Micro Accents: Yellow Crosshair Upper-Left + 3x3 Dot Cluster Right -->
+          <g stroke="#FFE600" stroke-width="1.5">
+            <line x1="84" y1="116" x2="96" y2="116" /><line x1="90" y1="110" x2="90" y2="122" />
+          </g>
+          <g fill="#FFE600">
+            <rect x="980" y="136" width="3.5" height="3.5" /><rect x="988" y="136" width="3.5" height="3.5" /><rect x="996" y="136" width="3.5" height="3.5" />
+            <rect x="980" y="144" width="3.5" height="3.5" /><rect x="988" y="144" width="3.5" height="3.5" /><rect x="996" y="144" width="3.5" height="3.5" />
+            <rect x="980" y="152" width="3.5" height="3.5" /><rect x="988" y="152" width="3.5" height="3.5" /><rect x="996" y="152" width="3.5" height="3.5" />
+          </g>
+
+          <!-- Overhanging Top-Left Folded Yellow 3D Ribbon + Hazard Ticks + Royal Blue Slashes -->
+          <polygon points="22,86 50,86 50,114" fill="#D6B800" />
+          <polygon points="18,86 520,86 566,34 494,34 466,64 18,64" fill="#FFE600" />
+          <polygon points="196,12 584,12 562,28 176,28" fill="#FFE600" />
+          <polygon points="484,28 562,28 518,46 470,46" fill="#D6B800" />
+          <polygon points="518,32 598,32 640,74 560,74" fill="#FFE600" />
+          <g fill="#141517">
+            <polygon points="212,12 220,12 212,22 204,22" />
+            <polygon points="226,12 234,12 226,22 218,22" />
+            <polygon points="240,12 248,12 240,22 232,22" />
+            <polygon points="254,12 262,12 254,22 246,22" />
+            <polygon points="268,12 276,12 268,22 260,22" />
+          </g>
+
+          <!-- Dark Header Plate (#1A1C20) + Micro Dots + Upper-Right Triangle -->
+          <polygon points="62,28 502,28 526,52 504,80 24,80" fill="#1A1C20" stroke="rgba(255,255,255,0.16)" stroke-width="1.3" />
+          <polygon points="482,36 495,36 495,49" fill="#FFE600" />
+          <g fill="#FFE600">
+            <rect x="142" y="54" width="3" height="3" /><rect x="149" y="54" width="3" height="3" /><rect x="156" y="54" width="3" height="3" />
+            <rect x="142" y="61" width="3" height="3" /><rect x="149" y="61" width="3" height="3" /><rect x="156" y="61" width="3" height="3" />
+            <rect x="142" y="68" width="3" height="3" /><rect x="149" y="68" width="3" height="3" /><rect x="156" y="68" width="3" height="3" />
+          </g>
+
+          <!-- Two Staggered Parallel Royal Blue Slashes on Far Left -->
+          <polygon points="24,82 80,18 100,18 44,82" fill="#2356E8" />
+          <polygon points="66,82 126,12 162,12 102,82" fill="#2356E8" />
+
+          <!-- Left Chamfered Team Logo Frame (x=106..282, y=106..282) -->
+          <polygon points="144,106 282,106 282,244 244,282 106,282 106,144" fill="#141517" stroke="#FFE600" stroke-width="3" />
+          <polygon points="146,112 204,112 198,118 148,118 118,148 118,186 112,192 112,146" fill="#2356E8" />
+          <polygon points="242,276 184,276 190,270 240,270 270,240 270,202 276,196 276,242" fill="#2356E8" />
+          <polygon points="99,141 141,99 178,99 172,104 143,104 104,143 104,174 99,179" fill="#FFE600" />
+          <polygon points="289,247 247,289 210,289 216,284 245,284 284,245 284,214 289,209" fill="#FFE600" />
+
+          <!-- Right Slanted Electric Yellow Kill Counter Block (x=736..978, y=118..270) -->
+          <polygon points="774,118 978,118 940,270 736,270" fill="#FFE600" />
+          <polygon points="774,118 800,118 794,132 768,132" fill="#141517" />
+          <polygon points="920,256 946,256 940,270 914,270" fill="#141517" />
+        </svg>
+
+        <!-- Clipped sliding sheen strictly inside the Electric Volt panel body -->
+        <div class="kl-ev-sweep-clip" aria-hidden="true">
+          <div class="kl-sweep"></div>
+        </div>
+
+        <div class="kl-ev-header" aria-hidden="true">KILL LEADERS</div>
+
+        <!-- Jolly Roger Pirate Black Flag: exact kill_leaders.svg geometry (720x210 scaled to 1080x315) -->
+        <svg class="kl-jr-new-decor" viewBox="0 0 720 210" fill="none" aria-hidden="true">
+          <path d="M70 22H712L702 68.8L712 107.80000000000001L706.0 146.8L712 178H70L77.0 131.2L70 92.2L80 53.2Z" fill="#181412" stroke="#9E1B1B" stroke-width="6" />
+          <path d="M121.36 68.8h141.24" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+          <path d="M423.1 128.08h141.24" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+          <path d="M262.6 156.16h141.24" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+          <circle cx="86" cy="33" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <circle cx="696" cy="33" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <circle cx="86" cy="167" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <circle cx="696" cy="167" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <path d="M180 34H700V166H180" fill="none" stroke="#7C756D" stroke-width="7" />
+          <path d="M180 34H700V166H180" fill="none" stroke="#181412" stroke-width="7" stroke-dasharray="3 9" />
+          <g transform="translate(505 88) scale(0.62)">
+            <g transform="scale(1 1)">
+              <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+              <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+              <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+            </g>
+            <g transform="scale(-1 1)">
+              <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+              <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+              <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+            </g>
+            <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" />
+            <circle cx="-13" cy="3" r="9" fill="#181412" />
+            <circle cx="13" cy="3" r="9" fill="#181412" />
+            <path d="M0 12L-5 22H5Z" fill="#181412" />
+            <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" />
+            <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" />
+            <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" />
+            <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
+          </g>
+          <path d="M200 36H450L432 57L450 78H200Z" fill="#9E1B1B" stroke="#7C756D" stroke-width="2" />
+          <path d="M212 160H430" fill="none" stroke="#9E1B1B" stroke-width="5" />
+          <path d="M574 14H686V146L665.84 176L652.4 154L630.0 172L612.08 146L591.92 170L574 148Z" fill="#9E1B1B" stroke="#7C756D" stroke-width="3" />
+          <path d="M560 14H700" fill="none" stroke="#7C756D" stroke-width="12" />
+          <circle cx="560" cy="14" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <circle cx="700" cy="14" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <circle cx="100" cy="100" r="88" fill="#181412" stroke="#F5F2EC" stroke-width="5" />
+          <circle cx="100" cy="100" r="76" fill="none" stroke="#9E1B1B" stroke-width="5" stroke-dasharray="22 12" stroke-linecap="round" />
+        </svg>
+        <div class="kl-jr-sweep-clip" aria-hidden="true">
+          <div class="kl-sweep"></div>
+        </div>
+        <div class="kl-jr-ribbon-txt" aria-hidden="true">KILL LEADERS</div>
+        <svg class="kl-jr-new-skull" viewBox="0 0 720 210" fill="none" aria-hidden="true">
+          <g transform="translate(100 178) scale(0.3)">
+            <g transform="scale(1 1)">
+              <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+              <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+              <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+            </g>
+            <g transform="scale(-1 1)">
+              <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+              <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+              <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+            </g>
+            <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" />
+            <circle cx="-13" cy="3" r="9" fill="#181412" />
+            <circle cx="13" cy="3" r="9" fill="#181412" />
+            <path d="M0 12L-5 22H5Z" fill="#181412" />
+            <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" />
+            <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" />
+            <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" />
+            <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
+          </g>
+        </svg>
+
         <!-- Pirate Black Flag scratches, rivets & skull emblem -->
         <svg class="kl-jr-decor" viewBox="0 0 1120 256" preserveAspectRatio="none" aria-hidden="true">
           <path d="M90 66h240M560 198h220M310 226h180" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
@@ -479,6 +1414,49 @@
           </g>
         </svg>
 
+        <!-- Valkyrie Aero: industrial-tech kill_leaders.svg geometry recolored to Carbon / Razor Crimson / Aero Silver -->
+        <svg class="kl-va-decor" viewBox="0 0 720 200" fill="none" aria-hidden="true">
+          <path d="M100 12H430L450 30H694L714 50V170L696 188H100A88 88 0 0 1 100 12Z" fill="#181d29" stroke="#ff2a4b" stroke-width="3" />
+          <g fill="#475569">
+            <circle cx="466" cy="46" r="1.6" /><circle cx="466" cy="58" r="1.6" /><circle cx="466" cy="70" r="1.6" />
+            <circle cx="480" cy="46" r="1.6" /><circle cx="480" cy="58" r="1.6" /><circle cx="480" cy="70" r="1.6" />
+            <circle cx="494" cy="46" r="1.6" /><circle cx="494" cy="58" r="1.6" /><circle cx="494" cy="70" r="1.6" />
+            <circle cx="508" cy="46" r="1.6" /><circle cx="508" cy="58" r="1.6" /><circle cx="508" cy="70" r="1.6" />
+            <circle cx="522" cy="46" r="1.6" /><circle cx="522" cy="58" r="1.6" /><circle cx="522" cy="70" r="1.6" />
+            <circle cx="536" cy="46" r="1.6" /><circle cx="536" cy="58" r="1.6" /><circle cx="536" cy="70" r="1.6" />
+          </g>
+          <path d="M206 30H420L434 50L420 70H206Z" fill="#e2e8f0" />
+          <path d="M208 164H430" fill="none" stroke="#ff2a4b" stroke-width="4" />
+          <path d="M440 164h14M462 164h14" fill="none" stroke="#e2e8f0" stroke-width="4" />
+          <path d="M556 46H682L700 64V172H540V62Z" fill="#080a0f" stroke="#e2e8f0" stroke-width="3" />
+          <circle cx="100" cy="100" r="76" fill="#080a0f" />
+          <circle cx="100" cy="100" r="88" fill="none" stroke="#ff2a4b" stroke-width="4" stroke-dasharray="110 28" />
+          <circle cx="100" cy="100" r="76" fill="none" stroke="#e2e8f0" stroke-width="3" />
+          <circle cx="100" cy="100" r="65" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="3 8" />
+        </svg>
+        <div class="kl-va-sweep-clip" aria-hidden="true">
+          <div class="kl-sweep"></div>
+        </div>
+        <div class="kl-va-ribbon-txt" aria-hidden="true">KILL LEADERS</div>
+
+        <!-- Frost Ice Crystal: exact Tidal kill_leaders.svg geometry (720x200 scaled to 1080x300) -->
+        <svg class="kl-fr-new-decor" viewBox="0 0 720 200" fill="none" aria-hidden="true">
+          <path d="M140 22H706Q714 22 714 30V108Q714 178 644 178H78Q70 178 70 170V92Q70 22 140 22Z" fill="#0B1628" stroke="#0284C7" stroke-width="6" />
+          <path d="M190 160C275.0 152 326.0 168 411.0 160S496.0 156.0 530 160" fill="none" stroke="#38BDF8" stroke-width="2" opacity="1.0" />
+          <path d="M190 169C275.0 161 326.0 177 411.0 169S496.0 165.0 530 169" fill="none" stroke="#38BDF8" stroke-width="2" opacity="0.7" />
+          <path d="M226 36H448.0Q452 36 452 40.0V62Q452 82 432 82H210.0Q206 82 206 78.0V56Q206 36 226 36Z" fill="#E0F2FE" />
+          <path d="M610 10H692Q700 10 700 18V130Q700 190 640 190H558Q550 190 550 182V70Q550 10 610 10Z" fill="#0284C7" stroke="#E0F2FE" stroke-width="4" />
+          <circle cx="478" cy="60" r="5" fill="#0284C7" />
+          <circle cx="496" cy="60" r="5" fill="#0284C7" />
+          <circle cx="514" cy="60" r="5" fill="#38BDF8" />
+          <circle cx="100" cy="100" r="90" fill="#0B1628" stroke="#38BDF8" stroke-width="6" />
+          <circle cx="100" cy="100" r="76" fill="none" stroke="#0284C7" stroke-width="6" stroke-dasharray="90 30" stroke-linecap="round" />
+        </svg>
+        <div class="kl-fr-sweep-clip" aria-hidden="true">
+          <div class="kl-sweep"></div>
+        </div>
+        <div class="kl-fr-ribbon-txt" aria-hidden="true">KILL LEADERS</div>
+
         <!-- Frost Ice Crystal wave accents -->
         <svg class="kl-fr-decor" viewBox="0 0 1120 256" preserveAspectRatio="none" aria-hidden="true">
           <path d="M260 40C460 12 640 68 880 40S1020 28 1100 40" fill="none" stroke="#48CAE4" stroke-width="4" opacity="0.7" />
@@ -498,6 +1476,7 @@
         <div class="kl-mid">
           <div class="kl-eyebrow">MATCH TOP FRAGGERS</div>
           <div id="kl-team-name" class="kl-team-name">TEAM NAME</div>
+          <div class="kl-ev-sub"><span id="kl-ev-sub-text">TOP FRAGGERS</span></div>
           <div class="kl-ribbon">
             <span>★</span>
             <span>KILL LEADER</span>
@@ -508,8 +1487,13 @@
         <div class="kl-kills-box">
           <div id="kl-kills-num" class="kl-kills-num">0</div>
           <div class="kl-kills-lbl">ELIMS</div>
+          <div class="kl-ev-kills-lbl">KILLS</div>
+          <div class="kl-jr-kills-lbl">KILLS</div>
+          <div class="kl-fr-kills-lbl">KILLS</div>
+          <div class="kl-va-kills-lbl">KILLS</div>
         </div>
       </div>
+      <img id="kl-va-lightning" class="kl-va-lightning" alt="" aria-hidden="true" />
     </div>
   </div>
 
@@ -520,6 +1504,8 @@
       const logoFallbackEl = document.getElementById('kl-logo-fallback');
       const nameEl = document.getElementById('kl-team-name');
       const killsNumEl = document.getElementById('kl-kills-num');
+      const evSubTextEl = document.getElementById('kl-ev-sub-text');
+      const vaLightningEl = document.getElementById('kl-va-lightning');
 
       const params = new URLSearchParams(window.location.search || '');
       const overlayKey = (params.get('key') || '').trim();
@@ -533,14 +1519,55 @@
       const wsUrl = wsProto + wsHost + '/ws' + (keyQs ? keyQs + '&' : '?') + 'subscribe=kill_leader,design';
 
       const DEFAULT_DISPLAY_MS = 4500;
+      const LIGHTNING_DELAY_MS = 380; // start right after 360ms panel slide-in completes
+      const VA_LIGHTNING_SRC = streamOrigin + '/overlays/va_kill_leader_lightning.png';
       let socket = null;
       let wsConnected = false;
       let reconnectTimer = null;
       let retryDelayMs = 1000;
       let hideTimer = null;
       let exitTimer = null;
+      let lightningTimer = null;
+      let vaLightningBlob = null;
+      let vaLightningObjUrl = '';
       let lastShownId = '';
       let activeEpoch = 0;
+
+      // Preload APNG once so every popup restarts cleanly from frame 0 with zero network wait
+      if (window.location.protocol.startsWith('http') && typeof fetch === 'function') {
+        fetch(VA_LIGHTNING_SRC, { cache: 'force-cache' })
+          .then(function (res) { return res.ok ? res.blob() : null; })
+          .then(function (blob) { if (blob) vaLightningBlob = blob; })
+          .catch(function () {});
+      }
+
+      function stopVaLightning() {
+        if (lightningTimer !== null) { clearTimeout(lightningTimer); lightningTimer = null; }
+        if (!vaLightningEl) return;
+        vaLightningEl.classList.remove('is-on');
+        vaLightningEl.removeAttribute('src');
+        if (vaLightningObjUrl) {
+          try { URL.revokeObjectURL(vaLightningObjUrl); } catch (_) {}
+          vaLightningObjUrl = '';
+        }
+      }
+
+      function scheduleVaLightning() {
+        stopVaLightning();
+        if (!vaLightningEl) return;
+        lightningTimer = setTimeout(function () {
+          lightningTimer = null;
+          if (!shellEl.classList.contains('is-visible') || shellEl.classList.contains('is-exiting')) return;
+          if ((document.documentElement.getAttribute('data-design') || '') !== 'valkyrie-aero') return;
+          if (vaLightningBlob && typeof URL.createObjectURL === 'function') {
+            vaLightningObjUrl = URL.createObjectURL(vaLightningBlob);
+            vaLightningEl.src = vaLightningObjUrl;
+          } else {
+            vaLightningEl.src = VA_LIGHTNING_SRC + '?t=' + Date.now();
+          }
+          vaLightningEl.classList.add('is-on');
+        }, LIGHTNING_DELAY_MS);
+      }
 
       function resolveLogoUrl(rawLogo) {
         const s = String(rawLogo || '').trim();
@@ -555,10 +1582,16 @@
       }
 
       function fitName() {
-        let size = 74;
+        const curDesign = document.documentElement.getAttribute('data-design') || 'jolly-roger';
+        const isEv = curDesign === 'electric-volt';
+        const isJr = curDesign === 'jolly-roger' || curDesign === '';
+        const isFr = curDesign === 'theme-4-frost';
+        const isVa = curDesign === 'valkyrie-aero';
+        let size = (isJr || isVa) ? 114 : (isFr ? 105 : (isEv ? 84 : 74));
+        const minSize = (isEv || isJr || isFr || isVa) ? 24 : 34;
         nameEl.style.fontSize = size + 'px';
-        const parentW = nameEl.parentElement ? nameEl.parentElement.clientWidth : 540;
-        while (nameEl.scrollWidth > parentW && size > 34) {
+        const parentW = nameEl.parentElement ? nameEl.parentElement.clientWidth - (isEv ? 16 : 0) : 540;
+        while (nameEl.scrollWidth > parentW && size > minSize) {
           size -= 2;
           nameEl.style.fontSize = size + 'px';
         }
@@ -567,9 +1600,13 @@
       function applyLeader(payload) {
         const name = String(payload.name || payload.clanTag || payload.colorName || 'TEAM').trim().toUpperCase();
         const tag = String(payload.clanTag || name).trim().slice(0, 4).toUpperCase();
+        const subRaw = String(payload.subName || payload.fullName || payload.orgName || '').trim().toUpperCase();
+        const subLabel = subRaw || (payload.clanTag && String(payload.clanTag).trim().toUpperCase() !== name ? String(payload.clanTag).trim().toUpperCase() + ' ESPORTS' : 'TOP FRAGGERS');
         const kills = Math.max(0, Number(payload.elims ?? payload.kills ?? 0));
         nameEl.textContent = name;
+        if (evSubTextEl) evSubTextEl.textContent = subLabel;
         killsNumEl.textContent = String(kills);
+        killsNumEl.classList.toggle('is-wide', String(kills).length >= 3);
         logoFallbackEl.textContent = tag || 'KL';
 
         const url = resolveLogoUrl(payload.logo);
@@ -592,6 +1629,7 @@
 
       function hideNotification() {
         clearTimers();
+        stopVaLightning();
         if (!shellEl.classList.contains('is-visible')) return;
         shellEl.classList.remove('is-visible');
         shellEl.classList.add('is-exiting');
@@ -619,10 +1657,12 @@
         }
 
         clearTimers();
+        stopVaLightning();
         applyLeader(payload);
         shellEl.classList.remove('is-exiting');
         void shellEl.offsetWidth;
         shellEl.classList.add('is-visible');
+        scheduleVaLightning();
 
         hideTimer = setTimeout(function () {
           hideTimer = null;
@@ -714,6 +1754,7 @@
         fetchActiveAlert().then(function (body) {
           applyLeader(body?.leader || { name: 'FX ESPORTS', clanTag: 'FX', kills: 14, logo: '' });
           shellEl.classList.add('is-visible');
+          scheduleVaLightning();
         });
       } else {
         fetchActiveAlert();

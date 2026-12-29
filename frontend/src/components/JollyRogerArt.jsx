@@ -131,3 +131,41 @@ export function PirateCutlassesSvg({ className = 'w-5 h-4' }) {
     </svg>
   );
 }
+
+/**
+ * Deterministic rising pirate ember/ash motes rendered inside an SVG backdrop
+ * so existing SVG masks/viewBoxes clip them cleanly.
+ */
+export function JrEmberField({ width = 1428, height = 803, count = 24 }) {
+  const colors = ['#F5F2EC', '#9E1B1B', '#D97736'];
+  return (
+    <g className="jr-ember-layer" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => {
+        const seed = (i * 9301 + 49297) % 233280;
+        const r1 = seed / 233280;
+        const r2 = ((seed * 7 + 131) % 233280) / 233280;
+        const r3 = ((seed * 13 + 733) % 233280) / 233280;
+        const r4 = ((seed * 19 + 1901) % 233280) / 233280;
+        const dur = (7 + r3 * 8).toFixed(2);
+        const delay = (-(r4 * Number(dur))).toFixed(2);
+        return (
+          <circle
+            key={i}
+            className="jr-ember"
+            cx={Math.round(r1 * width)}
+            cy={Math.round(height + 10)}
+            r={(1.5 + r2 * 2.4).toFixed(1)}
+            fill={colors[i % colors.length]}
+            style={{
+              '--jr-dx': `${Math.round((r2 - 0.5) * 90)}px`,
+              '--jr-dy': `${-Math.round(height * (0.65 + r3 * 0.45))}px`,
+              '--jr-op': (0.28 + r2 * 0.44).toFixed(2),
+              animationDuration: `${dur}s`,
+              animationDelay: `${delay}s`
+            }}
+          />
+        );
+      })}
+    </g>
+  );
+}

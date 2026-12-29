@@ -932,6 +932,11 @@ export default function App() {
     );
   }
 
+  const hasHeaderFlag = designId !== 'theme-4-frost'
+    && designId !== 'valkyrie-aero'
+    && Array.isArray(squad.flagColors)
+    && squad.flagColors.length >= 2;
+
   return (
     <div
       className="spectator-card-wrap hb-card w-[500px] h-[420px] box-border flex flex-col bg-transparent transition-all duration-300 select-none overflow-visible"
@@ -940,8 +945,11 @@ export default function App() {
     >
       {/* Squad Header matching reference broadcast overlay */}
       <div ref={upperRef} className="spectator-upper relative h-[116px] w-full flex-shrink-0 z-[2] overflow-visible">
-        {/* Bottom Header Banner (spans full 500px width under the logo block) */}
-        <div ref={nameBarRef} className="team-name-bar hb-header-bar absolute left-0 right-0 bottom-0 h-[62px] ffws-header-bg overflow-hidden flex items-center justify-between pl-[142px] pr-[28px] z-[1]">
+        {/* Bottom Header Banner (full logo height so no empty notch remains above team name) */}
+        <div
+          ref={nameBarRef}
+          className={`team-name-bar hb-header-bar absolute left-0 right-0 bottom-0 h-[116px] ffws-header-bg overflow-hidden flex ${hasHeaderFlag ? 'items-end pb-[12px]' : 'items-center'} justify-between pl-[142px] pr-[28px] z-[1]`}
+        >
           <div className="absolute inset-0 ffws-header-flare pointer-events-none" />
           <div className="hb-header-sheen absolute top-0 left-[222px] right-0 h-[1.5px] bg-gradient-to-r from-white/75 via-purple-300/50 to-transparent pointer-events-none" />
 

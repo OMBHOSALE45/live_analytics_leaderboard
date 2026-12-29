@@ -1,5 +1,4 @@
 import React, { useEffect, useId, useState } from 'react';
-import { resolveBroadcastMediaUrl } from '../utils/broadcastThemes';
 import JollyRogerTacticalMap from './JollyRogerTacticalMap';
 
 function formatMMSS(sec) {
@@ -16,7 +15,6 @@ function formatMMSS(sec) {
  */
 export default function TacticalMapSplitPanel({
   tournament = null,
-  liveState = null,
   obsMode = false,
   designPresetId = ''
 }) {
@@ -48,14 +46,6 @@ export default function TacticalMapSplitPanel({
       clearInterval(poll);
     };
   }, []);
-
-  const sched = tournament?.schedule || {};
-  const fixtures = Array.isArray(sched.fixtures) ? sched.fixtures : [];
-  const activeFixture = fixtures.find((f) => f?.status === 'Live')
-    || fixtures.find((f) => f?.status === 'Next Up')
-    || fixtures[0]
-    || null;
-  const mapPhoto = resolveBroadcastMediaUrl(activeFixture?.mapPhoto);
 
   // Compute live zone countdown text
   let zoneStatusText = 'SAFE ZONE';
@@ -97,23 +87,11 @@ export default function TacticalMapSplitPanel({
     }
   }
 
-  // Alive teams for deployment dots (placed deterministically around map safe zone)
-  const teams = Array.isArray(liveState?.leaderboard) ? liveState.leaderboard : [];
-  const aliveTeams = teams.filter((t) => Number(t?.alive) > 0).slice(0, 12);
-  const deployCoords = [
-    [34, 30], [58, 28], [46, 52], [28, 56], [68, 50], [42, 74],
-    [76, 32], [22, 40], [60, 70], [82, 58], [30, 72], [50, 18]
-  ];
-
   const docDesign = typeof document !== 'undefined' ? (document.documentElement?.getAttribute('data-design') || '') : '';
   const activeDesign = String(designPresetId || docDesign || 'electric-volt').trim();
   if (activeDesign === 'jolly-roger') {
     return (
       <JollyRogerTacticalMap
-        mapPhoto={mapPhoto}
-        mapName={activeFixture?.mapName || 'Tactical Map'}
-        aliveTeams={aliveTeams}
-        deployCoords={deployCoords}
         zoneStatusText={zoneStatusText}
         zoneTimeText={zoneTimeText}
         obsMode={obsMode}
@@ -132,59 +110,8 @@ export default function TacticalMapSplitPanel({
       <div
         data-design="theme-4-frost"
         className="relative w-[1085px] h-[610px] overflow-hidden select-none box-border"
-        style={{ backgroundColor: obsMode ? 'transparent' : '#EBF8FF', fontFamily: FONT }}
+        style={{ backgroundColor: 'transparent', fontFamily: FONT }}
       >
-        {/* Left circular tactical map + live safe zone deployment pins */}
-        <div
-          className="absolute z-10 rounded-full overflow-hidden"
-          style={{
-            left: '2.8011%',
-            top: '16.1893%',
-            width: '37.8151%',
-            height: '67.2478%',
-            backgroundColor: '#0A2540'
-          }}
-        >
-          {mapPhoto ? (
-            <img src={mapPhoto} alt={activeFixture?.mapName || 'Tactical Map'} className="w-full h-full object-cover opacity-90" />
-          ) : (
-            <div
-              className="w-full h-full"
-              style={{ background: 'radial-gradient(circle at 50% 48%, #0077B6 0%, #023E8A 55%, #0A2540 100%)' }}
-            />
-          )}
-          <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-            <circle cx="50" cy="50" r="34" fill="none" stroke="#FFFFFF" strokeWidth="0.9" strokeOpacity="0.85" />
-            <circle cx="50" cy="50" r="21" fill="none" stroke="#48CAE4" strokeWidth="1" strokeDasharray="3 2" />
-            <circle cx="50" cy="50" r="10" fill="#48CAE4" fillOpacity="0.16" stroke="#48CAE4" strokeWidth="0.8" />
-            <line x1="30" y1="22" x2="50" y2="50" stroke="#48CAE4" strokeWidth="1" strokeDasharray="2 1.5" />
-          </svg>
-          {aliveTeams.map((t, i) => {
-            const [x, y] = deployCoords[i % deployCoords.length];
-            const tag = String(t.clanTag || t.name || `T${i + 1}`).slice(0, 4).toUpperCase();
-            return (
-              <div
-                key={t.id || tag}
-                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none"
-                style={{ left: `${x}%`, top: `${y}%` }}
-              >
-                <span
-                  className="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[7px] font-black text-white shadow"
-                  style={{ borderColor: t.color || '#48CAE4', backgroundColor: '#0A2540' }}
-                >
-                  {tag.slice(0, 2)}
-                </span>
-                <span
-                  className="px-1 text-[8px] font-bold uppercase text-white leading-tight mt-0.5 rounded-xs"
-                  style={{ backgroundColor: '#0A2540' }}
-                >
-                  {tag}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-
         {/* Preview hint inside right rounded feed cutout (hidden in OBS cutout mode) */}
         {!obsMode && (
           <div
@@ -274,60 +201,8 @@ export default function TacticalMapSplitPanel({
       <div
         data-design="valkyrie-aero"
         className="relative w-[1085px] h-[610px] overflow-hidden select-none box-border"
-        style={{ backgroundColor: obsMode ? 'transparent' : VA.bg }}
+        style={{ backgroundColor: 'transparent' }}
       >
-        {/* Left chamfered tactical map + live safe zone pins */}
-        <div
-          className="absolute z-10 overflow-hidden"
-          style={{
-            left: '2.8011%',
-            top: '16.1893%',
-            width: '40.2661%',
-            height: '67.2478%',
-            backgroundColor: VA.panel,
-            clipPath: 'polygon(0 0, 100% 0, 100% 88.8889%, 89.5652% 100%, 0 100%)'
-          }}
-        >
-          {mapPhoto ? (
-            <img src={mapPhoto} alt={activeFixture?.mapName || 'Tactical Map'} className="w-full h-full object-cover opacity-85" />
-          ) : (
-            <div
-              className="w-full h-full"
-              style={{ background: 'radial-gradient(circle at 50% 48%, #242b3c 0%, #141925 58%, #080a0f 100%)' }}
-            />
-          )}
-          <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-            <circle cx="50" cy="48" r="34" fill="none" stroke={VA.accent} strokeWidth="0.9" strokeOpacity="0.9" />
-            <circle cx="50" cy="48" r="21" fill="none" stroke={VA.silver} strokeWidth="1" strokeDasharray="3 2" />
-            <circle cx="50" cy="48" r="10" fill={VA.accent} fillOpacity="0.14" stroke={VA.accent} strokeWidth="0.8" />
-            <line x1="30" y1="22" x2="48" y2="46" stroke={VA.silver} strokeWidth="1" strokeDasharray="2 1.5" />
-          </svg>
-          {aliveTeams.map((t, i) => {
-            const [x, y] = deployCoords[i % deployCoords.length];
-            const tag = String(t.clanTag || t.name || `T${i + 1}`).slice(0, 4).toUpperCase();
-            return (
-              <div
-                key={t.id || tag}
-                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none"
-                style={{ left: `${x}%`, top: `${y}%` }}
-              >
-                <span
-                  className="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[7px] font-black text-white shadow"
-                  style={{ borderColor: t.color || VA.accent, backgroundColor: VA.bg }}
-                >
-                  {tag.slice(0, 2)}
-                </span>
-                <span
-                  className="px-1 text-[8px] font-bold uppercase text-white leading-tight mt-0.5 rounded-xs"
-                  style={{ backgroundColor: VA.bg }}
-                >
-                  {tag}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-
         {/* Preview hint inside right game feed (hidden in OBS cutout mode) */}
         {!obsMode && (
           <div
@@ -397,40 +272,46 @@ export default function TacticalMapSplitPanel({
   const frameStroke = isCelestial ? 'rgba(247,178,103,0.55)' : '#5b6172';
   const panelBorder = isCelestial ? 'rgba(247,178,103,0.48)' : 'rgba(255,255,255,0.22)';
   const tabTextColor = isCelestial ? '#140826' : '#141418';
-  const stageBgImage = isCelestial
-    ? `linear-gradient(${gridLine} 1px, transparent 1px), linear-gradient(90deg, ${gridLine} 1px, transparent 1px), linear-gradient(155deg, #27134d 0%, #0b0618 100%)`
-    : `linear-gradient(${gridLine} 1px, transparent 1px), linear-gradient(90deg, ${gridLine} 1px, transparent 1px)`;
-
-  // Right 16:9 transparent cutout window inside 1085x610 canvas
+  // Left map & right 16:9 transparent cutout windows inside 1085x610 canvas
+  const MAP_X = 26;
+  const MAP_Y = 120;
+  const MAP_W = 420;
+  const MAP_H = 396;
   const FEED_X = 468;
   const FEED_Y = 148;
   const FEED_W = 584;
   const FEED_H = 328;
-
-  const cutoutClipPath = obsMode
-    ? `polygon(evenodd, 0 0, 1085px 0, 1085px 610px, 0 610px, 0 0, ${FEED_X}px ${FEED_Y}px, ${FEED_X}px ${FEED_Y + FEED_H}px, ${FEED_X + FEED_W}px ${FEED_Y + FEED_H}px, ${FEED_X + FEED_W}px ${FEED_Y}px, ${FEED_X}px ${FEED_Y}px)`
-    : undefined;
 
   return (
     <div
       data-design={activeDesign}
       className="relative w-[1085px] h-[610px] overflow-hidden select-none box-border"
       style={{
-        backgroundColor: obsMode ? 'transparent' : bgSolid,
+        backgroundColor: 'transparent',
         fontFamily: "'Barlow Condensed', 'Inter', sans-serif"
       }}
     >
-      {/* Matte Dark Beveled Outer Frame (cutout hole leaves Right 16:9 game feed transparent in OBS) */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          backgroundColor: bgSolid,
-          backgroundImage: stageBgImage,
-          backgroundSize: isCelestial ? '42px 42px, 42px 42px, 100% 100%' : '42px 42px',
-          clipPath: cutoutClipPath
-        }}
-      >
+      {/* Matte Dark Beveled Outer Frame (SVG mask leaves Left map & Right 16:9 game feed transparent) */}
+      <div className="absolute inset-0 pointer-events-none">
         <svg viewBox="0 0 1085 610" className="w-full h-full" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id={`std-mf-bg-${uid}`} x1="0" y1="0" x2="1085" y2="610" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#27134d" />
+              <stop offset="100%" stopColor="#0b0618" />
+            </linearGradient>
+            <pattern id={`std-mf-grid-${uid}`} width="42" height="42" patternUnits="userSpaceOnUse">
+              <path d="M 42 0 L 0 0 0 42" fill="none" stroke={gridLine} strokeWidth="1" />
+            </pattern>
+            <mask id={`std-mf-hole-${uid}`}>
+              <rect width="1085" height="610" fill="#FFFFFF" />
+              <rect x={MAP_X} y={MAP_Y} width={MAP_W} height={MAP_H} fill="#000000" />
+              {obsMode && <rect x={FEED_X} y={FEED_Y} width={FEED_W} height={FEED_H} fill="#000000" />}
+            </mask>
+          </defs>
+          <g mask={`url(#std-mf-hole-${uid})`}>
+            <rect width="1085" height="610" fill={isCelestial ? `url(#std-mf-bg-${uid})` : bgSolid} />
+            <rect width="1085" height="610" fill={`url(#std-mf-grid-${uid})`} />
+          </g>
           <polyline points="0,78 0,26 26,0 1059,0 1085,26 1085,78" fill="none" stroke={frameStroke} strokeWidth="3" />
           <polyline points="0,532 0,584 26,610 1059,610 1085,584 1085,532" fill="none" stroke={frameStroke} strokeWidth="3" />
           {/* Top & Bottom Accent Trim Bars */}
@@ -448,7 +329,7 @@ export default function TacticalMapSplitPanel({
       {/* LEFT PANEL (~40%): MAP FEED */}
       <section className="absolute left-[26px] top-[92px] w-[420px] h-[458px] z-20 flex flex-col">
         <div
-          className="px-4 pr-7 py-1.5 w-fit font-esports font-black italic text-[17px] uppercase tracking-wider leading-none z-10"
+          className="h-[28px] px-4 pr-7 flex items-center w-fit font-esports font-black italic text-[17px] uppercase tracking-wider leading-none z-10"
           style={{
             backgroundColor: accent,
             color: tabTextColor,
@@ -460,55 +341,8 @@ export default function TacticalMapSplitPanel({
 
         <div
           className="relative flex-1 overflow-hidden"
-          style={{ backgroundColor: isCelestial ? '#1C0936' : '#1e1e24', border: `1px solid ${panelBorder}` }}
-        >
-          {mapPhoto ? (
-            <img src={mapPhoto} alt={activeFixture?.mapName || 'Tactical Map'} className="w-full h-full object-cover opacity-80" />
-          ) : (
-            <div
-              className="w-full h-full"
-              style={{
-                background: isCelestial
-                  ? 'radial-gradient(circle at 50% 48%, #3B1366 0%, #1C0936 58%, #07030F 100%)'
-                  : 'radial-gradient(circle at 50% 48%, #283548 0%, #192230 58%, #101520 100%)'
-              }}
-            />
-          )}
-
-          {/* Safe Zone Concentric Circles + Deployment Arrow */}
-          <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-            <circle cx="50" cy="48" r="34" fill="none" stroke={secondary} strokeWidth="0.9" strokeOpacity="0.9" />
-            <circle cx="50" cy="48" r="21" fill="none" stroke={accent} strokeWidth="1" strokeDasharray="3 2" />
-            <circle cx="50" cy="48" r="10" fill={accent} fillOpacity="0.12" stroke={accent} strokeWidth="0.8" />
-            <line x1="30" y1="22" x2="48" y2="46" stroke={accent} strokeWidth="1" strokeDasharray="2 1.5" />
-          </svg>
-
-          {/* Alive Team Deployment Pins */}
-          {aliveTeams.map((t, i) => {
-            const [x, y] = deployCoords[i % deployCoords.length];
-            const tag = String(t.clanTag || t.name || `T${i + 1}`).slice(0, 4).toUpperCase();
-            return (
-              <div
-                key={t.id || tag}
-                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none"
-                style={{ left: `${x}%`, top: `${y}%` }}
-              >
-                <span
-                  className="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[7px] font-black text-white shadow"
-                  style={{ borderColor: t.color || accent, backgroundColor: panelBg }}
-                >
-                  {tag.slice(0, 2)}
-                </span>
-                <span
-                  className="px-1 text-[8px] font-bold uppercase text-white leading-tight mt-0.5 rounded-xs"
-                  style={{ backgroundColor: panelBg }}
-                >
-                  {tag}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+          style={{ backgroundColor: 'transparent', border: `1px solid ${panelBorder}` }}
+        />
 
         {/* Bottom Safe Zone Ticker */}
         <div

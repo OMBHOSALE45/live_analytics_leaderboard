@@ -80,6 +80,27 @@
       fill: #1d52ff;
     }
 
+    .ev-elim-flame {
+      display: none;
+      position: absolute;
+      left: 50%;
+      top: 238px;
+      width: 1180px;
+      height: 162px;
+      transform: translateX(-50%);
+      object-fit: fill;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    html[data-design="electric-volt"] .elim-notif-shell.is-visible:not(.is-exiting) .ev-elim-flame.is-on {
+      display: block;
+      opacity: 1;
+      visibility: visible;
+    }
+
     *,
     *::before,
     *::after {
@@ -922,6 +943,9 @@
       <div class="team-name-area">
         <div id="team-name-text" class="elim-team-name">TEAM NAME</div>
       </div>
+
+      <!-- Electric Volt-only bottom flame wave -->
+      <img id="ev-elim-flame" class="ev-elim-flame" alt="" aria-hidden="true" />
     </div>
   </div>
 
@@ -939,9 +963,43 @@
       const logoImgEl = document.getElementById('team-logo-img');
       const logoFallbackEl = document.getElementById('team-logo-fallback');
       const teamNameEl = document.getElementById('team-name-text');
+      const evFlameEl = document.getElementById('ev-elim-flame');
 
       const DEFAULT_DISPLAY_MS = 3100;
       const MIN_GAP_MS = 3500;
+      const EV_FLAME_SRC = streamOrigin + '/overlays/ev_elim_flame.png';
+      let evFlameBlob = null;
+      let evFlameObjUrl = '';
+
+      if (window.location.protocol.startsWith('http') && typeof fetch === 'function') {
+        fetch(EV_FLAME_SRC, { cache: 'force-cache' })
+          .then(function (r) { return r.ok ? r.blob() : null; })
+          .then(function (blob) { if (blob) evFlameBlob = blob; })
+          .catch(function () { });
+      }
+
+      function stopEvFlame() {
+        if (!evFlameEl) return;
+        evFlameEl.classList.remove('is-on');
+        evFlameEl.removeAttribute('src');
+        if (evFlameObjUrl) {
+          try { URL.revokeObjectURL(evFlameObjUrl); } catch (_) { }
+          evFlameObjUrl = '';
+        }
+      }
+
+      function startEvFlame() {
+        stopEvFlame();
+        if (!evFlameEl) return;
+        if ((document.documentElement.getAttribute('data-design') || '') !== 'electric-volt') return;
+        if (evFlameBlob && typeof URL.createObjectURL === 'function') {
+          evFlameObjUrl = URL.createObjectURL(evFlameBlob);
+          evFlameEl.src = evFlameObjUrl;
+        } else {
+          evFlameEl.src = EV_FLAME_SRC + '?t=' + Date.now();
+        }
+        evFlameEl.classList.add('is-on');
+      }
       const wsOrigin = streamOrigin.replace(/^http/i, 'ws');
       const wsUrl = wsOrigin + '/ws' + keyQs + (keyQs ? '&' : '?') + 'subscribe=elimination,leaderboard,design';
       if (typeof window.__claimDesignChannel === 'function') window.__claimDesignChannel();
@@ -1033,6 +1091,7 @@
 
       function resetAllNotifications(nextEpoch) {
         clearAnimationTimers();
+        stopEvFlame();
         pendingQueue.length = 0;
         isPlaying = false;
         lastShownStartMs = 0;
@@ -1067,10 +1126,12 @@
         // Force reflow so repeat reveal sweep animation triggers reliably
         void shellEl.offsetWidth;
         shellEl.classList.add('is-visible');
+        startEvFlame();
 
         const displayMs = Math.max(1200, Math.min(4000, Number(next.remainingMs || next.displayMs || DEFAULT_DISPLAY_MS)));
         hideTimer = setTimeout(function () {
           hideTimer = null;
+          stopEvFlame();
           shellEl.classList.remove('is-visible');
           shellEl.classList.add('is-exiting');
           exitTimer = setTimeout(function () {
@@ -1220,6 +1281,7 @@
           .finally(function () {
             void shellEl.offsetWidth;
             shellEl.classList.add('is-visible');
+            startEvFlame();
           });
       }
 
