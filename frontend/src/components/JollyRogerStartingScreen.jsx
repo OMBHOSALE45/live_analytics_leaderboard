@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { resolveBroadcastMediaUrl } from '../utils/broadcastThemes';
 import { JrSkullEmblem } from './JollyRogerFinalPoster';
+import { JrEmberField } from './JollyRogerArt';
 
 const PLANK_ROWS = Array.from({ length: 10 }, (_, i) => i);
 
@@ -273,8 +274,10 @@ export default function JollyRogerStartingScreen({
               </g>
             );
           })}
+          {/* Rising embers masked away from the transparent OBS/video cutout */}
+          <JrEmberField width={1428} height={803} count={26} />
           {/* Torn-edge crimson outer frame around map preview */}
-          <path d="M696 162H1374L1364 269.4L1374 358.9L1368.0 448.4L1374 520H696L703.0 412.6L696 323.1L706 233.6Z" fill="#9E1B1B" stroke="#7C756D" strokeWidth="2" />
+          <path className="jr-ss-preview-frame" d="M696 162H1374L1364 269.4L1374 358.9L1368.0 448.4L1374 520H696L703.0 412.6L696 323.1L706 233.6Z" fill="#9E1B1B" stroke="#7C756D" strokeWidth="2" />
         </g>
 
         {/* Right Map Preview suspension chains (drawn behind day badge so text stays crisp) */}
@@ -288,7 +291,7 @@ export default function JollyRogerStartingScreen({
 
         {/* Outer dashed rope border & 4 corner crimson rivets */}
         <path d="M18 18H1410V785H18Z" fill="none" stroke="#7C756D" strokeWidth="10" />
-        <path d="M18 18H1410V785H18Z" fill="none" stroke="#181412" strokeWidth="10" strokeDasharray="4 11" />
+        <path className="jr-rope-dash" d="M18 18H1410V785H18Z" fill="none" stroke="#181412" strokeWidth="10" strokeDasharray="4 11" />
         {[
           [18, 18],
           [18, 785],
@@ -315,39 +318,47 @@ export default function JollyRogerStartingScreen({
         </text>
 
         {/* Top-right crimson swallowtail day/session badge */}
-        <path d={`M${dayPillX} 48H1382L1362 78L1382 108H${dayPillX}Z`} fill="#9E1B1B" stroke="#7C756D" strokeWidth="2" />
-        <text x={dayPillX + (dayPillW - 12) / 2} y="88" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize={dayPillText.length > 22 ? 22 : 28} fill="#F5F2EC" textAnchor="middle">
-          {dayPillText.slice(0, 28)}
-        </text>
+        <g className="jr-ss-daypill">
+          <path d={`M${dayPillX} 48H1382L1362 78L1382 108H${dayPillX}Z`} fill="#9E1B1B" stroke="#7C756D" strokeWidth="2" />
+          <text x={dayPillX + (dayPillW - 12) / 2} y="88" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize={dayPillText.length > 22 ? 22 : 28} fill="#F5F2EC" textAnchor="middle">
+            {dayPillText.slice(0, 28)}
+          </text>
+        </g>
 
-        {/* Left crimson hanging hero banner */}
-        <path d="M44 170H664V470L552.4 500L478.0 478L354.0 496L254.8 470L143.2 494L44 472Z" fill="#9E1B1B" stroke="#7C756D" strokeWidth="3" />
+        {/* Left crimson hanging hero banner (rod fixed, banner sways) */}
+        <g className="jr-ss-hero">
+          <path d="M44 170H664V470L552.4 500L478.0 478L354.0 496L254.8 470L143.2 494L44 472Z" fill="#9E1B1B" stroke="#7C756D" strokeWidth="3" />
+          <text x="354" y="292" fontFamily="Cinzel, serif" fontWeight="900" fontSize={headlineLine1.length > 8 ? 64 : 87} fill="#F5F2EC" textAnchor="middle">
+            {headlineLine1}
+          </text>
+          {headlineLine2 && (
+            <text x="354" y="388" fontFamily="Cinzel, serif" fontWeight="900" fontSize={headlineLine2.length > 14 ? 48 : 63} fill="#F5F2EC" textAnchor="middle">
+              {headlineLine2}
+            </text>
+          )}
+          <g className={`jr-ss-clock${isZero ? ' is-live' : ''}`}>
+            <path d={buildPlaquePath(clockX, 414, clockW, 40)} fill="#181412" stroke="#7C756D" strokeWidth="2" />
+            <text x="354" y="444" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="30" fill="#F5F2EC" textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {clockText}
+            </text>
+          </g>
+          {/* Top pirate skull hat emblem (matches starting_screen_pirate.svg verbatim) */}
+          <g className="jr-skull-anim" style={{ '--jr-d': '-0.6s' }}>
+            <g transform="translate(354 200) scale(0.48)" aria-hidden="true">
+              <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" strokeWidth="3" />
+              <circle cx="-13" cy="3" r="9" fill="#181412" />
+              <circle cx="13" cy="3" r="9" fill="#181412" />
+              <path d="M0 12L-5 22H5Z" fill="#181412" />
+              <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" strokeWidth="3" />
+              <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" strokeWidth="3" />
+              <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" strokeWidth="7" />
+              <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
+            </g>
+          </g>
+        </g>
         <path d="M30 170H678" fill="none" stroke="#7C756D" strokeWidth="12" />
         <circle cx="30" cy="170" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
         <circle cx="678" cy="170" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
-        <text x="354" y="292" fontFamily="Cinzel, serif" fontWeight="900" fontSize={headlineLine1.length > 8 ? 64 : 87} fill="#F5F2EC" textAnchor="middle">
-          {headlineLine1}
-        </text>
-        {headlineLine2 && (
-          <text x="354" y="388" fontFamily="Cinzel, serif" fontWeight="900" fontSize={headlineLine2.length > 14 ? 48 : 63} fill="#F5F2EC" textAnchor="middle">
-            {headlineLine2}
-          </text>
-        )}
-        <path d={buildPlaquePath(clockX, 414, clockW, 40)} fill="#181412" stroke="#7C756D" strokeWidth="2" />
-        <text x="354" y="444" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="30" fill="#F5F2EC" textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>
-          {clockText}
-        </text>
-        {/* Top pirate skull hat emblem (matches starting_screen_pirate.svg verbatim) */}
-        <g transform="translate(354 200) scale(0.48)" aria-hidden="true">
-          <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" strokeWidth="3" />
-          <circle cx="-13" cy="3" r="9" fill="#181412" />
-          <circle cx="13" cy="3" r="9" fill="#181412" />
-          <path d="M0 12L-5 22H5Z" fill="#181412" />
-          <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" strokeWidth="3" />
-          <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" strokeWidth="3" />
-          <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" strokeWidth="7" />
-          <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
-        </g>
 
         {/* Corner rivets around map preview frame */}
         {[
@@ -360,14 +371,16 @@ export default function JollyRogerStartingScreen({
         ))}
 
         {/* Bottom-left seam skull */}
-        <JrSkullEmblem x={696} y={505} scale={0.52} />
+        <g className="jr-skull-anim" style={{ '--jr-d': '-1.6s' }}>
+          <JrSkullEmblem x={696} y={505} scale={0.52} />
+        </g>
 
         {/* TODAY'S SCHEDULE heading + curved rope */}
         <text x="44" y="566" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="28" letterSpacing="4" fill="#F5F2EC" textAnchor="start">
           TODAY’S SCHEDULE
         </text>
         <path d="M30 590Q714 620 1398 590" fill="none" stroke="#7C756D" strokeWidth="10" />
-        <path d="M30 590Q714 620 1398 590" fill="none" stroke="#181412" strokeWidth="10" strokeDasharray="4 11" />
+        <path className="jr-rope-dash" d="M30 590Q714 620 1398 590" fill="none" stroke="#181412" strokeWidth="10" strokeDasharray="4 11" />
 
         {/* Hanging Schedule Cards */}
         {cardRows.map((g, i) => {
@@ -382,7 +395,15 @@ export default function JollyRogerStartingScreen({
           const topText = g.startTime ? `${g.label} • ${g.startTime}` : g.label;
 
           return (
-            <g key={g.key}>
+            <g
+              key={g.key}
+              className={`jr-ss-card${isActive ? ' is-active' : ''}`}
+              style={{
+                '--jr-d': `${(0.18 + i * 0.07).toFixed(2)}s`,
+                '--jr-sway-dur': `${(5.4 + (i % 3) * 0.55).toFixed(2)}s`,
+                '--jr-sway-deg': i % 2 === 0 ? '0.8deg' : '-0.8deg'
+              }}
+            >
               <ellipse cx={x0 + 40} cy="602" rx="3" ry="12" fill="none" stroke="#7C756D" strokeWidth="3" />
               <ellipse cx={x0 + 40} cy="620" rx="6" ry="12" fill="none" stroke="#7C756D" strokeWidth="3" />
               <ellipse cx={x1 - 38} cy="602" rx="3" ry="12" fill="none" stroke="#7C756D" strokeWidth="3" />

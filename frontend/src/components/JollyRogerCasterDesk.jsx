@@ -143,16 +143,24 @@ export default function JollyRogerCasterDesk({
         </defs>
 
         {/* Top wavy banner */}
-        <path d="M0 0H1045V66Q780 30 522 66T0 66Z" fill="#181412" />
-        <text x="522" y="39" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="36" letterSpacing="3" fill="#F5F2EC" textAnchor="middle">
-          CASTER DESK
-        </text>
-        <text x="14" y="28" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize={topEyebrowSize} letterSpacing="0" fill="#7C756D" textAnchor="start">
-          {topLabel}
-        </text>
-        <text x="1031" y="28" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize={topEyebrowSize} letterSpacing="0" fill="#7C756D" textAnchor="end">
-          {topLabel}
-        </text>
+        <g className="jr-cd-top">
+          <path d="M0 0H1045V66Q780 30 522 66T0 66Z" fill="#181412" />
+          <text x="522" y="39" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="36" letterSpacing="3" fill="#F5F2EC" textAnchor="middle">
+            CASTER DESK
+          </text>
+          <text x="14" y="28" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize={topEyebrowSize} letterSpacing="0" fill="#7C756D" textAnchor="start">
+            {topLabel}
+          </text>
+          <text x="1031" y="28" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize={topEyebrowSize} letterSpacing="0" fill="#7C756D" textAnchor="end">
+            {topLabel}
+          </text>
+          <g className="jr-skull-anim" style={{ '--jr-d': '0s' }}>
+            <JrSkullEmblem x={360} y={26} scale={0.24} />
+          </g>
+          <g className="jr-skull-anim" style={{ '--jr-d': '-1.8s' }}>
+            <JrSkullEmblem x={685} y={26} scale={0.24} />
+          </g>
+        </g>
 
         {/* Left & Right transparent torn-edge camera frames + riveted plaques */}
         {CAM_SLOTS.map((slot) => {
@@ -213,70 +221,78 @@ export default function JollyRogerCasterDesk({
               )}
 
               {/* Torn-edge crimson outer frame + steel inner frame (interior transparent) */}
-              <path d={slot.outerPath} fill="none" stroke="#9E1B1B" strokeWidth="10" />
-              <path d={slot.innerPath} fill="none" stroke="#7C756D" strokeWidth="2" />
+              <g className="jr-cd-frame" style={{ '--jr-d': `${slot.idx * 0.14}s` }}>
+                <path className="jr-cd-frame-outer" d={slot.outerPath} fill="none" stroke="#9E1B1B" strokeWidth="10" style={{ '--jr-d': `${-slot.idx * 1.6}s` }} />
+                <path d={slot.innerPath} fill="none" stroke="#7C756D" strokeWidth="2" />
+              </g>
 
               {/* Riveted cream caster name plaque */}
-              <path d={slot.plaquePath} fill="#F5F2EC" stroke="#7C756D" strokeWidth="2" />
-              <path d={slot.scratch1} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
-              <path d={slot.scratch2} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
-              <path d={slot.scratch3} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
-              <circle cx={slot.rivetLeft} cy="377" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
-              <circle cx={slot.rivetRight} cy="377" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
-              <circle cx={slot.rivetLeft} cy="401" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
-              <circle cx={slot.rivetRight} cy="401" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
-              <text
-                x={slot.cx}
-                y="399"
-                fontFamily="Barlow Condensed, sans-serif"
-                fontWeight="700"
-                fontSize={nameFontSize}
-                letterSpacing="0"
-                fill="#181412"
-                textAnchor="middle"
-              >
-                {displayName}
-              </text>
+              <g className="jr-cd-plaque" style={{ '--jr-d': `${0.2 + slot.idx * 0.14}s` }}>
+                <path d={slot.plaquePath} fill="#F5F2EC" stroke="#7C756D" strokeWidth="2" />
+                <path d={slot.scratch1} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+                <path d={slot.scratch2} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+                <path d={slot.scratch3} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+                <circle cx={slot.rivetLeft} cy="377" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                <circle cx={slot.rivetRight} cy="377" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                <circle cx={slot.rivetLeft} cy="401" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                <circle cx={slot.rivetRight} cy="401" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                <text
+                  x={slot.cx}
+                  y="399"
+                  fontFamily="Barlow Condensed, sans-serif"
+                  fontWeight="700"
+                  fontSize={nameFontSize}
+                  letterSpacing="0"
+                  fill="#181412"
+                  textAnchor="middle"
+                >
+                  {displayName}
+                </text>
 
-              {/* Crimson torn-edge @handle plaque */}
-              {data.handle && (
-                <g>
-                  <path d={buildHandlePath(slot.cx, data.handle)} fill="#9E1B1B" stroke="#7C756D" strokeWidth="2" />
-                  <text
-                    x={slot.cx}
-                    y="440"
-                    fontFamily="Barlow Condensed, sans-serif"
-                    fontWeight="700"
-                    fontSize={data.handle.length > 18 ? 16 : 20}
-                    letterSpacing="0"
-                    fill="#F5F2EC"
-                    textAnchor="middle"
-                  >
-                    {data.handle}
-                  </text>
-                </g>
-              )}
+                {/* Crimson torn-edge @handle plaque */}
+                {data.handle && (
+                  <g>
+                    <path d={buildHandlePath(slot.cx, data.handle)} fill="#9E1B1B" stroke="#7C756D" strokeWidth="2" />
+                    <text
+                      x={slot.cx}
+                      y="440"
+                      fontFamily="Barlow Condensed, sans-serif"
+                      fontWeight="700"
+                      fontSize={data.handle.length > 18 ? 16 : 20}
+                      letterSpacing="0"
+                      fill="#F5F2EC"
+                      textAnchor="middle"
+                    >
+                      {data.handle}
+                    </text>
+                  </g>
+                )}
+              </g>
             </g>
           );
         })}
 
         {/* Bottom wavy bar + rope + match ticker */}
-        <path d="M0 505Q260 462 522 500T1045 495V596H0Z" fill="#181412" />
-        <path d="M0 490Q522.5 514 1045 490" fill="none" stroke="#7C756D" strokeWidth="7" />
-        <path d="M0 490Q522.5 514 1045 490" fill="none" stroke="#181412" strokeWidth="7" strokeDasharray="3 9" />
-        <text x="522" y="544" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="40" letterSpacing="2" fill="#F5F2EC" textAnchor="middle">
-          {matchTicker}
-        </text>
-        <text x="522" y="578" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="20" letterSpacing="3" fill="#7C756D" textAnchor="middle">
-          UPCOMING: MATCH
-        </text>
-
-        {/* 5 pirate skull emblems matching caster_desk_pirate.svg exactly */}
-        <JrSkullEmblem x={360} y={26} scale={0.24} />
-        <JrSkullEmblem x={685} y={26} scale={0.24} />
-        <JrSkullEmblem x={522} y={455} scale={0.55} />
-        <JrSkullEmblem x={75} y={550} scale={0.42} />
-        <JrSkullEmblem x={970} y={550} scale={0.42} />
+        <g className="jr-cd-bottom">
+          <path d="M0 505Q260 462 522 500T1045 495V596H0Z" fill="#181412" />
+          <path d="M0 490Q522.5 514 1045 490" fill="none" stroke="#7C756D" strokeWidth="7" />
+          <path className="jr-rope-dash" d="M0 490Q522.5 514 1045 490" fill="none" stroke="#181412" strokeWidth="7" strokeDasharray="3 9" />
+          <text x="522" y="544" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="40" letterSpacing="2" fill="#F5F2EC" textAnchor="middle">
+            {matchTicker}
+          </text>
+          <text x="522" y="578" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="20" letterSpacing="3" fill="#7C756D" textAnchor="middle">
+            UPCOMING: MATCH
+          </text>
+          <g className="jr-skull-anim" style={{ '--jr-d': '-0.9s' }}>
+            <JrSkullEmblem x={522} y={455} scale={0.55} />
+          </g>
+          <g className="jr-skull-anim" style={{ '--jr-d': '-2.4s' }}>
+            <JrSkullEmblem x={75} y={550} scale={0.42} />
+          </g>
+          <g className="jr-skull-anim" style={{ '--jr-d': '-1.2s' }}>
+            <JrSkullEmblem x={970} y={550} scale={0.42} />
+          </g>
+        </g>
       </svg>
     </div>
   );

@@ -16,10 +16,6 @@ function buildRivetPlaquePath(x0, y0, w, h) {
  * when obsMode is true so OBS game capture renders cleanly behind the frame.
  */
 export default function JollyRogerTacticalMap({
-  mapPhoto = '',
-  mapName = 'Tactical Map',
-  aliveTeams = [],
-  deployCoords = [],
   zoneStatusText = 'SAFE ZONE',
   zoneTimeText = 'STANDBY',
   obsMode = false
@@ -34,58 +30,10 @@ export default function JollyRogerTacticalMap({
       data-design="jolly-roger"
       className="jolly-tactical-stage relative w-[1085px] h-[610px] overflow-hidden select-none box-border"
       style={{
-        backgroundColor: obsMode ? 'transparent' : '#181412',
+        backgroundColor: 'transparent',
         fontFamily: "'Barlow Condensed', sans-serif"
       }}
     >
-      {/* Left Circular Tactical Map + Safe Zone Rings + Live Deployment Pins */}
-      <div
-        className="absolute z-10 rounded-full overflow-hidden"
-        style={{
-          left: '6.4426%',
-          top: '29.1407%',
-          width: '34.1737%',
-          height: '60.7721%',
-          backgroundColor: '#181412'
-        }}
-      >
-        {mapPhoto ? (
-          <img src={mapPhoto} alt={mapName} className="w-full h-full object-cover opacity-90" />
-        ) : (
-          <div
-            className="w-full h-full"
-            style={{ background: 'radial-gradient(circle at 50% 48%, #471818 0%, #241614 58%, #181412 100%)' }}
-          />
-        )}
-        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-          <circle cx="50" cy="50" r="34" fill="none" stroke="#F5F2EC" strokeWidth="0.9" strokeOpacity="0.82" />
-          <circle cx="50" cy="50" r="21" fill="none" stroke="#ffe14d" strokeWidth="1" strokeDasharray="3 2" />
-          <circle cx="50" cy="50" r="10" fill="#ffe14d" fillOpacity="0.14" stroke="#ffe14d" strokeWidth="0.8" />
-          <line x1="30" y1="22" x2="50" y2="50" stroke="#ffe14d" strokeWidth="1" strokeDasharray="2 1.5" />
-        </svg>
-        {aliveTeams.map((t, i) => {
-          const [x, y] = deployCoords[i % deployCoords.length];
-          const tag = String(t.clanTag || t.name || `T${i + 1}`).slice(0, 4).toUpperCase();
-          return (
-            <div
-              key={t.id || tag}
-              className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center pointer-events-none"
-              style={{ left: `${x}%`, top: `${y}%` }}
-            >
-              <span
-                className="w-5 h-5 rounded-full border-2 flex items-center justify-center text-[7px] font-black text-[#F5F2EC] shadow"
-                style={{ borderColor: t.color || '#9E1B1B', backgroundColor: '#181412' }}
-              >
-                {tag.slice(0, 2)}
-              </span>
-              <span className="px-1 text-[8px] font-bold uppercase text-[#F5F2EC] leading-tight mt-0.5 bg-[#181412]/90">
-                {tag}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-
       {/* Preview hint inside right live feed frame (hidden in OBS cutout mode) */}
       {!obsMode && (
         <div
