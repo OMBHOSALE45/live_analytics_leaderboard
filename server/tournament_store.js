@@ -27,6 +27,7 @@ export const DESIGN_PRESETS = [
   {
     id: 'jolly-roger',
     name: 'Jolly Roger',
+    division: 'premium',
     tagline: 'Weathered Ship Planks, Riveted Steel, Crimson Flags & Pirate Crests',
     palette: ['#181412', '#9E1B1B', '#7C756D', '#F5F2EC'],
     fonts: 'Cinzel / Barlow Condensed'
@@ -34,6 +35,7 @@ export const DESIGN_PRESETS = [
   {
     id: 'samurai',
     name: 'Samurai Shogunate',
+    division: 'basic',
     tagline: 'Torii Crimson, Washi Parchment, Sumi-e Ink & Antique Brass',
     palette: ['#F5EBD5', '#9E1B1B', '#1B1412', '#D4AB4E'],
     fonts: 'Permanent Marker / Barlow Condensed'
@@ -41,6 +43,7 @@ export const DESIGN_PRESETS = [
   {
     id: 'theme-4-frost',
     name: 'Frost Ice Crystal',
+    division: 'premium',
     tagline: 'Translucent Ice Glass, Crystalline Cyan & Sharp Facets',
     palette: ['#EBF8FF', '#023E8A', '#0096C7', '#48CAE4'],
     fonts: 'Exo 2'
@@ -48,6 +51,7 @@ export const DESIGN_PRESETS = [
   {
     id: 'theme-8-celestial-amethyst',
     name: 'Celestial Amethyst 3D',
+    division: 'premium',
     tagline: 'Sculpted Astral Monolith, Peach-Gold & Glowing Amethyst',
     palette: ['#180E2E', '#7E22CE', '#B366FF', '#F7B267'],
     fonts: 'Cinzel Decorative / Plus Jakarta Sans'
@@ -55,6 +59,7 @@ export const DESIGN_PRESETS = [
   {
     id: 'theme-ff-old-winterlands',
     name: 'Winterlands Classic',
+    division: 'basic',
     tagline: 'Snow-Capped Navy, Festive Crimson Ribbons & Fairy Gold',
     palette: ['#0C1C30', '#D92638', '#6CE5FF', '#FFB703'],
     fonts: 'Oswald / Montserrat'
@@ -62,6 +67,7 @@ export const DESIGN_PRESETS = [
   {
     id: 'vice-city',
     name: 'Vice City Sunset 3D',
+    division: 'basic',
     tagline: 'Leonida Sunset Neon, Flamingo Pink, Ocean Aqua & Miami Skyline',
     palette: ['#1F0A3E', '#FF2E97', '#FF9A44', '#00F5D4'],
     fonts: 'Teko / Bebas Neue / Pacifico'
@@ -69,6 +75,7 @@ export const DESIGN_PRESETS = [
   {
     id: 'arctic-titanium',
     name: 'Arctic Titanium & Cryo Glass',
+    division: 'basic',
     tagline: 'Brushed Chrome Bevels, Cryo Cyan Energy & Frosted Navy Glass',
     palette: ['#0B1628', '#0284C7', '#38BDF8', '#E0F2FE'],
     fonts: 'Exo 2 / Rajdhani'
@@ -76,6 +83,7 @@ export const DESIGN_PRESETS = [
   {
     id: 'hyper-street',
     name: 'Hyper Street Neo-Tokyo',
+    division: 'basic',
     tagline: 'High-Voltage Magenta, Arcade Yellow Cuts & Brutalist Halftone Ink',
     palette: ['#140C29', '#FF2E63', '#FFE600', '#00F5D4'],
     fonts: 'Bungee / Chakra Petch / Teko'
@@ -83,6 +91,7 @@ export const DESIGN_PRESETS = [
   {
     id: 'electric-volt',
     name: 'Electric Volt',
+    division: 'premium',
     tagline: 'Matte Charcoal (#141418), Electric Yellow (#FFE500) & Royal Cobalt (#1D52FF)',
     palette: ['#141418', '#FFE500', '#1D52FF', '#FFFFFF'],
     fonts: 'Barlow Condensed / Inter'
@@ -90,6 +99,7 @@ export const DESIGN_PRESETS = [
   {
     id: 'valkyrie-aero',
     name: 'Valkyrie Aero',
+    division: 'premium',
     tagline: 'Carbon Micro-Weave, Razor Crimson Aero Slash & Precision Telemetry',
     palette: ['#0A0C12', '#E11D48', '#FF2A4B', '#F8FAFC'],
     fonts: 'Barlow Condensed / Chakra Petch'

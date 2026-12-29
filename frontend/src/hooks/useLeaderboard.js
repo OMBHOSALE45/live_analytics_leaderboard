@@ -340,6 +340,7 @@ export function useLeaderboard({ token = '' } = {}) {
       totalKills,
       squadsAlive
     },
+    applyServerState,
     refreshState: fetchMatchSnapshot
   };
 }

@@ -51,6 +51,7 @@ export default function AdminDashboard({
     setElimQueueState,
     killLeaderState,
     setKillLeaderState,
+    applyServerState,
     refreshState
   } = leaderboardState;
   const {
@@ -221,7 +222,14 @@ export default function AdminDashboard({
       if (res?.tournament && typeof applyTournamentPayload === 'function') {
         applyTournamentPayload(res.tournament);
       }
-      await refreshState();
+      if (res?.queueState && typeof setElimQueueState === 'function') {
+        setElimQueueState(res.queueState);
+      }
+      if (res?.state && typeof applyServerState === 'function') {
+        applyServerState(res.state);
+      } else {
+        await refreshState();
+      }
       notify('ok', okMsg);
     } catch (err) {
       notify('err', err?.message || 'Action failed');
@@ -241,7 +249,24 @@ export default function AdminDashboard({
       if (res?.queueState && typeof setElimQueueState === 'function') {
         setElimQueueState(res.queueState);
       }
-      if (okMsg) notify('ok', okMsg);
+      if (res?.state && typeof applyServerState === 'function') {
+        applyServerState(res.state);
+      }
+      if (res?.tournament && typeof applyTournamentPayload === 'function') {
+        applyTournamentPayload(res.tournament);
+      }
+      if (res?.action === 'enqueue' || (res?.action === 'toggle' && res?.alreadyQueued === false)) {
+        const teamLabel = body?.teamLabel || res?.colorName || 'Team';
+        if (res?.placementAlreadyLocked && res?.assignedPlacementRank) {
+          notify('ok', `${teamLabel}: Queued #${res.position} • Placement kept locked (#${res.assignedPlacementRank})`);
+        } else if (res?.assignedPlacementRank) {
+          notify('ok', `${teamLabel}: Queued #${res.position} • Assigned Pos #${res.assignedPlacementRank} (+${res.placementPoints ?? 0} pts)`);
+        } else {
+          notify('ok', `${teamLabel}: Queued #${res.position} (all 12 placements already assigned)`);
+        }
+      } else if (okMsg) {
+        notify('ok', okMsg);
+      }
     } catch (err) {
       notify('err', err?.message || 'Elimination queue action failed');
     } finally {
@@ -885,30 +910,25 @@ export default function AdminDashboard({
                     <div className="flex flex-wrap items-center gap-1.5 min-h-[28px]">
                       {queueItems.length === 0 ? (
                         <span className="text-xs text-purple-300/70 font-mono">
-                          Queue empty — click <strong className="text-amber-300">Queue Elim</strong> under a team slot in exact death order.
+                          Queue empty — click <strong className="text-amber-300">Queue Elim</strong> under a team slot in death order (auto-assigns #12 → #1 placement pts, never repeated or overwritten).
                         </span>
                       ) : (
                         queueItems.map((q) => (
-                          <button
+                          <span
                             key={q.colorName}
-                            type="button"
-                            disabled={Boolean(actionBusy)}
-                            onClick={() =>
-                              handleElimQueueAction(
-                                `elim-rm-${q.colorName}`,
-                                { action: 'remove', teamKey: q.colorName },
-                                `Removed ${q.name} from elimination queue`
-                              )
-                            }
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500/20 border border-amber-400/70 text-xs font-bold text-amber-100 hover:bg-red-950 hover:border-red-400 transition"
-                            title="Click to remove from queue"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500/20 border border-amber-400/70 text-xs font-bold text-amber-100 select-none"
+                            title="Locked dead — click Restore Alive on this team card to resurrect and unlock"
                           >
-                            <span className="font-esports font-black text-amber-300">#{q.queuePos}</span>
+                            <span className="font-esports font-black text-amber-300">Q#{q.queuePos}</span>
                             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: q.color || '#A49696' }} />
                             <span>{q.name}</span>
+                            {q.placementRank && (
+                              <span className="text-[10px] font-mono px-1 rounded bg-cyan-950/90 border border-cyan-500/50 text-cyan-200">
+                                #{q.placementRank} • {q.placementPoints ?? 0}P
+                              </span>
+                            )}
                             <span className="text-[10px] font-mono text-amber-200/90">({q.kills}K)</span>
-                            <span className="text-red-300 ml-0.5">×</span>
-                          </button>
+                          </span>
                         ))
                       )}
                       {activeElim && (
@@ -1011,8 +1031,9 @@ export default function AdminDashboard({
                     const ptsDelta = Number(ov.pointsDelta || 0);
                     const forcedDead = ov.forceDead === true;
                     const forcedAlive = ov.forceDead === false;
-                    const isAlive = (team.alive ?? 0) > 0;
                     const queuePos = queuePosByColor.get(String(team.colorName || '').toUpperCase()) || 0;
+                    const isLockedDead = forcedDead || queuePos > 0;
+                    const isAlive = !isLockedDead && (team.alive ?? 0) > 0;
                     const logoUrl = resolveTeamLogoUrl(team.logo || team.logoFile);
                     const availableOptions = FFWS_PLACEMENT_OPTIONS.filter(
                       (opt) => !assignedRanks.has(opt.rank) || assignedRanks.get(opt.rank) === team.colorName
@@ -1058,7 +1079,15 @@ export default function AdminDashboard({
                                 )}
                               </div>
                               <div className="text-[11px] text-purple-300/80 font-mono">
-                                Rank #{team.rank ?? idx + 1} • Vision: {team.visionKills ?? team.elims} kills • {team.visionAlive ?? team.alive}/4 alive
+                                {ov.placementRank ? (
+                                  <>
+                                    <span className="text-[#F6C33B] font-bold">Placement #{ov.placementRank}</span>
+                                    <span className="text-purple-400/80"> • Pts Rank #{team.rank ?? idx + 1}</span>
+                                  </>
+                                ) : (
+                                  <>Pts Rank #{team.rank ?? idx + 1}</>
+                                )}
+                                {' '}• Vision: {team.visionKills ?? team.elims} kills • {team.alive ?? 0}/4 alive
                                 {forcedDead && (
                                   <span className="ml-2 text-red-400 font-bold">[FORCE DEAD]</span>
                                 )}
@@ -1163,23 +1192,23 @@ export default function AdminDashboard({
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              disabled={Boolean(actionBusy)}
+                              disabled={Boolean(actionBusy) || isLockedDead}
                               onClick={() =>
                                 handleElimQueueAction(
                                   `q-elim-${team.colorName}`,
-                                  { teamKey: team.colorName, action: 'toggle' },
-                                  queuePos > 0
-                                    ? `${team.name}: Removed from dead-team elimination queue`
-                                    : `${team.name}: Queued for elimination notification (waits for dead scroll)`
+                                  { teamKey: team.colorName, teamLabel: team.name, action: 'enqueue' },
+                                  `${team.name}: Queued for elimination notification & marked DEAD`
                                 )
                               }
-                              className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition disabled:opacity-50 ${queuePos > 0
-                                  ? 'bg-amber-500 border-amber-200 text-[#1a1000] hover:bg-amber-400'
-                                  : 'bg-amber-950/75 border-amber-500/60 text-amber-200 hover:bg-amber-900/70'
+                              className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition disabled:opacity-50 disabled:cursor-not-allowed ${queuePos > 0
+                                  ? 'bg-amber-600/40 border-amber-400/70 text-amber-100'
+                                  : isLockedDead
+                                    ? 'bg-zinc-900 border-zinc-700 text-zinc-400'
+                                    : 'bg-amber-950/75 border-amber-500/60 text-amber-200 hover:bg-amber-900/70'
                                 }`}
-                              title={queuePos > 0 ? 'Queued for elimination notification — click to remove' : 'Add to FIFO dead-team elimination queue (fires when spectator scrolls to dead teams)'}
+                              title={isLockedDead ? 'Queue Elim locked while team is dead — click Restore Alive to re-enable' : 'Mark team dead, assign next placement rank, and add to FIFO elimination queue'}
                             >
-                              {queuePos > 0 ? `Queued #${queuePos} ×` : 'Queue Elim'}
+                              {queuePos > 0 ? `Queued #${queuePos}` : isLockedDead ? 'Dead (Locked)' : 'Queue Elim'}
                             </button>
 
                             <button

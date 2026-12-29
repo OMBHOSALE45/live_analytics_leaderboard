@@ -809,6 +809,38 @@ function resolveTeamFromStore(teamKey) {
   return store.teams.find((t) => String(t.colorName || '').trim().toUpperCase() === String(resolved || '').trim().toUpperCase()) || null;
 }
 
+function isTeamLockedDead(teamKeyOrColor) {
+  const team = resolveTeamFromStore(teamKeyOrColor);
+  const colKey = team
+    ? String(team.colorName || '').trim().toUpperCase()
+    : (typeof store._resolveOverrideKey === 'function'
+      ? store._resolveOverrideKey(teamKeyOrColor)
+      : String(teamKeyOrColor || '').trim().toUpperCase());
+  if (!colKey) return false;
+  if (store.adminOverrides?.[colKey]?.forceDead === true) return true;
+  if (store.manualEliminatedColors?.has?.(colKey)) return true;
+  return elimSession.manualQueue.some((q) => q.colorName === colKey && q.resetEpoch === store.resetEpoch);
+}
+
+function getAssignedPlacementRank(colKey) {
+  const key = String(colKey || '').trim().toUpperCase();
+  const ov = store.adminOverrides?.[key];
+  const r = Number(ov?.placementRank);
+  return (Number.isInteger(r) && r >= 1 && r <= 12) ? r : null;
+}
+
+function getNextAvailablePlacementRank() {
+  const taken = new Set();
+  for (const ov of Object.values(store.adminOverrides || {})) {
+    const r = Number(ov?.placementRank);
+    if (Number.isInteger(r) && r >= 1 && r <= 12) taken.add(r);
+  }
+  for (let r = 12; r >= 1; r--) {
+    if (!taken.has(r)) return r;
+  }
+  return null;
+}
+
 function getTeamLiveElimSnapshot(colKey, fallback = {}) {
   const key = String(colKey || '').trim().toUpperCase();
   const live = store.teams.find((t) => String(t.colorName || '').trim().toUpperCase() === key);
@@ -817,6 +849,8 @@ function getTeamLiveElimSnapshot(colKey, fallback = {}) {
   const clanTag = src.clanTag || fallback.clanTag || name.slice(0, 4).toUpperCase();
   const logo = resolveLogoForStandingsRow(name, clanTag, live || fallback);
   const kills = Number(src.elims ?? src.kills ?? fallback.kills ?? 0);
+  const lockedRank = getAssignedPlacementRank(key);
+  const placementPoints = Number(src.placementPoints ?? (lockedRank ? (store.pointsConfig?.placement?.[lockedRank] ?? 0) : 0));
   return {
     colorName: key,
     color: src.color || fallback.color || '#A49696',
@@ -826,7 +860,9 @@ function getTeamLiveElimSnapshot(colKey, fallback = {}) {
     kills,
     elims: kills,
     alive: Number(src.alive ?? 0),
-    placement: src.placement ?? src.rank ?? fallback.placement ?? null
+    placement: lockedRank ?? src.placement ?? src.rank ?? fallback.placement ?? null,
+    placementRank: lockedRank,
+    placementPoints
   };
 }
 
@@ -976,6 +1012,31 @@ function handleVisionEliminationTick(newlyEliminated = [], state = null) {
   enqueueTeamEliminations(newlyEliminated);
 }
 
+function emitForceDeadElimination(teamKeyOrColor, fallback = {}) {
+  const team = resolveTeamFromStore(teamKeyOrColor);
+  const colKey = team
+    ? String(team.colorName || '').trim().toUpperCase()
+    : String(teamKeyOrColor || '').trim().toUpperCase();
+  if (!colKey) return null;
+
+  // Remove from manual waiting queue if present so dead scroll never double-fires it later
+  const prevLen = elimSession.manualQueue.length;
+  elimSession.manualQueue = elimSession.manualQueue.filter(
+    (q) => !(q.colorName === colKey && q.resetEpoch === store.resetEpoch)
+  );
+  // Drain auto-queue entries for the same team so we don't duplicate
+  elimSession.queue = elimSession.queue.filter(
+    (q) => !(q.colorName === colKey && q.resetEpoch === store.resetEpoch)
+  );
+
+  const live = getTeamLiveElimSnapshot(colKey, team || fallback);
+  const payload = emitEliminationNotification({ ...live, trigger: 'force-dead' }, { forceReNotify: true });
+  if (elimSession.manualQueue.length !== prevLen) {
+    broadcastEliminationQueue();
+  }
+  return payload;
+}
+
 function enqueueManualElimination(teamKey) {
   const team = resolveTeamFromStore(teamKey);
   const colKey = team
@@ -983,12 +1044,34 @@ function enqueueManualElimination(teamKey) {
     : String(teamKey || '').trim().toUpperCase();
   if (!colKey) throw new Error('Invalid team key');
 
-  const existingIdx = elimSession.manualQueue.findIndex(
-    (q) => q.colorName === colKey && q.resetEpoch === store.resetEpoch
-  );
-  if (existingIdx !== -1) {
-    return { alreadyQueued: true, position: existingIdx + 1, colorName: colKey, queueState: getManualElimQueuePayload() };
+  // Once a team is queued/dead-locked, block re-queuing or modifying until Restore Alive is clicked
+  if (isTeamLockedDead(colKey)) {
+    const err = new Error(`${colKey} is dead and locked — click Restore Alive to resurrect`);
+    err.statusCode = 409;
+    throw err;
   }
+
+  const existingRank = getAssignedPlacementRank(colKey);
+
+  // Assign next available FFWS placement rank (#12 -> #1) strictly once per team;
+  // never repeat a rank held by another team and never overwrite an already-assigned team.
+  let assignedPlacementRank = existingRank;
+  let placementAlreadyLocked = existingRank !== null;
+  if (existingRank === null) {
+    const nextRank = getNextAvailablePlacementRank();
+    if (nextRank !== null) {
+      store.setPlacementOverride(colKey, nextRank);
+      assignedPlacementRank = nextRank;
+    }
+  }
+
+  // Immediately mark team FULLY DEAD in store (alive=0, eliminated=true, forceDead=true),
+  // then drain newlyEliminated so notification still waits for dead scroll (or Fire Next).
+  const statusRes = store.setTeamStatusOverride(colKey, true);
+  store.consumeNewlyEliminated();
+  const updatedState = statusRes.state;
+  broadcastState(updatedState);
+  writeLiveStateFiles(updatedState, true);
 
   const snap = getTeamLiveElimSnapshot(colKey, team || {});
   elimSession.manualQueue.push({
@@ -999,7 +1082,16 @@ function enqueueManualElimination(teamKey) {
   // Drop any stale auto-queue items so manual FIFO death order owns dispatch cleanly
   elimSession.queue = [];
   const queueState = broadcastEliminationQueue();
-  return { alreadyQueued: false, position: elimSession.manualQueue.length, colorName: colKey, queueState };
+  return {
+    alreadyQueued: false,
+    position: elimSession.manualQueue.length,
+    colorName: colKey,
+    assignedPlacementRank,
+    placementAlreadyLocked,
+    placementPoints: assignedPlacementRank !== null ? Number(store.pointsConfig?.placement?.[assignedPlacementRank] ?? 0) : null,
+    state: updatedState,
+    queueState
+  };
 }
 
 function removeManualElimination(teamKey) {
@@ -1007,6 +1099,11 @@ function removeManualElimination(teamKey) {
   const colKey = team
     ? String(team.colorName || '').trim().toUpperCase()
     : String(teamKey || '').trim().toUpperCase();
+  if (isTeamLockedDead(colKey)) {
+    const err = new Error(`${colKey} is dead and locked — click Restore Alive to resurrect`);
+    err.statusCode = 409;
+    throw err;
+  }
   const prevLen = elimSession.manualQueue.length;
   elimSession.manualQueue = elimSession.manualQueue.filter(
     (q) => !(q.colorName === colKey && q.resetEpoch === store.resetEpoch)
@@ -1928,9 +2025,17 @@ const server = http.createServer(async (req, res) => {
         const { teamKey, forceDead } = await readJsonBody(req);
         const result = store.setTeamStatusOverride(teamKey, Boolean(forceDead));
         broadcastState(result.state);
-        const newlyDead = store.consumeNewlyEliminated();
-        if (!elimSession.manualModeOnly && elimSession.manualQueue.length === 0) {
-          enqueueTeamEliminations(newlyDead);
+        store.consumeNewlyEliminated();
+        let queueState = null;
+        if (Boolean(forceDead)) {
+          emitForceDeadElimination(result.teamKey);
+          queueState = getManualElimQueuePayload();
+        } else {
+          // Resurrect: remove from waiting dead queue so it can never notify after being revived
+          elimSession.manualQueue = elimSession.manualQueue.filter(
+            (q) => !(q.colorName === result.teamKey && q.resetEpoch === store.resetEpoch)
+          );
+          queueState = broadcastEliminationQueue();
         }
         writeLiveStateFiles(result.state, true);
         await db.logAdminAudit({
@@ -1940,7 +2045,7 @@ const server = http.createServer(async (req, res) => {
           targetTeam: result.teamKey,
           payload: { forceDead: Boolean(forceDead), override: result.override }
         });
-        return sendJson(res, 200, { ok: true, teamKey: result.teamKey, override: result.override, state: result.state });
+        return sendJson(res, 200, { ok: true, teamKey: result.teamKey, override: result.override, state: result.state, queueState });
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
       }
@@ -2020,16 +2125,33 @@ const server = http.createServer(async (req, res) => {
           const exists = elimSession.manualQueue.some((q) => q.colorName === colKey && q.resetEpoch === store.resetEpoch);
           result = exists ? removeManualElimination(colKey) : enqueueManualElimination(colKey);
         }
+        let scheduleSync = null;
+        if (result?.state && Array.isArray(result.state.leaderboard)) {
+          scheduleSync = await tournamentStore.syncLiveWinnerFromTeams(result.state.leaderboard, store.teamNameMap);
+          if (scheduleSync?.changed) {
+            broadcastTournament(scheduleSync.state);
+          }
+        }
         await db.logAdminAudit({
           userId: auth.user.id,
           username: auth.user.username,
           action: `ELIM_QUEUE_${action.toUpperCase()}`,
           targetTeam: body.teamKey || body.colorName || null,
-          payload: { queuedCount: result.queueState?.queuedCount ?? elimSession.manualQueue.length, manualModeOnly: elimSession.manualModeOnly }
+          payload: {
+            queuedCount: result.queueState?.queuedCount ?? elimSession.manualQueue.length,
+            manualModeOnly: elimSession.manualModeOnly,
+            assignedPlacementRank: result.assignedPlacementRank ?? null,
+            placementAlreadyLocked: Boolean(result.placementAlreadyLocked)
+          }
         });
-        return sendJson(res, 200, { ok: true, action, ...result });
+        return sendJson(res, 200, {
+          ok: true,
+          action,
+          ...result,
+          ...(scheduleSync?.changed ? { tournament: scheduleSync.state, updatedFixture: scheduleSync.updatedFixture } : {})
+        });
       } catch (err) {
-        return sendJson(res, 400, { error: err.message });
+        return sendJson(res, err?.statusCode || 400, { error: err.message });
       }
     }
 
@@ -2345,10 +2467,8 @@ const server = http.createServer(async (req, res) => {
         const payload = await readJsonBody(req);
         const newState = store.eliminateTeam(payload);
         broadcastState(newState);
-        const newlyDead = store.consumeNewlyEliminated();
-        if (!elimSession.manualModeOnly && elimSession.manualQueue.length === 0) {
-          enqueueTeamEliminations(newlyDead);
-        }
+        store.consumeNewlyEliminated();
+        emitForceDeadElimination(payload.colorName || payload.color || payload.team || payload.teamId, payload);
         writeLiveStateFiles(newState, true);
         if (adminUser) {
           await db.logAdminAudit({
