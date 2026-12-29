@@ -100,7 +100,8 @@ const TARGET_OVERLAYS = [
   { label: 'Under-Map Ad', path: '/overlays/under_map_ad.html' },
   { label: 'Safe Zone HUD', path: '/overlays/zone_status.html' },
   { label: 'Game & Map Badge', path: '/overlays/game_badge.html' },
-  { label: 'Team Eliminated', path: '/overlays/team_eliminated.html', previewPath: '/overlays/team_eliminated.html?preview=1' }
+  { label: 'Team Eliminated', path: '/overlays/team_eliminated.html', previewPath: '/overlays/team_eliminated.html?preview=1' },
+  { label: 'Kill Leader', path: '/overlays/kill_leader.html', previewPath: '/overlays/kill_leader.html?preview=1' }
 ];
 
 export default function DesignSelectorTab({

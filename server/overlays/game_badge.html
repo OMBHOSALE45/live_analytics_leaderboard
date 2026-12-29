@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@600;700&family=Orbitron:wght@700;900&family=Saira+Condensed:wght@600;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@600;700&family=Cinzel:wght@900&family=Orbitron:wght@700;900&family=Saira+Condensed:wght@600;800&display=swap"
     rel="stylesheet" />
   <script src="/api/design/sync.js"></script>
   <style>
@@ -40,7 +40,9 @@
     }
 
     html[data-design="electric-volt"],
-    html[data-design="electric-volt"] body {
+    html[data-design="electric-volt"] body,
+    html[data-design="jolly-roger"],
+    html[data-design="jolly-roger"] body {
       width: var(--gb-w);
       height: var(--gb-h);
       overflow: hidden;
@@ -70,7 +72,8 @@
     html[data-design="electric-volt"] .gb-stage-celestial,
     html[data-design="theme-8-celestial-amethyst"] .gb-stage-celestial,
     html[data-design="valkyrie-aero"] .gb-stage-celestial,
-    html[data-design="theme-4-frost"] .gb-stage-celestial {
+    html[data-design="theme-4-frost"] .gb-stage-celestial,
+    html[data-design="jolly-roger"] .gb-stage-celestial {
       display: none;
     }
 
@@ -80,7 +83,8 @@
 
     .gb-stage-cel-new,
     .gb-stage-va,
-    .gb-stage-fr {
+    .gb-stage-fr,
+    .gb-stage-jr {
       display: none;
       position: relative;
       width: var(--gb-w);
@@ -92,13 +96,15 @@
 
     html[data-design="theme-8-celestial-amethyst"] .gb-stage-cel-new,
     html[data-design="valkyrie-aero"] .gb-stage-va,
-    html[data-design="theme-4-frost"] .gb-stage-fr {
+    html[data-design="theme-4-frost"] .gb-stage-fr,
+    html[data-design="jolly-roger"] .gb-stage-jr {
       display: block;
     }
 
     .gb-stage-cel-new svg,
     .gb-stage-va svg,
-    .gb-stage-fr svg {
+    .gb-stage-fr svg,
+    .gb-stage-jr svg {
       display: block;
       width: 100%;
       height: 100%;
@@ -643,6 +649,76 @@
     </svg>
   </div>
 
+  <!-- Jolly Roger Game Badge: exact game_badge_pirate.svg design -->
+  <div class="gb-stage gb-stage-jr" role="status" aria-label="Current Game and Map">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 270" preserveAspectRatio="xMidYMid meet">
+      <path d="M8 8H972L962 84.2L972 147.70000000000002L966.0 211.20000000000002L972 262H8L15.0 185.79999999999998L8 122.3L18 58.800000000000004Z" fill="#181412" stroke="#9E1B1B" stroke-width="8" />
+      <path d="M85.12 84.2h212.08" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+      <path d="M538.2 180.72h212.08" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+      <path d="M297.2 226.44h212.08" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+      <circle cx="24" cy="19" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+      <circle cx="956" cy="19" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+      <circle cx="24" cy="251" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+      <circle cx="956" cy="251" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+      <path d="M26 26H954L944 68.6L954 104.10000000000001L948.0 139.60000000000002L954 168H26L33.0 125.39999999999999L26 89.9L36 54.400000000000006Z" fill="#9E1B1B" stroke="#7C756D" stroke-width="2" />
+      <path d="M100.24 68.6h204.16" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+      <path d="M536.4000000000001 122.56h204.16" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+      <path d="M304.4 148.12h204.16" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+      <circle cx="42" cy="37" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+      <circle cx="938" cy="37" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+      <circle cx="42" cy="157" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+      <circle cx="938" cy="157" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+      <path d="M40 135Q490.0 159 940 135" fill="none" stroke="#7C756D" stroke-width="7" />
+      <path d="M40 135Q490.0 159 940 135" fill="none" stroke="#181412" stroke-width="7" stroke-dasharray="3 9" />
+      <text id="jr-gb-game-text" x="490" y="140" font-family="Cinzel" font-weight="900" font-size="86" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">GAME 1</text>
+      <circle cx="860" cy="97" r="48" fill="#F5F2EC" />
+      <path d="M836 80L860 120L884 80L860 96Z" fill="#181412" />
+      <text id="jr-gb-map-text" x="490" y="237" font-family="Cinzel" font-weight="900" font-size="45" letter-spacing="0" fill="#7C756D" text-anchor="middle">BERMUDA</text>
+      <circle cx="150" cy="218" r="8" fill="#9E1B1B" />
+      <circle cx="830" cy="218" r="8" fill="#9E1B1B" />
+      <g transform="translate(130 120) scale(0.8)">
+        <g transform="scale(1 1)">
+          <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+          <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+          <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+        </g>
+        <g transform="scale(-1 1)">
+          <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+          <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+          <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+        </g>
+        <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" />
+        <circle cx="-13" cy="3" r="9" fill="#181412" />
+        <circle cx="13" cy="3" r="9" fill="#181412" />
+        <path d="M0 12L-5 22H5Z" fill="#181412" />
+        <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" />
+        <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" />
+        <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" />
+        <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
+      </g>
+      <g transform="translate(860 190) scale(0.44)">
+        <g transform="scale(1 1)">
+          <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+          <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+          <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+        </g>
+        <g transform="scale(-1 1)">
+          <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+          <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+          <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+        </g>
+        <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" />
+        <circle cx="-13" cy="3" r="9" fill="#181412" />
+        <circle cx="13" cy="3" r="9" fill="#181412" />
+        <path d="M0 12L-5 22H5Z" fill="#181412" />
+        <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" />
+        <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" />
+        <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" />
+        <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
+      </g>
+    </svg>
+  </div>
+
   <!-- Electric Volt Game Badge (9.8:3 Interlocking Shape — Upper Yellow Sweep + Lower Dark Map Strip) -->
   <div class="gb-stage gb-stage-cv" role="status" aria-label="Current Game and Map">
     <svg class="gb-art-svg" viewBox="0 0 980 300" preserveAspectRatio="none" fill="none" aria-hidden="true">
@@ -773,6 +849,8 @@
       const vaMapEl = document.getElementById('va-gb-map-text');
       const frGameTextEl = document.getElementById('fr-gb-game-text');
       const frMapEl = document.getElementById('fr-gb-map-text');
+      const jrGameTextEl = document.getElementById('jr-gb-game-text');
+      const jrMapEl = document.getElementById('jr-gb-map-text');
 
       const DEFAULT_CREST_SVG =
         '<svg viewBox="0 0 64 72" width="44" height="50" fill="none" aria-hidden="true">' +
@@ -905,6 +983,16 @@
           const mLen = m.length;
           frMapEl.setAttribute('font-size', mLen > 12 ? '46' : (mLen > 9 ? '54' : '66'));
           frMapEl.setAttribute('letter-spacing', mLen > 12 ? '4' : (mLen > 9 ? '6' : '10'));
+        }
+        if (jrGameTextEl) {
+          const gLabel = wordOnly.slice(0, 6) + ' ' + Number(numStr);
+          jrGameTextEl.textContent = gLabel;
+          jrGameTextEl.setAttribute('font-size', gLabel.length > 8 ? '68' : (gLabel.length > 6 ? '86' : '86'));
+        }
+        if (jrMapEl) {
+          jrMapEl.textContent = m;
+          const mLen = m.length;
+          jrMapEl.setAttribute('font-size', mLen > 12 ? '34' : (mLen > 9 ? '42' : '45'));
         }
 
         if (logoRaw !== undefined) renderCrest(logoRaw);

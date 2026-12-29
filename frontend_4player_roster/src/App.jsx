@@ -205,6 +205,194 @@ function TeamLogoBadge({ team }) {
   );
 }
 
+function jrTornBarPath(x, y, w, h = 20) {
+  const x2 = x + w;
+  const rn = Math.min(2.4, w * 0.35);
+  const ln = Math.min(2.4, w * 0.35);
+  return `M${x} ${y}H${x2}L${(x2 - rn).toFixed(2)} ${(y + h * 0.3).toFixed(2)}L${x2} ${(y + h * 0.55).toFixed(2)}L${(x2 - rn * 0.6).toFixed(2)} ${(y + h * 0.8).toFixed(2)}L${x2} ${y + h}H${x}L${(x + ln * 0.7).toFixed(2)} ${(y + h * 0.7).toFixed(2)}L${x} ${(y + h * 0.45).toFixed(2)}L${(x + ln).toFixed(2)} ${(y + h * 0.2).toFixed(2)}Z`;
+}
+
+function JollyRogerSkull({ x, y }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(0.26)`} aria-hidden="true">
+      <g transform="scale(1 1)">
+        <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" strokeWidth="2" />
+        <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" strokeWidth="6" />
+        <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" strokeWidth="9" />
+      </g>
+      <g transform="scale(-1 1)">
+        <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" strokeWidth="2" />
+        <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" strokeWidth="6" />
+        <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" strokeWidth="9" />
+      </g>
+      <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" strokeWidth="3" />
+      <circle cx="-13" cy="3" r="9" fill="#181412" />
+      <circle cx="13" cy="3" r="9" fill="#181412" />
+      <path d="M0 12L-5 22H5Z" fill="#181412" />
+      <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" strokeWidth="3" />
+      <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" strokeWidth="3" />
+      <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" strokeWidth="7" />
+      <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
+    </g>
+  );
+}
+
+function JollyRogerTop4Card({ team, isFavorite, isExiting = false, cardIndex = 0, isLast = false }) {
+  const players = Array.isArray(team?.players) ? team.players : [];
+  const winPercent = isExiting ? 0 : Math.max(0, Math.min(100, Number(team?.winPercent ?? 0)));
+  const candidates = useMemo(() => buildLogoCandidates(team), [team]);
+  const [attemptIdx, setAttemptIdx] = useState(0);
+  const keyStr = `${team?.logo || ''}|${team?.clanTag || ''}|${team?.name || ''}`;
+  const [prevKey, setPrevKey] = useState(keyStr);
+  if (prevKey !== keyStr) {
+    setPrevKey(keyStr);
+    setAttemptIdx(0);
+  }
+  const activeUrl = attemptIdx < candidates.length ? candidates[attemptIdx] : null;
+  const tag = deriveShortTag(team);
+  const useLight = isFavorite && !isExiting;
+  const bodyFill = useLight ? '#F5F2EC' : '#181412';
+  const textFill = useLight ? '#181412' : '#F5F2EC';
+  const nameFont = useLight ? 'Cinzel, Barlow Condensed, serif' : 'Barlow Condensed, sans-serif';
+  const nameWeight = useLight ? 900 : 700;
+  const nameSize = useLight
+    ? (tag.length >= 5 ? 36 : tag.length === 4 ? 46 : 52)
+    : (tag.length >= 5 ? 50 : tag.length === 4 ? 62 : 70);
+  const fillScale = Math.max(0, Math.min(1, winPercent / 100));
+  const clipId = `jr-t4-logo-${cardIndex}`;
+  const winClipId = `jr-t4-win-${cardIndex}`;
+  const skullX = isLast ? 488 : 504;
+
+  return (
+    <article
+      className={`top4-card-transition relative shrink-0 select-none ${isExiting ? 'top4-card-eliminated' : ''}`}
+      style={{ width: '325px', height: '120px', zIndex: 40 - cardIndex }}
+      data-purpose="team-card"
+    >
+      <svg
+        viewBox="0 0 512 189"
+        width="325"
+        height="120"
+        style={{ display: 'block', overflow: 'visible' }}
+        aria-label={`${tag} Top 4 Card`}
+      >
+        <defs>
+          <clipPath id={clipId}>
+            <circle cx="94" cy="94" r="64" />
+          </clipPath>
+          <clipPath id={winClipId}>
+            <rect
+              x="351"
+              y="126"
+              width="132"
+              height="24"
+              style={{
+                transform: `scaleX(${fillScale})`,
+                transformOrigin: '351px 138px',
+                transition: 'transform 500ms ease-out',
+              }}
+            />
+          </clipPath>
+        </defs>
+        <path d="M6 6H506L496 59.1L506 103.35000000000001L500.0 147.6L506 183H6L13.0 129.89999999999998L6 85.65L16 41.4Z" fill={bodyFill} stroke="#9E1B1B" strokeWidth="5" />
+        <path d="M46.0 59.1h110.0" fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+        <path d="M281.0 126.36000000000001h110.0" fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+        <path d="M156.0 158.22h110.0" fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+        <circle cx="22" cy="17" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+        <circle cx="490" cy="17" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+        <circle cx="22" cy="172" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+        <circle cx="490" cy="172" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+        <circle cx="94" cy="94" r="66" fill="#181412" stroke="#7C756D" strokeWidth="2" />
+        {activeUrl ? (
+          <image
+            x="44.5"
+            y="44.5"
+            width="99"
+            height="99"
+            preserveAspectRatio="xMidYMid meet"
+            href={activeUrl}
+            clipPath={`url(#${clipId})`}
+            onError={() => setAttemptIdx((prev) => prev + 1)}
+          />
+        ) : (
+          <text
+            x="94"
+            y="108"
+            textAnchor="middle"
+            fill="#F5F2EC"
+            fontFamily="Barlow Condensed, sans-serif"
+            fontWeight="800"
+            fontSize={tag.length >= 4 ? 32 : 40}
+          >
+            {tag}
+          </text>
+        )}
+        <text
+          x="186"
+          y="82"
+          fontFamily={nameFont}
+          fontWeight={nameWeight}
+          fontSize={nameSize}
+          letterSpacing="0"
+          fill={textFill}
+          textAnchor="start"
+        >
+          {tag}
+        </text>
+        <path d="M186 100Q331.0 109 476 100" fill="none" stroke="#7C756D" strokeWidth="7" />
+        <path d="M186 100Q331.0 109 476 100" fill="none" stroke="#181412" strokeWidth="7" strokeDasharray="3 9" />
+        {[0, 1, 2, 3].map((idx) => {
+          const p = players[idx];
+          const cls = isExiting ? 'status-eliminated' : getTriangleClass(p);
+          const bx = 326 + idx * 40;
+          const badgeFill = cls === 'status-alive' ? '#7C756D' : cls === 'status-knocked' ? '#9E1B1B' : 'none';
+          return (
+            <path
+              key={idx}
+              className={cls === 'status-knocked' ? 'jr-status-knocked' : undefined}
+              d={`M${bx} 32H${bx + 30}L${bx + 24.96} 44.6L${bx + 30} 55.1L${bx + 26.976} 65.6L${bx + 30} 74H${bx}L${bx + 3.528} 61.4L${bx} 50.900000000000006L${bx + 5.04} 40.4Z`}
+              fill={badgeFill}
+              stroke="#9E1B1B"
+              strokeWidth="3"
+            >
+              <title>{isExiting ? 'Eliminated' : getTriangleLabel(p, idx)}</title>
+            </path>
+          );
+        })}
+        {isExiting ? (
+          <text
+            x="331"
+            y="153"
+            fontFamily="Barlow Condensed, sans-serif"
+            fontWeight="700"
+            fontSize="40"
+            letterSpacing="4"
+            fill="#9E1B1B"
+            textAnchor="middle"
+          >
+            ELIMINATED
+          </text>
+        ) : (
+          <>
+            <text x="188" y="153" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="34" letterSpacing="0" fill="#9E1B1B" textAnchor="start">WIN</text>
+            <text x="256" y="155" fontFamily="Barlow Condensed, sans-serif" fontWeight="700" fontSize="48" letterSpacing="0" fill={textFill} textAnchor="start">{winPercent}%</text>
+            <path d="M351 128H481L478.6 134.0L481 139.0L479.56 144.0L481 148H351L352.68 142.0L351 137.0L353.4 132.0Z" fill="none" stroke="#9E1B1B" strokeWidth="2" />
+            <g clipPath={`url(#${winClipId})`}>
+              <path
+                d={jrTornBarPath(351, 128, 130, 20)}
+                fill="#7C756D"
+                stroke="#7C756D"
+                strokeWidth="2"
+              />
+            </g>
+          </>
+        )}
+        <JollyRogerSkull x={skullX} y={150} />
+      </svg>
+    </article>
+  );
+}
+
 function TeamRosterCard({ team, isFavorite, isExiting = false }) {
   const players = Array.isArray(team?.players) ? team.players : [];
   const winPercent = isExiting ? 0 : Math.max(0, Math.min(100, Number(team?.winPercent ?? 0)));
@@ -349,7 +537,18 @@ function TeamRosterCard({ team, isFavorite, isExiting = false }) {
 export default function App() {
   const [liveData, setLiveData] = useState(null);
   const [exitingTeams, setExitingTeams] = useState({}); // key -> { team, untilMs }
+  const [designId, setDesignId] = useState(() => (
+    typeof document !== 'undefined' ? (document.documentElement.getAttribute('data-design') || '') : ''
+  ));
   const prevTop4Ref = useRef([]);
+
+  useEffect(() => {
+    const syncDesign = () => setDesignId(document.documentElement.getAttribute('data-design') || '');
+    syncDesign();
+    const mo = new MutationObserver(syncDesign);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-design'] });
+    return () => mo.disconnect();
+  }, []);
 
   const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const onlyFinal4 = params?.get('final4') === '1';
@@ -580,6 +779,7 @@ export default function App() {
   }
 
   const maxWinPct = Math.max(0, ...displayEntries.filter((e) => !e.isExiting).map((e) => Number(e.team.winPercent ?? 0)));
+  const isJollyRoger = designId === 'jolly-roger';
 
   return (
     <main
@@ -588,16 +788,31 @@ export default function App() {
     >
       <section
         aria-label="Remaining 4 Teams Squad Roster"
-        className="flex flex-nowrap items-center justify-center gap-6 w-[1300px] h-[120px] box-border overflow-hidden"
+        className={`flex flex-nowrap items-center justify-center ${isJollyRoger ? 'gap-0' : 'gap-6'} w-[1300px] h-[120px] box-border overflow-hidden`}
       >
-        {displayEntries.map(({ team, isExiting, key }) => (
-          <TeamRosterCard
-            key={key}
-            team={team}
-            isExiting={isExiting}
-            isFavorite={!isExiting && Number(team.winPercent ?? 0) === maxWinPct && maxWinPct > 0}
-          />
-        ))}
+        {displayEntries.map(({ team, isExiting, key }, idx) => {
+          const isFav = !isExiting && Number(team.winPercent ?? 0) === maxWinPct && maxWinPct > 0;
+          if (isJollyRoger) {
+            return (
+              <JollyRogerTop4Card
+                key={key}
+                team={team}
+                isExiting={isExiting}
+                isFavorite={isFav}
+                cardIndex={idx}
+                isLast={idx === displayEntries.length - 1}
+              />
+            );
+          }
+          return (
+            <TeamRosterCard
+              key={key}
+              team={team}
+              isExiting={isExiting}
+              isFavorite={isFav}
+            />
+          );
+        })}
       </section>
     </main>
   );

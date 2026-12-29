@@ -66,11 +66,14 @@ body,
 }
 
 @keyframes knocked-triangle-pulse {
-  0%, 100% {
+
+  0%,
+  100% {
     background-color: #ff4668;
     filter: drop-shadow(0 0 5px rgba(255, 70, 104, 0.6));
     transform: scale(1);
   }
+
   50% {
     background-color: #ff1f4b;
     filter: drop-shadow(0 0 10px rgba(255, 45, 85, 0.95));
@@ -82,6 +85,26 @@ body,
   background-color: #ff4668;
   filter: drop-shadow(0 0 6px rgba(255, 70, 104, 0.6));
   animation: knocked-triangle-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes jr-knocked-badge-pulse {
+
+  0%,
+  100% {
+    filter: drop-shadow(0 0 4px rgba(158, 27, 27, 0.65));
+    transform: scale(1);
+  }
+
+  50% {
+    filter: drop-shadow(0 0 10px rgba(232, 67, 58, 0.95));
+    transform: scale(1.08);
+  }
+}
+
+.jr-status-knocked {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jr-knocked-badge-pulse 0.9s ease-in-out infinite;
 }
 
 .status-eliminated {
@@ -98,11 +121,13 @@ body,
     filter: grayscale(0) brightness(1.1);
     transform: scale(1);
   }
+
   25% {
     opacity: 0.95;
     filter: grayscale(0.4) brightness(0.95);
     transform: scale(0.98);
   }
+
   100% {
     opacity: 0.28;
     filter: grayscale(1) brightness(0.65);

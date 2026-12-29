@@ -42,7 +42,17 @@ export default function AdminDashboard({
   tournamentState,
   onLogout
 }) {
-  const { teams, connected, matchInfo, lastSyncMs, refreshState } = leaderboardState;
+  const {
+    teams,
+    connected,
+    matchInfo,
+    lastSyncMs,
+    elimQueueState,
+    setElimQueueState,
+    killLeaderState,
+    setKillLeaderState,
+    refreshState
+  } = leaderboardState;
   const {
     tournament,
     zoneSession,
@@ -215,6 +225,51 @@ export default function AdminDashboard({
       notify('ok', okMsg);
     } catch (err) {
       notify('err', err?.message || 'Action failed');
+    } finally {
+      setActionBusy('');
+    }
+  };
+
+  const handleElimQueueAction = async (busyKey, body, okMsg) => {
+    setActionBusy(busyKey);
+    try {
+      const res = await adminApiFetch(
+        '/api/admin/elimination/queue',
+        { method: 'POST', body: JSON.stringify(body || {}) },
+        onLogout
+      );
+      if (res?.queueState && typeof setElimQueueState === 'function') {
+        setElimQueueState(res.queueState);
+      }
+      if (okMsg) notify('ok', okMsg);
+    } catch (err) {
+      notify('err', err?.message || 'Elimination queue action failed');
+    } finally {
+      setActionBusy('');
+    }
+  };
+
+  const handleKillLeaderAction = async (action = 'notify', teamKey = null) => {
+    setActionBusy(`kl-${action}`);
+    try {
+      const path = action === 'hide' ? '/api/admin/kill-leader/hide' : '/api/admin/kill-leader/notify';
+      const body = action === 'notify' && teamKey ? { teamKey } : {};
+      const res = await adminApiFetch(
+        path,
+        { method: 'POST', body: JSON.stringify(body) },
+        onLogout
+      );
+      if (res?.killLeader && typeof setKillLeaderState === 'function') {
+        setKillLeaderState(res.killLeader);
+      }
+      notify(
+        'ok',
+        action === 'hide'
+          ? 'Kill Leader notification hidden'
+          : `Kill Leader promoted on overlay: ${res?.active?.name || 'Leader'} (${res?.active?.kills ?? 0} kills)`
+      );
+    } catch (err) {
+      notify('err', err?.message || `Kill Leader ${action} failed`);
     } finally {
       setActionBusy('');
     }
@@ -523,6 +578,7 @@ export default function AdminDashboard({
               { label: 'Safe Zone HUD', path: '/overlays/zone_status.html' },
               { label: 'Game & Map Badge', path: '/overlays/game_badge.html' },
               { label: 'Team Eliminated', path: '/overlays/team_eliminated.html' },
+              { label: 'Kill Leader', path: '/overlays/kill_leader.html' },
               { label: 'Public Viewer', path: '/' }
             ].map((item) => (
               <button
@@ -741,9 +797,202 @@ export default function AdminDashboard({
               );
             })()}
 
+            {/* Dead-Team Elimination Queue & Always-Live Kill Leader Command Strip */}
+            {(() => {
+              const queueItems = Array.isArray(elimQueueState?.queue) ? elimQueueState.queue : [];
+              const manualModeOnly = Boolean(elimQueueState?.manualModeOnly);
+              const deadScrollActive = Boolean(elimQueueState?.deadScrollActive);
+              const activeElim = elimQueueState?.active || null;
+              const liveLeader = killLeaderState?.leader || [...teams].sort((a, b) => {
+                const dk = (b.elims ?? b.kills ?? 0) - (a.elims ?? a.kills ?? 0);
+                if (dk !== 0) return dk;
+                return (b.killSeq ?? 0) - (a.killSeq ?? 0);
+              })[0] || null;
+              const leaderKills = Number(liveLeader?.elims ?? liveLeader?.kills ?? 0);
+              const leaderLogo = resolveTeamLogoUrl(liveLeader?.logo || liveLeader?.logoFile);
+              const klActive = Boolean(killLeaderState?.active);
+
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                  {/* Dead-Team Elimination Queue */}
+                  <div className="bg-[#170922]/95 border border-red-700/50 rounded-md px-3.5 py-3 flex flex-col gap-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-esports font-black text-base uppercase tracking-wider text-red-300">
+                          Dead Team Elim Queue ({queueItems.length})
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${deadScrollActive
+                            ? 'bg-emerald-950/90 border border-emerald-500/60 text-emerald-300'
+                            : 'bg-black/40 border border-purple-800/60 text-purple-300/80'
+                          }`}
+                        >
+                          {deadScrollActive ? 'Dead Scroll Active' : 'Waiting for Dead Scroll'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[11px]">
+                        <button
+                          type="button"
+                          disabled={Boolean(actionBusy)}
+                          onClick={() =>
+                            handleElimQueueAction(
+                              'elim-mode',
+                              { action: 'mode', manualModeOnly: !manualModeOnly },
+                              !manualModeOnly
+                                ? 'Elim Mode: MANUAL QUEUE ONLY (no auto-random eliminations)'
+                                : 'Elim Mode: AUTO (manual queue still takes priority when non-empty)'
+                            )
+                          }
+                          className={`px-2 py-1 rounded font-bold uppercase border transition ${manualModeOnly
+                            ? 'bg-amber-500 border-amber-300 text-[#1a1000]'
+                            : 'bg-black/40 border-purple-700/70 text-purple-200 hover:border-amber-400'
+                          }`}
+                          title="Toggle whether Vision can auto-fire unqueued dead teams"
+                        >
+                          {manualModeOnly ? 'Mode: Queue Only' : 'Mode: Auto + Queue'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={Boolean(actionBusy) || queueItems.length === 0}
+                          onClick={() =>
+                            handleElimQueueAction(
+                              'elim-fire-next',
+                              { action: 'fire-next' },
+                              `Dispatched ${queueItems[0]?.name || 'next queued team'} to Eliminated overlay`
+                            )
+                          }
+                          className="px-2.5 py-1 rounded font-black uppercase bg-red-600 hover:bg-red-500 border border-red-300/60 text-white transition disabled:opacity-40"
+                        >
+                          Fire Next
+                        </button>
+                        <button
+                          type="button"
+                          disabled={Boolean(actionBusy) || queueItems.length === 0}
+                          onClick={() =>
+                            handleElimQueueAction(
+                              'elim-clear',
+                              { action: 'clear' },
+                              'Cleared dead-team elimination queue'
+                            )
+                          }
+                          className="px-2 py-1 rounded font-bold uppercase bg-black/40 hover:bg-red-950 border border-red-900/70 text-red-300 transition disabled:opacity-40"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 min-h-[28px]">
+                      {queueItems.length === 0 ? (
+                        <span className="text-xs text-purple-300/70 font-mono">
+                          Queue empty — click <strong className="text-amber-300">Queue Elim</strong> under a team slot in exact death order.
+                        </span>
+                      ) : (
+                        queueItems.map((q) => (
+                          <button
+                            key={q.colorName}
+                            type="button"
+                            disabled={Boolean(actionBusy)}
+                            onClick={() =>
+                              handleElimQueueAction(
+                                `elim-rm-${q.colorName}`,
+                                { action: 'remove', teamKey: q.colorName },
+                                `Removed ${q.name} from elimination queue`
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500/20 border border-amber-400/70 text-xs font-bold text-amber-100 hover:bg-red-950 hover:border-red-400 transition"
+                            title="Click to remove from queue"
+                          >
+                            <span className="font-esports font-black text-amber-300">#{q.queuePos}</span>
+                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: q.color || '#A49696' }} />
+                            <span>{q.name}</span>
+                            <span className="text-[10px] font-mono text-amber-200/90">({q.kills}K)</span>
+                            <span className="text-red-300 ml-0.5">×</span>
+                          </button>
+                        ))
+                      )}
+                      {activeElim && (
+                        <span className="ml-auto px-2 py-0.5 rounded bg-red-600/30 border border-red-400/70 text-[11px] font-mono text-red-100">
+                          Showing: <strong>{activeElim.name}</strong> ({activeElim.kills ?? activeElim.elims ?? 0}K)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Always-Live Kill Leader + Manual Notification Trigger */}
+                  <div className="bg-[#181208]/95 border border-[#F6C33B]/50 rounded-md px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-11 h-11 rounded-full bg-black/50 border-2 border-[#F6C33B] flex items-center justify-center overflow-hidden flex-shrink-0">
+                        {leaderLogo ? (
+                          <img
+                            src={leaderLogo}
+                            alt={liveLeader?.name || 'Kill Leader'}
+                            className="w-9 h-9 object-contain"
+                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          />
+                        ) : (
+                          <span className="font-esports font-black text-sm text-[#F6C33B]">
+                            {(liveLeader?.clanTag || liveLeader?.name || 'KL').slice(0, 3).toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#F6C33B]">
+                            Live Kill Leader (Always Tracked)
+                          </span>
+                          {klActive && (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/70 text-[9px] font-mono font-bold uppercase text-emerald-300">
+                              On Air
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full flex-shrink-0 border border-white/30"
+                            style={{ backgroundColor: liveLeader?.color || '#F6C33B' }}
+                          />
+                          <span className="font-esports font-black text-xl uppercase text-white truncate">
+                            {liveLeader?.name || 'Awaiting Teams'}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-[#F6C33B]/20 border border-[#F6C33B]/60 font-esports font-black text-base text-[#F6C33B] tabular-nums">
+                            {leaderKills} KILLS
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={Boolean(actionBusy) || !liveLeader}
+                        onClick={() => handleKillLeaderAction('notify')}
+                        className="px-3.5 py-2 rounded font-esports font-black text-sm uppercase tracking-wider bg-gradient-to-r from-[#F6C33B] to-[#f59e0b] text-[#1a1000] hover:brightness-110 shadow-md transition disabled:opacity-45"
+                      >
+                        {actionBusy === 'kl-notify' ? 'Promoting...' : 'Notify Kill Leader'}
+                      </button>
+                      {klActive && (
+                        <button
+                          type="button"
+                          disabled={Boolean(actionBusy)}
+                          onClick={() => handleKillLeaderAction('hide')}
+                          className="px-2.5 py-2 rounded text-xs font-bold uppercase bg-black/50 border border-amber-500/50 text-amber-200 hover:bg-amber-950 transition"
+                        >
+                          Hide
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {(() => {
                 const assignedRanks = new Map();
+                const queuePosByColor = new Map();
+                (Array.isArray(elimQueueState?.queue) ? elimQueueState.queue : []).forEach((q, qIdx) => {
+                  if (q?.colorName) queuePosByColor.set(String(q.colorName).toUpperCase(), q.queuePos || qIdx + 1);
+                });
                 teams.forEach((item) => {
                   const r = Number(item?.adminOverrides?.placementRank || 0);
                   if (r >= 1 && r <= 12 && item?.colorName) {
@@ -763,6 +1012,7 @@ export default function AdminDashboard({
                     const forcedDead = ov.forceDead === true;
                     const forcedAlive = ov.forceDead === false;
                     const isAlive = (team.alive ?? 0) > 0;
+                    const queuePos = queuePosByColor.get(String(team.colorName || '').toUpperCase()) || 0;
                     const logoUrl = resolveTeamLogoUrl(team.logo || team.logoFile);
                     const availableOptions = FFWS_PLACEMENT_OPTIONS.filter(
                       (opt) => !assignedRanks.has(opt.rank) || assignedRanks.get(opt.rank) === team.colorName
@@ -909,24 +1159,47 @@ export default function AdminDashboard({
                             </select>
                           </div>
 
-                          {/* Dead / Restore status toggle */}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              runLiveAction(
-                                `status-${team.colorName}`,
-                                '/api/admin/status',
-                                { teamKey: team.colorName, forceDead: isAlive },
-                                `${team.name}: ${isAlive ? 'Marked DEAD' : 'Restored ALIVE'}`
-                              )
-                            }
-                            className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition ${isAlive
-                                ? 'bg-red-950/80 border-red-500/60 text-red-200 hover:bg-red-900'
-                                : 'bg-emerald-950/80 border-emerald-500/60 text-emerald-200 hover:bg-emerald-900'
-                              }`}
-                          >
-                            {isAlive ? 'Mark Dead' : 'Restore Alive'}
-                          </button>
+                          {/* Dead-Team Queue & Dead / Restore status buttons */}
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={Boolean(actionBusy)}
+                              onClick={() =>
+                                handleElimQueueAction(
+                                  `q-elim-${team.colorName}`,
+                                  { teamKey: team.colorName, action: 'toggle' },
+                                  queuePos > 0
+                                    ? `${team.name}: Removed from dead-team elimination queue`
+                                    : `${team.name}: Queued for elimination notification (waits for dead scroll)`
+                                )
+                              }
+                              className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition disabled:opacity-50 ${queuePos > 0
+                                  ? 'bg-amber-500 border-amber-200 text-[#1a1000] hover:bg-amber-400'
+                                  : 'bg-amber-950/75 border-amber-500/60 text-amber-200 hover:bg-amber-900/70'
+                                }`}
+                              title={queuePos > 0 ? 'Queued for elimination notification — click to remove' : 'Add to FIFO dead-team elimination queue (fires when spectator scrolls to dead teams)'}
+                            >
+                              {queuePos > 0 ? `Queued #${queuePos} ×` : 'Queue Elim'}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                runLiveAction(
+                                  `status-${team.colorName}`,
+                                  '/api/admin/status',
+                                  { teamKey: team.colorName, forceDead: isAlive },
+                                  `${team.name}: ${isAlive ? 'Marked DEAD' : 'Restored ALIVE'}`
+                                )
+                              }
+                              className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition ${isAlive
+                                  ? 'bg-red-950/80 border-red-500/60 text-red-200 hover:bg-red-900'
+                                  : 'bg-emerald-950/80 border-emerald-500/60 text-emerald-200 hover:bg-emerald-900'
+                                }`}
+                            >
+                              {isAlive ? 'Mark Dead' : 'Restore Alive'}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     );

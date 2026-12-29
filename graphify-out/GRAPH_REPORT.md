@@ -1,17 +1,17 @@
-# Graph Report - live_analytics_leaderboard  (2026-12-26)
+# Graph Report - live_analytics_leaderboard  (2026-12-28)
 
 ## Corpus Check
-- 131 files · ~197,054 words
+- 149 files · ~300,791 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 38 file(s) not represented in the graph (top: .css 28, (none) 4, .bat 4)
 
 ## Summary
-- 1437 nodes · 3089 edges · 81 communities (51 shown, 30 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 121 edges (avg confidence: 0.86)
+- 1561 nodes · 3473 edges · 78 communities (49 shown, 29 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 122 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `15168769`
+- Built from commit: `b36887c2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -24,51 +24,50 @@
 - WeaponTrackerMixin
 - Stage 4: OCR & Roster-Constrained Fuzzy Matching
 - server.js
-- ref_react
+- db/index.js
 - DarkMasker
 - SQLite Kill Event Ledger
 - ThreadedScoreboardDetector
-- JollyRogerSchedulePoster.jsx
+- server
 - SpectatorHudMixin
 - TournamentStore
-- ArmorTrackerMixin
-- frontend/src/App.jsx
-- server
+- JollyRogerFinalPoster.jsx
+- ref_react
+- tournamentMeta.js
 - React SVG Brand Asset
 - Vite SVG Brand Asset
-- StreamStartsActionPanel.jsx
+- StreamStartsPanel.jsx
 - Free Fire World Series Live Standings HTML Entrypoint
 - HP Tracker Python Dependencies (opencv-python, numpy)
 - React + Vite
 - frontend_4player_roster/package.json
-- BroadcastHub
+- main.py
 - frontend_4player_roster/src/App.jsx
-- SamuraiFinalPoster.jsx
+- resolveStandingsLogo
 - ndarray
 - SimulatedSpectatorFeed
-- calibrate_window.py
+- frontend_team_table/src/App.jsx
 - scoreboard_detector.py
-- OverlayDrawMixin
+- ArmorTrackerMixin
 - Implementation Plan: Multi-Admin Auth (MySQL), Live Admin Panel & Tailscale Funnel Architecture
+- os
 - cv2
-- SupabaseDataStore
 - 48 Difficult Free Fire (FF) Player Names — 12 Teams
 - ._select_roi_fitted
 - theme-ff-old-winterlands/02-scoreboard/script.js
-- run_live_scoreboard
+- ref_react
 - Free Fire World Series (FFWS) Official Points System
 - HPTrackerPipeline
 - theme-ff-old-winterlands/04-killfeed-highlight/script.js
 - handleWsUpgrade
-- DirectWindowCapture
+- calibrate_window.py
 - TemporalFilter
 - React + Vite
-- pipeline.py
-- resolveStandingsLogo
-- BadgeColorEngine
+- BroadcastHub
+- .reload_config
+- GameSchedulePoster.jsx
 - import_roster.py
-- main.py
-- scoreboard_store.js
+- ._crop_badge_interior
 - theme-4-frost/02-scoreboard/script.js
 - theme-4-frost/03-player-card/script.js
 - theme-4-frost/04-killfeed-highlight/script.js
@@ -78,33 +77,31 @@
 - theme-ff-old-winterlands/01-match-intro/script.js
 - theme-ff-old-winterlands/03-player-card/script.js
 - theme-ff-old-winterlands/05-results-mvp/script.js
-- server/package.json
-- TemporalFilter
+- DirectWindowCapture
 - theme-4-frost/01-match-intro/script.js
 - theme-4-frost/05-results-mvp/script.js
 - theme-8-celestial-amethyst/01-match-intro/script.js
 - theme-8-celestial-amethyst/05-results-mvp/script.js
 - design_sync.js
-- tournamentMeta.js
+- .process_frame
 - ChangeGatedDetector
-- db/index.js
-- BarAnalyzer
-- AdminDashboard.jsx
-- SlotFilter
-- select_roi_fitted
-- LeaderboardCard.jsx
+- JollyRogerSchedulePoster.jsx
+- hp_pipeline.py
+- ref_react
+- SamuraiFinalPoster.jsx
+- OverlayDrawMixin
 
 ## God Nodes (most connected - your core abstractions)
-1. `server` - 48 edges
+1. `server` - 59 edges
 2. `HPTrackerPipeline` - 43 edges
-3. `resolveStandingsLogo()` - 35 edges
+3. `resolveStandingsLogo()` - 43 edges
 4. `ScoreboardStore` - 31 edges
-5. `ThreadedScoreboardDetector` - 29 edges
-6. `adminApiFetch()` - 24 edges
-7. `TournamentStore` - 22 edges
-8. `WeaponTrackerMixin` - 22 edges
-9. `DarkMasker` - 22 edges
-10. `SpectatorHudMixin` - 21 edges
+5. `resolveTournamentBrand()` - 31 edges
+6. `ThreadedScoreboardDetector` - 29 edges
+7. `adminApiFetch()` - 26 edges
+8. `resolveTournamentSubtitle()` - 24 edges
+9. `TournamentStore` - 22 edges
+10. `WeaponTrackerMixin` - 22 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Phase 2: Two-Layer State Merge & Instant SSE Broadcast` --references--> `broadcastState()`  [INFERRED]
@@ -113,9 +110,9 @@
   vision-engine/calibrate_window.py → hp_tracker/core/hp_pipeline.py
 - `_calibrate_hp()` --uses--> `HPTrackerPipeline`  [INFERRED]
   vision-engine/calibrate_window.py → hp_tracker/core/hp_pipeline.py
-- `_draw_calibration_preview()` --uses--> `HPTrackerPipeline`  [INFERRED]
-  vision-engine/calibrate_window.py → hp_tracker/core/hp_pipeline.py
 - `_sync_roi_keys()` --uses--> `HPTrackerPipeline`  [INFERRED]
+  vision-engine/calibrate_window.py → hp_tracker/core/hp_pipeline.py
+- `_draw_calibration_preview()` --uses--> `HPTrackerPipeline`  [INFERRED]
   vision-engine/calibrate_window.py → hp_tracker/core/hp_pipeline.py
 
 ## Import Cycles
@@ -124,15 +121,15 @@
 ## Hyperedges (group relationships)
 - **Six-Stage Live Esports Kill-Tracking Architecture** — plan_stage1_roster_manifest_normalization, plan_stage2_video_ingestion_roi_blueprint, plan_stage3_change_gated_row_parsing_icon_classification, plan_stage4_ocr_roster_fuzzy_matching, plan_stage5_temporal_consensus_revival_dedup, plan_stage6_event_sourced_ranking_overlay_referee [EXTRACTED 1.00]
 
-## Communities (81 total, 30 thin omitted)
+## Communities (78 total, 29 thin omitted)
 
 ### Community 1 - "frontend_team_table/package.json"
 Cohesion: 0.08
 Nodes (34): dependencies, react@^19.1.1, react-dom@^19.1.1, devDependencies, eslint@^9.36.0, @eslint/js@^9.36.0, eslint-plugin-react-hooks@^5.2.0, eslint-plugin-react-refresh@^0.4.20 (+26 more)
 
 ### Community 2 - "server"
-Cohesion: 0.18
-Nodes (15): authenticateAdminRequest(), checkLoginRateLimit(), checkReadAccess(), checkVisionKeyRequest(), clearLoginRateLimit(), getClientIp(), getJwtSecret(), getOverlayKey() (+7 more)
+Cohesion: 0.21
+Nodes (14): authenticateAdminRequest(), checkLoginRateLimit(), checkReadAccess(), checkVisionKeyRequest(), clearLoginRateLimit(), getClientIp(), getJwtSecret(), getOverlayKey() (+6 more)
 
 ### Community 4 - "Frontend Package & Build Config"
 Cohesion: 0.07
@@ -144,31 +141,39 @@ Nodes (7): PandaScore Esports CV Pipeline, End-to-End 6-Stage System Architectur
 
 ### Community 7 - "server.js"
 Cohesion: 0.05
-Nodes (50): RFC-6455, findLatestPointsFormatFile(), isPointsFormatFilename(), parsePointsFormatText(), ALLOWED_LOGO_EXTS, ALLOWED_MEDIA_EXTS, computeZoneState(), detectNetworkInfo() (+42 more)
+Nodes (49): RFC-6455, DEFAULT_PLACEMENT_POINTS, findLatestPointsFormatFile(), isPointsFormatFilename(), parsePointsFormatText(), ALLOWED_LOGO_EXTS, ALLOWED_MEDIA_EXTS, detectNetworkInfo() (+41 more)
+
+### Community 8 - "db/index.js"
+Cohesion: 0.06
+Nodes (35): bcryptjs, dotenv, jsonwebtoken, pg, ws, db, __dirname, __filename (+27 more)
 
 ### Community 11 - "ThreadedScoreboardDetector"
-Cohesion: 0.14
-Nodes (3): ThreadedScoreboardDetector, resolve_team_logo(), resolve_team_players()
+Cohesion: 0.09
+Nodes (5): CalibrationMixin, ThreadedScoreboardDetector, resolve_team_identity(), resolve_team_logo(), resolve_team_players()
 
-### Community 12 - "JollyRogerSchedulePoster.jsx"
-Cohesion: 0.33
-Nodes (15): JollyRogerHexShield(), PIRATE_CRIMSON_WOOD_BG, PIRATE_STEEL_PLANK_BG, PirateCornerRivets(), PirateCrownIcon(), PirateCutlassesSvg(), PirateHeaderSkullCrest(), PirateWavingFlagSvg() (+7 more)
+### Community 12 - "server"
+Cohesion: 0.09
+Nodes (43): broadcastEliminationQueue(), broadcastSseEvent(), broadcastTimerState(), broadcastWsMessage(), broadcastZoneState(), clearManualEliminationQueue(), computeLiveKillLeader(), computeZoneState() (+35 more)
 
 ### Community 14 - "TournamentStore"
 Cohesion: 0.11
-Nodes (25): buildDayWeekTitle(), buildDefaultCumulativeMap(), buildDefaultState(), buildDefaultStreamStarts(), buildDefaultTournamentDetails(), buildDefaultUnderMapAd(), buildDefaultZonePhases(), CANONICAL_SLOTS (+17 more)
+Nodes (26): buildDayWeekTitle(), buildDefaultCumulativeMap(), buildDefaultState(), buildDefaultStreamStarts(), buildDefaultTournamentDetails(), buildDefaultUnderMapAd(), CANONICAL_SLOTS, createFixtureSlot() (+18 more)
 
-### Community 16 - "frontend/src/App.jsx"
-Cohesion: 0.19
-Nodes (20): AdminRoute(), AdminSessionView(), AllTeamsBroadcastRoute(), App(), CastersDeskBroadcastRoute(), ObsRoute(), PublicRoute(), resolveRouteMode() (+12 more)
+### Community 15 - "JollyRogerFinalPoster.jsx"
+Cohesion: 0.14
+Nodes (21): getOrdinal(), JollyRogerFinalPoster(), JR_CHAIN_YS, JR_PLANK_YS, JrSkullEmblem(), buildBadgePath(), buildBannerPath(), isImagePath() (+13 more)
 
-### Community 17 - "server"
-Cohesion: 0.11
-Nodes (23): broadcastSseEvent(), broadcastTimerState(), broadcastZoneState(), computeTimerState(), enqueueTeamEliminations(), _findMatchingLogoInDir(), getActiveEliminationState(), isAllowedCorsOrigin() (+15 more)
+### Community 16 - "ref_react"
+Cohesion: 0.22
+Nodes (17): AmbientSnowDust(), BAND_CONFIGS, CastersDeskPanel(), GLOW_OPTIONS, SPEED_OPTIONS, ElectricVoltCasterDesk(), OctagonalCamFrame(), FrostCamSlot() (+9 more)
 
-### Community 21 - "StreamStartsActionPanel.jsx"
-Cohesion: 0.19
-Nodes (17): formatClock(), isImagePath(), resolveYoutubeEmbed(), StreamStartsActionPanel(), formatCountdownParts(), isImagePath(), resolveMediaUrl(), resolveYoutubeEmbed() (+9 more)
+### Community 17 - "tournamentMeta.js"
+Cohesion: 0.17
+Nodes (16): DEFAULT_SLOT_COLORS, DEFAULT_SLOT_TAGS, ElectricVoltTeamsPlaying(), StudioEyeEmblem(), COL_X, FrostIceTeamsPlaying(), ROW_Y, ValkyrieAeroTeamsPlaying() (+8 more)
+
+### Community 21 - "StreamStartsPanel.jsx"
+Cohesion: 0.14
+Nodes (30): AllTeamsPanel(), BoundaryCometBox(), BroadcastBackdropCanvas(), BroadcastHudRules(), CornerReticles(), STAGE_BANDS, formatClock(), formatStatus() (+22 more)
 
 ### Community 22 - "Free Fire World Series Live Standings HTML Entrypoint"
 Cohesion: 0.67
@@ -178,29 +183,33 @@ Nodes (3): Free Fire World Series Live Standings HTML Entrypoint, Tailwind CDN E
 Cohesion: 0.08
 Nodes (33): dependencies, react@^19.1.1, react-dom@^19.1.1, devDependencies, eslint@^9.36.0, @eslint/js@^9.36.0, eslint-plugin-react-hooks@^5.2.0, eslint-plugin-react-refresh@^0.4.20 (+25 more)
 
-### Community 29 - "frontend_4player_roster/src/App.jsx"
+### Community 28 - "main.py"
 Cohesion: 0.11
-Nodes (24): App(), buildLogoCandidates(), DEMO_LAST_4_TEAMS, deriveShortTag(), getTeamKey(), getTriangleClass(), getTriangleLabel(), preloadedTop4Logos (+16 more)
+Nodes (5): TemporalConsensusEngine, emit_kill_to_server(), load_sample_roster(), run_simulation_pipeline(), RosterMatcher
 
-### Community 30 - "SamuraiFinalPoster.jsx"
+### Community 29 - "frontend_4player_roster/src/App.jsx"
 Cohesion: 0.17
-Nodes (22): GameSchedulePoster(), isImagePath(), resolveMediaUrl(), resolveYoutubeEmbed(), HyperStreetSchedulePoster(), isImagePath(), resolveMediaUrl(), resolveYoutubeEmbed() (+14 more)
+Nodes (19): App(), buildLogoCandidates(), DEMO_LAST_4_TEAMS, deriveShortTag(), getTeamKey(), getTriangleClass(), getTriangleLabel(), JollyRogerSkull() (+11 more)
 
-### Community 32 - "SimulatedSpectatorFeed"
-Cohesion: 0.16
-Nodes (4): run_live_detector(), generate_benchmark_video(), SimulatedSpectatorFeed, VideoSourceManager
+### Community 30 - "resolveStandingsLogo"
+Cohesion: 0.14
+Nodes (31): CelestialAmethystFinalPoster(), CrestDiamondBadge(), CrownIcon(), DiamondMark(), padTwo(), PodiumCard(), CrownIcon(), ElectricVoltFinalPoster() (+23 more)
 
-### Community 33 - "calibrate_window.py"
-Cohesion: 0.27
-Nodes (10): _calibrate_gear(), _calibrate_hp(), _draw_calibration_preview(), main(), _open_window_capture(), _prompt_window_choice(), run_calibrator(), _sync_roi_keys() (+2 more)
+### Community 33 - "frontend_team_table/src/App.jsx"
+Cohesion: 0.19
+Nodes (17): App(), syncLeaderLOutline(), syncSpectatorHighlightOnly(), buildSquadState(), DEFAULT_SQUAD, getCurrentKillLeader(), getHpBarClass(), getTeamById() (+9 more)
 
 ### Community 34 - "scoreboard_detector.py"
-Cohesion: 0.09
-Nodes (12): CalibrationMixin, _find_obs_camera_index(), _get_windows_camera_names(), _is_virtual_cam_alias(), list_available_cameras(), list_capturable_windows(), _cb(), _proc_basename() (+4 more)
+Cohesion: 0.07
+Nodes (15): _AsyncVideoFileReader, _find_obs_camera_index(), _get_windows_camera_names(), _is_virtual_cam_alias(), list_available_cameras(), list_capturable_windows(), _cb(), _proc_basename() (+7 more)
 
 ### Community 36 - "Implementation Plan: Multi-Admin Auth (MySQL), Live Admin Panel & Tailscale Funnel Architecture"
 Cohesion: 0.12
 Nodes (15): 1. Objective, 2. System & Network Architecture (Tailscale Funnel), 3. Database Schema (MySql), 4. Backend Implementation (`server/`), 5. Vision Engine Updates (`vision-engine/scoreboard_detector.py`), 6. Frontend UI & Admin Architecture (`frontend/`), 7. Tailscale Funnel Setup & Deployment Steps, 8. Verification Checklist (+7 more)
+
+### Community 37 - "os"
+Cohesion: 0.26
+Nodes (6): interactive_calibrate(), select_roi_fitted(), _box(), _on_mouse(), nothing(), run_hsv_tuner()
 
 ### Community 39 - "48 Difficult Free Fire (FF) Player Names — 12 Teams"
 Cohesion: 0.14
@@ -214,37 +223,37 @@ Nodes (3): _clamp_pt(), _current_box(), _on_mouse()
 Cohesion: 0.18
 Nodes (5): CONFIG, formatTime(), renderHUD(), SNOW_GUST_IN, SNOW_GUST_OUT
 
-### Community 42 - "run_live_scoreboard"
-Cohesion: 0.09
-Nodes (4): _AsyncVideoFileReader, _resolve_video_source_path(), run_live_scoreboard(), wait_for_stream_barrier()
+### Community 42 - "ref_react"
+Cohesion: 0.12
+Nodes (8): buildRivetPlaquePath(), COMPASS_ANGLES, JollyRogerTacticalMap(), PLANK_ROWS, SvgDefs(), formatMMSS(), TacticalMapSplitPanel(), RefereePanel()
 
 ### Community 43 - "Free Fire World Series (FFWS) Official Points System"
 Cohesion: 0.25
 Nodes (7): 1. Match Scoring Overview, 2. Placement Points Distribution, 3. Elimination Points, 4. Scoring Example, 5. Tiebreaker Rules, 6. Grand Finals: Champion Rush Format, Free Fire World Series (FFWS) Official Points System
+
+### Community 44 - "HPTrackerPipeline"
+Cohesion: 0.10
+Nodes (3): HPTrackerPipeline, interactive_plot_border(), _draw_calibration_preview()
 
 ### Community 45 - "theme-ff-old-winterlands/04-killfeed-highlight/script.js"
 Cohesion: 0.17
 Nodes (3): CONFIG, SNOW_GUST_IN, SNOW_GUST_OUT
 
 ### Community 46 - "handleWsUpgrade"
-Cohesion: 0.27
-Nodes (13): attachWsDrain(), broadcastState(), broadcastTournament(), broadcastWsMessage(), dropWsClient(), encodeWsFrame(), handleClientFrame(), handleWsUpgrade() (+5 more)
+Cohesion: 0.29
+Nodes (12): attachWsDrain(), broadcastState(), broadcastTournament(), computeTimerState(), dropWsClient(), encodeWsFrame(), handleClientFrame(), handleWsUpgrade() (+4 more)
 
-### Community 51 - "resolveStandingsLogo"
-Cohesion: 0.22
-Nodes (15): CelestialAmethystFinalPoster(), CrestDiamondBadge(), CrownIcon(), DiamondMark(), padTwo(), PodiumCard(), ComicRow(), CrownIcon() (+7 more)
+### Community 47 - "calibrate_window.py"
+Cohesion: 0.27
+Nodes (9): _calibrate_gear(), _calibrate_hp(), main(), _open_window_capture(), _prompt_window_choice(), run_calibrator(), _sync_roi_keys(), _visible_windows() (+1 more)
+
+### Community 52 - "GameSchedulePoster.jsx"
+Cohesion: 0.16
+Nodes (20): ElectricVoltScheduleAndStartPoster(), formatClock(), isImagePath(), resolveYoutubeEmbed(), cardPath(), FrostIceGameSchedule(), isImagePath(), resolveMediaUrl() (+12 more)
 
 ### Community 53 - "import_roster.py"
 Cohesion: 0.08
 Nodes (28): _clean_player_token(), _closest_palette_color(), default_roster_input_dir(), _extract_logo_and_clean(), _extract_rgb_tuple(), import_roster_file(), main(), _match_rgb_or_hex_color() (+20 more)
-
-### Community 54 - "main.py"
-Cohesion: 0.11
-Nodes (5): TemporalConsensusEngine, emit_kill_to_server(), load_sample_roster(), run_simulation_pipeline(), RosterMatcher
-
-### Community 55 - "scoreboard_store.js"
-Cohesion: 0.17
-Nodes (9): __dirname, __filename, DEFAULT_PLACEMENT_POINTS, DEFAULT_POINTS_CONFIG, ADMIN_OVERRIDES_PATH, CANONICAL_12_SLOTS, __dirname, __filename (+1 more)
 
 ### Community 56 - "theme-4-frost/02-scoreboard/script.js"
 Cohesion: 0.20
@@ -282,10 +291,6 @@ Nodes (3): CONFIG, SNOW_GUST_IN, SNOW_GUST_OUT
 Cohesion: 0.18
 Nodes (3): CONFIG, SNOW_GUST_IN, SNOW_GUST_OUT
 
-### Community 65 - "server/package.json"
-Cohesion: 0.16
-Nodes (15): dotenv, jsonwebtoken, pg, ws, dependencies, dotenv@^18.0.10, jsonwebtoken@^9.0.3, pg@^8.23.1 (+7 more)
-
 ### Community 67 - "theme-4-frost/01-match-intro/script.js"
 Cohesion: 0.20
 Nodes (3): CONFIG, SIGNATURE_IN, SIGNATURE_OUT
@@ -306,40 +311,24 @@ Nodes (3): CONFIG, SIGNATURE_IN, SIGNATURE_OUT
 Cohesion: 0.42
 Nodes (9): applyDesignId(), closeTransport(), connectStream(), fetchCurrentDesign(), handleGesture(), handleStreamPayload(), isAdminLocation(), scheduleReconnect() (+1 more)
 
-### Community 72 - "tournamentMeta.js"
-Cohesion: 0.22
-Nodes (18): AllTeamsPanel(), BAND_CONFIGS, CastersDeskPanel(), GLOW_OPTIONS, SPEED_OPTIONS, CrestDiamondBadge(), CrownIcon(), FrostFinalPoster() (+10 more)
+### Community 76 - "ref_react"
+Cohesion: 0.07
+Nodes (65): AdminRoute(), AdminSessionView(), AllTeamsBroadcastRoute(), App(), CastersDeskBroadcastRoute(), ObsRoute(), PublicRoute(), resolveRouteMode() (+57 more)
 
-### Community 74 - "db/index.js"
-Cohesion: 0.18
-Nodes (11): bcryptjs, db, __dirname, __filename, LOCAL_FALLBACK_PATH, SCHEMA_PATH, __dirname, __filename (+3 more)
-
-### Community 75 - "BarAnalyzer"
-Cohesion: 0.22
-Nodes (4): BarAnalyzer, run_full_harness(), nothing(), run_hsv_tuner()
-
-### Community 76 - "AdminDashboard.jsx"
-Cohesion: 0.13
-Nodes (39): ColorTeamTable(), deriveTag(), SLOT_ORDER, DesignSelectorTab(), FALLBACK_DESIGN_PRESETS, TARGET_OVERLAYS, downloadFile(), exportStandingsCsv() (+31 more)
-
-### Community 78 - "select_roi_fitted"
-Cohesion: 0.50
-Nodes (3): select_roi_fitted(), _box(), _on_mouse()
-
-### Community 79 - "LeaderboardCard.jsx"
-Cohesion: 0.39
-Nodes (7): getSlotBarState(), isTeamAliveOnBoard(), LeaderboardCard(), resolveTeamLogoUrl(), CANONICAL_SLOTS, getRankSuffix(), initialTeams
+### Community 77 - "SamuraiFinalPoster.jsx"
+Cohesion: 0.28
+Nodes (14): SAMURAI_SEIGAIHA_CRIMSON_BG, SAMURAI_SEIGAIHA_DARK_BG, SAMURAI_WASHI_GRAIN_BG, SamuraiBrushEdgeSvg(), SamuraiCornerFiligree(), SamuraiCrownIcon(), SamuraiHexShield(), getOrdinal() (+6 more)
 
 ## Knowledge Gaps
 - **11 isolated node(s):** `RFC-6455`, `RFC-6455`, `Iconify Logos Icon Set`, `React Logo SVG (react.svg)`, `Vite Logo SVG (Iconify iconify--logos)` (+6 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 534 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **30 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 562 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **29 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `5. Vision Engine Updates (`vision-engine/scoreboard_detector.py`)` connect `Implementation Plan: Multi-Admin Auth (MySQL), Live Admin Panel & Tailscale Funnel Architecture` to `ThreadedScoreboardDetector`?**
-  _High betweenness centrality (0.158) - this node is a cross-community bridge._
+  _High betweenness centrality (0.175) - this node is a cross-community bridge._
 - **Are the 13 inferred relationships involving `server` (e.g. with `.applyKillDelta()` and `.applyPointsDelta()`) actually correct?**
   _`server` has 13 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `RFC-6455`, `RFC-6455`, `Iconify Logos Icon Set` to the rest of the system?**

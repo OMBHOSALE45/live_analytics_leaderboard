@@ -6,7 +6,7 @@
   <title>FFWS Match Top-Bar HUD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Cinzel:wght@900&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/api/design/themes.css" />
   <script src="/api/design/sync.js"></script>
   <style>
@@ -273,6 +273,86 @@
       font-size: 28px;
       color: #0A2540 !important;
     }
+
+    /* Jolly Roger only: exact top_bar_pirate.svg design (0.5x scale for 400x80) */
+    .jr-topbar-art {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 400px;
+      height: 80px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="jolly-roger"] .jr-topbar-art {
+      display: block;
+    }
+
+    html[data-design="jolly-roger"] .hud-top-bar {
+      position: relative;
+      padding: 0;
+      gap: 0;
+      display: block;
+    }
+
+    html[data-design="jolly-roger"] .hud-top-bar .hud-pill {
+      position: static !important;
+      flex: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      clip-path: none !important;
+    }
+
+    html[data-design="jolly-roger"] .hud-icon,
+    html[data-design="jolly-roger"] .cv-pill-art,
+    html[data-design="jolly-roger"] .va-topbar-art,
+    html[data-design="jolly-roger"] .fr-topbar-art {
+      display: none !important;
+    }
+
+    html[data-design="jolly-roger"] .hud-value {
+      position: absolute;
+      top: 0;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      line-height: 1;
+      letter-spacing: 0;
+      text-shadow: none !important;
+      font-variant-numeric: tabular-nums;
+      z-index: 2;
+    }
+
+    html[data-design="jolly-roger"] #hud-timer {
+      left: 62px;
+      width: 96px;
+      font-size: 35px;
+      color: #F5F2EC !important;
+    }
+
+    html[data-design="jolly-roger"] #hud-teams-alive {
+      left: 226px;
+      width: 30px;
+      font-size: 27px;
+      color: #F5F2EC !important;
+    }
+
+    html[data-design="jolly-roger"] #hud-players-alive {
+      left: 340px;
+      width: 48px;
+      font-size: 35px;
+      color: #181412 !important;
+    }
   </style>
 </head>
 <body>
@@ -312,6 +392,54 @@
       <circle cx="638" cy="62" r="17" fill="#023E8A" />
       <path d="M606 112Q638 60 670 112Z" fill="#023E8A" />
       <path d="M345 140C402.5 134 437.0 146 494.5 140S552.0 137.0 575 140" fill="none" stroke="#0096C7" stroke-width="3" />
+    </svg>
+    <!-- Jolly Roger: exact top_bar_pirate.svg geometry & skull emblem (0.5x scale for 400x80) -->
+    <svg class="jr-topbar-art" viewBox="0 0 800 160" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <path d="M6 18H336L326 55.199999999999996L336 86.2L330.0 117.2L336 142H6L13.0 104.8L6 73.80000000000001L16 42.8Z" fill="#181412" stroke="#9E1B1B" stroke-width="5" opacity="1"/>
+      <path d="M32.400000000000006 55.199999999999996h72.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <path d="M187.50000000000003 102.32000000000001h72.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <path d="M105.0 124.64h72.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <circle cx="22" cy="29" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="320" cy="29" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="22" cy="131" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="320" cy="131" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="70" cy="80" r="32" fill="none" stroke="#7C756D" stroke-width="7" stroke-dasharray="150 50" stroke-linecap="round"/>
+      <path d="M70 80V60M70 80h16" fill="none" stroke="#F5F2EC" stroke-width="6"/>
+      <circle cx="460" cy="80" r="70" fill="#9E1B1B"/>
+      <circle cx="460" cy="80" r="58" fill="none" stroke="#F5F2EC" stroke-width="2" stroke-dasharray="3 10" stroke-linecap="round"/>
+      <path d="M418 106V54h28l-7 12 7 12h-20v28Z" fill="#F5F2EC"/>
+      <path d="M564 18H794L784 55.199999999999996L794 86.2L788.0 117.2L794 142H564L571.0 104.8L564 73.80000000000001L574 42.8Z" fill="#F5F2EC" stroke="#7C756D" stroke-width="2" opacity="1"/>
+      <path d="M582.4 55.199999999999996h50.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <path d="M690.5 102.32000000000001h50.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <path d="M633.0 124.64h50.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <circle cx="580" cy="29" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="778" cy="29" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="580" cy="131" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="778" cy="131" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="638" cy="62" r="17" fill="#181412"/>
+      <path d="M606 112Q638 60 670 112Z" fill="#181412"/>
+      <path d="M345 140Q460.0 146 575 140" fill="none" stroke="#7C756D" stroke-width="7"/>
+      <path d="M345 140Q460.0 146 575 140" fill="none" stroke="#181412" stroke-width="7" stroke-dasharray="3 9"/>
+      <g transform="translate(553 132) scale(0.2)">
+        <g transform="scale(1 1)">
+          <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2"/>
+          <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6"/>
+          <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9"/>
+        </g>
+        <g transform="scale(-1 1)">
+          <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2"/>
+          <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6"/>
+          <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9"/>
+        </g>
+        <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3"/>
+        <circle cx="-13" cy="3" r="9" fill="#181412"/>
+        <circle cx="13" cy="3" r="9" fill="#181412"/>
+        <path d="M0 12L-5 22H5Z" fill="#181412"/>
+        <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3"/>
+        <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3"/>
+        <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7"/>
+        <circle cx="0" cy="-44" r="6" fill="#F5F2EC"/>
+      </g>
     </svg>
     <!-- 1. Match Timer (Display-Only MM:SS) -->
     <div class="hud-pill timer-pill" title="Match Timer">

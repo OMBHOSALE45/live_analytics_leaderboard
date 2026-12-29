@@ -6,7 +6,7 @@
   <title>FFWS Active Spectated Player Card</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700;1,800;1,900&family=Cinzel:wght@900&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/api/design/themes.css" />
   <script src="/api/design/sync.js"></script>
   <style>
@@ -1463,6 +1463,352 @@
       color: #FFFFFF !important;
       filter: none !important;
     }
+
+    /* Jolly Roger Active Player HUD — exact active_player_pirate.svg design (0.5x scale for 600x200) */
+    .jr-ap-bg,
+    .jr-ap-char-bg {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    html[data-design="jolly-roger"] .jr-ap-bg,
+    html[data-design="jolly-roger"] .jr-ap-char-bg {
+      display: block;
+    }
+
+    html[data-design="jolly-roger"] .va-ap-bg,
+    html[data-design="jolly-roger"] .fr-ap-bg,
+    html[data-design="jolly-roger"] .ev-hud-svg,
+    html[data-design="jolly-roger"] .ev-ribbon-svg,
+    html[data-design="jolly-roger"] .ev-elim-tick,
+    html[data-design="jolly-roger"] .ev-hp-tab-tl,
+    html[data-design="jolly-roger"] .ev-hp-tab-br,
+    html[data-design="jolly-roger"] .ev-weapon-slashes,
+    html[data-design="jolly-roger"] .ev-cam-svg,
+    html[data-design="jolly-roger"] .ev-cam-interior-svg {
+      display: none !important;
+    }
+
+    html[data-design="jolly-roger"] .hud-stage {
+      width: 600px;
+      height: 200px;
+      overflow: hidden !important;
+      background: transparent !important;
+    }
+
+    html[data-design="jolly-roger"] .player-card {
+      position: relative;
+      width: 600px;
+      height: 200px;
+      display: block;
+      background: transparent !important;
+      filter: none !important;
+      overflow: hidden !important;
+    }
+
+    html[data-design="jolly-roger"] .main-block {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 448px;
+      height: 200px;
+      display: block;
+      background: transparent !important;
+      z-index: 2;
+    }
+
+    html[data-design="jolly-roger"] .header-row {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 448px;
+      height: 55px;
+      display: block;
+      background: transparent !important;
+      z-index: 3;
+    }
+
+    html[data-design="jolly-roger"] .name-cell {
+      position: absolute !important;
+      left: 25px !important;
+      top: 13px !important;
+      width: 222px !important;
+      height: 36px !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      clip-path: none !important;
+      box-shadow: none !important;
+      display: flex !important;
+      align-items: center !important;
+    }
+
+    html[data-design="jolly-roger"] .player-name {
+      font-family: 'Cinzel', 'Barlow Condensed', serif !important;
+      font-weight: 900 !important;
+      font-size: 23px !important;
+      line-height: 1 !important;
+      letter-spacing: 0 !important;
+      color: #F5F2EC !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="jolly-roger"] .elim-cell {
+      position: absolute !important;
+      left: 320px !important;
+      top: 11px !important;
+      width: 113px !important;
+      height: 37px !important;
+      margin: 0 !important;
+      padding: 0 6px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      background: transparent !important;
+      border: none !important;
+      clip-path: none !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="jolly-roger"] .elim-label,
+    html[data-design="jolly-roger"] .elim-count {
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 26px !important;
+      line-height: 1 !important;
+      letter-spacing: 0 !important;
+      text-transform: uppercase !important;
+      color: #181412 !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="jolly-roger"] .hp-row {
+      position: absolute !important;
+      left: 22px !important;
+      top: 57px !important;
+      width: 409px !important;
+      height: 20px !important;
+      background: #181412 !important;
+      border: none !important;
+      border-top: none !important;
+      box-shadow: none !important;
+      animation: none !important;
+      overflow: hidden !important;
+      z-index: 3;
+    }
+
+    html[data-design="jolly-roger"] .hp-track-inner {
+      position: absolute !important;
+      inset: 0 !important;
+      overflow: hidden !important;
+    }
+
+    html[data-design="jolly-roger"] .hp-ghost {
+      background: rgba(158, 27, 27, 0.36) !important;
+    }
+
+    html[data-design="jolly-roger"] .hp-fill {
+      background: #9E1B1B !important;
+      border-right: 1px solid #7C756D !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="jolly-roger"] .hp-row.knocked {
+      background: #12080a !important;
+      animation: ap-knocked-row-pulse 1.0s ease-in-out infinite !important;
+    }
+
+    html[data-design="jolly-roger"] .hp-row.knocked .hp-fill {
+      background: linear-gradient(90deg, #dc2626 0%, #ef4444 50%, #dc2626 100%) !important;
+      background-size: 200% 100% !important;
+      animation: ap-knocked-bleed-sweep 1.0s ease-in-out infinite !important;
+      border-right: 2px solid #f87171 !important;
+      box-shadow: inset 0 0 18px rgba(239, 68, 68, 0.55) !important;
+    }
+
+    html[data-design="jolly-roger"] .hp-text {
+      padding-left: 9px !important;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 19px !important;
+      line-height: 1 !important;
+      letter-spacing: 0 !important;
+      z-index: 3;
+    }
+
+    html[data-design="jolly-roger"] .hp-text-light {
+      color: #F5F2EC !important;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72) !important;
+    }
+
+    html[data-design="jolly-roger"] .hp-text-dark {
+      display: none !important;
+    }
+
+    html[data-design="jolly-roger"] .hp-knocked-badge {
+      right: 6px !important;
+      padding: 1px 5px !important;
+      font-size: 10px !important;
+      line-height: 1 !important;
+    }
+
+    html[data-design="jolly-roger"] .equip-row {
+      position: absolute !important;
+      left: 0 !important;
+      top: 0 !important;
+      width: 448px !important;
+      height: 200px !important;
+      display: block !important;
+      border: none !important;
+      background: transparent !important;
+    }
+
+    html[data-design="jolly-roger"] .armor-col {
+      position: absolute !important;
+      left: 0 !important;
+      top: 86px !important;
+      width: 130px !important;
+      height: 100px !important;
+      display: block !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="jolly-roger"] .armor-cell {
+      position: absolute !important;
+      left: 20px !important;
+      width: 102px !important;
+      height: 40px !important;
+      padding: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 11px !important;
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="jolly-roger"] #armor-helmet {
+      top: 1.5px !important;
+    }
+
+    html[data-design="jolly-roger"] #armor-vest {
+      top: 47.5px !important;
+    }
+
+    html[data-design="jolly-roger"] .armor-cell.is-empty {
+      opacity: 0.35 !important;
+    }
+
+    html[data-design="jolly-roger"] .armor-icon {
+      width: 24px !important;
+      height: 24px !important;
+      margin-left: 8px !important;
+      color: #F5F2EC !important;
+      filter: none !important;
+    }
+
+    html[data-design="jolly-roger"] .lvl-bars {
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 3px !important;
+      width: auto !important;
+      margin-left: 7px !important;
+    }
+
+    html[data-design="jolly-roger"] .lvl-bar {
+      width: 8px !important;
+      height: 8px !important;
+      border-radius: 999px !important;
+      transform: none !important;
+      background: #7C756D !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="jolly-roger"] .lvl-bar:nth-child(5):not(.active) {
+      display: none !important;
+    }
+
+    html[data-design="jolly-roger"] .lvl-bar.active {
+      background: #9E1B1B !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="jolly-roger"] .weapons-col {
+      position: absolute !important;
+      left: 150px !important;
+      top: 105px !important;
+      width: 250px !important;
+      height: 79px !important;
+      background: transparent !important;
+    }
+
+    html[data-design="jolly-roger"] .gun-slot {
+      width: 100% !important;
+      height: 100% !important;
+      padding: 2px 6px !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    html[data-design="jolly-roger"] .gun-img {
+      max-width: 100% !important;
+      max-height: 74px !important;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.72)) !important;
+    }
+
+    html[data-design="jolly-roger"] .gun-svg {
+      color: #F5F2EC !important;
+      opacity: 0.72;
+      filter: none !important;
+    }
+
+    html[data-design="jolly-roger"] .char-box {
+      position: absolute !important;
+      left: 452px !important;
+      top: 44px !important;
+      width: 144px !important;
+      height: 152px !important;
+      border: none !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      overflow: visible !important;
+      z-index: 2;
+    }
+
+    html[data-design="jolly-roger"] .char-box .slot-content {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+      clip-path: polygon(0% 0%, 100% 0%, 96.5% 30%, 100% 55%, 97.9% 80%, 100% 100%, 0% 100%, 2.4% 70%, 0% 45%, 3.5% 20%);
+    }
+
+    html[data-design="jolly-roger"] .char-svg {
+      width: 72% !important;
+      height: 72% !important;
+      margin-bottom: 14px;
+      color: #F5F2EC !important;
+      filter: none !important;
+    }
+
+    html[data-design="jolly-roger"] .char-box.transparent-slot .jr-ap-char-bg {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
@@ -1484,6 +1830,50 @@
         </defs>
         <path d="M108 8H880Q888 8 888 16V292Q888 392 788 392H16Q8 392 8 384V108Q8 8 108 8Z" fill="url(#frApPanel)" stroke="#0096C7" stroke-width="6" />
         <path d="M280 185C420.0 173 504.0 197 644.0 185S784.0 179.0 840 185" fill="none" stroke="#0096C7" stroke-width="3" />
+      </svg>
+      <!-- Jolly Roger: exact active_player_pirate.svg left frame, cream elim plaque, steel HP frame, crimson armor circles, rope & skull -->
+      <svg class="jr-ap-bg" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <path d="M8 8H888L878 123.19999999999999L888 219.20000000000002L882.0 315.20000000000005L888 392H8L15.0 276.79999999999995L8 180.8L18 84.80000000000001Z" fill="#181412" stroke="#9E1B1B" stroke-width="6" />
+        <path d="M78.4 123.19999999999999h193.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <path d="M492.00000000000006 269.12h193.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <path d="M272.0 338.24h193.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <circle cx="24" cy="19" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="872" cy="19" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="24" cy="381" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="872" cy="381" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <path d="M640 22H866L857.12 44.2L866 62.7L860.672 81.2L866 96H640L646.216 73.8L640 55.300000000000004L648.88 36.8Z" fill="#F5F2EC" stroke="#7C756D" stroke-width="2" />
+        <path d="M658.08 44.2h49.72" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <path d="M764.3 72.32h49.72" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <path d="M707.8 85.64h49.72" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <circle cx="656" cy="33" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="850" cy="33" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="656" cy="85" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="850" cy="85" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <path d="M40 110H866L860.24 124.4L866 136.4L862.544 148.4L866 158H40L44.032 143.6L40 131.6L45.76 119.6Z" fill="none" stroke="#7C756D" stroke-width="3" />
+        <circle cx="80" cy="215" r="40" fill="#9E1B1B" />
+        <circle cx="80" cy="307" r="40" fill="#9E1B1B" />
+        <path d="M280 185Q560.0 197 840 185" fill="none" stroke="#7C756D" stroke-width="7" />
+        <path d="M280 185Q560.0 197 840 185" fill="none" stroke="#181412" stroke-width="7" stroke-dasharray="3 9" />
+        <g transform="translate(540 80) scale(0.52)">
+          <g transform="scale(1 1)">
+            <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+            <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+            <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+          </g>
+          <g transform="scale(-1 1)">
+            <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+            <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+            <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+          </g>
+          <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" />
+          <circle cx="-13" cy="3" r="9" fill="#181412" />
+          <circle cx="13" cy="3" r="9" fill="#181412" />
+          <path d="M0 12L-5 22H5Z" fill="#181412" />
+          <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" />
+          <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" />
+          <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" />
+          <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
+        </g>
       </svg>
       <!-- Left Main Block -->
       <div class="main-block">
@@ -1658,6 +2048,16 @@
 
       <!-- Right Side: Full-Height Chamfered Avatar / Webcam Frame -->
       <div id="slot-character" class="char-box" title="Active Character">
+        <svg class="jr-ap-char-bg" viewBox="904 88 288 304" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M904 88H1192L1182 179.2L1192 255.20000000000002L1186.0 331.20000000000005L1192 392H904L911.0 300.79999999999995L904 224.8L914 148.8Z" fill="#9E1B1B" stroke="#F5F2EC" stroke-width="5" />
+          <path d="M927.04 179.2h63.36" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+          <path d="M1062.4 294.72h63.36" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+          <path d="M990.4 349.44h63.36" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+          <circle cx="920" cy="99" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <circle cx="1176" cy="99" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <circle cx="920" cy="381" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <circle cx="1176" cy="381" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        </svg>
         <svg class="ev-cam-svg" viewBox="0 0 194 198" preserveAspectRatio="none" overflow="visible" fill="none" aria-hidden="true">
           <!-- Detached Top-Left Outer Yellow Bar (above top edge) -->
           <polygon points="27,-7 64,-7 60,-3 31,-3" fill="#FFE600" />

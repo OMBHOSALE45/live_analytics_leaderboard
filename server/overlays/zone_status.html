@@ -6,7 +6,7 @@
   <title>Safe Zone Counter &amp; Shrinking Alert HUD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cinzel:wght@900&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/api/design/themes.css" />
   <script src="/api/design/sync.js"></script>
   <style>
@@ -544,6 +544,168 @@
     html[data-design="theme-4-frost"] .zone-hud-stage:has(.is-shrinking) .fr-zone-right {
       stroke: #023E8A;
     }
+
+    /* Jolly Roger only: exact safe_zone_pirate.svg design (0.5x scale for 360x60) */
+    .jr-zone-art {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 360px;
+      height: 60px;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="jolly-roger"] .jr-zone-art {
+      display: block;
+    }
+
+    html[data-design="jolly-roger"] .zone-hud-stage {
+      position: relative;
+      padding: 0;
+      gap: 0;
+      display: block;
+    }
+
+    html[data-design="jolly-roger"] .zone-hud-stage .zone-card {
+      position: absolute;
+      top: 0;
+      height: 60px !important;
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      clip-path: none !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      z-index: 2;
+    }
+
+    html[data-design="jolly-roger"] .zone-count-card {
+      left: 0;
+      width: 120px;
+      display: block;
+    }
+
+    html[data-design="jolly-roger"] .zone-count-card .zone-icon,
+    html[data-design="jolly-roger"] .zone-alert-card .zone-icon,
+    html[data-design="jolly-roger"] .phase-progress-track,
+    html[data-design="jolly-roger"] .cv-zone-art,
+    html[data-design="jolly-roger"] .va-zone-art,
+    html[data-design="jolly-roger"] .fr-zone-art {
+      display: none !important;
+    }
+
+    html[data-design="jolly-roger"] .zone-count-value {
+      position: absolute;
+      left: 48px;
+      top: 10px;
+      width: 66px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 30px !important;
+      line-height: 1;
+      letter-spacing: 0;
+      color: #F5F2EC !important;
+      text-shadow: none !important;
+    }
+
+    html[data-design="jolly-roger"] .zone-alert-card {
+      left: 125px;
+      width: 232px;
+      display: block;
+    }
+
+    html[data-design="jolly-roger"] .zone-status-lines {
+      position: absolute;
+      left: 48px;
+      right: 14px;
+      top: 5px;
+      bottom: 5px;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 2px;
+      text-align: center;
+      overflow: visible !important;
+    }
+
+    html[data-design="jolly-roger"] .zone-alert-card.is-delay .zone-status-lines {
+      left: 48px;
+      right: 92px;
+      align-items: flex-start !important;
+      text-align: left;
+      gap: 1px;
+    }
+
+    html[data-design="jolly-roger"] .zone-alert-card .status-top,
+    html[data-design="jolly-roger"] .zone-alert-card .status-bottom {
+      position: static !important;
+      max-width: 100% !important;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 18px !important;
+      line-height: 1.05 !important;
+      letter-spacing: 0;
+      color: #F5F2EC !important;
+      text-shadow: none !important;
+      white-space: nowrap;
+      overflow: visible !important;
+    }
+
+    html[data-design="jolly-roger"] .zone-alert-card.is-delay .status-top,
+    html[data-design="jolly-roger"] .zone-alert-card.is-delay .status-bottom {
+      font-size: 17px !important;
+      line-height: 1.08 !important;
+    }
+
+    html[data-design="jolly-roger"] .countdown-num {
+      position: absolute;
+      left: 97px;
+      top: calc(50% + 2.5px);
+      transform: translateY(-50%);
+      width: 75px;
+      height: 31px;
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      color: #181412 !important;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 25px !important;
+      line-height: 1;
+      letter-spacing: 0;
+      text-shadow: none !important;
+      font-variant-numeric: tabular-nums;
+    }
+
+    html[data-design="jolly-roger"] .countdown-num.urgent {
+      color: #9E1B1B !important;
+    }
+
+    html[data-design="jolly-roger"] .jr-timer-plaque {
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+
+    html[data-design="jolly-roger"] .zone-hud-stage:has(.is-delay) .jr-timer-plaque {
+      opacity: 1;
+    }
+
+    html[data-design="jolly-roger"] .zone-hud-stage:has(.is-shrinking) .jr-zone-hourglass {
+      fill: #E8433A;
+    }
+
+    html[data-design="jolly-roger"] .zone-hud-stage:has(.is-shrinking) .jr-zone-right {
+      stroke: #9E1B1B;
+    }
   </style>
 </head>
 <body>
@@ -574,6 +736,58 @@
       <circle cx="66" cy="60" r="10" fill="#FFFFFF" />
       <path class="fr-zone-right" d="M298 10H706Q714 10 714 18V62Q714 110 666 110H258Q250 110 250 102V58Q250 10 298 10Z" fill="url(#frSzRight)" stroke="#0096C7" stroke-width="4" />
       <path class="fr-zone-hourglass" d="M288 34h38l-15 26 15 26h-38l15-26Z" fill="#0096C7" />
+    </svg>
+    <!-- Jolly Roger: exact safe_zone_pirate.svg artwork & skull emblem (0.5x scale for 360x60) -->
+    <svg class="jr-zone-art" viewBox="0 0 720 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <path d="M6 10H236L226 40.0L236 65.0L230.0 90.0L236 110H6L13.0 80.0L6 55.0L16 30.0Z" fill="#9E1B1B" stroke="#7C756D" stroke-width="2" opacity="1"/>
+      <path d="M24.400000000000002 40.0h50.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <path d="M132.5 78.0h50.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <path d="M75.0 96.0h50.6" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <circle cx="22" cy="21" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="220" cy="21" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="22" cy="99" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="220" cy="99" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="66" cy="60" r="28" fill="none" stroke="#F5F2EC" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="66" cy="60" r="10" fill="#F5F2EC"/>
+      <path class="jr-zone-right" d="M250 10H714L704 40.0L714 65.0L708.0 90.0L714 110H250L257.0 80.0L250 55.0L260 30.0Z" fill="#181412" stroke="#7C756D" stroke-width="4" opacity="1"/>
+      <path d="M287.12 40.0h102.08" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <path d="M505.20000000000005 78.0h102.08" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <path d="M389.2 96.0h102.08" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+      <circle cx="266" cy="21" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="698" cy="21" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="266" cy="99" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="698" cy="99" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      <path class="jr-zone-hourglass" d="M288 34h38l-15 26 15 26h-38l15-26Z" fill="#7C756D"/>
+      <g class="jr-timer-plaque">
+        <path d="M540 34H690L682.56 52.599999999999994L690 68.1L685.536 83.6L690 96H540L545.208 77.4L540 61.900000000000006L547.44 46.4Z" fill="#F5F2EC" stroke="#7C756D" stroke-width="2" opacity="1"/>
+        <path d="M552.0 52.599999999999994h33.0" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+        <path d="M622.5 76.16h33.0" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+        <path d="M585.0 87.32h33.0" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28"/>
+        <circle cx="556" cy="45" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="674" cy="45" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="556" cy="85" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="674" cy="85" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(235 22) scale(0.22)">
+        <g transform="scale(1 1)">
+          <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" opacity="1"/>
+          <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" opacity="1"/>
+          <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" opacity="1"/>
+        </g>
+        <g transform="scale(-1 1)">
+          <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" opacity="1"/>
+          <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" opacity="1"/>
+          <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" opacity="1"/>
+        </g>
+        <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" opacity="1"/>
+        <circle cx="-13" cy="3" r="9" fill="#181412"/>
+        <circle cx="13" cy="3" r="9" fill="#181412"/>
+        <path d="M0 12L-5 22H5Z" fill="#181412"/>
+        <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3"/>
+        <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3"/>
+        <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7"/>
+        <circle cx="0" cy="-44" r="6" fill="#F5F2EC"/>
+      </g>
     </svg>
     <!-- Left Card: Concentric Zone Emblem + Zones Happened / Total -->
     <div class="zone-card zone-count-card">

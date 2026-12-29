@@ -71,6 +71,17 @@ export function useLeaderboard({ token = '' } = {}) {
   const [authRequired, setAuthRequired] = useState(false);
   const [flashTeamId, setFlashTeamId] = useState(null);
   const [lastSyncMs, setLastSyncMs] = useState(null);
+  const [elimQueueState, setElimQueueState] = useState({
+    queue: [],
+    manualModeOnly: false,
+    deadScrollActive: false,
+    active: null,
+    queuedCount: 0
+  });
+  const [killLeaderState, setKillLeaderState] = useState({
+    leader: null,
+    active: null
+  });
   const prevElimsRef = useRef({});
   const killSeqRef = useRef(0);
   const killSeqByTeamRef = useRef({});
@@ -198,6 +209,18 @@ export function useLeaderboard({ token = '' } = {}) {
         if (msg.type === 'init' || msg.type === 'leaderboard:update' || msg.type === 'STATE_UPDATE') {
           applyServerState(msg.data || msg);
           setConnected(true);
+        } else if (msg.type === 'elimination:queue' && msg.data) {
+          setElimQueueState(msg.data);
+        } else if (msg.type === 'elimination:reset') {
+          setElimQueueState((cur) => ({ ...cur, queue: [], active: null, queuedCount: 0, deadScrollActive: false }));
+        } else if (msg.type === 'kill_leader:state' && msg.data) {
+          setKillLeaderState(msg.data);
+        } else if (msg.type === 'kill_leader:notify' && msg.data) {
+          setKillLeaderState((cur) => ({ ...cur, active: msg.data }));
+        } else if (msg.type === 'kill_leader:hide') {
+          setKillLeaderState((cur) => ({ ...cur, active: null }));
+        } else if (msg.type === 'kill_leader:reset') {
+          setKillLeaderState((cur) => ({ ...cur, active: null }));
         } else if (msg.type === 'design:update' && msg.data?.presetId) {
           if (typeof window !== 'undefined' && typeof window.__applyOverlayDesign === 'function') {
             window.__applyOverlayDesign(msg.data.presetId);
@@ -243,7 +266,7 @@ export function useLeaderboard({ token = '' } = {}) {
         const isDevHttpPort = window.location.protocol === 'http:' && ['5173', '5174', '5175', '4173'].includes(window.location.port);
         const wsHost = isDevHttpPort ? `${window.location.hostname}:3001` : host;
         const baseWs = appendAuthParams(`${proto}//${wsHost}/ws`, authSuffixParams);
-        const wsTarget = `${baseWs}${baseWs.includes('?') ? '&' : '?'}subscribe=leaderboard,design`;
+        const wsTarget = `${baseWs}${baseWs.includes('?') ? '&' : '?'}subscribe=leaderboard,design,elimination,kill_leader`;
         const nextWs = new WebSocket(wsTarget);
         ws = nextWs;
         nextWs.onopen = () => {
@@ -308,6 +331,10 @@ export function useLeaderboard({ token = '' } = {}) {
     authRequired,
     flashTeamId,
     lastSyncMs,
+    elimQueueState,
+    setElimQueueState,
+    killLeaderState,
+    setKillLeaderState,
     matchInfo: {
       map: 'BERMUDA',
       totalKills,

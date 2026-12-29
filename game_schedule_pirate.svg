@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1151" viewBox="0 0 2048 1151">
+<style>@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700');@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@900');</style>
+<path d="M0 0H2048V150H0ZM0 150H48V1151H0ZM2000 150H2048V1151H2000ZM48 790H2000V860H48ZM48 1120H2000V1151H48Z" fill="#181412" stroke="none" stroke-width="0" opacity="1"/>
+<path d="M18 18H2030V1133H18Z" fill="none" stroke="#7C756D" stroke-width="10"/>
+<path d="M18 18H2030V1133H18Z" fill="none" stroke="#181412" stroke-width="10" stroke-dasharray="4 11"/>
+<circle cx="18" cy="18" r="16" fill="#9E1B1B" stroke="#7C756D" stroke-width="4" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="18" cy="18" r="5" fill="#F5F2EC" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="18" cy="1133" r="16" fill="#9E1B1B" stroke="#7C756D" stroke-width="4" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="18" cy="1133" r="5" fill="#F5F2EC" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="2030" cy="18" r="16" fill="#9E1B1B" stroke="#7C756D" stroke-width="4" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="2030" cy="18" r="5" fill="#F5F2EC" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="2030" cy="1133" r="16" fill="#9E1B1B" stroke="#7C756D" stroke-width="4" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="2030" cy="1133" r="5" fill="#F5F2EC" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+<path d="M60 36H160V106L142.0 136L130.0 114L110.0 132L94.0 106L76.0 130L60 108Z" fill="#9E1B1B" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<path d="M46 36H174" fill="none" stroke="#7C756D" stroke-width="12" opacity="1"/>
+<circle cx="46" cy="36" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="174" cy="36" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<g transform="translate(110 80) scale(0.48)">
+<g transform="scale(1 1)">
+<path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" opacity="1"/>
+<path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" opacity="1"/>
+<path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" opacity="1"/>
+</g>
+<g transform="scale(-1 1)">
+<path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" opacity="1"/>
+<path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" opacity="1"/>
+<path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" opacity="1"/>
+</g>
+<path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" opacity="1"/>
+<circle cx="-13" cy="3" r="9" fill="#181412" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="13" cy="3" r="9" fill="#181412" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+<path d="M0 12L-5 22H5Z" fill="#181412" stroke="none" stroke-width="0" opacity="1"/>
+<path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" opacity="1"/>
+<path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" opacity="1"/>
+<circle cx="0" cy="-44" r="6" fill="#F5F2EC" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+</g>
+<text x="190" y="92" font-family="Cinzel" font-weight="900" font-size="52" letter-spacing="0" fill="#F5F2EC" text-anchor="start">GAME SCHEDULE</text>
+<text x="192" y="130" font-family="Barlow Condensed" font-weight="700" font-size="25" letter-spacing="2" fill="#7C756D" text-anchor="start">FFWS GF2026  |  KO PHASE 1  |  DAY 6  |  SESSION 1</text>
+<g transform="translate(1900 84) scale(0.7)">
+<g transform="scale(1 1)">
+<path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" opacity="1"/>
+<path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" opacity="1"/>
+<path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" opacity="1"/>
+</g>
+<g transform="scale(-1 1)">
+<path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" opacity="1"/>
+<path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" opacity="1"/>
+<path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" opacity="1"/>
+</g>
+<path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" opacity="1"/>
+<circle cx="-13" cy="3" r="9" fill="#181412" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="13" cy="3" r="9" fill="#181412" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+<path d="M0 12L-5 22H5Z" fill="#181412" stroke="none" stroke-width="0" opacity="1"/>
+<path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" opacity="1"/>
+<path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" opacity="1"/>
+<circle cx="0" cy="-44" r="6" fill="#F5F2EC" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+</g>
+<path d="M900 70Q1350 120 1800 70" fill="none" stroke="#7C756D" stroke-width="10"/>
+<path d="M900 70Q1350 120 1800 70" fill="none" stroke="#181412" stroke-width="10" stroke-dasharray="4 11"/>
+<path d="M48 150H2000L1990 342.0L2000 502.0L1994.0 662.0L2000 790H48L55.0 598.0L48 438.0L58 278.0Z" fill="none" stroke="#9E1B1B" stroke-width="10" opacity="1"/>
+<path d="M70 172H1978V768H70Z" fill="none" stroke="#7C756D" stroke-width="10"/>
+<path d="M70 172H1978V768H70Z" fill="none" stroke="#181412" stroke-width="10" stroke-dasharray="4 11"/>
+<text x="1024" y="462" font-family="Barlow Condensed" font-weight="700" font-size="54" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">AFTER-MATCH HIGHLIGHTS DISPLAY STAGE</text>
+<text x="1024" y="520" font-family="Barlow Condensed" font-weight="700" font-size="28" letter-spacing="0" fill="#7C756D" text-anchor="middle">Configure a Video URL, YouTube clip, Local File upload, Image, or Transparent OBS window on the left.</text>
+<path d="M48 838H2000" fill="none" stroke="#7C756D" stroke-width="10"/>
+<path d="M48 838H2000" fill="none" stroke="#181412" stroke-width="10" stroke-dasharray="4 11"/>
+<path d="M78 852H358V1084L307.6 1114L274.0 1092L218.0 1110L173.2 1084L122.80000000000001 1108L78 1086Z" fill="#9E1B1B" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<path d="M64 852H372" fill="none" stroke="#7C756D" stroke-width="12" opacity="1"/>
+<circle cx="64" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="372" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<clipPath id="c6_100_868">
+<path d="M100 868H336V998H100Z"/>
+</clipPath>
+<g clip-path="url(#c6_100_868)">
+<image x="100" y="868" width="236" height="130" preserveAspectRatio="xMidYMid slice" href="assets/td_c75122da.png"/>
+</g>
+<path d="M100 868H336V998H100Z" fill="none" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<text x="218" y="1040" font-family="Barlow Condensed" font-weight="700" font-size="36" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">BERMUDA</text>
+<text x="218" y="1076" font-family="Barlow Condensed" font-weight="700" font-size="28" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">GAME 1</text>
+<path d="M402 852H682V1084L631.6 1114L598.0 1092L542.0 1110L497.2 1084L446.8 1108L402 1086Z" fill="#9E1B1B" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<path d="M388 852H696" fill="none" stroke="#7C756D" stroke-width="12" opacity="1"/>
+<circle cx="388" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="696" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<clipPath id="c6_424_868">
+<path d="M424 868H660V998H424Z"/>
+</clipPath>
+<g clip-path="url(#c6_424_868)">
+<image x="424" y="868" width="236" height="130" preserveAspectRatio="xMidYMid slice" href="assets/td_fa906679.png"/>
+</g>
+<path d="M424 868H660V998H424Z" fill="none" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<text x="542" y="1040" font-family="Barlow Condensed" font-weight="700" font-size="36" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">KALAHARI</text>
+<text x="542" y="1076" font-family="Barlow Condensed" font-weight="700" font-size="28" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">GAME 2</text>
+<path d="M726 852H1006V1084L955.6 1114L922.0 1092L866.0 1110L821.2 1084L770.8 1108L726 1086Z" fill="#9E1B1B" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<path d="M712 852H1020" fill="none" stroke="#7C756D" stroke-width="12" opacity="1"/>
+<circle cx="712" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="1020" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<clipPath id="c6_748_868">
+<path d="M748 868H984V998H748Z"/>
+</clipPath>
+<g clip-path="url(#c6_748_868)">
+<image x="748" y="868" width="236" height="130" preserveAspectRatio="xMidYMid slice" href="assets/td_715111bb.png"/>
+</g>
+<path d="M748 868H984V998H748Z" fill="none" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<text x="866" y="1040" font-family="Barlow Condensed" font-weight="700" font-size="36" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">PURGATORY</text>
+<text x="866" y="1076" font-family="Barlow Condensed" font-weight="700" font-size="28" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">GAME 3</text>
+<path d="M1050 852H1330V1084L1279.6 1114L1246.0 1092L1190.0 1110L1145.2 1084L1094.8 1108L1050 1086Z" fill="#F5F2EC" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<path d="M1036 852H1344" fill="none" stroke="#7C756D" stroke-width="12" opacity="1"/>
+<circle cx="1036" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="1344" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<clipPath id="c6_1072_868">
+<path d="M1072 868H1308V998H1072Z"/>
+</clipPath>
+<g clip-path="url(#c6_1072_868)">
+<image x="1072" y="868" width="236" height="130" preserveAspectRatio="xMidYMid slice" href="assets/td_f6a765d3.png"/>
+</g>
+<path d="M1072 868H1308V998H1072Z" fill="none" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<text x="1190" y="1040" font-family="Barlow Condensed" font-weight="700" font-size="36" letter-spacing="0" fill="#181412" text-anchor="middle">SOLARA</text>
+<text x="1190" y="1076" font-family="Barlow Condensed" font-weight="700" font-size="28" letter-spacing="0" fill="#9E1B1B" text-anchor="middle">GAME 4</text>
+<path d="M1234 842H1344L1339.2 854.0L1344 864.0L1341.12 874.0L1344 882H1234L1237.36 870.0L1234 860.0L1238.8 850.0Z" fill="#181412" stroke="#9E1B1B" stroke-width="3" opacity="1"/>
+<text x="1289" y="871" font-family="Barlow Condensed" font-weight="700" font-size="22" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">NEXT UP</text>
+<path d="M1374 852H1654V1084L1603.6 1114L1570.0 1092L1514.0 1110L1469.2 1084L1418.8 1108L1374 1086Z" fill="#181412" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<path d="M1360 852H1668" fill="none" stroke="#7C756D" stroke-width="12" opacity="1"/>
+<circle cx="1360" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="1668" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<g transform="translate(1514 915) scale(0.62)">
+<g transform="scale(1 1)">
+<path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" opacity="1"/>
+<path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" opacity="1"/>
+<path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" opacity="1"/>
+</g>
+<g transform="scale(-1 1)">
+<path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" opacity="1"/>
+<path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" opacity="1"/>
+<path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" opacity="1"/>
+</g>
+<path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" opacity="1"/>
+<circle cx="-13" cy="3" r="9" fill="#181412" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="13" cy="3" r="9" fill="#181412" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+<path d="M0 12L-5 22H5Z" fill="#181412" stroke="none" stroke-width="0" opacity="1"/>
+<path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" opacity="1"/>
+<path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" opacity="1"/>
+<circle cx="0" cy="-44" r="6" fill="#F5F2EC" stroke="none" stroke-width="0" stroke-dasharray="none" stroke-linecap="round"/>
+</g>
+<text x="1514" y="988" font-family="Barlow Condensed" font-weight="700" font-size="28" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">16:00 GMT +5:30</text>
+<text x="1514" y="1040" font-family="Barlow Condensed" font-weight="700" font-size="36" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">NEXTERRA</text>
+<text x="1514" y="1076" font-family="Barlow Condensed" font-weight="700" font-size="28" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">GAME 5</text>
+<path d="M1698 852H1978V1084L1927.6 1114L1894.0 1092L1838.0 1110L1793.2 1084L1742.8 1108L1698 1086Z" fill="#181412" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<path d="M1684 852H1992" fill="none" stroke="#7C756D" stroke-width="12" opacity="1"/>
+<circle cx="1684" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<circle cx="1992" cy="852" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" stroke-dasharray="none" stroke-linecap="round"/>
+<clipPath id="c6_1720_868">
+<path d="M1720 868H1956V998H1720Z"/>
+</clipPath>
+<g clip-path="url(#c6_1720_868)">
+<image x="1720" y="868" width="236" height="130" preserveAspectRatio="xMidYMid slice" href="assets/td_209a6155.png"/>
+</g>
+<path d="M1720 868H1956V998H1720Z" fill="none" stroke="#7C756D" stroke-width="3" opacity="1"/>
+<text x="1838" y="1040" font-family="Barlow Condensed" font-weight="700" font-size="36" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">BERMUDA</text>
+<text x="1838" y="1076" font-family="Barlow Condensed" font-weight="700" font-size="28" letter-spacing="0" fill="#F5F2EC" text-anchor="middle">GAME 6</text>
+</svg>
+

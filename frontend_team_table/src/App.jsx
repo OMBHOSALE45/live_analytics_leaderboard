@@ -198,6 +198,290 @@ function getCurrentKillLeader(teams, seqMap) {
   return top && getTeamElims(top) >= 4 ? top : null;
 }
 
+function jrTornPath(x, y, w, h, notch = 10) {
+  const x2 = x + w;
+  const y2 = y + h;
+  const n1 = notch;
+  const n2 = notch * 0.6;
+  const n3 = notch * 0.7;
+  return `M${x} ${y}H${x2}L${x2 - n1} ${y + h * 0.3}L${x2} ${y + h * 0.55}L${x2 - n2} ${y + h * 0.8}L${x2} ${y2}H${x}L${x + n3} ${y + h * 0.7}L${x} ${y + h * 0.45}L${x + n1} ${y + h * 0.2}Z`;
+}
+
+function JrWeaponGlyph({ weapon, x, y, w, h }) {
+  if (!weapon) return null;
+  if (weapon === 'fist') {
+    return (
+      <g transform={`translate(${x + w - 58} ${y + 4}) scale(2)`} fill="#F5F2EC">
+        <path d="M10.2 3.2c-1.2 0-2.1.8-2.3 1.9-.5-.2-1.1-.3-1.6-.1-1.1.3-1.8 1.3-1.8 2.4v2.3c-.9.3-1.5 1.1-1.5 2.1v2.8c0 1.3.6 2.5 1.6 3.3l2.6 2.1c.9.7 2 1.1 3.2 1.1h6.9c1.9 0 3.7-.9 4.8-2.4l2.2-3.1c.4-.6.7-1.4.7-2.2V8.6c0-1.5-1.2-2.7-2.7-2.7-.4 0-.8.1-1.1.2-.3-1.2-1.4-2.1-2.7-2.1-.6 0-1.2.2-1.6.5-.5-.9-1.4-1.5-2.5-1.5-.6 0-1.2.2-1.6.6-.5-.3-1.1-.4-1.6-.4Zm.2 2.4c.5 0 .9.4.9.9v2.8h-1.8V6.5c0-.5.4-.9.9-.9Zm4.1-.2c.5 0 .9.4.9.9v3h-1.8v-3c0-.5.4-.9.9-.9Zm4.1 1c.5 0 .9.4.9.9v2h-1.8v-2c0-.5.4-.9.9-.9Z" />
+      </g>
+    );
+  }
+  if (weapon === 'sniper') {
+    return (
+      <g transform={`translate(${x} ${y + 12}) scale(1.3)`} fill="#F5F2EC">
+        <path d="M29 4.5c0-.6.4-1 1-1h20c.6 0 1 .4 1 1v.8l2.5-.5c.5-.1 1 .3 1 .8v2.2c0 .5-.5.9-1 .8L51 8.1v.4c0 .4-.3.8-.7.9H46v1.3h12.2l1.2-1h22l1.5 1.1H94v1.6H82.9l-1 .8H60.8l-1 .8H50v3.2c0 .6-.4 1-1 1h-6.8l-.8-3.2h-4.5l-.8 3.6c-.2.7-.8 1.2-1.5 1.2h-3.2c-.6 0-1.1-.6-.9-1.2l1.1-3.8c-1.8-.3-3.9-.3-5.8.2L15.4 18.8c-.7.2-1.4.3-2.1.3H4.6c-1.2 0-2-.9-1.9-2.1l.4-4.2c.1-1 .9-1.8 1.9-1.8h12.8c1.5 0 3-.5 4.2-1.3l1.6-1.1H29v-4.1Zm8.6 10.6h2.2l1.1 2.2h3.4v-2.2h-6.7Zm12.4-6.9h-1.8v2.5H50V8.2Z" />
+      </g>
+    );
+  }
+  return (
+    <g transform={`translate(${x + 5} ${y + 11}) scale(1.45)`} fill="#F5F2EC">
+      <path d="M3.2 8.2c-1 0-1.8.8-1.8 1.8v7.6c0 1 .9 1.7 1.9 1.5l14.2-3.2c.8-.2 1.6-.2 2.4-.1l2.8.5-1.3 4.8c-.2.7.3 1.4 1 1.4h3.5c.6 0 1.2-.4 1.3-1l1.4-4.6h6.8c.7 0 1.4.2 1.9.7l1.8 4.4c.2.5.8.8 1.3.7l3.1-.5c.7-.1 1.1-.8.9-1.4l-1.9-4.7c-.2-.6-.1-1.3.4-1.7h12.1c.6 0 1.2-.3 1.6-.8l1.2-1.4h12.2v1.2h4.2V8.8h-4.2V10H64.5l-1.3-2.9h-2.1v2.6h-5.2V8.1c0-.6-.5-1.1-1.1-1.1H25.2c-.5 0-1-.2-1.3-.6l-1-1h-2.2v1.8h-3.6L3.2 8.2Zm29.2 6.8h4.9v2.1h-4.9V15Z" />
+    </g>
+  );
+}
+
+function JollyRogerHealthCard({ squad, totalElims, logoFailed, onLogoError, isTopKillTeam = false }) {
+  const tagText = squad.clanTag || 'TEAM';
+  const tagSize = tagText.length > 6 ? 52 : tagText.length > 4 ? 66 : 82;
+  const hasFlag = Array.isArray(squad.flagColors) && squad.flagColors.length >= 2;
+
+  return (
+    <div
+      className="jr-hb-wrap relative w-[500px] h-[420px] select-none overflow-hidden bg-[#181412]"
+      data-purpose="esports-squad-card"
+      id="ffws-squad-overlay"
+    >
+      {/* Top-kill team header highlight (matches Frost 2.4s aura pulse + 2.2s sliding sweep; player rows untouched) */}
+      <div
+        className={`spectator-upper jr-hb-upper pointer-events-none ${isTopKillTeam ? 'is-top-kill-team' : ''}`}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          left: '2px',
+          top: '2px',
+          width: '496px',
+          height: '115px',
+          clipPath: 'polygon(0% 0%, 100% 0%, 98.99% 30%, 100% 55%, 99.4% 80%, 100% 100%, 0% 100%, 0.71% 70%, 0% 45%, 1.01% 20%)',
+          overflow: 'hidden',
+          zIndex: 5,
+        }}
+      >
+        <div className="leader-slide-clip">
+          <div className="leader-slide-tint" />
+          <div className="leader-slide-beam" />
+        </div>
+        <div className="header-aura-border" />
+      </div>
+      <svg xmlns="http://www.w3.org/2000/svg" width="500" height="420" viewBox="0 0 1000 840" role="img" aria-label="Jolly Roger Squad Health HUD">
+        <defs>
+          <clipPath id="jr-hb-logo-clip">
+            <circle cx="122" cy="120" r="94" />
+          </clipPath>
+          {squad.players.map((p, idx) => {
+            const rowY = 248 + idx * 148;
+            const hpPct = Math.max(0, Math.min(100, p.hp ?? 100));
+            const barW = hpPct > 0 ? Math.max(18, Math.round(745 * (hpPct / 100))) : 0;
+            return (
+              <clipPath key={`clip-${p.seat}`} id={`jr-hb-bar-clip-${idx}`}>
+                <rect x="110" y={rowY + 14} width={barW} height="110" />
+              </clipPath>
+            );
+          })}
+        </defs>
+
+        {/* Solid dark background so zero in-game UI bleeds through row gaps */}
+        <rect x="0" y="0" width="1000" height="840" fill="#181412" />
+
+        {/* Header Banner (exact health_ui_pirate.svg geometry) */}
+        <path d="M4 4H996L986 73.0L996 130.5L990.0 188.0L996 234H4L11.0 165.0L4 107.5L14 50.0Z" fill="#9E1B1B" stroke="#7C756D" strokeWidth="2" opacity="1" />
+        <path d="M83.36 73.0h218.24" fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+        <path d="M549.6 160.4h218.24" fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+        <path d="M301.59999999999997 201.79999999999998h218.24" fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+        <circle cx="20" cy="15" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+        <circle cx="980" cy="15" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+        <circle cx="20" cy="223" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+        <circle cx="980" cy="223" r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+        <path d="M400 60Q690.0 84 980 60" fill="none" stroke="#7C756D" strokeWidth="7" />
+        <path d="M400 60Q690.0 84 980 60" fill="none" stroke="#181412" strokeWidth="7" strokeDasharray="3 9" />
+
+        {/* Circular Team Crest */}
+        <circle cx="122" cy="120" r="100" fill="#181412" stroke="#F5F2EC" strokeWidth="6" />
+        {squad.logoUrl && !logoFailed ? (
+          <image
+            x="38"
+            y="36"
+            width="168"
+            height="168"
+            preserveAspectRatio="xMidYMid meet"
+            href={squad.logoUrl}
+            clipPath="url(#jr-hb-logo-clip)"
+            onError={onLogoError}
+          />
+        ) : (
+          <text x="122" y="138" fontFamily="Barlow Condensed" fontWeight="700" fontSize="62" fill="#F5F2EC" textAnchor="middle">
+            {tagText.slice(0, 4)}
+          </text>
+        )}
+
+        {/* Optional Country Flag (rendered when team provides flagColors) */}
+        {hasFlag && (
+          <g>
+            <path d="M250 22h140v26H250Z" fill={squad.flagColors[0]} />
+            <path d="M250 48h140v26H250Z" fill="#fff" />
+            <path d="M250 74h140v26H250Z" fill={squad.flagColors[1]} />
+            {squad.chakra && (
+              <circle cx="320" cy="61" r="10" fill="none" stroke="#000080" strokeWidth="3" />
+            )}
+          </g>
+        )}
+
+        <text x="250" y="194" fontFamily="Barlow Condensed" fontWeight="700" fontSize={tagSize} fill="#F5F2EC" textAnchor="start">
+          {tagText}
+        </text>
+        <text x="760" y="198" fontFamily="Cinzel" fontWeight="900" fontSize="38" fill="#181412" textAnchor="start">
+          Elim
+        </text>
+        <text x="965" y="202" fontFamily="Barlow Condensed" fontWeight="700" fontSize="108" fill="#F5F2EC" textAnchor="end">
+          {totalElims}
+        </text>
+
+        {/* 4 Live Player Rows */}
+        {squad.players.map((player, idx) => {
+          const rowY = 248 + idx * 148;
+          const isDead = player.hpState === 'DEAD' || player.hp <= 0;
+          const isKnocked = !isDead && player.hpState === 'KNOCKED';
+          const hpPct = isDead ? 0 : Math.max(0, Math.min(100, player.hp ?? 100));
+          const barW = hpPct > 0 ? Math.max(18, Math.round(745 * (hpPct / 100))) : 0;
+          const barY = rowY + 14;
+          const barH = 110;
+          const notch = Math.min(10, Math.max(3, barW * 0.14));
+          const barFill = isKnocked ? '#F5F2EC' : '#9E1B1B';
+          const rawName = String(player.name || `Player_${player.seat}`).toUpperCase();
+          const nameSize = rawName.length > 13 ? 34 : rawName.length > 10 ? 40 : 46;
+
+          return (
+            <g key={player.seat} opacity={isDead ? 0.45 : 1}>
+              <path d={jrTornPath(4, rowY, 992, 138, 10)} fill="#181412" stroke="#9E1B1B" strokeWidth="4" />
+              <path d={`M83.36 ${rowY + 41.4}h218.24`} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+              <path d={`M549.6 ${rowY + 93.84}h218.24`} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+              <path d={`M301.6 ${rowY + 118.68}h218.24`} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+              <circle cx="20" cy={rowY + 11} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+              <circle cx="980" cy={rowY + 11} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+              <circle cx="20" cy={rowY + 127} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+              <circle cx="980" cy={rowY + 127} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+
+              {/* Dynamic Torn-Edge Live HP Bar */}
+              {!isDead && barW > 0 && (
+                <g>
+                  <path d={jrTornPath(110, barY, barW, barH, notch)} fill={barFill} stroke="#7C756D" strokeWidth="2" />
+                  {barW > 90 && (
+                    <>
+                      <path d={`M${(110 + barW * 0.08).toFixed(1)} ${barY + 33}h${(barW * 0.22).toFixed(1)}`} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+                      <path d={`M${(110 + barW * 0.55).toFixed(1)} ${barY + 74.8}h${(barW * 0.22).toFixed(1)}`} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+                      <path d={`M${(110 + barW * 0.30).toFixed(1)} ${barY + 94.6}h${(barW * 0.22).toFixed(1)}`} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+                    </>
+                  )}
+                  {barW > 46 && (
+                    <>
+                      <circle cx="126" cy={barY + 11} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                      <circle cx={110 + barW - 16} cy={barY + 11} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                      <circle cx="126" cy={barY + 99} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                      <circle cx={110 + barW - 16} cy={barY + 99} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                    </>
+                  )}
+                  {barW > 60 && (
+                    <>
+                      <path d={`M125 ${barY + 90}Q${110 + barW * 0.49} ${barY + 98} ${110 + barW - 30} ${barY + 90}`} fill="none" stroke="#7C756D" strokeWidth="7" />
+                      <path d={`M125 ${barY + 90}Q${110 + barW * 0.49} ${barY + 98} ${110 + barW - 30} ${barY + 90}`} fill="none" stroke="#181412" strokeWidth="7" strokeDasharray="3 9" />
+                    </>
+                  )}
+                </g>
+              )}
+
+              {/* Seat Number */}
+              <text x="58" y={rowY + 96} fontFamily="Barlow Condensed" fontWeight="700" fontSize="80" fill="#7C756D" textAnchor="middle">
+                {player.seat}
+              </text>
+
+              {/* Player Name (on knocked cream bar, stays readable even as HP bleeds below the text!) */}
+              {isKnocked ? (
+                <>
+                  <text x="145" y={rowY + 88} fontFamily="Cinzel" fontWeight="900" fontSize={nameSize} fill="#F5F2EC" textAnchor="start">
+                    {rawName}
+                  </text>
+                  <text
+                    x="145"
+                    y={rowY + 88}
+                    fontFamily="Cinzel"
+                    fontWeight="900"
+                    fontSize={nameSize}
+                    fill="#181412"
+                    textAnchor="start"
+                    clipPath={`url(#jr-hb-bar-clip-${idx})`}
+                  >
+                    {rawName}
+                  </text>
+                </>
+              ) : (
+                <text x="145" y={rowY + 88} fontFamily="Cinzel" fontWeight="900" fontSize={nameSize} fill="#F5F2EC" textAnchor="start">
+                  {rawName}
+                </text>
+              )}
+
+              {/* Knocked Status Badge */}
+              {isKnocked && (
+                <g>
+                  <path d={jrTornPath(480, rowY + 46, 180, 46, 5.52)} fill="#9E1B1B" stroke="#7C756D" strokeWidth="2" />
+                  <path d={`M494.4 ${rowY + 59.8}h39.6`} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+                  <path d={`M579.0 ${rowY + 77.28}h39.6`} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+                  <path d={`M534.0 ${rowY + 85.56}h39.6`} fill="none" stroke="#7C756D" strokeWidth="1.5" opacity="0.28" />
+                  <circle cx="496" cy={rowY + 57} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                  <circle cx="644" cy={rowY + 57} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                  <circle cx="496" cy={rowY + 81} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                  <circle cx="644" cy={rowY + 81} r="4" fill="#7C756D" stroke="#181412" strokeWidth="1.5" />
+                  <text x="570" y={rowY + 81} fontFamily="Barlow Condensed" fontWeight="700" fontSize="32" fill="#F5F2EC" textAnchor="middle">
+                    KNOCKED
+                  </text>
+                </g>
+              )}
+
+              {/* Dead Status Badge */}
+              {isDead && (
+                <g>
+                  <path d={jrTornPath(440, rowY + 46, 100, 46, 5.52)} fill="#9E1B1B" stroke="#7C756D" strokeWidth="2" />
+                  <text x="490" y={rowY + 81} fontFamily="Barlow Condensed" fontWeight="700" fontSize="32" fill="#F5F2EC" textAnchor="middle">
+                    DEAD
+                  </text>
+                </g>
+              )}
+
+              {/* Weapon Vector Slot (zero broken asset links) */}
+              <JrWeaponGlyph weapon={player.weapon} x={735} y={rowY + 42} w={125} h={56} />
+
+              {/* Kill Count */}
+              <text x="940" y={rowY + 98} fontFamily="Barlow Condensed" fontWeight="700" fontSize="80" fill="#F5F2EC" textAnchor="middle">
+                {player.kills}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Exact Jolly Roger Skull & Crossed Cutlasses Emblem */}
+        <g transform="translate(590 110) scale(0.9)">
+          <g transform="scale(1 1)">
+            <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" strokeWidth="2" />
+            <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" strokeWidth="6" />
+            <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" strokeWidth="9" />
+          </g>
+          <g transform="scale(-1 1)">
+            <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" strokeWidth="2" />
+            <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" strokeWidth="6" />
+            <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" strokeWidth="9" />
+          </g>
+          <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" strokeWidth="3" />
+          <circle cx="-13" cy="3" r="9" fill="#181412" />
+          <circle cx="13" cy="3" r="9" fill="#181412" />
+          <path d="M0 12L-5 22H5Z" fill="#181412" />
+          <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" strokeWidth="3" />
+          <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" strokeWidth="3" />
+          <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" strokeWidth="7" />
+          <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 export default function App() {
   const [liveData, setLiveData] = useState(null);
   const [hpLive, setHpLive] = useState(false);
@@ -620,23 +904,33 @@ export default function App() {
         delete window.syncLeaderLOutline;
       } catch { }
     };
-  }, [isFrostHeader]);
+  }, [isFrostHeader, designId]);
 
   // Re-evaluate #01 highest-kill leader highlight ONLY (never switches displayed team)
+  const [isTopKillTeam, setIsTopKillTeam] = useState(false);
   useEffect(() => {
+    const hasSpec = Boolean(lobbyTeams.length && spectatedTeamId !== null && spectatedTeamId !== undefined);
+    const leader = hasSpec ? getCurrentKillLeader(lobbyTeams, killSeqByTeamRef.current) : null;
+    const nextIsTop = Boolean(leader && String(leader.id).trim() === String(spectatedTeamId).trim());
+    setIsTopKillTeam(nextIsTop);
+
     const upper = upperRef.current;
     if (!upper) return;
     if (typeof window.syncLeaderLOutline === 'function') window.syncLeaderLOutline();
-
-    if (!lobbyTeams.length || spectatedTeamId === null || spectatedTeamId === undefined) {
-      upper.classList.remove('is-top-kill-team');
-      return;
-    }
-
-    const leader = getCurrentKillLeader(lobbyTeams, killSeqByTeamRef.current);
-    const isTopKillTeam = Boolean(leader && String(leader.id).trim() === String(spectatedTeamId).trim());
-    upper.classList.toggle('is-top-kill-team', isTopKillTeam);
+    upper.classList.toggle('is-top-kill-team', nextIsTop);
   }, [liveData, lobbyTeams, spectatedTeamId]);
+
+  if (designId === 'jolly-roger') {
+    return (
+      <JollyRogerHealthCard
+        squad={squad}
+        totalElims={totalElims}
+        logoFailed={logoFailed}
+        onLogoError={() => setLogoFailed(true)}
+        isTopKillTeam={isTopKillTeam}
+      />
+    );
+  }
 
   return (
     <div

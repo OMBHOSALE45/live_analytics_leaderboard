@@ -130,7 +130,7 @@ function isAllowedCorsOrigin(origin) {
     if (/^100\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)) return true; // Tailscale range 100.*.*.*
     if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return true; // LAN RFC1918
     if (h.endsWith('.ts.net')) return true;
-  } catch {}
+  } catch { }
   return false;
 }
 
@@ -181,7 +181,7 @@ function listWeaponPngStems() {
         const k = cleanKey(stem);
         if (k && !stems.has(k)) stems.set(k, stem);
       }
-    } catch {}
+    } catch { }
   }
   return Array.from(stems.values()).sort((a, b) => a.localeCompare(b));
 }
@@ -201,7 +201,7 @@ function resolveWeaponPngAsset(reqFileName) {
           return path.join(dir, fname);
         }
       }
-    } catch {}
+    } catch { }
   }
   return null;
 }
@@ -297,7 +297,7 @@ function _findMatchingLogoInDir(candPath) {
       if (!stemMatch) stemMatch = full;
     }
     return stemMatch;
-  } catch {}
+  } catch { }
   return null;
 }
 
@@ -328,7 +328,7 @@ function resolveRosterLogoPath(rawFile) {
       }
       const fuzzy = _findMatchingLogoInDir(cand);
       if (fuzzy) return fuzzy;
-    } catch {}
+    } catch { }
   }
   return null;
 }
@@ -474,7 +474,7 @@ async function flushLiveStateFiles() {
         try {
           await fs.promises.mkdir(path.dirname(t), { recursive: true });
           await fs.promises.writeFile(t, stateJson, 'utf8');
-        } catch {}
+        } catch { }
       })
     );
   } finally {
@@ -586,6 +586,9 @@ function broadcastState(state) {
       }
     }
   }
+
+  // Always keep live Kill Leader updated from start to end of match (never auto-notifies!)
+  syncKillLeaderState(state?.leaderboard);
 }
 
 function broadcastTournament(tournamentState) {
@@ -776,10 +779,56 @@ const ELIM_DISPATCH_GAP_MS = 3500;
 const ELIM_DISPLAY_MS = 3100;
 const elimSession = {
   queue: [],
+  manualQueue: [],
+  manualModeOnly: false,
+  lastDeadVisitKey: '',
+  deadScrollActive: false,
   timer: null,
   lastDispatchedAtMs: 0,
   current: null
 };
+
+const KILL_LEADER_DISPLAY_MS = 4500;
+const killLeaderSession = {
+  current: null,
+  activeAlert: null,
+  lastSig: ''
+};
+
+function resolveTeamFromStore(teamKey) {
+  const raw = String(teamKey || '').trim();
+  if (!raw) return null;
+  const upper = raw.toUpperCase();
+  const byExact = store.teams.find((t) => (
+    String(t.colorName || '').trim().toUpperCase() === upper ||
+    String(t.id || '').trim().toUpperCase() === upper ||
+    String(t.name || '').trim().toUpperCase() === upper
+  ));
+  if (byExact) return byExact;
+  const resolved = typeof store._resolveOverrideKey === 'function' ? store._resolveOverrideKey(raw) : upper;
+  return store.teams.find((t) => String(t.colorName || '').trim().toUpperCase() === String(resolved || '').trim().toUpperCase()) || null;
+}
+
+function getTeamLiveElimSnapshot(colKey, fallback = {}) {
+  const key = String(colKey || '').trim().toUpperCase();
+  const live = store.teams.find((t) => String(t.colorName || '').trim().toUpperCase() === key);
+  const src = live || fallback || {};
+  const name = src.name || fallback.name || key;
+  const clanTag = src.clanTag || fallback.clanTag || name.slice(0, 4).toUpperCase();
+  const logo = resolveLogoForStandingsRow(name, clanTag, live || fallback);
+  const kills = Number(src.elims ?? src.kills ?? fallback.kills ?? 0);
+  return {
+    colorName: key,
+    color: src.color || fallback.color || '#A49696',
+    name,
+    clanTag,
+    logo: logo || '',
+    kills,
+    elims: kills,
+    alive: Number(src.alive ?? 0),
+    placement: src.placement ?? src.rank ?? fallback.placement ?? null
+  };
+}
 
 function getActiveEliminationState(nowMs = Date.now()) {
   const cur = elimSession.current;
@@ -790,9 +839,198 @@ function getActiveEliminationState(nowMs = Date.now()) {
   return {
     active: isLive ? cur : null,
     resetEpoch: store.resetEpoch,
-    queuedCount: elimSession.queue.length,
+    queuedCount: elimSession.queue.length + elimSession.manualQueue.length,
+    manualQueuedCount: elimSession.manualQueue.length,
+    manualModeOnly: elimSession.manualModeOnly,
     serverNowMs: nowMs
   };
+}
+
+function getManualElimQueuePayload(nowMs = Date.now()) {
+  const activeState = getActiveEliminationState(nowMs);
+  const queue = elimSession.manualQueue
+    .filter((item) => item && item.resetEpoch === store.resetEpoch)
+    .map((item, idx) => {
+      const live = getTeamLiveElimSnapshot(item.colorName, item);
+      return {
+        ...live,
+        queuedAtMs: item.queuedAtMs,
+        resetEpoch: item.resetEpoch,
+        queuePos: idx + 1
+      };
+    });
+  return {
+    queue,
+    manualModeOnly: elimSession.manualModeOnly,
+    deadScrollActive: elimSession.deadScrollActive,
+    active: activeState.active,
+    queuedCount: queue.length,
+    resetEpoch: store.resetEpoch,
+    serverNowMs: nowMs
+  };
+}
+
+function broadcastEliminationQueue() {
+  const snap = getManualElimQueuePayload();
+  broadcastWsMessage('elimination:queue', snap, { channel: 'elimination', replaceable: true });
+  broadcastSseEvent('elimination_queue', snap);
+  return snap;
+}
+
+function emitEliminationNotification(item, { forceReNotify = false } = {}) {
+  const now = Date.now();
+  const live = getTeamLiveElimSnapshot(item.colorName, item);
+  elimSession.lastDispatchedAtMs = now;
+  const payload = {
+    ...item,
+    ...live,
+    id: `${store.resetEpoch}:${live.colorName}:${forceReNotify ? 'manual-force-' : 'manual-'}${now}`,
+    resetEpoch: store.resetEpoch,
+    eliminatedAtMs: item.eliminatedAtMs || now,
+    displayMs: ELIM_DISPLAY_MS,
+    gapMs: ELIM_DISPATCH_GAP_MS,
+    dispatchedAtMs: now,
+    expiresAtMs: now + ELIM_DISPLAY_MS,
+    serverNowMs: now,
+    forceReNotify: Boolean(forceReNotify)
+  };
+  elimSession.current = payload;
+  if (store.notifiedEliminatedColors) {
+    store.notifiedEliminatedColors.add(live.colorName);
+  }
+  broadcastWsMessage('elimination:notify', payload, { channel: 'elimination', replaceable: false });
+  broadcastSseEvent('elimination', payload);
+  return payload;
+}
+
+function dispatchNextManualElimination({ force = false, trigger = 'scroll' } = {}) {
+  if (elimSession.timer) {
+    clearTimeout(elimSession.timer);
+    elimSession.timer = null;
+  }
+  while (elimSession.manualQueue.length > 0 && elimSession.manualQueue[0].resetEpoch !== store.resetEpoch) {
+    elimSession.manualQueue.shift();
+  }
+  if (elimSession.manualQueue.length === 0) {
+    broadcastEliminationQueue();
+    return null;
+  }
+
+  const now = Date.now();
+  if (!force && elimSession.lastDispatchedAtMs > 0) {
+    const waitMs = Math.max(0, (elimSession.lastDispatchedAtMs + ELIM_DISPATCH_GAP_MS) - now);
+    if (waitMs > 0) {
+      elimSession.timer = setTimeout(() => {
+        elimSession.timer = null;
+        if (elimSession.manualQueue.length > 0 && elimSession.deadScrollActive) {
+          dispatchNextManualElimination({ force: false, trigger: 'scroll-gap' });
+        }
+      }, waitMs);
+      if (typeof elimSession.timer.unref === 'function') elimSession.timer.unref();
+      return null;
+    }
+  }
+
+  const head = elimSession.manualQueue.shift();
+  const payload = emitEliminationNotification({ ...head, trigger }, { forceReNotify: force });
+  if (elimSession.manualQueue.length > 0 && elimSession.deadScrollActive) {
+    elimSession.timer = setTimeout(() => {
+      elimSession.timer = null;
+      if (elimSession.manualQueue.length > 0 && elimSession.deadScrollActive) {
+        dispatchNextManualElimination({ force: false, trigger: 'scroll-next' });
+      }
+    }, ELIM_DISPATCH_GAP_MS);
+    if (typeof elimSession.timer.unref === 'function') elimSession.timer.unref();
+  }
+  broadcastEliminationQueue();
+  return payload;
+}
+
+function handleVisionEliminationTick(newlyEliminated = [], state = null) {
+  const spec = state?.spectatorTeam || store.spectatorTeam || null;
+  const specColor = String(spec?.colorName || '').trim().toUpperCase();
+  const isSpecDead = Boolean(specColor && (spec?.eliminated || Number(spec?.alive ?? 1) <= 0));
+  const hasNewDead = Array.isArray(newlyEliminated) && newlyEliminated.length > 0;
+  elimSession.deadScrollActive = isSpecDead || hasNewDead;
+
+  // Prune stale-epoch manual queue entries
+  if (elimSession.manualQueue.length > 0) {
+    elimSession.manualQueue = elimSession.manualQueue.filter((q) => q && q.resetEpoch === store.resetEpoch);
+  }
+
+  // When manual queue has waiting teams, strictly honor FIFO death order
+  // and fire head immediately when the scrolling spectator reaches dead teams.
+  if (elimSession.manualQueue.length > 0) {
+    const freshDeadVisit = isSpecDead && specColor !== elimSession.lastDeadVisitKey;
+    elimSession.lastDeadVisitKey = isSpecDead ? specColor : '';
+    if (hasNewDead || freshDeadVisit) {
+      dispatchNextManualElimination({ force: false, trigger: hasNewDead ? 'new-dead-scan' : 'spectator-scroll' });
+    }
+    return;
+  }
+
+  elimSession.lastDeadVisitKey = isSpecDead ? specColor : '';
+  if (elimSession.manualModeOnly) {
+    return;
+  }
+  enqueueTeamEliminations(newlyEliminated);
+}
+
+function enqueueManualElimination(teamKey) {
+  const team = resolveTeamFromStore(teamKey);
+  const colKey = team
+    ? String(team.colorName || '').trim().toUpperCase()
+    : String(teamKey || '').trim().toUpperCase();
+  if (!colKey) throw new Error('Invalid team key');
+
+  const existingIdx = elimSession.manualQueue.findIndex(
+    (q) => q.colorName === colKey && q.resetEpoch === store.resetEpoch
+  );
+  if (existingIdx !== -1) {
+    return { alreadyQueued: true, position: existingIdx + 1, colorName: colKey, queueState: getManualElimQueuePayload() };
+  }
+
+  const snap = getTeamLiveElimSnapshot(colKey, team || {});
+  elimSession.manualQueue.push({
+    ...snap,
+    queuedAtMs: Date.now(),
+    resetEpoch: store.resetEpoch
+  });
+  // Drop any stale auto-queue items so manual FIFO death order owns dispatch cleanly
+  elimSession.queue = [];
+  const queueState = broadcastEliminationQueue();
+  return { alreadyQueued: false, position: elimSession.manualQueue.length, colorName: colKey, queueState };
+}
+
+function removeManualElimination(teamKey) {
+  const team = resolveTeamFromStore(teamKey);
+  const colKey = team
+    ? String(team.colorName || '').trim().toUpperCase()
+    : String(teamKey || '').trim().toUpperCase();
+  const prevLen = elimSession.manualQueue.length;
+  elimSession.manualQueue = elimSession.manualQueue.filter(
+    (q) => !(q.colorName === colKey && q.resetEpoch === store.resetEpoch)
+  );
+  const queueState = broadcastEliminationQueue();
+  return { removed: elimSession.manualQueue.length !== prevLen, colorName: colKey, queueState };
+}
+
+function clearManualEliminationQueue() {
+  elimSession.manualQueue = [];
+  elimSession.lastDeadVisitKey = '';
+  if (elimSession.timer && elimSession.queue.length === 0) {
+    clearTimeout(elimSession.timer);
+    elimSession.timer = null;
+  }
+  return broadcastEliminationQueue();
+}
+
+function setManualElimMode(onlyManual) {
+  elimSession.manualModeOnly = Boolean(onlyManual);
+  if (elimSession.manualModeOnly) {
+    elimSession.queue = [];
+  }
+  return broadcastEliminationQueue();
 }
 
 function pumpEliminationQueue() {
@@ -838,6 +1076,7 @@ function pumpEliminationQueue() {
 
 function enqueueTeamEliminations(items = []) {
   if (!Array.isArray(items) || items.length === 0) return;
+  if (elimSession.manualModeOnly || elimSession.manualQueue.length > 0) return;
   let added = false;
   for (const item of items) {
     if (!item || item.resetEpoch !== store.resetEpoch) continue;
@@ -863,10 +1102,128 @@ function resetEliminationSession() {
     elimSession.timer = null;
   }
   elimSession.queue = [];
+  elimSession.manualQueue = [];
+  elimSession.lastDeadVisitKey = '';
+  elimSession.deadScrollActive = false;
   elimSession.current = null;
   elimSession.lastDispatchedAtMs = 0;
   broadcastWsMessage('elimination:reset', { resetEpoch: store.resetEpoch }, { channel: 'elimination', replaceable: false });
   broadcastSseEvent('elimination_reset', { resetEpoch: store.resetEpoch });
+  broadcastEliminationQueue();
+  resetKillLeaderSession();
+}
+
+function computeLiveKillLeader(teamsList = store.teams) {
+  const list = Array.isArray(teamsList) ? teamsList : [];
+  if (list.length === 0) return null;
+  let best = null;
+  for (const t of list) {
+    if (!t) continue;
+    const kills = Number(t.elims ?? t.kills ?? 0);
+    const seq = Number(t.killSeq ?? 0);
+    const rank = Number(t.rank ?? t.defaultRank ?? 99);
+    if (!best) {
+      best = { t, kills, seq, rank };
+      continue;
+    }
+    if (kills > best.kills || (kills === best.kills && seq > best.seq) || (kills === best.kills && seq === best.seq && rank < best.rank)) {
+      best = { t, kills, seq, rank };
+    }
+  }
+  if (!best) return null;
+  const { t, kills, rank } = best;
+  const colKey = String(t.colorName || '').trim().toUpperCase();
+  const name = t.name || colKey || 'TEAM';
+  const clanTag = t.clanTag || name.slice(0, 4).toUpperCase();
+  const logo = resolveLogoForStandingsRow(name, clanTag, t);
+  return {
+    id: t.id || colKey,
+    colorName: colKey,
+    color: t.color || '#F6C33B',
+    name,
+    clanTag,
+    logo: logo || '',
+    kills,
+    elims: kills,
+    alive: Number(t.alive ?? 0),
+    eliminated: Boolean(t.eliminated || Number(t.alive ?? 0) <= 0),
+    rank,
+    resetEpoch: store.resetEpoch,
+    updatedAtMs: Date.now()
+  };
+}
+
+function syncKillLeaderState(teamsList = store.teams, { forceBroadcast = false } = {}) {
+  const leader = computeLiveKillLeader(teamsList);
+  killLeaderSession.current = leader;
+  const sig = leader
+    ? `${leader.resetEpoch}:${leader.colorName}:${leader.kills}:${leader.alive}:${leader.rank}:${leader.name}:${leader.logo}`
+    : `${store.resetEpoch}:none`;
+  if (forceBroadcast || sig !== killLeaderSession.lastSig) {
+    killLeaderSession.lastSig = sig;
+    broadcastWsMessage('kill_leader:state', getKillLeaderPayload(), { channel: 'kill_leader', replaceable: true });
+  }
+  return leader;
+}
+
+function getKillLeaderPayload(nowMs = Date.now()) {
+  const cur = killLeaderSession.activeAlert;
+  const isLive = Boolean(cur && cur.resetEpoch === store.resetEpoch && nowMs < cur.expiresAtMs);
+  if (!isLive && killLeaderSession.activeAlert) {
+    killLeaderSession.activeAlert = null;
+  }
+  if (!killLeaderSession.current && Array.isArray(store.teams) && store.teams.length > 0) {
+    killLeaderSession.current = computeLiveKillLeader(store.teams);
+  }
+  return {
+    leader: killLeaderSession.current,
+    active: isLive ? cur : null,
+    resetEpoch: store.resetEpoch,
+    serverNowMs: nowMs
+  };
+}
+
+function triggerKillLeaderNotification(teamKey = null) {
+  let target = null;
+  if (teamKey) {
+    const team = resolveTeamFromStore(teamKey);
+    if (team) {
+      target = computeLiveKillLeader([team]);
+    }
+  }
+  if (!target) {
+    target = computeLiveKillLeader(store.teams);
+  }
+  if (!target) throw new Error('No teams available to announce as Kill Leader');
+  const now = Date.now();
+  const payload = {
+    ...target,
+    id: `${store.resetEpoch}:${target.colorName}:${target.kills}:${now}`,
+    displayMs: KILL_LEADER_DISPLAY_MS,
+    dispatchedAtMs: now,
+    expiresAtMs: now + KILL_LEADER_DISPLAY_MS,
+    serverNowMs: now
+  };
+  killLeaderSession.current = target;
+  killLeaderSession.activeAlert = payload;
+  broadcastWsMessage('kill_leader:notify', payload, { channel: 'kill_leader', replaceable: false });
+  broadcastWsMessage('kill_leader:state', getKillLeaderPayload(now), { channel: 'kill_leader', replaceable: true });
+  broadcastSseEvent('kill_leader', payload);
+  return payload;
+}
+
+function hideKillLeaderNotification() {
+  killLeaderSession.activeAlert = null;
+  broadcastWsMessage('kill_leader:hide', { resetEpoch: store.resetEpoch }, { channel: 'kill_leader', replaceable: false });
+  broadcastWsMessage('kill_leader:state', getKillLeaderPayload(), { channel: 'kill_leader', replaceable: true });
+}
+
+function resetKillLeaderSession() {
+  killLeaderSession.activeAlert = null;
+  killLeaderSession.lastSig = '';
+  killLeaderSession.current = computeLiveKillLeader(store.teams);
+  broadcastWsMessage('kill_leader:reset', { resetEpoch: store.resetEpoch }, { channel: 'kill_leader', replaceable: false });
+  broadcastWsMessage('kill_leader:state', getKillLeaderPayload(), { channel: 'kill_leader', replaceable: true });
 }
 
 function listAvailableLogos() {
@@ -893,7 +1250,7 @@ function listAvailableLogos() {
           url: `/api/roster/logo?file=${encodeURIComponent(`${relFolder}/${fname}`)}`
         });
       }
-    } catch {}
+    } catch { }
   }
   return results;
 }
@@ -965,7 +1322,7 @@ function encodeWsFrame(message) {
 function dropWsClient(socket, destroy = false) {
   wsClients.delete(socket);
   if (destroy && socket && !socket.destroyed) {
-    try { socket.destroy(); } catch {}
+    try { socket.destroy(); } catch { }
   }
 }
 
@@ -1116,7 +1473,7 @@ function handleClientFrame(socket, buf) {
         broadcastState(newState);
         writeLiveStateFiles(newState, true);
       }
-    } catch {}
+    } catch { }
   }
 }
 
@@ -1156,7 +1513,7 @@ function handleWsUpgrade(req, socket, head) {
         channels = new Set(list);
       }
     }
-  } catch {}
+  } catch { }
 
   const meta = {
     channels,
@@ -1216,12 +1573,32 @@ function handleWsUpgrade(req, socket, head) {
         data: activeElim.active
       }), { eventType: 'elimination:notify', replaceable: false });
     }
+    sendWsFrame(socket, JSON.stringify({
+      type: 'elimination:queue',
+      timestamp: nowIso,
+      data: getManualElimQueuePayload()
+    }), { eventType: 'elimination:queue', replaceable: true });
+  }
+  if (wants('kill_leader')) {
+    const klPayload = getKillLeaderPayload();
+    sendWsFrame(socket, JSON.stringify({
+      type: 'kill_leader:state',
+      timestamp: nowIso,
+      data: klPayload
+    }), { eventType: 'kill_leader:state', replaceable: true });
+    if (klPayload.active) {
+      sendWsFrame(socket, JSON.stringify({
+        type: 'kill_leader:notify',
+        timestamp: nowIso,
+        data: klPayload.active
+      }), { eventType: 'kill_leader:notify', replaceable: false });
+    }
   }
 
   socket.on('data', (buf) => {
     try {
       handleClientFrame(socket, buf);
-    } catch {}
+    } catch { }
   });
 
   socket.on('end', () => dropWsClient(socket, false));
@@ -1274,1479 +1651,1567 @@ const server = http.createServer(async (req, res) => {
       url.pathname = '/';
     }
 
-  // CORS headers (supports localhost, 127.0.0.1, Tailscale 100.*.*.*, LAN, and OBS Chromium Browser Source)
-  const reqOrigin = String(req.headers.origin || '').trim();
-  const allowOrigin = reqOrigin && isAllowedCorsOrigin(reqOrigin) ? reqOrigin : '*';
-  res.setHeader('Access-Control-Allow-Origin', allowOrigin);
-  if (allowOrigin !== '*') {
-    res.setHeader('Vary', 'Origin');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Vision-Key, X-Overlay-Key, X-File-Name');
-  res.setHeader('Access-Control-Allow-Private-Network', 'true');
-
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204);
-    return res.end();
-  }
-
-  // -------------------- AUTH ROUTES --------------------
-  if (url.pathname === '/api/auth/login' && req.method === 'POST') {
-    const clientIp = getClientIp(req);
-    const rate = checkLoginRateLimit(clientIp);
-    if (!rate.allowed) {
-      return sendJson(
-        res,
-        429,
-        { error: `Too many login attempts. Retry in ${rate.retryAfterSec}s.` },
-        { 'Retry-After': String(rate.retryAfterSec) }
-      );
+    // CORS headers (supports localhost, 127.0.0.1, Tailscale 100.*.*.*, LAN, and OBS Chromium Browser Source)
+    const reqOrigin = String(req.headers.origin || '').trim();
+    const allowOrigin = reqOrigin && isAllowedCorsOrigin(reqOrigin) ? reqOrigin : '*';
+    res.setHeader('Access-Control-Allow-Origin', allowOrigin);
+    if (allowOrigin !== '*') {
+      res.setHeader('Vary', 'Origin');
     }
-    try {
-      const { username, password } = await readJsonBody(req);
-      const user = await db.getUserByUsername(username);
-      if (!user) {
-        return sendJson(res, 401, { error: 'Invalid username or password' });
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Vision-Key, X-Overlay-Key, X-File-Name');
+    res.setHeader('Access-Control-Allow-Private-Network', 'true');
+
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      return res.end();
+    }
+
+    // -------------------- AUTH ROUTES --------------------
+    if (url.pathname === '/api/auth/login' && req.method === 'POST') {
+      const clientIp = getClientIp(req);
+      const rate = checkLoginRateLimit(clientIp);
+      if (!rate.allowed) {
+        return sendJson(
+          res,
+          429,
+          { error: `Too many login attempts. Retry in ${rate.retryAfterSec}s.` },
+          { 'Retry-After': String(rate.retryAfterSec) }
+        );
       }
-      if (user.is_active !== true) {
-        return sendJson(res, 401, { error: 'Account disabled. Contact SUPER_ADMIN.' });
-      }
-      const validPass = await bcrypt.compare(String(password || ''), user.password_hash);
-      if (!validPass) {
-        return sendJson(res, 401, { error: 'Invalid username or password' });
-      }
-      clearLoginRateLimit(clientIp);
-      const safeUser = { id: user.id, username: user.username, role: user.role, is_active: user.is_active };
-      const token = signAdminToken(safeUser);
-      await db.logAdminAudit({
-        userId: safeUser.id,
-        username: safeUser.username,
-        action: 'LOGIN',
-        targetTeam: null,
-        payload: { ip: clientIp }
-      });
-      return sendJson(res, 200, { token, user: safeUser, dbMode: db.mode });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  if (url.pathname === '/api/auth/me' && req.method === 'GET') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    return sendJson(res, 200, { user: auth.user, dbMode: db.mode });
-  }
-
-  // -------------------- PUBLIC / OVERLAY READ ROUTES --------------------
-  // SSE Stream endpoint (supports ?key=<OVERLAY_KEY> or Admin Bearer JWT)
-  if (url.pathname === '/api/stream' && req.method === 'GET') {
-    if (!(await checkReadAccess(req, url))) {
-      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
-    }
-    req.socket?.setNoDelay?.(true);
-    res.socket?.setNoDelay?.(true);
-    res.writeHead(200, {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache, no-transform',
-      'Connection': 'keep-alive',
-      'Content-Encoding': 'identity',
-      'X-Accel-Buffering': 'no'
-    });
-    res.flushHeaders?.();
-    // 2KB comment pad flushes reverse-proxy response buffers (Tailscale/Nginx) immediately
-    res.write(`:${' '.repeat(2048)}\n\n`);
-    res.write(`data: ${JSON.stringify({ type: 'init', data: store.getState() })}\n\n`);
-    res.write(`event: timer\ndata: ${JSON.stringify(computeTimerState())}\n\n`);
-    res.write(`event: zone\ndata: ${JSON.stringify(computeZoneState())}\n\n`);
-    res.write(`event: design\ndata: ${JSON.stringify(tournamentStore.getState(store.teamNameMap).designTheme)}\n\n`);
-    const activeElim = getActiveEliminationState();
-    if (activeElim.active) {
-      res.write(`event: elimination\ndata: ${JSON.stringify(activeElim.active)}\n\n`);
-    }
-    sseClients.add(res);
-    req.on('close', () => sseClients.delete(res));
-    return;
-  }
-
-  if ((url.pathname === '/api/state' || url.pathname === '/api/match') && req.method === 'GET') {
-    if (!(await checkReadAccess(req, url))) {
-      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
-    }
-    return sendJson(res, 200, store.getState());
-  }
-
-  if (url.pathname === '/api/elimination/state' && req.method === 'GET') {
-    if (!(await checkReadAccess(req, url))) {
-      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
-    }
-    return sendJson(res, 200, getActiveEliminationState());
-  }
-
-  if (url.pathname === '/api/leaderboard' && req.method === 'GET') {
-    if (!(await checkReadAccess(req, url))) {
-      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
-    }
-    return sendJson(res, 200, { leaderboard: store.teams });
-  }
-
-  // -------------------- VISION INGEST ROUTES (X-Vision-Key Required) --------------------
-  if ((url.pathname === '/api/scoreboard/sync' || url.pathname === '/api/spectator/active') && req.method === 'POST') {
-    if (!checkVisionKeyRequest(req)) {
-      return sendJson(res, 403, { error: 'Forbidden: Invalid or missing X-Vision-Key header' });
-    }
-    try {
-      const payload = await readJsonBody(req);
-      if (url.pathname === '/api/spectator/active' && payload && !payload.hpOnly) {
-        payload.hpOnly = true;
-      }
-      if (payload.resetEpoch !== undefined && payload.resetEpoch !== null && Number(payload.resetEpoch) !== store.resetEpoch) {
-        return sendJson(res, 200, {
-          status: 'RESET_REQUIRED',
-          resetEpoch: store.resetEpoch,
-          teamsCount: store.teams.length
+      try {
+        const { username, password } = await readJsonBody(req);
+        const user = await db.getUserByUsername(username);
+        if (!user) {
+          return sendJson(res, 401, { error: 'Invalid username or password' });
+        }
+        if (user.is_active !== true) {
+          return sendJson(res, 401, { error: 'Account disabled. Contact SUPER_ADMIN.' });
+        }
+        const validPass = await bcrypt.compare(String(password || ''), user.password_hash);
+        if (!validPass) {
+          return sendJson(res, 401, { error: 'Invalid username or password' });
+        }
+        clearLoginRateLimit(clientIp);
+        const safeUser = { id: user.id, username: user.username, role: user.role, is_active: user.is_active };
+        const token = signAdminToken(safeUser);
+        await db.logAdminAudit({
+          userId: safeUser.id,
+          username: safeUser.username,
+          action: 'LOGIN',
+          targetTeam: null,
+          payload: { ip: clientIp }
         });
+        return sendJson(res, 200, { token, user: safeUser, dbMode: db.mode });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
       }
-      const newState = store.syncScoreboard(payload);
+    }
+
+    if (url.pathname === '/api/auth/me' && req.method === 'GET') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      return sendJson(res, 200, { user: auth.user, dbMode: db.mode });
+    }
+
+    // -------------------- PUBLIC / OVERLAY READ ROUTES --------------------
+    // SSE Stream endpoint (supports ?key=<OVERLAY_KEY> or Admin Bearer JWT)
+    if (url.pathname === '/api/stream' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+      }
+      req.socket?.setNoDelay?.(true);
+      res.socket?.setNoDelay?.(true);
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        'Connection': 'keep-alive',
+        'Content-Encoding': 'identity',
+        'X-Accel-Buffering': 'no'
+      });
+      res.flushHeaders?.();
+      // 2KB comment pad flushes reverse-proxy response buffers (Tailscale/Nginx) immediately
+      res.write(`:${' '.repeat(2048)}\n\n`);
+      res.write(`data: ${JSON.stringify({ type: 'init', data: store.getState() })}\n\n`);
+      res.write(`event: timer\ndata: ${JSON.stringify(computeTimerState())}\n\n`);
+      res.write(`event: zone\ndata: ${JSON.stringify(computeZoneState())}\n\n`);
+      res.write(`event: design\ndata: ${JSON.stringify(tournamentStore.getState(store.teamNameMap).designTheme)}\n\n`);
+      const activeElim = getActiveEliminationState();
+      if (activeElim.active) {
+        res.write(`event: elimination\ndata: ${JSON.stringify(activeElim.active)}\n\n`);
+      }
+      sseClients.add(res);
+      req.on('close', () => sseClients.delete(res));
+      return;
+    }
+
+    if ((url.pathname === '/api/state' || url.pathname === '/api/match') && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+      }
+      return sendJson(res, 200, store.getState());
+    }
+
+    if (url.pathname === '/api/elimination/state' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+      }
+      return sendJson(res, 200, getActiveEliminationState());
+    }
+
+    if (url.pathname === '/api/elimination/queue' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+      }
+      return sendJson(res, 200, getManualElimQueuePayload());
+    }
+
+    if (url.pathname === '/api/kill-leader/state' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+      }
+      return sendJson(res, 200, getKillLeaderPayload());
+    }
+
+    if (url.pathname === '/api/leaderboard' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+      }
+      return sendJson(res, 200, { leaderboard: store.teams });
+    }
+
+    // -------------------- VISION INGEST ROUTES (X-Vision-Key Required) --------------------
+    if ((url.pathname === '/api/scoreboard/sync' || url.pathname === '/api/spectator/active') && req.method === 'POST') {
+      if (!checkVisionKeyRequest(req)) {
+        return sendJson(res, 403, { error: 'Forbidden: Invalid or missing X-Vision-Key header' });
+      }
+      try {
+        const payload = await readJsonBody(req);
+        if (url.pathname === '/api/spectator/active' && payload && !payload.hpOnly) {
+          payload.hpOnly = true;
+        }
+        if (payload.resetEpoch !== undefined && payload.resetEpoch !== null && Number(payload.resetEpoch) !== store.resetEpoch) {
+          return sendJson(res, 200, {
+            status: 'RESET_REQUIRED',
+            resetEpoch: store.resetEpoch,
+            teamsCount: store.teams.length
+          });
+        }
+        const newState = store.syncScoreboard(payload);
+        broadcastState(newState);
+        handleVisionEliminationTick(store.consumeNewlyEliminated(), newState);
+
+        sendJson(res, 200, {
+          status: 'SYNCED',
+          resetEpoch: store.resetEpoch,
+          teamsCount: newState.leaderboard.length,
+          spectatedTeamName: newState.spectatorTeam?.name || null,
+          spectatedColor: newState.spectatorTeam?.colorName || null,
+          manualEliminatedColors: Array.from(store.manualEliminatedColors || [])
+        });
+
+        writeLiveStateFiles(newState, false);
+      } catch (err) {
+        sendJson(res, 400, { error: err.message });
+      }
+      return;
+    }
+
+    // API: Multi-stream ready barrier so parallel vision engines start frame-0 together
+    if (url.pathname === '/api/streams/barrier' && req.method === 'POST') {
+      if (!checkVisionKeyRequest(req)) {
+        return sendJson(res, 403, { error: 'Forbidden: Invalid or missing X-Vision-Key header' });
+      }
+      try {
+        const payload = await readJsonBody(req);
+        const key = String(payload.key || 'default');
+        if (payload.reset) {
+          streamBarriers.delete(key);
+          return sendJson(res, 200, { reset: true, ready: false, arrived: 0 });
+        }
+
+        const expected = Math.max(1, Number(payload.expected) || 1);
+        const streamId = String(payload.streamId || 'default');
+        const now = Date.now();
+        let entry = streamBarriers.get(key);
+        if (!entry) {
+          entry = new Map();
+          streamBarriers.set(key, entry);
+        }
+        for (const [id, ts] of entry.entries()) {
+          if (now - ts > 30000) entry.delete(id);
+        }
+        entry.set(streamId, now);
+
+        return sendJson(res, 200, {
+          ready: entry.size >= expected,
+          arrived: entry.size,
+          expected
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    // -------------------- ADMIN LEADERBOARD ACTIONS --------------------
+    if (url.pathname === '/api/admin/kill' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const { teamKey, delta } = await readJsonBody(req);
+        const result = store.applyKillDelta(teamKey, delta);
+        broadcastState(result.state);
+        writeLiveStateFiles(result.state, true);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'KILL_DELTA',
+          targetTeam: result.teamKey,
+          payload: { delta: Number(delta), override: result.override }
+        });
+        return sendJson(res, 200, { ok: true, teamKey: result.teamKey, override: result.override, state: result.state });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if ((url.pathname === '/api/admin/points' || url.pathname === '/api/admin/placement') && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const isPlacementReq = url.pathname === '/api/admin/placement' || body.placementRank !== undefined;
+        if (isPlacementReq) {
+          const result = store.setPlacementOverride(body.teamKey, body.placementRank);
+          broadcastState(result.state);
+          writeLiveStateFiles(result.state, true);
+          const scheduleSync = await tournamentStore.syncLiveWinnerFromTeams(result.state.leaderboard, store.teamNameMap);
+          if (scheduleSync?.changed) {
+            broadcastTournament(scheduleSync.state);
+          }
+          await db.logAdminAudit({
+            userId: auth.user.id,
+            username: auth.user.username,
+            action: 'PLACEMENT_OVERRIDE',
+            targetTeam: result.teamKey,
+            payload: { placementRank: body.placementRank ?? null, override: result.override }
+          });
+          return sendJson(res, 200, {
+            ok: true,
+            teamKey: result.teamKey,
+            override: result.override,
+            state: result.state,
+            ...(scheduleSync?.changed ? { tournament: scheduleSync.state, updatedFixture: scheduleSync.updatedFixture } : {})
+          });
+        }
+        const { teamKey, delta } = body;
+        const result = store.applyPointsDelta(teamKey, delta);
+        broadcastState(result.state);
+        writeLiveStateFiles(result.state, true);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'POINTS_DELTA',
+          targetTeam: result.teamKey,
+          payload: { delta: Number(delta), override: result.override }
+        });
+        return sendJson(res, 200, { ok: true, teamKey: result.teamKey, override: result.override, state: result.state });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/admin/status' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const { teamKey, forceDead } = await readJsonBody(req);
+        const result = store.setTeamStatusOverride(teamKey, Boolean(forceDead));
+        broadcastState(result.state);
+        const newlyDead = store.consumeNewlyEliminated();
+        if (!elimSession.manualModeOnly && elimSession.manualQueue.length === 0) {
+          enqueueTeamEliminations(newlyDead);
+        }
+        writeLiveStateFiles(result.state, true);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: forceDead ? 'FORCE_DEAD' : 'RESTORE_TEAM',
+          targetTeam: result.teamKey,
+          payload: { forceDead: Boolean(forceDead), override: result.override }
+        });
+        return sendJson(res, 200, { ok: true, teamKey: result.teamKey, override: result.override, state: result.state });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/admin/clear-overrides' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      const newState = store.clearAdminOverrides();
       broadcastState(newState);
-      enqueueTeamEliminations(store.consumeNewlyEliminated());
-
-      sendJson(res, 200, {
-        status: 'SYNCED',
-        resetEpoch: store.resetEpoch,
-        teamsCount: newState.leaderboard.length,
-        spectatedTeamName: newState.spectatorTeam?.name || null,
-        spectatedColor: newState.spectatorTeam?.colorName || null,
-        manualEliminatedColors: Array.from(store.manualEliminatedColors || [])
-      });
-
-      writeLiveStateFiles(newState, false);
-    } catch (err) {
-      sendJson(res, 400, { error: err.message });
-    }
-    return;
-  }
-
-  // API: Multi-stream ready barrier so parallel vision engines start frame-0 together
-  if (url.pathname === '/api/streams/barrier' && req.method === 'POST') {
-    if (!checkVisionKeyRequest(req)) {
-      return sendJson(res, 403, { error: 'Forbidden: Invalid or missing X-Vision-Key header' });
-    }
-    try {
-      const payload = await readJsonBody(req);
-      const key = String(payload.key || 'default');
-      if (payload.reset) {
-        streamBarriers.delete(key);
-        return sendJson(res, 200, { reset: true, ready: false, arrived: 0 });
+      writeLiveStateFiles(newState, true);
+      const scheduleSync = await tournamentStore.syncLiveWinnerFromTeams(newState.leaderboard, store.teamNameMap);
+      if (scheduleSync?.changed) {
+        broadcastTournament(scheduleSync.state);
       }
-
-      const expected = Math.max(1, Number(payload.expected) || 1);
-      const streamId = String(payload.streamId || 'default');
-      const now = Date.now();
-      let entry = streamBarriers.get(key);
-      if (!entry) {
-        entry = new Map();
-        streamBarriers.set(key, entry);
-      }
-      for (const [id, ts] of entry.entries()) {
-        if (now - ts > 30000) entry.delete(id);
-      }
-      entry.set(streamId, now);
-
-      return sendJson(res, 200, {
-        ready: entry.size >= expected,
-        arrived: entry.size,
-        expected
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  // -------------------- ADMIN LEADERBOARD ACTIONS --------------------
-  if (url.pathname === '/api/admin/kill' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const { teamKey, delta } = await readJsonBody(req);
-      const result = store.applyKillDelta(teamKey, delta);
-      broadcastState(result.state);
-      writeLiveStateFiles(result.state, true);
       await db.logAdminAudit({
         userId: auth.user.id,
         username: auth.user.username,
-        action: 'KILL_DELTA',
-        targetTeam: result.teamKey,
-        payload: { delta: Number(delta), override: result.override }
+        action: 'CLEAR_OVERRIDES',
+        targetTeam: null,
+        payload: {}
       });
-      return sendJson(res, 200, { ok: true, teamKey: result.teamKey, override: result.override, state: result.state });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+      return sendJson(res, 200, {
+        ok: true,
+        state: newState,
+        ...(scheduleSync?.changed ? { tournament: scheduleSync.state } : {})
+      });
     }
-  }
 
-  if ((url.pathname === '/api/admin/points' || url.pathname === '/api/admin/placement') && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const isPlacementReq = url.pathname === '/api/admin/placement' || body.placementRank !== undefined;
-      if (isPlacementReq) {
-        const result = store.setPlacementOverride(body.teamKey, body.placementRank);
-        broadcastState(result.state);
-        writeLiveStateFiles(result.state, true);
-        const scheduleSync = await tournamentStore.syncLiveWinnerFromTeams(result.state.leaderboard, store.teamNameMap);
-        if (scheduleSync?.changed) {
-          broadcastTournament(scheduleSync.state);
+    if (url.pathname === '/api/admin/reset-match' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      const newState = store.reset();
+      tournamentStore.clearLiveAutoWinner();
+      streamBarriers.clear();
+      applyTimerAction('reset');
+      broadcastTimerState({ action: 'reset' });
+      resetZoneSessionAndBroadcast();
+      resetEliminationSession();
+      broadcastState(newState);
+      writeLiveStateFiles(newState, true);
+      await db.logAdminAudit({
+        userId: auth.user.id,
+        username: auth.user.username,
+        action: 'RESET_MATCH',
+        targetTeam: null,
+        payload: { resetEpoch: store.resetEpoch }
+      });
+      return sendJson(res, 200, { ok: true, resetEpoch: store.resetEpoch, state: newState });
+    }
+
+    // API: Manual Dead-Team Elimination Queue (Admin JWT required)
+    if (url.pathname === '/api/admin/elimination/queue' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const action = String(body.action || 'toggle').trim().toLowerCase();
+        let result = {};
+        if (action === 'clear') {
+          result = { queueState: clearManualEliminationQueue() };
+        } else if (action === 'mode') {
+          result = { queueState: setManualElimMode(Boolean(body.manualModeOnly)) };
+        } else if (action === 'fire-next' || action === 'dispatch-next') {
+          const fired = dispatchNextManualElimination({ force: true, trigger: 'admin-manual' });
+          result = { fired, queueState: getManualElimQueuePayload() };
+        } else if (action === 'enqueue') {
+          result = enqueueManualElimination(body.teamKey || body.colorName);
+        } else if (action === 'remove') {
+          result = removeManualElimination(body.teamKey || body.colorName);
+        } else {
+          // toggle
+          const team = resolveTeamFromStore(body.teamKey || body.colorName);
+          const colKey = team
+            ? String(team.colorName || '').trim().toUpperCase()
+            : String(body.teamKey || body.colorName || '').trim().toUpperCase();
+          const exists = elimSession.manualQueue.some((q) => q.colorName === colKey && q.resetEpoch === store.resetEpoch);
+          result = exists ? removeManualElimination(colKey) : enqueueManualElimination(colKey);
         }
         await db.logAdminAudit({
           userId: auth.user.id,
           username: auth.user.username,
-          action: 'PLACEMENT_OVERRIDE',
-          targetTeam: result.teamKey,
-          payload: { placementRank: body.placementRank ?? null, override: result.override }
+          action: `ELIM_QUEUE_${action.toUpperCase()}`,
+          targetTeam: body.teamKey || body.colorName || null,
+          payload: { queuedCount: result.queueState?.queuedCount ?? elimSession.manualQueue.length, manualModeOnly: elimSession.manualModeOnly }
         });
-        return sendJson(res, 200, {
-          ok: true,
-          teamKey: result.teamKey,
-          override: result.override,
-          state: result.state,
-          ...(scheduleSync?.changed ? { tournament: scheduleSync.state, updatedFixture: scheduleSync.updatedFixture } : {})
+        return sendJson(res, 200, { ok: true, action, ...result });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    // API: Manual Kill Leader Notification Trigger (Admin JWT required; live leader stays auto-updated)
+    if (url.pathname === '/api/admin/kill-leader/notify' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const active = triggerKillLeaderNotification(body?.teamKey || null);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'NOTIFY_KILL_LEADER',
+          targetTeam: active.colorName,
+          payload: { kills: active.kills, name: active.name }
         });
+        return sendJson(res, 200, { ok: true, active, killLeader: getKillLeaderPayload() });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
       }
-      const { teamKey, delta } = body;
-      const result = store.applyPointsDelta(teamKey, delta);
-      broadcastState(result.state);
-      writeLiveStateFiles(result.state, true);
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'POINTS_DELTA',
-        targetTeam: result.teamKey,
-        payload: { delta: Number(delta), override: result.override }
-      });
-      return sendJson(res, 200, { ok: true, teamKey: result.teamKey, override: result.override, state: result.state });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
     }
-  }
 
-  if (url.pathname === '/api/admin/status' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const { teamKey, forceDead } = await readJsonBody(req);
-      const result = store.setTeamStatusOverride(teamKey, Boolean(forceDead));
-      broadcastState(result.state);
-      enqueueTeamEliminations(store.consumeNewlyEliminated());
-      writeLiveStateFiles(result.state, true);
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: forceDead ? 'FORCE_DEAD' : 'RESTORE_TEAM',
-        targetTeam: result.teamKey,
-        payload: { forceDead: Boolean(forceDead), override: result.override }
-      });
-      return sendJson(res, 200, { ok: true, teamKey: result.teamKey, override: result.override, state: result.state });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+    if (url.pathname === '/api/admin/kill-leader/hide' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      hideKillLeaderNotification();
+      return sendJson(res, 200, { ok: true, killLeader: getKillLeaderPayload() });
     }
-  }
 
-  if (url.pathname === '/api/admin/clear-overrides' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    const newState = store.clearAdminOverrides();
-    broadcastState(newState);
-    writeLiveStateFiles(newState, true);
-    const scheduleSync = await tournamentStore.syncLiveWinnerFromTeams(newState.leaderboard, store.teamNameMap);
-    if (scheduleSync?.changed) {
-      broadcastTournament(scheduleSync.state);
+    if (url.pathname === '/api/admin/overlay-key' && req.method === 'GET') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
+      return sendJson(res, 200, { overlayKey: getOverlayKey() });
     }
-    await db.logAdminAudit({
-      userId: auth.user.id,
-      username: auth.user.username,
-      action: 'CLEAR_OVERRIDES',
-      targetTeam: null,
-      payload: {}
-    });
-    return sendJson(res, 200, {
-      ok: true,
-      state: newState,
-      ...(scheduleSync?.changed ? { tournament: scheduleSync.state } : {})
-    });
-  }
 
-  if (url.pathname === '/api/admin/reset-match' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    const newState = store.reset();
-    tournamentStore.clearLiveAutoWinner();
-    streamBarriers.clear();
-    applyTimerAction('reset');
-    broadcastTimerState({ action: 'reset' });
-    resetZoneSessionAndBroadcast();
-    resetEliminationSession();
-    broadcastState(newState);
-    writeLiveStateFiles(newState, true);
-    await db.logAdminAudit({
-      userId: auth.user.id,
-      username: auth.user.username,
-      action: 'RESET_MATCH',
-      targetTeam: null,
-      payload: { resetEpoch: store.resetEpoch }
-    });
-    return sendJson(res, 200, { ok: true, resetEpoch: store.resetEpoch, state: newState });
-  }
+    if (url.pathname === '/api/admin/overlay-key' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
+      try {
+        const body = await readJsonBody(req);
+        const nextKey = String(body.overlayKey ?? '').trim();
+        if (nextKey.length > 128) {
+          return sendJson(res, 400, { error: 'Overlay key must be 128 characters or fewer' });
+        }
+        process.env.OVERLAY_KEY = nextKey;
+        await db.saveTournamentState('overlay_settings', {
+          overlayKey: nextKey,
+          updatedBy: auth.user.username,
+          updatedAt: new Date().toISOString()
+        });
 
-  if (url.pathname === '/api/admin/overlay-key' && req.method === 'GET') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
-    return sendJson(res, 200, { overlayKey: getOverlayKey() });
-  }
+        const envPath = path.join(__dirname, '.env');
+        if (!process.env.SKIP_ENV_FILE_WRITE && fs.existsSync(envPath)) {
+          try {
+            const rawEnv = fs.readFileSync(envPath, 'utf8');
+            const escapedLine = `OVERLAY_KEY=${nextKey}`;
+            const hasLine = /^OVERLAY_KEY=.*$/m.test(rawEnv);
+            const nextEnv = hasLine
+              ? rawEnv.replace(/^OVERLAY_KEY=.*$/m, escapedLine)
+              : `${rawEnv.replace(/\s*$/, '')}\n${escapedLine}\n`;
+            fs.writeFileSync(envPath, nextEnv, 'utf8');
+          } catch (err) {
+            console.warn('[Server] Could not update OVERLAY_KEY in .env:', err.message);
+          }
+        }
 
-  if (url.pathname === '/api/admin/overlay-key' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
-    try {
-      const body = await readJsonBody(req);
-      const nextKey = String(body.overlayKey ?? '').trim();
-      if (nextKey.length > 128) {
-        return sendJson(res, 400, { error: 'Overlay key must be 128 characters or fewer' });
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'UPDATE_OVERLAY_KEY',
+          targetTeam: null,
+          payload: { enabled: Boolean(nextKey), keyLength: nextKey.length }
+        });
+        return sendJson(res, 200, { ok: true, overlayKey: nextKey });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
       }
-      process.env.OVERLAY_KEY = nextKey;
-      await db.saveTournamentState('overlay_settings', {
-        overlayKey: nextKey,
-        updatedBy: auth.user.username,
-        updatedAt: new Date().toISOString()
-      });
+    }
 
-      const envPath = path.join(__dirname, '.env');
-      if (!process.env.SKIP_ENV_FILE_WRITE && fs.existsSync(envPath)) {
+    // -------------------- SUPER_ADMIN USER & AUDIT ROUTES --------------------
+    if (url.pathname === '/api/admin/users' && req.method === 'GET') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
+      try {
+        const users = await db.listUsers();
+        return sendJson(res, 200, { users, dbMode: db.mode });
+      } catch (err) {
+        return sendJson(res, 500, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/admin/users' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
+      try {
+        const { username, password, role } = await readJsonBody(req);
+        if (!username || !password || String(password).length < 6) {
+          return sendJson(res, 400, { error: 'Username and password (min 6 chars) are required' });
+        }
+        const passwordHash = await bcrypt.hash(String(password), 10);
+        const created = await db.createAdminUser({
+          username,
+          passwordHash,
+          role: role === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : 'ADMIN'
+        });
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'CREATE_USER',
+          targetTeam: null,
+          payload: { createdUserId: created.id, createdUsername: created.username, role: created.role }
+        });
+        return sendJson(res, 201, { user: created });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname.startsWith('/api/admin/users/') && req.method === 'PATCH') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
+      const targetId = Number(url.pathname.slice('/api/admin/users/'.length));
+      if (!Number.isFinite(targetId)) return sendJson(res, 400, { error: 'Invalid user ID' });
+      if (targetId === auth.user.id) {
+        const previewBody = await readJsonBody(req);
+        if (previewBody.is_active === false) {
+          return sendJson(res, 400, { error: 'Cannot disable your own active SUPER_ADMIN account' });
+        }
         try {
-          const rawEnv = fs.readFileSync(envPath, 'utf8');
-          const escapedLine = `OVERLAY_KEY=${nextKey}`;
-          const hasLine = /^OVERLAY_KEY=.*$/m.test(rawEnv);
-          const nextEnv = hasLine
-            ? rawEnv.replace(/^OVERLAY_KEY=.*$/m, escapedLine)
-            : `${rawEnv.replace(/\s*$/, '')}\n${escapedLine}\n`;
-          fs.writeFileSync(envPath, nextEnv, 'utf8');
+          const passwordHash = previewBody.password ? await bcrypt.hash(String(previewBody.password), 10) : undefined;
+          const updated = await db.updateAdminUser(targetId, { passwordHash });
+          return sendJson(res, 200, { user: updated });
         } catch (err) {
-          console.warn('[Server] Could not update OVERLAY_KEY in .env:', err.message);
+          return sendJson(res, 400, { error: err.message });
         }
       }
-
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'UPDATE_OVERLAY_KEY',
-        targetTeam: null,
-        payload: { enabled: Boolean(nextKey), keyLength: nextKey.length }
-      });
-      return sendJson(res, 200, { ok: true, overlayKey: nextKey });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  // -------------------- SUPER_ADMIN USER & AUDIT ROUTES --------------------
-  if (url.pathname === '/api/admin/users' && req.method === 'GET') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
-    try {
-      const users = await db.listUsers();
-      return sendJson(res, 200, { users, dbMode: db.mode });
-    } catch (err) {
-      return sendJson(res, 500, { error: err.message });
-    }
-  }
-
-  if (url.pathname === '/api/admin/users' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
-    try {
-      const { username, password, role } = await readJsonBody(req);
-      if (!username || !password || String(password).length < 6) {
-        return sendJson(res, 400, { error: 'Username and password (min 6 chars) are required' });
-      }
-      const passwordHash = await bcrypt.hash(String(password), 10);
-      const created = await db.createAdminUser({
-        username,
-        passwordHash,
-        role: role === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : 'ADMIN'
-      });
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'CREATE_USER',
-        targetTeam: null,
-        payload: { createdUserId: created.id, createdUsername: created.username, role: created.role }
-      });
-      return sendJson(res, 201, { user: created });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  if (url.pathname.startsWith('/api/admin/users/') && req.method === 'PATCH') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    if (auth.user.role !== 'SUPER_ADMIN') return sendJson(res, 403, { error: 'SUPER_ADMIN role required' });
-    const targetId = Number(url.pathname.slice('/api/admin/users/'.length));
-    if (!Number.isFinite(targetId)) return sendJson(res, 400, { error: 'Invalid user ID' });
-    if (targetId === auth.user.id) {
-      const previewBody = await readJsonBody(req);
-      if (previewBody.is_active === false) {
-        return sendJson(res, 400, { error: 'Cannot disable your own active SUPER_ADMIN account' });
-      }
       try {
-        const passwordHash = previewBody.password ? await bcrypt.hash(String(previewBody.password), 10) : undefined;
-        const updated = await db.updateAdminUser(targetId, { passwordHash });
+        const body = await readJsonBody(req);
+        const passwordHash = body.password && String(body.password).length >= 6
+          ? await bcrypt.hash(String(body.password), 10)
+          : undefined;
+        const updated = await db.updateAdminUser(targetId, {
+          ...(typeof body.is_active === 'boolean' ? { is_active: body.is_active } : {}),
+          ...(passwordHash ? { passwordHash } : {})
+        });
+        if (!updated) return sendJson(res, 404, { error: 'User not found' });
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: typeof body.is_active === 'boolean'
+            ? (body.is_active ? 'ENABLE_USER' : 'DISABLE_USER')
+            : 'RESET_USER_PASSWORD',
+          targetTeam: null,
+          payload: { targetUserId: updated.id, targetUsername: updated.username, is_active: updated.is_active }
+        });
         return sendJson(res, 200, { user: updated });
       } catch (err) {
         return sendJson(res, 400, { error: err.message });
       }
     }
-    try {
-      const body = await readJsonBody(req);
-      const passwordHash = body.password && String(body.password).length >= 6
-        ? await bcrypt.hash(String(body.password), 10)
-        : undefined;
-      const updated = await db.updateAdminUser(targetId, {
-        ...(typeof body.is_active === 'boolean' ? { is_active: body.is_active } : {}),
-        ...(passwordHash ? { passwordHash } : {})
-      });
-      if (!updated) return sendJson(res, 404, { error: 'User not found' });
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: typeof body.is_active === 'boolean'
-          ? (body.is_active ? 'ENABLE_USER' : 'DISABLE_USER')
-          : 'RESET_USER_PASSWORD',
-        targetTeam: null,
-        payload: { targetUserId: updated.id, targetUsername: updated.username, is_active: updated.is_active }
-      });
-      return sendJson(res, 200, { user: updated });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
 
-  if (url.pathname === '/api/admin/audit' && req.method === 'GET') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const limit = Number(url.searchParams.get('limit') || 50);
-      const logs = await db.getRecentAuditLogs(limit);
-      return sendJson(res, 200, { logs });
-    } catch (err) {
-      return sendJson(res, 500, { error: err.message });
-    }
-  }
-
-  // API: Serve team logo image files referenced by vision-engine/roster_input/ files
-  if (url.pathname === '/api/roster/logo' && req.method === 'GET') {
-    const target = resolveRosterLogoPath(url.searchParams.get('file'));
-    if (!target) {
-      return sendJson(res, 404, { error: 'Logo file not found' });
-    }
-    try {
-      return sendCachedImage(req, res, target);
-    } catch {
-      return sendJson(res, 500, { error: 'Failed to read logo file' });
-    }
-  }
-
-  // API: Lobby 12-team & player roster mapping (backed by config/team_names.json)
-  if ((url.pathname === '/api/roster/colors' || url.pathname === '/api/roster/players' || url.pathname === '/api/color-teams') && req.method === 'GET') {
-    return sendJson(res, 200, { teamNames: store.teamNameMap, configPath: 'config/team_names.json' });
-  }
-
-  if ((url.pathname === '/api/roster/colors' || url.pathname === '/api/roster/players' || url.pathname === '/api/color-teams') && req.method === 'POST') {
-    const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
-    let adminUser = null;
-    if (!hasVision) {
+    if (url.pathname === '/api/admin/audit' && req.method === 'GET') {
       const auth = await authenticateAdminRequest(req);
       if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-      adminUser = auth.user;
-    }
-    try {
-      const payload = await readJsonBody(req);
-      const newState = store.setRosterPlayers(payload);
-      saveTeamNamesConfig();
-      broadcastState(newState);
-      await tournamentStore.markRosterUpdated(store.teamNameMap);
-      broadcastTournament(tournamentStore.getState(store.teamNameMap));
-      writeLiveStateFiles(newState, true);
-      if (adminUser) {
-        await db.logAdminAudit({
-          userId: adminUser.id,
-          username: adminUser.username,
-          action: 'UPDATE_TEAM_ROSTERS',
-          targetTeam: null,
-          payload: { count: Object.keys(store.teamNameMap).length }
-        });
-      }
-      return sendJson(res, 200, { status: 'SAVED', count: Object.keys(store.teamNameMap).length, teamNames: store.teamNameMap });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  if (url.pathname === '/api/admin/roster/import' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const rawName = String(body.filename || 'roster.txt').trim();
-      const ext = path.extname(rawName).toLowerCase();
-      if (!ROSTER_WATCH_EXTS.has(ext)) {
-        return sendJson(res, 400, { error: 'Supported roster file types: .txt, .csv, .tsv, .json, .md' });
-      }
-      const content = String(body.content || '');
-      if (!content.trim()) {
-        return sendJson(res, 400, { error: 'Roster file is empty' });
-      }
-      if (!fs.existsSync(IMPORT_ROSTER_SCRIPT)) {
-        return sendJson(res, 500, { error: 'Roster importer script not found' });
-      }
-      fs.mkdirSync(ROSTER_INPUT_DIR, { recursive: true });
-      const baseSafe = path.basename(rawName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'roster';
-      const savedRosterPath = path.join(ROSTER_INPUT_DIR, `${Date.now()}_${baseSafe}${ext}`);
-      fs.writeFileSync(savedRosterPath, content, 'utf8');
-
-      const pyBin = process.env.PYTHON || 'python';
-      await new Promise((resolve, reject) => {
-        execFile(
-          pyBin,
-          [IMPORT_ROSTER_SCRIPT, savedRosterPath, '--out', TEAM_NAMES_PATH, '--server', ''],
-          { windowsHide: true },
-          (err, _stdout, stderr) => {
-            if (err) {
-              reject(new Error(stderr?.trim() || err.message || 'Roster parser failed'));
-              return;
-            }
-            resolve();
-          }
-        );
-      });
-
-      const rawNames = JSON.parse(fs.readFileSync(TEAM_NAMES_PATH, 'utf8'));
-      lastTeamNamesMtimeMs = fs.statSync(TEAM_NAMES_PATH).mtimeMs;
       try {
-        const st = fs.statSync(savedRosterPath);
-        lastRosterInputSig = `${savedRosterPath}|${st.mtimeMs}|${st.size}`;
-      } catch {}
-      const newState = store.setTeamNameMap(rawNames);
-      broadcastState(newState);
-      await tournamentStore.markRosterUpdated(store.teamNameMap);
-      broadcastTournament(tournamentStore.getState(store.teamNameMap));
-      writeLiveStateFiles(newState, true);
-
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'IMPORT_ROSTER_FILE',
-        targetTeam: null,
-        payload: { filename: path.basename(savedRosterPath), count: Object.keys(store.teamNameMap).length }
-      });
-
-      return sendJson(res, 200, {
-        status: 'IMPORTED',
-        filename: path.basename(savedRosterPath),
-        count: Object.keys(store.teamNameMap).length,
-        teamNames: store.teamNameMap
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+        const limit = Number(url.searchParams.get('limit') || 50);
+        const logs = await db.getRecentAuditLogs(limit);
+        return sendJson(res, 200, { logs });
+      } catch (err) {
+        return sendJson(res, 500, { error: err.message });
+      }
     }
-  }
 
-  // API: Points Format configuration
-  if (url.pathname === '/api/points/format' && req.method === 'GET') {
-    return sendJson(res, 200, { pointsConfig: store.pointsConfig });
-  }
+    // API: Serve team logo image files referenced by vision-engine/roster_input/ files
+    if (url.pathname === '/api/roster/logo' && req.method === 'GET') {
+      const target = resolveRosterLogoPath(url.searchParams.get('file'));
+      if (!target) {
+        return sendJson(res, 404, { error: 'Logo file not found' });
+      }
+      try {
+        return sendCachedImage(req, res, target);
+      } catch {
+        return sendJson(res, 500, { error: 'Failed to read logo file' });
+      }
+    }
 
-  // API: Manually eliminate (mark dead) a team — requires Admin JWT or Vision key
-  if ((url.pathname === '/api/team/eliminate' || url.pathname === '/api/team/dead') && req.method === 'POST') {
-    const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
-    let adminUser = null;
-    if (!hasVision) {
+    // API: Lobby 12-team & player roster mapping (backed by config/team_names.json)
+    if ((url.pathname === '/api/roster/colors' || url.pathname === '/api/roster/players' || url.pathname === '/api/color-teams') && req.method === 'GET') {
+      return sendJson(res, 200, { teamNames: store.teamNameMap, configPath: 'config/team_names.json' });
+    }
+
+    if ((url.pathname === '/api/roster/colors' || url.pathname === '/api/roster/players' || url.pathname === '/api/color-teams') && req.method === 'POST') {
+      const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
+      let adminUser = null;
+      if (!hasVision) {
+        const auth = await authenticateAdminRequest(req);
+        if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+        adminUser = auth.user;
+      }
+      try {
+        const payload = await readJsonBody(req);
+        const newState = store.setRosterPlayers(payload);
+        saveTeamNamesConfig();
+        broadcastState(newState);
+        await tournamentStore.markRosterUpdated(store.teamNameMap);
+        broadcastTournament(tournamentStore.getState(store.teamNameMap));
+        writeLiveStateFiles(newState, true);
+        if (adminUser) {
+          await db.logAdminAudit({
+            userId: adminUser.id,
+            username: adminUser.username,
+            action: 'UPDATE_TEAM_ROSTERS',
+            targetTeam: null,
+            payload: { count: Object.keys(store.teamNameMap).length }
+          });
+        }
+        return sendJson(res, 200, { status: 'SAVED', count: Object.keys(store.teamNameMap).length, teamNames: store.teamNameMap });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/admin/roster/import' && req.method === 'POST') {
       const auth = await authenticateAdminRequest(req);
       if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-      adminUser = auth.user;
+      try {
+        const body = await readJsonBody(req);
+        const rawName = String(body.filename || 'roster.txt').trim();
+        const ext = path.extname(rawName).toLowerCase();
+        if (!ROSTER_WATCH_EXTS.has(ext)) {
+          return sendJson(res, 400, { error: 'Supported roster file types: .txt, .csv, .tsv, .json, .md' });
+        }
+        const content = String(body.content || '');
+        if (!content.trim()) {
+          return sendJson(res, 400, { error: 'Roster file is empty' });
+        }
+        if (!fs.existsSync(IMPORT_ROSTER_SCRIPT)) {
+          return sendJson(res, 500, { error: 'Roster importer script not found' });
+        }
+        fs.mkdirSync(ROSTER_INPUT_DIR, { recursive: true });
+        const baseSafe = path.basename(rawName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'roster';
+        const savedRosterPath = path.join(ROSTER_INPUT_DIR, `${Date.now()}_${baseSafe}${ext}`);
+        fs.writeFileSync(savedRosterPath, content, 'utf8');
+
+        const pyBin = process.env.PYTHON || 'python';
+        await new Promise((resolve, reject) => {
+          execFile(
+            pyBin,
+            [IMPORT_ROSTER_SCRIPT, savedRosterPath, '--out', TEAM_NAMES_PATH, '--server', ''],
+            { windowsHide: true },
+            (err, _stdout, stderr) => {
+              if (err) {
+                reject(new Error(stderr?.trim() || err.message || 'Roster parser failed'));
+                return;
+              }
+              resolve();
+            }
+          );
+        });
+
+        const rawNames = JSON.parse(fs.readFileSync(TEAM_NAMES_PATH, 'utf8'));
+        lastTeamNamesMtimeMs = fs.statSync(TEAM_NAMES_PATH).mtimeMs;
+        try {
+          const st = fs.statSync(savedRosterPath);
+          lastRosterInputSig = `${savedRosterPath}|${st.mtimeMs}|${st.size}`;
+        } catch { }
+        const newState = store.setTeamNameMap(rawNames);
+        broadcastState(newState);
+        await tournamentStore.markRosterUpdated(store.teamNameMap);
+        broadcastTournament(tournamentStore.getState(store.teamNameMap));
+        writeLiveStateFiles(newState, true);
+
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'IMPORT_ROSTER_FILE',
+          targetTeam: null,
+          payload: { filename: path.basename(savedRosterPath), count: Object.keys(store.teamNameMap).length }
+        });
+
+        return sendJson(res, 200, {
+          status: 'IMPORTED',
+          filename: path.basename(savedRosterPath),
+          count: Object.keys(store.teamNameMap).length,
+          teamNames: store.teamNameMap
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
     }
-    try {
-      const payload = await readJsonBody(req);
-      const newState = store.eliminateTeam(payload);
+
+    // API: Points Format configuration
+    if (url.pathname === '/api/points/format' && req.method === 'GET') {
+      return sendJson(res, 200, { pointsConfig: store.pointsConfig });
+    }
+
+    // API: Manually eliminate (mark dead) a team — requires Admin JWT or Vision key
+    if ((url.pathname === '/api/team/eliminate' || url.pathname === '/api/team/dead') && req.method === 'POST') {
+      const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
+      let adminUser = null;
+      if (!hasVision) {
+        const auth = await authenticateAdminRequest(req);
+        if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+        adminUser = auth.user;
+      }
+      try {
+        const payload = await readJsonBody(req);
+        const newState = store.eliminateTeam(payload);
+        broadcastState(newState);
+        const newlyDead = store.consumeNewlyEliminated();
+        if (!elimSession.manualModeOnly && elimSession.manualQueue.length === 0) {
+          enqueueTeamEliminations(newlyDead);
+        }
+        writeLiveStateFiles(newState, true);
+        if (adminUser) {
+          await db.logAdminAudit({
+            userId: adminUser.id,
+            username: adminUser.username,
+            action: 'FORCE_DEAD',
+            targetTeam: String(payload.colorName || payload.teamId || ''),
+            payload
+          });
+        }
+        return sendJson(res, 200, { status: 'ELIMINATED', state: newState });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    // API: Reset Match — requires Admin JWT or Vision Key (prevents public Funnel resets)
+    if (url.pathname === '/api/match/reset' && req.method === 'POST') {
+      const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
+      let adminUser = null;
+      if (!hasVision) {
+        const auth = await authenticateAdminRequest(req);
+        if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+        adminUser = auth.user;
+      }
+      const newState = store.reset();
+      tournamentStore.clearLiveAutoWinner();
+      streamBarriers.clear();
+      applyTimerAction('reset');
+      broadcastTimerState({ action: 'reset' });
+      resetZoneSessionAndBroadcast();
+      resetEliminationSession();
       broadcastState(newState);
-      enqueueTeamEliminations(store.consumeNewlyEliminated());
       writeLiveStateFiles(newState, true);
       if (adminUser) {
         await db.logAdminAudit({
           userId: adminUser.id,
           username: adminUser.username,
-          action: 'FORCE_DEAD',
-          targetTeam: String(payload.colorName || payload.teamId || ''),
-          payload
+          action: 'RESET_MATCH',
+          targetTeam: null,
+          payload: { resetEpoch: store.resetEpoch }
         });
       }
-      return sendJson(res, 200, { status: 'ELIMINATED', state: newState });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+      return sendJson(res, 200, { success: true, message: 'Match reset', resetEpoch: store.resetEpoch, state: newState });
     }
-  }
 
-  // API: Reset Match — requires Admin JWT or Vision Key (prevents public Funnel resets)
-  if (url.pathname === '/api/match/reset' && req.method === 'POST') {
-    const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
-    let adminUser = null;
-    if (!hasVision) {
-      const auth = await authenticateAdminRequest(req);
-      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-      adminUser = auth.user;
-    }
-    const newState = store.reset();
-    tournamentStore.clearLiveAutoWinner();
-    streamBarriers.clear();
-    applyTimerAction('reset');
-    broadcastTimerState({ action: 'reset' });
-    resetZoneSessionAndBroadcast();
-    resetEliminationSession();
-    broadcastState(newState);
-    writeLiveStateFiles(newState, true);
-    if (adminUser) {
-      await db.logAdminAudit({
-        userId: adminUser.id,
-        username: adminUser.username,
-        action: 'RESET_MATCH',
-        targetTeam: null,
-        payload: { resetEpoch: store.resetEpoch }
-      });
-    }
-    return sendJson(res, 200, { success: true, message: 'Match reset', resetEpoch: store.resetEpoch, state: newState });
-  }
-
-  function applyTimerAction(action, nowMs = Date.now()) {
-    if (action === 'start') {
-      if (!timerSession.active || !timerSession.startedAtMs) {
-        timerSession.active = true;
-        timerSession.startedAtMs = nowMs;
+    function applyTimerAction(action, nowMs = Date.now()) {
+      if (action === 'start') {
+        if (!timerSession.active || !timerSession.startedAtMs) {
+          timerSession.active = true;
+          timerSession.startedAtMs = nowMs;
+        }
+        return 'start';
       }
+      if (action === 'reset' || timerSession.active) {
+        timerSession.active = false;
+        timerSession.startedAtMs = 0;
+        return 'reset';
+      }
+      timerSession.active = true;
+      timerSession.startedAtMs = nowMs;
       return 'start';
     }
-    if (action === 'reset' || timerSession.active) {
-      timerSession.active = false;
-      timerSession.startedAtMs = 0;
+
+    function applyZoneAction(action, nowMs = Date.now()) {
+      const curSnap = computeZoneState(nowMs);
+      if (action === 'start') {
+        if (!zoneSession.active || curSnap.phase === 'complete') {
+          zoneSession.active = true;
+          zoneSession.startedAtMs = nowMs;
+          zoneSession.offsetSec = 0;
+        }
+        return 'start';
+      }
+      if (action === 'restart') {
+        zoneSession.active = true;
+        zoneSession.startedAtMs = nowMs;
+        zoneSession.offsetSec = 0;
+        return 'restart';
+      }
+      if (action === 'next') {
+        if (!zoneSession.active) {
+          zoneSession.active = true;
+          zoneSession.startedAtMs = nowMs;
+          zoneSession.offsetSec = 0;
+        } else if (curSnap.phase !== 'complete') {
+          zoneSession.offsetSec = (zoneSession.offsetSec || 0) + curSnap.phaseRemainingSec + 0.05;
+        }
+        return 'next';
+      }
+      zoneSession.active = false;
+      zoneSession.startedAtMs = 0;
+      zoneSession.offsetSec = 0;
       return 'reset';
     }
-    timerSession.active = true;
-    timerSession.startedAtMs = nowMs;
-    return 'start';
-  }
 
-  function applyZoneAction(action, nowMs = Date.now()) {
-    const curSnap = computeZoneState(nowMs);
-    if (action === 'start') {
-      if (!zoneSession.active || curSnap.phase === 'complete') {
-        zoneSession.active = true;
-        zoneSession.startedAtMs = nowMs;
-        zoneSession.offsetSec = 0;
+    // API: Display-only Top-Bar Timer control & volatile state catch-up
+    if (url.pathname === '/api/timer/state' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
       }
-      return 'start';
+      return sendJson(res, 200, computeTimerState());
     }
-    if (action === 'restart') {
-      zoneSession.active = true;
-      zoneSession.startedAtMs = nowMs;
-      zoneSession.offsetSec = 0;
-      return 'restart';
-    }
-    if (action === 'next') {
-      if (!zoneSession.active) {
-        zoneSession.active = true;
-        zoneSession.startedAtMs = nowMs;
-        zoneSession.offsetSec = 0;
-      } else if (curSnap.phase !== 'complete') {
-        zoneSession.offsetSec = (zoneSession.offsetSec || 0) + curSnap.phaseRemainingSec + 0.05;
+
+    if ((url.pathname === '/api/timer/start' || url.pathname === '/api/timer/reset' || url.pathname === '/api/timer/toggle') && req.method === 'POST') {
+      const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
+      let adminUser = null;
+      if (!hasVision) {
+        const auth = await authenticateAdminRequest(req);
+        if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+        adminUser = auth.user;
       }
-      return 'next';
+      const action = applyTimerAction(url.pathname.split('/').pop());
+      const snap = broadcastTimerState({ action });
+      if (adminUser) {
+        await db.logAdminAudit({
+          userId: adminUser.id,
+          username: adminUser.username,
+          action: `TIMER_${action.toUpperCase()}`,
+          targetTeam: null,
+          payload: { active: snap.active, startedAtMs: snap.startedAtMs }
+        });
+      }
+      return sendJson(res, 200, { ok: true, action, timer: snap, clients: sseClients.size + wsClients.size });
     }
-    zoneSession.active = false;
-    zoneSession.startedAtMs = 0;
-    zoneSession.offsetSec = 0;
-    return 'reset';
-  }
 
-  // API: Display-only Top-Bar Timer control & volatile state catch-up
-  if (url.pathname === '/api/timer/state' && req.method === 'GET') {
-    if (!(await checkReadAccess(req, url))) {
-      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
-    }
-    return sendJson(res, 200, computeTimerState());
-  }
+    // API: Unified Top-Bar Match Timer + Safe Zone HUD synchronized start/stop/toggle
+    if ((url.pathname === '/api/hud/start' || url.pathname === '/api/hud/reset' || url.pathname === '/api/hud/stop' || url.pathname === '/api/hud/toggle') && req.method === 'POST') {
+      const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
+      let adminUser = null;
+      if (!hasVision) {
+        const auth = await authenticateAdminRequest(req);
+        if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+        adminUser = auth.user;
+      }
+      const now = Date.now();
+      const rawAction = url.pathname.split('/').pop();
+      const curZone = computeZoneState(now);
+      const eitherRunning = Boolean(timerSession.active || (zoneSession.active && curZone.phase !== 'complete'));
+      const targetAction = (rawAction === 'reset' || rawAction === 'stop')
+        ? 'reset'
+        : (rawAction === 'start' ? 'start' : (eitherRunning ? 'reset' : 'start'));
 
-  if ((url.pathname === '/api/timer/start' || url.pathname === '/api/timer/reset' || url.pathname === '/api/timer/toggle') && req.method === 'POST') {
-    const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
-    let adminUser = null;
-    if (!hasVision) {
-      const auth = await authenticateAdminRequest(req);
-      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-      adminUser = auth.user;
-    }
-    const action = applyTimerAction(url.pathname.split('/').pop());
-    const snap = broadcastTimerState({ action });
-    if (adminUser) {
-      await db.logAdminAudit({
-        userId: adminUser.id,
-        username: adminUser.username,
-        action: `TIMER_${action.toUpperCase()}`,
-        targetTeam: null,
-        payload: { active: snap.active, startedAtMs: snap.startedAtMs }
-      });
-    }
-    return sendJson(res, 200, { ok: true, action, timer: snap, clients: sseClients.size + wsClients.size });
-  }
-
-  // API: Unified Top-Bar Match Timer + Safe Zone HUD synchronized start/stop/toggle
-  if ((url.pathname === '/api/hud/start' || url.pathname === '/api/hud/reset' || url.pathname === '/api/hud/stop' || url.pathname === '/api/hud/toggle') && req.method === 'POST') {
-    const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
-    let adminUser = null;
-    if (!hasVision) {
-      const auth = await authenticateAdminRequest(req);
-      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-      adminUser = auth.user;
-    }
-    const now = Date.now();
-    const rawAction = url.pathname.split('/').pop();
-    const curZone = computeZoneState(now);
-    const eitherRunning = Boolean(timerSession.active || (zoneSession.active && curZone.phase !== 'complete'));
-    const targetAction = (rawAction === 'reset' || rawAction === 'stop')
-      ? 'reset'
-      : (rawAction === 'start' ? 'start' : (eitherRunning ? 'reset' : 'start'));
-
-    applyTimerAction(targetAction, now);
-    applyZoneAction(targetAction, now);
-    const timerSnap = broadcastTimerState({ action: targetAction });
-    const zoneSnap = broadcastZoneState({ action: targetAction });
-    if (adminUser) {
-      await db.logAdminAudit({
-        userId: adminUser.id,
-        username: adminUser.username,
-        action: `HUD_${targetAction.toUpperCase()}`,
-        targetTeam: null,
-        payload: { timerActive: timerSnap.active, zoneActive: zoneSnap.active, phase: zoneSnap.phase }
-      });
-    }
-    return sendJson(res, 200, {
-      ok: true,
-      action: targetAction,
-      timer: timerSnap,
-      zone: zoneSnap,
-      clients: sseClients.size + wsClients.size
-    });
-  }
-
-  // API: Safe Zone Phase & Shrinking Alert (GET state + POST start/restart/next/reset)
-  if (url.pathname === '/api/zone/state' && req.method === 'GET') {
-    if (!(await checkReadAccess(req, url))) {
-      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
-    }
-    return sendJson(res, 200, computeZoneState());
-  }
-
-  if ((url.pathname === '/api/zone/start' || url.pathname === '/api/zone/restart' || url.pathname === '/api/zone/next' || url.pathname === '/api/zone/reset') && req.method === 'POST') {
-    const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
-    let adminUser = null;
-    if (!hasVision) {
-      const auth = await authenticateAdminRequest(req);
-      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-      adminUser = auth.user;
-    }
-    const action = applyZoneAction(url.pathname.split('/').pop());
-    const snap = broadcastZoneState({ action });
-    if (adminUser) {
-      await db.logAdminAudit({
-        userId: adminUser.id,
-        username: adminUser.username,
-        action: `ZONE_${action.toUpperCase()}`,
-        targetTeam: null,
-        payload: { phase: snap.phase, currentZone: snap.currentZone, totalZones: snap.totalZones }
-      });
-    }
-    return sendJson(res, 200, { ok: true, action, zone: snap, clients: sseClients.size + wsClients.size });
-  }
-
-  if (url.pathname === '/api/admin/tournament/details' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const nextTournament = await tournamentStore.updateTournamentDetails(body, store.teamNameMap);
-      broadcastTournament(nextTournament);
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'UPDATE_TOURNAMENT_DETAILS',
-        targetTeam: null,
-        payload: {
-          name: nextTournament.tournamentDetails?.name,
-          totalDays: nextTournament.tournamentDetails?.totalDays,
-          currentDay: nextTournament.tournamentDetails?.currentDay,
-          groupLabel: nextTournament.tournamentDetails?.groupLabel
-        }
-      });
+      applyTimerAction(targetAction, now);
+      applyZoneAction(targetAction, now);
+      const timerSnap = broadcastTimerState({ action: targetAction });
+      const zoneSnap = broadcastZoneState({ action: targetAction });
+      if (adminUser) {
+        await db.logAdminAudit({
+          userId: adminUser.id,
+          username: adminUser.username,
+          action: `HUD_${targetAction.toUpperCase()}`,
+          targetTeam: null,
+          payload: { timerActive: timerSnap.active, zoneActive: zoneSnap.active, phase: zoneSnap.phase }
+        });
+      }
       return sendJson(res, 200, {
-        success: true,
-        ...nextTournament,
-        availableLogos: listAvailableLogos()
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  if (url.pathname === '/api/admin/zone/config' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const nextTournament = await tournamentStore.updateZoneConfig(body, store.teamNameMap);
-      broadcastTournament(nextTournament);
-      const zoneSnap = broadcastZoneState({ action: 'config' });
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'UPDATE_ZONE_CONFIG',
-        targetTeam: null,
-        payload: { totalZones: nextTournament.zoneConfig?.totalZones }
-      });
-      return sendJson(res, 200, {
-        success: true,
-        ...nextTournament,
+        ok: true,
+        action: targetAction,
+        timer: timerSnap,
         zone: zoneSnap,
-        availableLogos: listAvailableLogos()
+        clients: sseClients.size + wsClients.size
       });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
     }
-  }
 
-  if (url.pathname === '/api/admin/overlays/under-map-ad' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const nextTournament = await tournamentStore.updateUnderMapAd(body, store.teamNameMap);
-      broadcastTournament(nextTournament);
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'UPDATE_UNDER_MAP_AD',
-        targetTeam: null,
-        payload: {
-          companyName: nextTournament.underMapAd?.companyName,
-          tournamentName: nextTournament.underMapAd?.tournamentName,
-          switchIntervalMs: nextTournament.underMapAd?.switchIntervalMs
-        }
-      });
-      return sendJson(res, 200, {
-        success: true,
-        ...nextTournament,
-        availableLogos: listAvailableLogos()
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  if (url.pathname === '/api/admin/overlays/stream-starts' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const nextTournament = await tournamentStore.updateStreamStarts(body, store.teamNameMap);
-      broadcastTournament(nextTournament);
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'UPDATE_STREAM_STARTS',
-        targetTeam: null,
-        payload: {
-          action: body?.action || 'save',
-          durationSec: nextTournament.streamStarts?.durationSec,
-          isRunning: nextTournament.streamStarts?.isRunning,
-          videoSource: nextTournament.streamStarts?.videoSource
-        }
-      });
-      return sendJson(res, 200, {
-        success: true,
-        ...nextTournament,
-        availableLogos: listAvailableLogos()
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  // -------------------- DESIGN THEME SWITCHER (LIVE ACROSS ALL OVERLAYS) --------------------
-  if (url.pathname === '/api/design/themes.css' && req.method === 'GET') {
-    const cssPath = path.join(OVERLAYS_DIR, 'design_themes.css');
-    if (fs.existsSync(cssPath)) {
-      res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
-      return res.end(fs.readFileSync(cssPath));
-    }
-    res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
-    return res.end('/* design_themes.css not initialized */');
-  }
-
-  if (url.pathname === '/api/design/sync.js' && req.method === 'GET') {
-    const jsPath = path.join(OVERLAYS_DIR, 'design_sync.js');
-    if (fs.existsSync(jsPath)) {
-      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
-      return res.end(fs.readFileSync(jsPath));
-    }
-    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
-    return res.end('');
-  }
-
-  if (url.pathname === '/api/design' && req.method === 'GET') {
-    if (!(await checkReadAccess(req, url))) {
-      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
-    }
-    const tState = tournamentStore.getState(store.teamNameMap);
-    return sendJson(res, 200, {
-      designTheme: tState.designTheme,
-      presets: DESIGN_PRESETS
-    });
-  }
-
-  if (url.pathname === '/api/admin/design' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
-      broadcastTournament(nextTournament);
-      broadcastSseEvent('design', nextTournament.designTheme);
-      broadcastWsMessage('design:update', nextTournament.designTheme, { channel: 'design', replaceable: true });
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'CHANGE_DESIGN_THEME',
-        targetTeam: null,
-        payload: { presetId: nextTournament.designTheme?.presetId }
-      });
-      return sendJson(res, 200, {
-        success: true,
-        ...nextTournament,
-        presets: DESIGN_PRESETS,
-        availableLogos: listAvailableLogos()
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  // -------------------- TOURNAMENT CUMULATIVE LEADERBOARD, SCHEDULE & MEDIA --------------------
-  if (url.pathname === '/api/tournament/state' && req.method === 'GET') {
-    if (!(await checkReadAccess(req, url))) {
-      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
-    }
-    return sendJson(res, 200, {
-      ...tournamentStore.getState(store.teamNameMap),
-      availableLogos: listAvailableLogos()
-    });
-  }
-
-  if (url.pathname === '/api/admin/leaderboard/commit-match' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const liveTeams = Array.isArray(body.teams) && body.teams.length > 0 ? body.teams : store.teams;
-      const result = await tournamentStore.commitMatch({
-        liveTeams,
-        teamNameMap: store.teamNameMap,
-        matchNumber: body.matchNumber,
-        matchLabel: body.matchLabel,
-        applyWinnerToSchedule: body.applyWinnerToSchedule !== false
-      });
-
-      if (body.resetLiveMatch) {
-        const nextLiveState = store.reset();
-        streamBarriers.clear();
-        broadcastState(nextLiveState);
-        broadcastSseEvent('match_reset', {
-          resetEpoch: store.resetEpoch,
-          state: nextLiveState
-        });
-        writeLiveStateFiles(nextLiveState, true);
+    // API: Safe Zone Phase & Shrinking Alert (GET state + POST start/restart/next/reset)
+    if (url.pathname === '/api/zone/state' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
       }
+      return sendJson(res, 200, computeZoneState());
+    }
 
-      broadcastTournament(result.state);
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'COMMIT_MATCH',
-        targetTeam: result.matchRecord?.winnerColorName || null,
-        payload: {
-          matchNumber: result.matchRecord?.matchNumber,
-          matchLabel: result.matchRecord?.matchLabel,
-          winnerName: result.matchRecord?.winnerName,
-          resetLiveMatch: Boolean(body.resetLiveMatch)
-        }
-      });
+    if ((url.pathname === '/api/zone/start' || url.pathname === '/api/zone/restart' || url.pathname === '/api/zone/next' || url.pathname === '/api/zone/reset') && req.method === 'POST') {
+      const hasVision = checkVisionKeyRequest(req) && Boolean(req.headers['x-vision-key']);
+      let adminUser = null;
+      if (!hasVision) {
+        const auth = await authenticateAdminRequest(req);
+        if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+        adminUser = auth.user;
+      }
+      const action = applyZoneAction(url.pathname.split('/').pop());
+      const snap = broadcastZoneState({ action });
+      if (adminUser) {
+        await db.logAdminAudit({
+          userId: adminUser.id,
+          username: adminUser.username,
+          action: `ZONE_${action.toUpperCase()}`,
+          targetTeam: null,
+          payload: { phase: snap.phase, currentZone: snap.currentZone, totalZones: snap.totalZones }
+        });
+      }
+      return sendJson(res, 200, { ok: true, action, zone: snap, clients: sseClients.size + wsClients.size });
+    }
+
+    if (url.pathname === '/api/admin/tournament/details' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const nextTournament = await tournamentStore.updateTournamentDetails(body, store.teamNameMap);
+        broadcastTournament(nextTournament);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'UPDATE_TOURNAMENT_DETAILS',
+          targetTeam: null,
+          payload: {
+            name: nextTournament.tournamentDetails?.name,
+            totalDays: nextTournament.tournamentDetails?.totalDays,
+            currentDay: nextTournament.tournamentDetails?.currentDay,
+            groupLabel: nextTournament.tournamentDetails?.groupLabel
+          }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          ...nextTournament,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/admin/zone/config' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const nextTournament = await tournamentStore.updateZoneConfig(body, store.teamNameMap);
+        broadcastTournament(nextTournament);
+        const zoneSnap = broadcastZoneState({ action: 'config' });
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'UPDATE_ZONE_CONFIG',
+          targetTeam: null,
+          payload: { totalZones: nextTournament.zoneConfig?.totalZones }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          ...nextTournament,
+          zone: zoneSnap,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/admin/overlays/under-map-ad' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const nextTournament = await tournamentStore.updateUnderMapAd(body, store.teamNameMap);
+        broadcastTournament(nextTournament);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'UPDATE_UNDER_MAP_AD',
+          targetTeam: null,
+          payload: {
+            companyName: nextTournament.underMapAd?.companyName,
+            tournamentName: nextTournament.underMapAd?.tournamentName,
+            switchIntervalMs: nextTournament.underMapAd?.switchIntervalMs
+          }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          ...nextTournament,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/admin/overlays/stream-starts' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const nextTournament = await tournamentStore.updateStreamStarts(body, store.teamNameMap);
+        broadcastTournament(nextTournament);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'UPDATE_STREAM_STARTS',
+          targetTeam: null,
+          payload: {
+            action: body?.action || 'save',
+            durationSec: nextTournament.streamStarts?.durationSec,
+            isRunning: nextTournament.streamStarts?.isRunning,
+            videoSource: nextTournament.streamStarts?.videoSource
+          }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          ...nextTournament,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    // -------------------- DESIGN THEME SWITCHER (LIVE ACROSS ALL OVERLAYS) --------------------
+    if (url.pathname === '/api/design/themes.css' && req.method === 'GET') {
+      const cssPath = path.join(OVERLAYS_DIR, 'design_themes.css');
+      if (fs.existsSync(cssPath)) {
+        res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return res.end(fs.readFileSync(cssPath));
+      }
+      res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end('/* design_themes.css not initialized */');
+    }
+
+    if (url.pathname === '/api/design/sync.js' && req.method === 'GET') {
+      const jsPath = path.join(OVERLAYS_DIR, 'design_sync.js');
+      if (fs.existsSync(jsPath)) {
+        res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return res.end(fs.readFileSync(jsPath));
+      }
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      return res.end('');
+    }
+
+    if (url.pathname === '/api/design' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+      }
+      const tState = tournamentStore.getState(store.teamNameMap);
       return sendJson(res, 200, {
-        success: true,
-        matchRecord: result.matchRecord,
-        updatedFixture: result.updatedFixture,
-        ...result.state,
+        designTheme: tState.designTheme,
+        presets: DESIGN_PRESETS
+      });
+    }
+
+    if (url.pathname === '/api/admin/design' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
+        broadcastTournament(nextTournament);
+        broadcastSseEvent('design', nextTournament.designTheme);
+        broadcastWsMessage('design:update', nextTournament.designTheme, { channel: 'design', replaceable: true });
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'CHANGE_DESIGN_THEME',
+          targetTeam: null,
+          payload: { presetId: nextTournament.designTheme?.presetId }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          ...nextTournament,
+          presets: DESIGN_PRESETS,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    // -------------------- TOURNAMENT CUMULATIVE LEADERBOARD, SCHEDULE & MEDIA --------------------
+    if (url.pathname === '/api/tournament/state' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+      }
+      return sendJson(res, 200, {
+        ...tournamentStore.getState(store.teamNameMap),
         availableLogos: listAvailableLogos()
       });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
     }
-  }
 
-  if (url.pathname === '/api/admin/leaderboard/import-game' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const result = await tournamentStore.importGameStandingsCsv({
-        matchNumber: body.matchNumber,
-        csvText: body.content,
-        filename: body.filename,
-        teamNameMap: store.teamNameMap,
-        resolveLogoFn: resolveLogoForStandingsRow,
-        applyWinnerToSchedule: body.applyWinnerToSchedule !== false
-      });
+    if (url.pathname === '/api/admin/leaderboard/commit-match' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const liveTeams = Array.isArray(body.teams) && body.teams.length > 0 ? body.teams : store.teams;
+        const result = await tournamentStore.commitMatch({
+          liveTeams,
+          teamNameMap: store.teamNameMap,
+          matchNumber: body.matchNumber,
+          matchLabel: body.matchLabel,
+          applyWinnerToSchedule: body.applyWinnerToSchedule !== false
+        });
 
-      broadcastTournament(result.state);
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'IMPORT_GAME_STANDINGS',
-        targetTeam: result.matchRecord?.winnerColorName || null,
-        payload: {
-          matchNumber: result.matchRecord?.matchNumber,
-          filename: body.filename || '',
+        if (body.resetLiveMatch) {
+          const nextLiveState = store.reset();
+          streamBarriers.clear();
+          broadcastState(nextLiveState);
+          broadcastSseEvent('match_reset', {
+            resetEpoch: store.resetEpoch,
+            state: nextLiveState
+          });
+          writeLiveStateFiles(nextLiveState, true);
+        }
+
+        broadcastTournament(result.state);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'COMMIT_MATCH',
+          targetTeam: result.matchRecord?.winnerColorName || null,
+          payload: {
+            matchNumber: result.matchRecord?.matchNumber,
+            matchLabel: result.matchRecord?.matchLabel,
+            winnerName: result.matchRecord?.winnerName,
+            resetLiveMatch: Boolean(body.resetLiveMatch)
+          }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          matchRecord: result.matchRecord,
+          updatedFixture: result.updatedFixture,
+          ...result.state,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/admin/leaderboard/import-game' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const result = await tournamentStore.importGameStandingsCsv({
+          matchNumber: body.matchNumber,
+          csvText: body.content,
+          filename: body.filename,
+          teamNameMap: store.teamNameMap,
+          resolveLogoFn: resolveLogoForStandingsRow,
+          applyWinnerToSchedule: body.applyWinnerToSchedule !== false
+        });
+
+        broadcastTournament(result.state);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'IMPORT_GAME_STANDINGS',
+          targetTeam: result.matchRecord?.winnerColorName || null,
+          payload: {
+            matchNumber: result.matchRecord?.matchNumber,
+            filename: body.filename || '',
+            importedRows: result.importedRows,
+            winnerName: result.matchRecord?.winnerName
+          }
+        });
+        return sendJson(res, 200, {
+          success: true,
           importedRows: result.importedRows,
-          winnerName: result.matchRecord?.winnerName
-        }
-      });
-      return sendJson(res, 200, {
-        success: true,
-        importedRows: result.importedRows,
-        matchRecord: result.matchRecord,
-        updatedFixture: result.updatedFixture,
-        ...result.state,
-        availableLogos: listAvailableLogos()
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+          matchRecord: result.matchRecord,
+          updatedFixture: result.updatedFixture,
+          ...result.state,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
     }
-  }
 
-  if (url.pathname === '/api/admin/leaderboard/update' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const nextTournament = await tournamentStore.updateLeaderboardMeta(body, store.teamNameMap);
-      broadcastTournament(nextTournament);
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'UPDATE_STANDINGS',
-        targetTeam: null,
-        payload: { hasHeader: Boolean(body.header), hasManualEdits: Boolean(body.cumulativeByColor) }
-      });
-      return sendJson(res, 200, {
-        success: true,
-        ...nextTournament,
-        availableLogos: listAvailableLogos()
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+    if (url.pathname === '/api/admin/leaderboard/update' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const nextTournament = await tournamentStore.updateLeaderboardMeta(body, store.teamNameMap);
+        broadcastTournament(nextTournament);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'UPDATE_STANDINGS',
+          targetTeam: null,
+          payload: { hasHeader: Boolean(body.header), hasManualEdits: Boolean(body.cumulativeByColor) }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          ...nextTournament,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
     }
-  }
 
-  // -------------------- DESIGN THEME SWITCHER (LIVE ACROSS ALL OVERLAYS) --------------------
-  if (url.pathname === '/api/design/themes.css' && req.method === 'GET') {
-    const cssPath = path.join(OVERLAYS_DIR, 'design_themes.css');
-    if (fs.existsSync(cssPath)) {
+    // -------------------- DESIGN THEME SWITCHER (LIVE ACROSS ALL OVERLAYS) --------------------
+    if (url.pathname === '/api/design/themes.css' && req.method === 'GET') {
+      const cssPath = path.join(OVERLAYS_DIR, 'design_themes.css');
+      if (fs.existsSync(cssPath)) {
+        res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return res.end(fs.readFileSync(cssPath));
+      }
       res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
-      return res.end(fs.readFileSync(cssPath));
+      return res.end('/* design_themes.css not initialized */');
     }
-    res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
-    return res.end('/* design_themes.css not initialized */');
-  }
 
-  if (url.pathname === '/api/design/sync.js' && req.method === 'GET') {
-    const jsPath = path.join(OVERLAYS_DIR, 'design_sync.js');
-    if (fs.existsSync(jsPath)) {
+    if (url.pathname === '/api/design/sync.js' && req.method === 'GET') {
+      const jsPath = path.join(OVERLAYS_DIR, 'design_sync.js');
+      if (fs.existsSync(jsPath)) {
+        res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return res.end(fs.readFileSync(jsPath));
+      }
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
-      return res.end(fs.readFileSync(jsPath));
+      return res.end('');
     }
-    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
-    return res.end('');
-  }
 
-  if (url.pathname === '/api/design' && req.method === 'GET') {
-    if (!(await checkReadAccess(req, url))) {
-      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
-    }
-    const tState = tournamentStore.getState(store.teamNameMap);
-    return sendJson(res, 200, {
-      designTheme: tState.designTheme,
-      presets: DESIGN_PRESETS
-    });
-  }
-
-  if (url.pathname === '/api/admin/design' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
-      broadcastTournament(nextTournament);
-      broadcastSseEvent('design', nextTournament.designTheme);
-      broadcastWsMessage('design:update', nextTournament.designTheme, { channel: 'design', replaceable: true });
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'CHANGE_DESIGN_THEME',
-        targetTeam: null,
-        payload: { presetId: nextTournament.designTheme?.presetId }
-      });
+    if (url.pathname === '/api/design' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+      }
+      const tState = tournamentStore.getState(store.teamNameMap);
       return sendJson(res, 200, {
-        success: true,
-        ...nextTournament,
-        presets: DESIGN_PRESETS,
-        availableLogos: listAvailableLogos()
+        designTheme: tState.designTheme,
+        presets: DESIGN_PRESETS
       });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
     }
-  }
 
-  if (url.pathname === '/api/admin/leaderboard/extract-final' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const result = await tournamentStore.extractFinalStandings(
-        {
-          confirm: body.confirm === true,
-          resetAfter: body.resetAfter !== false,
-          titleOverride: body.title
-        },
-        store.teamNameMap
-      );
-      broadcastTournament(result.state);
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'EXTRACT_FINAL_STANDINGS',
-        targetTeam: result.extracted?.winnerName || null,
-        payload: {
-          extractedId: result.extracted?.id,
-          gamesBanked: result.extracted?.gamesBanked,
-          resetAfter: body.resetAfter !== false
-        }
-      });
-      return sendJson(res, 200, {
-        success: true,
-        extracted: result.extracted,
-        ...result.state,
-        availableLogos: listAvailableLogos()
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+    if (url.pathname === '/api/admin/design' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
+        broadcastTournament(nextTournament);
+        broadcastSseEvent('design', nextTournament.designTheme);
+        broadcastWsMessage('design:update', nextTournament.designTheme, { channel: 'design', replaceable: true });
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'CHANGE_DESIGN_THEME',
+          targetTeam: null,
+          payload: { presetId: nextTournament.designTheme?.presetId }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          ...nextTournament,
+          presets: DESIGN_PRESETS,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
     }
-  }
 
-  if (url.pathname === '/api/admin/schedule' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const nextTournament = await tournamentStore.updateSchedule(body, store.teamNameMap);
-      broadcastTournament(nextTournament);
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'UPDATE_SCHEDULE',
-        targetTeam: null,
-        payload: {
-          totalMatches: nextTournament.schedule?.totalMatches,
-          clipMode: nextTournament.schedule?.highlightConfig?.mode
-        }
-      });
-      return sendJson(res, 200, {
-        success: true,
-        ...nextTournament,
-        availableLogos: listAvailableLogos()
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+    if (url.pathname === '/api/admin/leaderboard/extract-final' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const result = await tournamentStore.extractFinalStandings(
+          {
+            confirm: body.confirm === true,
+            resetAfter: body.resetAfter !== false,
+            titleOverride: body.title
+          },
+          store.teamNameMap
+        );
+        broadcastTournament(result.state);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'EXTRACT_FINAL_STANDINGS',
+          targetTeam: result.extracted?.winnerName || null,
+          payload: {
+            extractedId: result.extracted?.id,
+            gamesBanked: result.extracted?.gamesBanked,
+            resetAfter: body.resetAfter !== false
+          }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          extracted: result.extracted,
+          ...result.state,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
     }
-  }
 
-  // -------------------- DESIGN THEME SWITCHER (LIVE ACROSS ALL OVERLAYS) --------------------
-  if (url.pathname === '/api/design/themes.css' && req.method === 'GET') {
-    const cssPath = path.join(OVERLAYS_DIR, 'design_themes.css');
-    if (fs.existsSync(cssPath)) {
+    if (url.pathname === '/api/admin/schedule' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const nextTournament = await tournamentStore.updateSchedule(body, store.teamNameMap);
+        broadcastTournament(nextTournament);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'UPDATE_SCHEDULE',
+          targetTeam: null,
+          payload: {
+            totalMatches: nextTournament.schedule?.totalMatches,
+            clipMode: nextTournament.schedule?.highlightConfig?.mode
+          }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          ...nextTournament,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    // -------------------- DESIGN THEME SWITCHER (LIVE ACROSS ALL OVERLAYS) --------------------
+    if (url.pathname === '/api/design/themes.css' && req.method === 'GET') {
+      const cssPath = path.join(OVERLAYS_DIR, 'design_themes.css');
+      if (fs.existsSync(cssPath)) {
+        res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return res.end(fs.readFileSync(cssPath));
+      }
       res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
-      return res.end(fs.readFileSync(cssPath));
+      return res.end('/* design_themes.css not initialized */');
     }
-    res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
-    return res.end('/* design_themes.css not initialized */');
-  }
 
-  if (url.pathname === '/api/design/sync.js' && req.method === 'GET') {
-    const jsPath = path.join(OVERLAYS_DIR, 'design_sync.js');
-    if (fs.existsSync(jsPath)) {
+    if (url.pathname === '/api/design/sync.js' && req.method === 'GET') {
+      const jsPath = path.join(OVERLAYS_DIR, 'design_sync.js');
+      if (fs.existsSync(jsPath)) {
+        res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return res.end(fs.readFileSync(jsPath));
+      }
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
-      return res.end(fs.readFileSync(jsPath));
+      return res.end('');
     }
-    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
-    return res.end('');
-  }
 
-  if (url.pathname === '/api/design' && req.method === 'GET') {
-    if (!(await checkReadAccess(req, url))) {
-      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
-    }
-    const tState = tournamentStore.getState(store.teamNameMap);
-    return sendJson(res, 200, {
-      designTheme: tState.designTheme,
-      presets: DESIGN_PRESETS
-    });
-  }
-
-  if (url.pathname === '/api/admin/design' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
-      broadcastTournament(nextTournament);
-      broadcastSseEvent('design', nextTournament.designTheme);
-      broadcastWsMessage('design:update', nextTournament.designTheme, { channel: 'design', replaceable: true });
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'CHANGE_DESIGN_THEME',
-        targetTeam: null,
-        payload: { presetId: nextTournament.designTheme?.presetId }
-      });
+    if (url.pathname === '/api/design' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+      }
+      const tState = tournamentStore.getState(store.teamNameMap);
       return sendJson(res, 200, {
-        success: true,
-        ...nextTournament,
-        presets: DESIGN_PRESETS,
-        availableLogos: listAvailableLogos()
+        designTheme: tState.designTheme,
+        presets: DESIGN_PRESETS
       });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
     }
-  }
 
-  if (url.pathname === '/api/admin/schedule/apply-winner' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    try {
-      const body = await readJsonBody(req);
-      const result = await tournamentStore.applyWinnerToFixture(body, store.teamNameMap);
-      broadcastTournament(result.state);
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'APPLY_MATCH_WINNER',
-        targetTeam: result.updatedFixture?.winnerName || null,
-        payload: { matchNumber: body.matchNumber, winnerTeamKey: body.winnerTeamKey }
-      });
-      return sendJson(res, 200, {
-        success: true,
-        updatedFixture: result.updatedFixture,
-        ...result.state,
-        availableLogos: listAvailableLogos()
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+    if (url.pathname === '/api/admin/design' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const nextTournament = await tournamentStore.updateDesignTheme({ presetId: body.presetId }, store.teamNameMap);
+        broadcastTournament(nextTournament);
+        broadcastSseEvent('design', nextTournament.designTheme);
+        broadcastWsMessage('design:update', nextTournament.designTheme, { channel: 'design', replaceable: true });
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'CHANGE_DESIGN_THEME',
+          targetTeam: null,
+          payload: { presetId: nextTournament.designTheme?.presetId }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          ...nextTournament,
+          presets: DESIGN_PRESETS,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
     }
-  }
 
-  if (url.pathname === '/api/media/upload' && req.method === 'POST') {
-    const auth = await authenticateAdminRequest(req);
-    if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
-    const rawName = decodeURIComponent(String(req.headers['x-file-name'] || url.searchParams.get('filename') || 'clip.mp4'));
-    const ext = path.extname(rawName).toLowerCase() || '.mp4';
-    if (!ALLOWED_MEDIA_EXTS.has(ext)) {
-      return sendJson(res, 400, { error: `Unsupported media file extension: ${ext}` });
+    if (url.pathname === '/api/admin/schedule/apply-winner' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      try {
+        const body = await readJsonBody(req);
+        const result = await tournamentStore.applyWinnerToFixture(body, store.teamNameMap);
+        broadcastTournament(result.state);
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'APPLY_MATCH_WINNER',
+          targetTeam: result.updatedFixture?.winnerName || null,
+          payload: { matchNumber: body.matchNumber, winnerTeamKey: body.winnerTeamKey }
+        });
+        return sendJson(res, 200, {
+          success: true,
+          updatedFixture: result.updatedFixture,
+          ...result.state,
+          availableLogos: listAvailableLogos()
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
     }
-    const maxBytes = 150 * 1024 * 1024;
-    const baseName = path.basename(rawName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'media';
-    const isImageUpload = IMAGE_UPLOAD_EXTS.has(ext);
-    // Overwrite images by clean name to prevent duplicate pileup; keep videos timestamped for active Range streams
-    const savedName = isImageUpload ? `${baseName}${ext}` : `${Date.now()}_${baseName}${ext}`;
-    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-    const destPath = path.join(UPLOADS_DIR, savedName);
 
-    try {
-      await new Promise((resolve, reject) => {
-        let total = 0;
-        let failed = false;
-        const ws = fs.createWriteStream(destPath);
-        req.on('data', (chunk) => {
-          total += chunk.length;
-          if (total > maxBytes) {
-            failed = true;
+    if (url.pathname === '/api/media/upload' && req.method === 'POST') {
+      const auth = await authenticateAdminRequest(req);
+      if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
+      const rawName = decodeURIComponent(String(req.headers['x-file-name'] || url.searchParams.get('filename') || 'clip.mp4'));
+      const ext = path.extname(rawName).toLowerCase() || '.mp4';
+      if (!ALLOWED_MEDIA_EXTS.has(ext)) {
+        return sendJson(res, 400, { error: `Unsupported media file extension: ${ext}` });
+      }
+      const maxBytes = 150 * 1024 * 1024;
+      const baseName = path.basename(rawName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'media';
+      const isImageUpload = IMAGE_UPLOAD_EXTS.has(ext);
+      // Overwrite images by clean name to prevent duplicate pileup; keep videos timestamped for active Range streams
+      const savedName = isImageUpload ? `${baseName}${ext}` : `${Date.now()}_${baseName}${ext}`;
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+      const destPath = path.join(UPLOADS_DIR, savedName);
+
+      try {
+        await new Promise((resolve, reject) => {
+          let total = 0;
+          let failed = false;
+          const ws = fs.createWriteStream(destPath);
+          req.on('data', (chunk) => {
+            total += chunk.length;
+            if (total > maxBytes) {
+              failed = true;
+              ws.destroy();
+              req.destroy();
+              try { fs.unlinkSync(destPath); } catch { }
+              reject(new Error('File exceeds 150 MB limit'));
+              return;
+            }
+            ws.write(chunk);
+          });
+          req.on('end', () => {
+            if (!failed) {
+              ws.end(() => resolve());
+            }
+          });
+          req.on('error', (err) => {
             ws.destroy();
-            req.destroy();
-            try { fs.unlinkSync(destPath); } catch {}
-            reject(new Error('File exceeds 150 MB limit'));
-            return;
-          }
-          ws.write(chunk);
+            try { fs.unlinkSync(destPath); } catch { }
+            reject(err);
+          });
         });
-        req.on('end', () => {
-          if (!failed) {
-            ws.end(() => resolve());
-          }
+
+        const stats = fs.statSync(destPath);
+        if (isImageUpload) imageBufferCache.delete(destPath);
+        const fileUrl = isImageUpload
+          ? `/uploads/${encodeURIComponent(savedName)}?v=${Math.floor(stats.mtimeMs)}`
+          : `/uploads/${encodeURIComponent(savedName)}`;
+        await db.logAdminAudit({
+          userId: auth.user.id,
+          username: auth.user.username,
+          action: 'UPLOAD_MEDIA',
+          targetTeam: null,
+          payload: { filename: savedName, size: stats.size }
         });
-        req.on('error', (err) => {
-          ws.destroy();
-          try { fs.unlinkSync(destPath); } catch {}
-          reject(err);
+        return sendJson(res, 201, {
+          success: true,
+          url: fileUrl,
+          filename: savedName,
+          size: stats.size,
+          mimeType: MIME_TYPES[ext] || 'application/octet-stream'
         });
-      });
-
-      const stats = fs.statSync(destPath);
-      if (isImageUpload) imageBufferCache.delete(destPath);
-      const fileUrl = isImageUpload
-        ? `/uploads/${encodeURIComponent(savedName)}?v=${Math.floor(stats.mtimeMs)}`
-        : `/uploads/${encodeURIComponent(savedName)}`;
-      await db.logAdminAudit({
-        userId: auth.user.id,
-        username: auth.user.username,
-        action: 'UPLOAD_MEDIA',
-        targetTeam: null,
-        payload: { filename: savedName, size: stats.size }
-      });
-      return sendJson(res, 201, {
-        success: true,
-        url: fileUrl,
-        filename: savedName,
-        size: stats.size,
-        mimeType: MIME_TYPES[ext] || 'application/octet-stream'
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  if (url.pathname.startsWith('/uploads/') && req.method === 'GET') {
-    const rel = decodeURIComponent(url.pathname.slice('/uploads/'.length));
-    const resolved = path.resolve(UPLOADS_DIR, rel);
-    const relCheck = path.relative(UPLOADS_DIR, resolved);
-    if (!relCheck || relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
-      return sendJson(res, 403, { error: 'Forbidden' });
-    }
-    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
-      const ext = path.extname(resolved).toLowerCase();
-      if (IMAGE_UPLOAD_EXTS.has(ext)) {
-        return sendCachedImage(req, res, resolved);
-      }
-      return serveMediaWithRange(req, res, resolved);
-    }
-    return sendJson(res, 404, { error: 'Uploaded media not found' });
-  }
-
-  // Weapon PNG stem list for instant overlay preloading
-  if (url.pathname === '/api/weapons/list' && req.method === 'GET') {
-    return sendJson(res, 200, { weapons: listWeaponPngStems() });
-  }
-
-  // Background lobby theme music stream (supports HTTP byte-range seeking/looping)
-  if (url.pathname === '/api/audio/lobby-theme.mp3' && req.method === 'GET') {
-    if (fs.existsSync(LOBBY_BGM_PATH) && fs.statSync(LOBBY_BGM_PATH).isFile()) {
-      return serveMediaWithRange(req, res, LOBBY_BGM_PATH);
-    }
-    return sendJson(res, 404, { error: 'Lobby audio asset not found' });
-  }
-
-  // Health & Network Discovery endpoints
-  if (url.pathname === '/health') {
-    const netInfo = detectNetworkInfo();
-    return sendJson(res, 200, { status: 'ONLINE', port: PORT, dbMode: db.mode, ...netInfo });
-  }
-
-  if (url.pathname === '/api/network-info' && req.method === 'GET') {
-    if (!(await checkReadAccess(req, url))) {
-      return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
-    }
-    return sendJson(res, 200, detectNetworkInfo());
-  }
-
-  // Serve static HTML overlays (e.g. /overlays/topbar.html for OBS Browser Source)
-  if (url.pathname.startsWith('/overlays/') && req.method === 'GET') {
-    const rel = url.pathname.slice('/overlays/'.length).replace(/\/+$/, '');
-    const resolved = path.resolve(OVERLAYS_DIR, rel);
-    const relCheck = path.relative(OVERLAYS_DIR, resolved);
-    if (!relCheck || relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
-      res.writeHead(403, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ error: 'Forbidden' }));
-    }
-    if (rel.startsWith('weapons/')) {
-      const weaponFile = (fs.existsSync(resolved) && fs.statSync(resolved).isFile())
-        ? resolved
-        : resolveWeaponPngAsset(rel.slice('weapons/'.length));
-      if (weaponFile && fs.existsSync(weaponFile)) {
-        res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
-        return res.end(readWeaponPngBufferCached(weaponFile));
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
       }
     }
-    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
-      const ext = path.extname(resolved).toLowerCase();
-      res.writeHead(200, {
-        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-        'Cache-Control': 'no-cache'
-      });
-      return res.end(fs.readFileSync(resolved));
+
+    if (url.pathname.startsWith('/uploads/') && req.method === 'GET') {
+      const rel = decodeURIComponent(url.pathname.slice('/uploads/'.length));
+      const resolved = path.resolve(UPLOADS_DIR, rel);
+      const relCheck = path.relative(UPLOADS_DIR, resolved);
+      if (!relCheck || relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
+        return sendJson(res, 403, { error: 'Forbidden' });
+      }
+      if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+        const ext = path.extname(resolved).toLowerCase();
+        if (IMAGE_UPLOAD_EXTS.has(ext)) {
+          return sendCachedImage(req, res, resolved);
+        }
+        return serveMediaWithRange(req, res, resolved);
+      }
+      return sendJson(res, 404, { error: 'Uploaded media not found' });
     }
-    res.writeHead(404, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ error: 'Overlay not found' }));
-  }
 
-  // Serve built Health Bar & Top-4 UIs alongside Leaderboard & Top-Bar on single port 3001
-  if (url.pathname === '/healthbar' || url.pathname === '/top4') {
-    const targetPrefix = fwdPrefix ? `${fwdPrefix}${url.pathname}/` : `${url.pathname}/`;
-    res.writeHead(302, { Location: `${targetPrefix}${url.search || ''}` });
-    return res.end();
-  }
-  if (url.pathname.startsWith('/healthbar/') && req.method === 'GET') {
-    if (tryServeSpaDir(res, HEALTHBAR_DIST_PATH, url.pathname.slice('/healthbar/'.length))) return;
-    res.writeHead(404, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ error: 'Health Bar UI dist missing; run npm --prefix frontend_team_table run build' }));
-  }
-  if (url.pathname.startsWith('/top4/') && req.method === 'GET') {
-    if (tryServeSpaDir(res, TOP4_DIST_PATH, url.pathname.slice('/top4/'.length))) return;
-    res.writeHead(404, { 'Content-Type': 'application/json' });
-    return res.end(JSON.stringify({ error: 'Top-4 UI dist missing; run npm --prefix frontend_4player_roster run build' }));
-  }
+    // Weapon PNG stem list for instant overlay preloading
+    if (url.pathname === '/api/weapons/list' && req.method === 'GET') {
+      return sendJson(res, 200, { weapons: listWeaponPngStems() });
+    }
 
-  // Serve Frontend UI (SPA from frontend/dist)
-  if (tryServeSpaDir(res, DIST_PATH, url.pathname === '/' ? 'index.html' : url.pathname)) {
-    return;
-  }
+    // Background lobby theme music stream (supports HTTP byte-range seeking/looping)
+    if (url.pathname === '/api/audio/lobby-theme.mp3' && req.method === 'GET') {
+      if (fs.existsSync(LOBBY_BGM_PATH) && fs.statSync(LOBBY_BGM_PATH).isFile()) {
+        return serveMediaWithRange(req, res, LOBBY_BGM_PATH);
+      }
+      return sendJson(res, 404, { error: 'Lobby audio asset not found' });
+    }
 
-  res.writeHead(404, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ error: 'Endpoint not found' }));
+    // Health & Network Discovery endpoints
+    if (url.pathname === '/health') {
+      const netInfo = detectNetworkInfo();
+      return sendJson(res, 200, { status: 'ONLINE', port: PORT, dbMode: db.mode, ...netInfo });
+    }
+
+    if (url.pathname === '/api/network-info' && req.method === 'GET') {
+      if (!(await checkReadAccess(req, url))) {
+        return sendJson(res, 401, { error: 'Valid overlay key or admin auth required' });
+      }
+      return sendJson(res, 200, detectNetworkInfo());
+    }
+
+    // Serve static HTML overlays (e.g. /overlays/topbar.html for OBS Browser Source)
+    if (url.pathname.startsWith('/overlays/') && req.method === 'GET') {
+      const rel = url.pathname.slice('/overlays/'.length).replace(/\/+$/, '');
+      const resolved = path.resolve(OVERLAYS_DIR, rel);
+      const relCheck = path.relative(OVERLAYS_DIR, resolved);
+      if (!relCheck || relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'Forbidden' }));
+      }
+      if (rel.startsWith('weapons/')) {
+        const weaponFile = (fs.existsSync(resolved) && fs.statSync(resolved).isFile())
+          ? resolved
+          : resolveWeaponPngAsset(rel.slice('weapons/'.length));
+        if (weaponFile && fs.existsSync(weaponFile)) {
+          res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+          return res.end(readWeaponPngBufferCached(weaponFile));
+        }
+      }
+      if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+        const ext = path.extname(resolved).toLowerCase();
+        res.writeHead(200, {
+          'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+          'Cache-Control': 'no-cache'
+        });
+        return res.end(fs.readFileSync(resolved));
+      }
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Overlay not found' }));
+    }
+
+    // Serve built Health Bar & Top-4 UIs alongside Leaderboard & Top-Bar on single port 3001
+    if (url.pathname === '/healthbar' || url.pathname === '/top4') {
+      const targetPrefix = fwdPrefix ? `${fwdPrefix}${url.pathname}/` : `${url.pathname}/`;
+      res.writeHead(302, { Location: `${targetPrefix}${url.search || ''}` });
+      return res.end();
+    }
+    if (url.pathname.startsWith('/healthbar/') && req.method === 'GET') {
+      if (tryServeSpaDir(res, HEALTHBAR_DIST_PATH, url.pathname.slice('/healthbar/'.length))) return;
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Health Bar UI dist missing; run npm --prefix frontend_team_table run build' }));
+    }
+    if (url.pathname.startsWith('/top4/') && req.method === 'GET') {
+      if (tryServeSpaDir(res, TOP4_DIST_PATH, url.pathname.slice('/top4/'.length))) return;
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: 'Top-4 UI dist missing; run npm --prefix frontend_4player_roster run build' }));
+    }
+
+    // Serve Frontend UI (SPA from frontend/dist)
+    if (tryServeSpaDir(res, DIST_PATH, url.pathname === '/' ? 'index.html' : url.pathname)) {
+      return;
+    }
+
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Endpoint not found' }));
   } catch (err) {
     console.error('[HTTP Request Error]', err?.message || err);
     if (!res.headersSent) {
@@ -2766,7 +3231,7 @@ server.on('upgrade', async (req, socket, head) => {
       socket.destroy();
       return;
     }
-  } catch {}
+  } catch { }
   handleWsUpgrade(req, socket, head);
 });
 
@@ -2807,7 +3272,7 @@ function getNewestMtimeMs(targetPath) {
         if ((fst.mtimeMs || 0) > maxMs) maxMs = fst.mtimeMs || 0;
       }
     }
-  } catch {}
+  } catch { }
   return maxMs;
 }
 

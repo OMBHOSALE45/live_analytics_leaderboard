@@ -3,6 +3,7 @@ import StreamStartsActionPanel from './StreamStartsActionPanel';
 import ElectricVoltScheduleAndStartPoster from './ElectricVoltScheduleAndStartPoster';
 import ValkyrieAeroScheduleAndStartPoster from './ValkyrieAeroScheduleAndStartPoster';
 import FrostIceStartingScreen from './FrostIceStartingScreen';
+import JollyRogerStartingScreen from './JollyRogerStartingScreen';
 import { resolveBroadcastSlateTheme } from '../utils/broadcastThemes';
 import {
   resolveTournamentBrand,
@@ -1268,6 +1269,23 @@ export default function StreamStartsPanel(props) {
     };
     return (
       <FrostIceStartingScreen
+        streamStarts={props.streamStarts}
+        schedule={props.schedule}
+        header={header}
+        obsMode={props.obsMode}
+      />
+    );
+  }
+  if (presetKey === 'jolly-roger') {
+    const details = props.tournamentDetails || {};
+    const schedHdr = props.schedule?.header || {};
+    const header = {
+      brand: resolveTournamentBrand(schedHdr, details),
+      logo: resolveTournamentLogoUrl(schedHdr, details),
+      subtitle: schedHdr.subtitle || resolveTournamentSubtitle(schedHdr, details)
+    };
+    return (
+      <JollyRogerStartingScreen
         streamStarts={props.streamStarts}
         schedule={props.schedule}
         header={header}

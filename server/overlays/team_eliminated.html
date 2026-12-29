@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=1200, height=400, initial-scale=1.0" />
   <title>Team Eliminated Notification Overlay</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@500;700&family=Cinzel:wght@900&family=Orbitron:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&family=Rajdhani:wght@700&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@500;700&family=Cinzel:wght@900&family=Orbitron:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&family=Rajdhani:wght@700&family=Saira+Condensed:wght@600;800&display=swap"
+    rel="stylesheet" />
   <script src="/api/design/sync.js"></script>
   <style>
     :root {
@@ -55,19 +58,36 @@
       color: #ffe500;
     }
 
-    html[data-design="electric-volt"] #celPanelBg stop { stop-color: #141418; }
-    html[data-design="electric-volt"] #celLeftGlow stop,
-    html[data-design="electric-volt"] #celRightGlow stop { stop-opacity: 0; }
-    html[data-design="electric-volt"] #celGoldRibbon stop,
-    html[data-design="electric-volt"] #celCornerGold stop { stop-color: #ffe500; }
-    html[data-design="electric-volt"] #celPurpleStripe stop { stop-color: #1d52ff; }
-    html[data-design="electric-volt"] polygon[fill="#8a4b12"] { fill: #1d52ff; }
+    html[data-design="electric-volt"] #celPanelBg stop {
+      stop-color: #141418;
+    }
 
-    *, *::before, *::after {
+    html[data-design="electric-volt"] #celLeftGlow stop,
+    html[data-design="electric-volt"] #celRightGlow stop {
+      stop-opacity: 0;
+    }
+
+    html[data-design="electric-volt"] #celGoldRibbon stop,
+    html[data-design="electric-volt"] #celCornerGold stop {
+      stop-color: #ffe500;
+    }
+
+    html[data-design="electric-volt"] #celPurpleStripe stop {
+      stop-color: #1d52ff;
+    }
+
+    html[data-design="electric-volt"] polygon[fill="#8a4b12"] {
+      fill: #1d52ff;
+    }
+
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
     }
 
-    html, body {
+    html,
+    body {
       margin: 0;
       padding: 0;
       width: 1200px;
@@ -145,8 +165,13 @@
     }
 
     @keyframes elimSweep {
-      from { transform: translateX(-115%); }
-      to { transform: translateX(120%); }
+      from {
+        transform: translateX(-115%);
+      }
+
+      to {
+        transform: translateX(120%);
+      }
     }
 
     /* Left Team Logo Slot centered inside left dark panel (x: 42..300, y: 90..310) */
@@ -744,7 +769,8 @@
         <polygon points="352,90 474,90 496,68 620,68 356,332 220,332 352,200" fill="url(#celGoldRibbon)" />
 
         <!-- Subtle highlight edge along the gold ribbon -->
-        <polyline points="352,200 352,90 474,90 496,68 620,68" stroke="#fffbeb" stroke-opacity="0.6" stroke-width="1.2" fill="none" />
+        <polyline points="352,200 352,90 474,90 496,68 620,68" stroke="#fffbeb" stroke-opacity="0.6" stroke-width="1.2"
+          fill="none" />
 
         <!-- Small dark triangle notch inside upper-left of gold ribbon -->
         <polygon points="366,104 382,104 366,120" fill="#140624" />
@@ -778,7 +804,8 @@
       </svg>
 
       <!-- Celestial Amethyst: elimination.svg geometry matched to Celestial obsidian-violet + luminous gold + amethyst -->
-      <svg class="cel-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 824 194" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <svg class="cel-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 824 194"
+        preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <linearGradient id="celElimBodyGrad" x1="0" y1="0" x2="824" y2="194" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#3B1366" />
@@ -795,13 +822,16 @@
         <path d="M192 16H755L806 56V62H214Z" fill="#2E1259" fill-opacity="0.88" />
         <path d="M214 116H806V136L766 178H214L236 147Z" fill="url(#celElimGoldGrad)" />
         <path d="M232 108H806" fill="none" stroke="#B366FF" stroke-width="6" />
-        <path d="M200.0 97.0L156.0 173.2L68.0 173.2L24.0 97.0L68.0 20.8L156.0 20.8Z" fill="#120628" stroke="#B366FF" stroke-width="7" />
-        <path d="M184.0 97.0L148.0 159.4L76.0 159.4L40.0 97.0L76.0 34.6L148.0 34.6Z" fill="#1C0936" stroke="url(#celElimGoldGrad)" stroke-width="4" />
+        <path d="M200.0 97.0L156.0 173.2L68.0 173.2L24.0 97.0L68.0 20.8L156.0 20.8Z" fill="#120628" stroke="#B366FF"
+          stroke-width="7" />
+        <path d="M184.0 97.0L148.0 159.4L76.0 159.4L40.0 97.0L76.0 34.6L148.0 34.6Z" fill="#1C0936"
+          stroke="url(#celElimGoldGrad)" stroke-width="4" />
         <path d="M112 6H760L818 52V140L772 188H112L6 97Z" fill="none" stroke="#B366FF" stroke-width="7" />
       </svg>
 
       <!-- Valkyrie Aero: eliminated_ui.svg geometry matched to Carbon / Razor Crimson / Aero White -->
-      <svg class="va-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 97" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <svg class="va-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 97"
+        preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <path d="M48 6H406V70L386 91H48A42 42 0 0 1 48 6Z" fill="#080a0f" stroke="#181d29" stroke-width="4" />
         <circle cx="50" cy="48" r="43" fill="#181d29" stroke="#e2e8f0" stroke-width="4" />
         <circle cx="50" cy="48" r="35" fill="none" stroke="#ff2a4b" stroke-width="3" stroke-dasharray="40 15" />
@@ -810,33 +840,45 @@
       </svg>
 
       <!-- Frost Ice Crystal: exact eliminated.svg geometry matched to Frosted Ice / Glacier Cyan / Deep Navy -->
-      <svg class="fr-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 97" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <svg class="fr-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 97"
+        preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <defs>
           <linearGradient id="frElimBg" x1="3" y1="4" x2="409" y2="93" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#EBF8FF" />
             <stop offset="100%" stop-color="#BEE2F8" />
           </linearGradient>
         </defs>
-        <path d="M47 4H401Q409 4 409 12V49Q409 93 365 93H11Q3 93 3 85V48Q3 4 47 4Z" fill="url(#frElimBg)" stroke="#0096C7" stroke-width="4" />
+        <path d="M47 4H401Q409 4 409 12V49Q409 93 365 93H11Q3 93 3 85V48Q3 4 47 4Z" fill="url(#frElimBg)"
+          stroke="#0096C7" stroke-width="4" />
         <circle cx="52" cy="48" r="38" fill="#0A2540" stroke="#FFFFFF" stroke-width="2" />
-        <path d="M164 56H337.2Q340 56 340 58.8V72Q340 86 326 86H152.8Q150 86 150 83.2V70Q150 56 164 56Z" fill="#0096C7" />
-        <path d="M355 40C365.0 32 371.0 48 381.0 40S391.0 36.0 395 40" fill="none" stroke="#0096C7" stroke-width="3" opacity="1.0" />
-        <path d="M355 49C365.0 41 371.0 57 381.0 49S391.0 45.0 395 49" fill="none" stroke="#0096C7" stroke-width="3" opacity="0.7" />
-        <path d="M355 58C365.0 50 371.0 66 381.0 58S391.0 54.0 395 58" fill="none" stroke="#0096C7" stroke-width="3" opacity="0.4" />
+        <path d="M164 56H337.2Q340 56 340 58.8V72Q340 86 326 86H152.8Q150 86 150 83.2V70Q150 56 164 56Z"
+          fill="#0096C7" />
+        <path d="M355 40C365.0 32 371.0 48 381.0 40S391.0 36.0 395 40" fill="none" stroke="#0096C7" stroke-width="3"
+          opacity="1.0" />
+        <path d="M355 49C365.0 41 371.0 57 381.0 49S391.0 45.0 395 49" fill="none" stroke="#0096C7" stroke-width="3"
+          opacity="0.7" />
+        <path d="M355 58C365.0 50 371.0 66 381.0 58S391.0 54.0 395 58" fill="none" stroke="#0096C7" stroke-width="3"
+          opacity="0.4" />
       </svg>
 
       <!-- Jolly Roger Pirate Black Flag: exact eliminated_pirate.svg geometry -->
-      <svg class="jr-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 97" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        <path d="M3 4H409L399 30.7L409 52.95L403.0 75.2L409 93H3L10.0 66.3L3 44.050000000000004L13 21.8Z" fill="#181412" stroke="#9E1B1B" stroke-width="4" opacity="1" />
-        <path d="M35.480000000000004 30.7h89.32000000000001" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
-        <path d="M226.3 64.52000000000001h89.32000000000001" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
-        <path d="M124.8 80.53999999999999h89.32000000000001" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+      <svg class="jr-elim-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 97"
+        preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <path d="M3 4H409L399 30.7L409 52.95L403.0 75.2L409 93H3L10.0 66.3L3 44.050000000000004L13 21.8Z" fill="#181412"
+          stroke="#9E1B1B" stroke-width="4" opacity="1" />
+        <path d="M35.480000000000004 30.7h89.32000000000001" fill="none" stroke="#7C756D" stroke-width="1.5"
+          opacity="0.28" />
+        <path d="M226.3 64.52000000000001h89.32000000000001" fill="none" stroke="#7C756D" stroke-width="1.5"
+          opacity="0.28" />
+        <path d="M124.8 80.53999999999999h89.32000000000001" fill="none" stroke="#7C756D" stroke-width="1.5"
+          opacity="0.28" />
         <circle cx="19" cy="15" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
         <circle cx="393" cy="15" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
         <circle cx="19" cy="82" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
         <circle cx="393" cy="82" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
         <circle cx="52" cy="48" r="38" fill="#F5F2EC" />
-        <path d="M150 56H340L336.4 65.0L340 72.5L337.84 80.0L340 86H150L152.52 77.0L150 69.5L153.6 62.0Z" fill="#9E1B1B" stroke="#7C756D" stroke-width="2" opacity="1" />
+        <path d="M150 56H340L336.4 65.0L340 72.5L337.84 80.0L340 86H150L152.52 77.0L150 69.5L153.6 62.0Z" fill="#9E1B1B"
+          stroke="#7C756D" stroke-width="2" opacity="1" />
         <path d="M355 40Q375.0 48 395 40" fill="none" stroke="#7C756D" stroke-width="7" opacity="1" />
         <path d="M355 40Q375.0 48 395 40" fill="none" stroke="#181412" stroke-width="7" stroke-dasharray="3 9" />
         <g transform="translate(362 48) scale(0.36)">
@@ -850,12 +892,14 @@
             <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
             <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
           </g>
-          <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" />
+          <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z"
+            fill="#F5F2EC" stroke="#181412" stroke-width="3" />
           <circle cx="-13" cy="3" r="9" fill="#181412" />
           <circle cx="13" cy="3" r="9" fill="#181412" />
           <path d="M0 12L-5 22H5Z" fill="#181412" />
           <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" />
-          <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" />
+          <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412"
+            stroke="#7C756D" stroke-width="3" />
           <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" />
           <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
         </g>
@@ -1048,7 +1092,9 @@
         }
         const colKey = String(payload.colorName || '').trim().toUpperCase();
         if (!colKey) return;
-        const uniqKey = epoch + ':' + colKey;
+        const uniqKey = payload.forceReNotify
+          ? String(payload.id || (epoch + ':' + colKey + ':' + Date.now()))
+          : (epoch + ':' + colKey);
         if (shownKeys.has(uniqKey)) return;
         shownKeys.add(uniqKey);
 
@@ -1073,12 +1119,12 @@
           if (body?.active) {
             enqueueNotification(body.active);
           }
-        } catch (_) {}
+        } catch (_) { }
       }
 
       function closeTransports() {
         if (socket) {
-          try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) {}
+          try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) { }
           socket = null;
         }
         wsConnected = false;
@@ -1124,7 +1170,7 @@
           };
           ws.onmessage = function (evt) {
             lastRxMs = Date.now();
-            try { handleStreamMessage(JSON.parse(evt.data)); } catch (_) {}
+            try { handleStreamMessage(JSON.parse(evt.data)); } catch (_) { }
           };
           ws.onerror = function () {
             wsConnected = false;
@@ -1152,7 +1198,7 @@
       const previewTeamName = (params.get('team') || '').trim();
 
       if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(fitTeamName).catch(function () {});
+        document.fonts.ready.then(fitTeamName).catch(function () { });
       }
 
       if (isPreview) {
@@ -1170,7 +1216,7 @@
               applyTeamIdentity(pick);
             }
           })
-          .catch(function () {})
+          .catch(function () { })
           .finally(function () {
             void shellEl.offsetWidth;
             shellEl.classList.add('is-visible');
@@ -1187,4 +1233,5 @@
     })();
   </script>
 </body>
+
 </html>

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@500;600;700&family=Orbitron:wght@700;900&family=Rajdhani:wght@700&family=Saira+Condensed:wght@600;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@500;600;700&family=Cinzel:wght@900&family=Orbitron:wght@700;900&family=Rajdhani:wght@700&family=Saira+Condensed:wght@600;800&display=swap"
     rel="stylesheet" />
   <script src="/api/design/sync.js"></script>
   <style>
@@ -483,6 +483,166 @@
       color: #0A2540 !important;
       white-space: nowrap;
       line-height: 1.05;
+    }
+
+    /* Jolly Roger only: exact under_map_ad_pirate.svg design */
+    .um-jr-ad-svg {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="jolly-roger"] .um-banner {
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      overflow: hidden;
+    }
+
+    html[data-design="jolly-roger"] .um-art-svg,
+    html[data-design="jolly-roger"] .um-ribbon-zone,
+    html[data-design="jolly-roger"] .loop-bar,
+    html[data-design="jolly-roger"] .sweep-glint,
+    html[data-design="jolly-roger"] .um-ev-carbon-body,
+    html[data-design="jolly-roger"] .um-ev-outer-svg,
+    html[data-design="jolly-roger"] .um-cv-art-svg,
+    html[data-design="jolly-roger"] .um-cv-watermark,
+    html[data-design="jolly-roger"] .um-cel-ad-svg,
+    html[data-design="jolly-roger"] .um-va-ad-svg,
+    html[data-design="jolly-roger"] .um-fr-ad-svg,
+    html[data-design="jolly-roger"] .um-cel-eyebrow,
+    html[data-design="jolly-roger"] .um-title-wrap,
+    html[data-design="jolly-roger"] .um-meta-row,
+    html[data-design="jolly-roger"] .um-progress-rail,
+    html[data-design="jolly-roger"] .um-subtag-slash {
+      display: none !important;
+    }
+
+    html[data-design="jolly-roger"] .um-jr-ad-svg {
+      display: block;
+    }
+
+    html[data-design="jolly-roger"] .um-banner.mode-banner .um-jr-ad-svg {
+      display: none !important;
+    }
+
+    html[data-design="jolly-roger"] .ad-slide {
+      inset: 0;
+      display: block;
+      padding: 0;
+      gap: 0;
+    }
+
+    html[data-design="jolly-roger"] .um-logo-slot {
+      position: absolute;
+      left: 5.875%;
+      top: 20.54%;
+      width: 14.5%;
+      height: 51.79%;
+      padding: 0;
+      filter: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    html[data-design="jolly-roger"] .um-logo-slot .logo-img,
+    html[data-design="jolly-roger"] .um-logo-slot svg {
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      padding: 2px;
+    }
+
+    html[data-design="jolly-roger"] .um-right-zone {
+      position: absolute;
+      left: 26%;
+      top: 0;
+      width: 68%;
+      height: 100%;
+      display: block;
+      z-index: 4;
+    }
+
+    html[data-design="jolly-roger"] .um-name {
+      position: absolute;
+      left: 50%;
+      right: auto;
+      top: 28%;
+      transform: translateX(-50%);
+      width: auto;
+      max-width: calc(100% - 6px);
+      text-align: center;
+      font-family: 'Cinzel', 'Barlow Condensed', serif !important;
+      font-weight: 900 !important;
+      line-height: 1 !important;
+      letter-spacing: 0 !important;
+      color: #F5F2EC !important;
+      text-shadow: none !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    html[data-design="jolly-roger"] .um-crest-shield {
+      fill: var(--um-crest-bg, #181412);
+      stroke: var(--um-crest-stroke, #D4AF37);
+    }
+
+    html[data-design="jolly-roger"] .um-crest-inner {
+      fill: var(--um-crest-inner, #0D0A09);
+      stroke: var(--um-crest-accent, #9E1B1B);
+    }
+
+    html[data-design="jolly-roger"] .um-crest-primary {
+      fill: var(--um-crest-accent, #9E1B1B);
+    }
+
+    html[data-design="jolly-roger"] .um-crest-hi {
+      fill: var(--um-crest-fill, #F5F2EC);
+    }
+
+    html[data-design="jolly-roger"] .um-subtag-row {
+      position: absolute;
+      left: 22.43%;
+      top: 59.82%;
+      width: 55.15%;
+      height: 21.43%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      transform: none;
+    }
+
+    html[data-design="jolly-roger"] .um-subtag-pill {
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      transform: none !important;
+      padding: 0 !important;
+      text-align: center;
+    }
+
+    html[data-design="jolly-roger"] .um-subtag-text {
+      transform: none !important;
+      font-family: 'Barlow Condensed', sans-serif !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.0625em !important;
+      color: #181412 !important;
+      white-space: nowrap;
+      line-height: 1;
     }
 
     html[data-design="electric-volt"] .um-banner {
@@ -1005,6 +1165,50 @@
         <circle cx="105" cy="104" r="78" fill="#0A2540" stroke="#FFFFFF" stroke-width="4" />
       </svg>
 
+      <!-- Jolly Roger: exact under_map_ad_pirate.svg banner, rope, logo circle, cream plaque & skull -->
+      <svg class="um-jr-ad-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 224"
+        preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <path d="M6 6H794L784 69.6L794 122.60000000000001L788.0 175.60000000000002L794 218H6L13.0 154.39999999999998L6 101.4L16 48.400000000000006Z" fill="#9E1B1B" stroke="#7C756D" stroke-width="2" />
+        <path d="M69.03999999999999 69.6h173.36" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <path d="M439.40000000000003 150.16h173.36" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <path d="M242.39999999999998 188.32h173.36" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <circle cx="22" cy="17" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="778" cy="17" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="22" cy="207" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="778" cy="207" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <path d="M20 185Q400.0 207 780 185" fill="none" stroke="#7C756D" stroke-width="7" />
+        <path d="M20 185Q400.0 207 780 185" fill="none" stroke="#181412" stroke-width="7" stroke-dasharray="3 9" />
+        <circle cx="105" cy="104" r="78" fill="#181412" stroke="#F5F2EC" stroke-width="4" />
+        <path d="M330 134H630L624.24 148.4L630 160.4L626.544 172.4L630 182H330L334.032 167.6L330 155.6L335.76 143.6Z" fill="#F5F2EC" stroke="#7C756D" stroke-width="2" />
+        <path d="M354.0 148.4h66.0" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <path d="M495.0 166.64h66.0" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <path d="M420.0 175.28h66.0" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+        <circle cx="346" cy="145" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="614" cy="145" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="346" cy="171" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <circle cx="614" cy="171" r="4" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+        <g transform="translate(735 185) scale(0.3)">
+          <g transform="scale(1 1)">
+            <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+            <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+            <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+          </g>
+          <g transform="scale(-1 1)">
+            <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+            <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+            <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+          </g>
+          <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" />
+          <circle cx="-13" cy="3" r="9" fill="#181412" />
+          <circle cx="13" cy="3" r="9" fill="#181412" />
+          <path d="M0 12L-5 22H5Z" fill="#181412" />
+          <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" />
+          <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" />
+          <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" />
+          <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
+        </g>
+      </svg>
+
       <!-- Dual-Panel Split Tech Banner in Celestial Amethyst Palette -->
       <svg class="um-art-svg" viewBox="0 0 405 112" preserveAspectRatio="none" fill="none" aria-hidden="true">
         <defs>
@@ -1383,22 +1587,24 @@
         const isCel = document.documentElement.getAttribute('data-design') === 'theme-8-celestial-amethyst';
         const isVa = document.documentElement.getAttribute('data-design') === 'valkyrie-aero';
         const isFr = document.documentElement.getAttribute('data-design') === 'theme-4-frost';
-        if (subtagEl && (isVa || isFr)) {
-          let vaSubSize = Math.max(10, Math.min(16, Math.round((adConfig.heightPx || 112) * 0.12)));
+        const isJr = document.documentElement.getAttribute('data-design') === 'jolly-roger';
+        if (subtagEl && (isVa || isFr || isJr)) {
+          let vaSubSize = Math.max(10, Math.min(18, Math.round((adConfig.heightPx || 112) * (isJr ? 0.143 : 0.12))));
+          const subLimit = isJr ? (maxW * 0.48) : maxW;
           subtagEl.style.fontSize = vaSubSize + 'px';
-          while (subtagEl.scrollWidth > maxW && vaSubSize > 8.5) {
+          while (subtagEl.scrollWidth > subLimit && vaSubSize > 8.5) {
             vaSubSize -= 0.5;
             subtagEl.style.fontSize = vaSubSize + 'px';
           }
         }
-        const singleLineOnly = isEv || isCel || isVa || isFr;
+        const singleLineOnly = isEv || isCel || isVa || isFr || isJr;
         const text = (nameEl.textContent || '').trim();
         const preferWrap = !singleLineOnly && text.includes(' ') && text.length > 8;
 
         if (!preferWrap) {
-          let size = Math.max(14, Math.min(40, Math.round((adConfig.heightPx || 112) * (isFr ? 0.30 : (isVa ? 0.28 : (isCel ? 0.2 : (isEv ? 0.25 : 0.34)))))));
+          let size = Math.max(14, Math.min(40, Math.round((adConfig.heightPx || 112) * (isFr ? 0.30 : (isVa ? 0.28 : (isJr ? 0.258 : (isCel ? 0.2 : (isEv ? 0.25 : 0.34))))))));
           nameEl.style.whiteSpace = 'nowrap';
-          nameEl.style.lineHeight = (isVa || isFr) ? '0.96' : '0.92';
+          nameEl.style.lineHeight = (isVa || isFr) ? '0.96' : (isJr ? '1' : '0.92');
           nameEl.style.fontSize = size + 'px';
           while (size > (singleLineOnly ? 11 : 14) && (nameEl.scrollWidth > maxW || nameEl.offsetHeight > maxTitleH)) {
             size -= 0.5;

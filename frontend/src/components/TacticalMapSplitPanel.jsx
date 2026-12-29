@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { resolveBroadcastMediaUrl } from '../utils/broadcastThemes';
+import JollyRogerTacticalMap from './JollyRogerTacticalMap';
 
 function formatMMSS(sec) {
   const safe = Math.max(0, Math.ceil(Number(sec) || 0));
@@ -106,6 +107,19 @@ export default function TacticalMapSplitPanel({
 
   const docDesign = typeof document !== 'undefined' ? (document.documentElement?.getAttribute('data-design') || '') : '';
   const activeDesign = String(designPresetId || docDesign || 'electric-volt').trim();
+  if (activeDesign === 'jolly-roger') {
+    return (
+      <JollyRogerTacticalMap
+        mapPhoto={mapPhoto}
+        mapName={activeFixture?.mapName || 'Tactical Map'}
+        aliveTeams={aliveTeams}
+        deployCoords={deployCoords}
+        zoneStatusText={zoneStatusText}
+        zoneTimeText={zoneTimeText}
+        obsMode={obsMode}
+      />
+    );
+  }
   const isCelestial = activeDesign === 'theme-8-celestial-amethyst';
   if (activeDesign === 'theme-4-frost') {
     const FONT = "'Saira Condensed', 'Barlow Condensed', sans-serif";

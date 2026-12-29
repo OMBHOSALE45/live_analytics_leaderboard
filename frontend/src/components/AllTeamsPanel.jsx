@@ -16,6 +16,7 @@ import {
 import ElectricVoltTeamsPlaying from './ElectricVoltTeamsPlaying';
 import ValkyrieAeroTeamsPlaying from './ValkyrieAeroTeamsPlaying';
 import FrostIceTeamsPlaying from './FrostIceTeamsPlaying';
+import JollyRogerTeamsPlaying from './JollyRogerTeamsPlaying';
 
 /**
  * All Teams / "TEAMS PLAYING" (Image 3 layout) across ALL 10 designs.
@@ -170,6 +171,33 @@ export default function AllTeamsPanel({
           style={{ width: '1920px', height: '1080px', transform: `scale(${(previewScale * 1085) / 1920})` }}
         >
           {frStage}
+        </div>
+      </div>
+    );
+  }
+
+  if (theme.id === 'jolly-roger') {
+    const jrStage = (
+      <JollyRogerTeamsPlaying
+        orderedTeams={orderedTeams}
+        tournament={tournament}
+        obsMode={obsMode}
+        titleFirst={titleFirst}
+        titleSecond={titleSecond}
+      />
+    );
+    if (obsMode) return jrStage;
+    return (
+      <div
+        ref={previewWrapRef}
+        className="relative w-full overflow-hidden rounded-md border border-[#7C756D]/60 bg-[#181412]"
+        style={{ aspectRatio: '16 / 9' }}
+      >
+        <div
+          className="absolute top-0 left-0 origin-top-left"
+          style={{ width: '1920px', height: '1080px', transform: `scale(${(previewScale * 1085) / 1920})` }}
+        >
+          {jrStage}
         </div>
       </div>
     );

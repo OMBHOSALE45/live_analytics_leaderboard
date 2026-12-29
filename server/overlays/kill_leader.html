@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1200, height=400, initial-scale=1.0" />
+  <title>Kill Leader Notification Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Chakra+Petch:wght@600;700&family=Cinzel:wght@900&family=Orbitron:wght@700;900&family=Saira+Condensed:wght@600;800&display=swap" rel="stylesheet" />
+  <script src="/api/design/sync.js"></script>
+  <style>
+    :root {
+      --kl-bg: #181412;
+      --kl-stroke: #D4AF37;
+      --kl-ribbon-bg: #9E1B1B;
+      --kl-ribbon-stroke: #7C756D;
+      --kl-ribbon-ink: #F5F2EC;
+      --kl-title-ink: #F5F2EC;
+      --kl-sub-ink: #D4AF37;
+      --kl-badge-bg: #F5F2EC;
+      --kl-badge-ink: #181412;
+      --kl-badge-sub: #9E1B1B;
+      --kl-logo-bg: #F5F2EC;
+      --kl-logo-ink: #181412;
+      --kl-sweep: rgba(212, 175, 55, 0.55);
+      --kl-font-display: 'Cinzel', 'Barlow Condensed', serif;
+      --kl-font-ui: 'Barlow Condensed', 'Segoe UI', Arial, sans-serif;
+      --kl-radius: 0px;
+      --kl-clip: polygon(0.27% 1.17%, 99.73% 1.17%, 98.12% 28.12%, 99.73% 55.08%, 98.84% 80.08%, 99.73% 98.83%, 0.27% 98.83%, 1.43% 69.92%, 0.27% 44.92%, 1.79% 19.92%);
+      --kl-shadow: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.82)) drop-shadow(0 0 22px rgba(212, 175, 55, 0.28));
+    }
+
+    html[data-design="theme-4-frost"] {
+      --kl-bg: #EBF8FF;
+      --kl-stroke: #0096C7;
+      --kl-ribbon-bg: #023E8A;
+      --kl-ribbon-stroke: #48CAE4;
+      --kl-ribbon-ink: #FFFFFF;
+      --kl-title-ink: #0A2540;
+      --kl-sub-ink: #0096C7;
+      --kl-badge-bg: #023E8A;
+      --kl-badge-ink: #FFFFFF;
+      --kl-badge-sub: #90E0EF;
+      --kl-logo-bg: #0A2540;
+      --kl-logo-ink: #EBF8FF;
+      --kl-sweep: rgba(72, 202, 228, 0.65);
+      --kl-font-display: 'Saira Condensed', 'Barlow Condensed', sans-serif;
+      --kl-font-ui: 'Saira Condensed', 'Barlow Condensed', sans-serif;
+      --kl-radius: 90px 18px 90px 18px;
+      --kl-clip: none;
+      --kl-shadow: drop-shadow(0 14px 28px rgba(10, 37, 64, 0.35)) drop-shadow(0 0 22px rgba(72, 202, 228, 0.35));
+    }
+
+    html[data-design="electric-volt"] {
+      --kl-bg: #141418;
+      --kl-stroke: #FFE500;
+      --kl-ribbon-bg: #FFE500;
+      --kl-ribbon-stroke: #1D52FF;
+      --kl-ribbon-ink: #141418;
+      --kl-title-ink: #FFFFFF;
+      --kl-sub-ink: #FFE500;
+      --kl-badge-bg: #1D52FF;
+      --kl-badge-ink: #FFFFFF;
+      --kl-badge-sub: #FFE500;
+      --kl-logo-bg: #1E1E24;
+      --kl-logo-ink: #FFE500;
+      --kl-sweep: rgba(255, 229, 0, 0.6);
+      --kl-font-display: 'Barlow Condensed', sans-serif;
+      --kl-font-ui: 'Barlow Condensed', sans-serif;
+      --kl-clip: polygon(28px 0%, 100% 0%, calc(100% - 28px) 100%, 0% 100%);
+      --kl-shadow: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.78));
+    }
+
+    html[data-design="valkyrie-aero"] {
+      --kl-bg: #0A0C12;
+      --kl-stroke: #FF2A4B;
+      --kl-ribbon-bg: #E11D48;
+      --kl-ribbon-stroke: #F8FAFC;
+      --kl-ribbon-ink: #FFFFFF;
+      --kl-title-ink: #F8FAFC;
+      --kl-sub-ink: #FF2A4B;
+      --kl-badge-bg: #F8FAFC;
+      --kl-badge-ink: #0A0C12;
+      --kl-badge-sub: #E11D48;
+      --kl-logo-bg: #181D29;
+      --kl-logo-ink: #F8FAFC;
+      --kl-sweep: rgba(255, 42, 75, 0.58);
+      --kl-font-display: 'Barlow Condensed', sans-serif;
+      --kl-font-ui: 'Chakra Petch', 'Barlow Condensed', sans-serif;
+      --kl-clip: polygon(0% 0%, 100% 0%, 100% 80%, 96% 100%, 0% 100%, 0% 20%, 3% 0%);
+      --kl-shadow: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 24px rgba(255, 42, 75, 0.25));
+    }
+
+    html[data-design="theme-8-celestial-amethyst"] {
+      --kl-bg: #190933;
+      --kl-stroke: #F7B267;
+      --kl-ribbon-bg: #7C3AED;
+      --kl-ribbon-stroke: #FDE68A;
+      --kl-ribbon-ink: #FAF5FF;
+      --kl-title-ink: #FAF5FF;
+      --kl-sub-ink: #FDE68A;
+      --kl-badge-bg: #F7B267;
+      --kl-badge-ink: #140624;
+      --kl-badge-sub: #581C87;
+      --kl-logo-bg: #120627;
+      --kl-logo-ink: #FDE68A;
+      --kl-sweep: rgba(247, 178, 103, 0.6);
+      --kl-font-display: 'Barlow Condensed', sans-serif;
+      --kl-font-ui: 'Barlow Condensed', sans-serif;
+      --kl-radius: 18px;
+      --kl-clip: none;
+    }
+
+    html[data-design="samurai"] {
+      --kl-bg: #161110;
+      --kl-stroke: #B91C1C;
+      --kl-ribbon-bg: #991B1B;
+      --kl-ribbon-stroke: #F3E5AB;
+      --kl-ribbon-ink: #FAF6ED;
+      --kl-title-ink: #FAF6ED;
+      --kl-sub-ink: #F3E5AB;
+      --kl-badge-bg: #FAF6ED;
+      --kl-badge-ink: #161110;
+      --kl-badge-sub: #991B1B;
+      --kl-sweep: rgba(243, 229, 171, 0.52);
+    }
+
+    html[data-design="vice-city"] {
+      --kl-bg: #170C29;
+      --kl-stroke: #FF3B9A;
+      --kl-ribbon-bg: #00E5FF;
+      --kl-ribbon-stroke: #FF3B9A;
+      --kl-ribbon-ink: #120524;
+      --kl-title-ink: #FFFFFF;
+      --kl-sub-ink: #00E5FF;
+      --kl-badge-bg: #FF3B9A;
+      --kl-badge-ink: #FFFFFF;
+      --kl-badge-sub: #FFE5F1;
+      --kl-sweep: rgba(0, 229, 255, 0.55);
+      --kl-radius: 16px;
+      --kl-clip: none;
+    }
+
+    html[data-design="arctic-titanium"] {
+      --kl-bg: #0F172A;
+      --kl-stroke: #38BDF8;
+      --kl-ribbon-bg: #0284C7;
+      --kl-ribbon-stroke: #E2E8F0;
+      --kl-ribbon-ink: #F8FAFC;
+      --kl-title-ink: #F8FAFC;
+      --kl-sub-ink: #38BDF8;
+      --kl-badge-bg: #E2E8F0;
+      --kl-badge-ink: #0F172A;
+      --kl-badge-sub: #0284C7;
+      --kl-sweep: rgba(56, 189, 248, 0.58);
+      --kl-radius: 12px;
+      --kl-clip: none;
+    }
+
+    html[data-design="hyper-street"] {
+      --kl-bg: #111111;
+      --kl-stroke: #DC261D;
+      --kl-ribbon-bg: #DC261D;
+      --kl-ribbon-stroke: #FFFFFF;
+      --kl-ribbon-ink: #FFFFFF;
+      --kl-title-ink: #FFFFFF;
+      --kl-sub-ink: #FFE600;
+      --kl-badge-bg: #FFE600;
+      --kl-badge-ink: #111111;
+      --kl-badge-sub: #DC261D;
+      --kl-sweep: rgba(255, 230, 0, 0.52);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 1200px;
+      height: 400px;
+      background: transparent !important;
+      overflow: hidden;
+      user-select: none;
+      font-family: var(--kl-font-ui);
+    }
+
+    .kl-stage {
+      width: 1200px;
+      height: 400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      position: relative;
+    }
+
+    .kl-shell {
+      position: relative;
+      width: 1120px;
+      height: 256px;
+      opacity: 0;
+      transform: translate3d(-36px, 0, 0) scale(0.95);
+      filter: var(--kl-shadow);
+      transition: opacity 280ms ease, transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, transform;
+    }
+
+    .kl-shell.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .kl-shell.is-exiting {
+      opacity: 0;
+      transform: translate3d(42px, 0, 0) scale(0.96);
+      transition: opacity 260ms ease, transform 280ms ease-in;
+    }
+
+    .kl-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--kl-bg);
+      border: 5px solid var(--kl-stroke);
+      border-radius: var(--kl-radius);
+      clip-path: var(--kl-clip);
+      display: grid;
+      grid-template-columns: 224px 1fr 246px;
+      align-items: center;
+      gap: 24px;
+      padding: 18px 34px 18px 28px;
+      overflow: hidden;
+    }
+
+    /* Decorative pirate SVG layer for jolly-roger (hidden on non-pirate themes) */
+    .kl-jr-decor {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html:not([data-design]) .kl-jr-decor,
+    html[data-design="jolly-roger"] .kl-jr-decor,
+    html:not([data-design]) .kl-jr-frame,
+    html[data-design="jolly-roger"] .kl-jr-frame {
+      display: block;
+    }
+
+    html:not([data-design]) .kl-card,
+    html[data-design="jolly-roger"] .kl-card {
+      border: none;
+    }
+
+    .kl-jr-frame {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Frost wave decor */
+    .kl-fr-decor {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    html[data-design="theme-4-frost"] .kl-fr-decor {
+      display: block;
+    }
+
+    /* Continuous breathing sheen sweep matching Frost's 2.2s leader sweep */
+    .kl-sweep {
+      position: absolute;
+      top: -22%;
+      bottom: -22%;
+      left: 0;
+      width: 30%;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        var(--kl-sweep) 48%,
+        rgba(255, 255, 255, 0.72) 56%,
+        transparent 100%);
+      transform: translate3d(-150%, 0, 0) skewX(-22deg);
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0;
+    }
+
+    .kl-shell.is-visible .kl-sweep {
+      animation: klSweepSlide 2.2s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+    }
+
+    @keyframes klSweepSlide {
+      0%   { opacity: 0; transform: translate3d(-150%, 0, 0) skewX(-22deg); }
+      14%  { opacity: 0.9; }
+      62%  { opacity: 0.9; transform: translate3d(420%, 0, 0) skewX(-22deg); }
+      72%, 100% { opacity: 0; transform: translate3d(450%, 0, 0) skewX(-22deg); }
+    }
+
+    /* Circular Team Crest */
+    .kl-logo-ring {
+      position: relative;
+      z-index: 3;
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      background: var(--kl-logo-bg);
+      border: 6px solid var(--kl-stroke);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin: 0 auto;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .kl-logo-img {
+      width: 152px;
+      height: 152px;
+      max-width: 82%;
+      max-height: 82%;
+      object-fit: contain;
+    }
+
+    .kl-logo-fallback {
+      font-family: var(--kl-font-display);
+      font-weight: 900;
+      font-size: 54px;
+      color: var(--kl-logo-ink);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      line-height: 1;
+      text-align: center;
+    }
+
+    /* Center Column: Eyebrow + Team Name + KILL LEADER Ribbon */
+    .kl-mid {
+      position: relative;
+      z-index: 3;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .kl-eyebrow {
+      font-family: var(--kl-font-ui);
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--kl-sub-ink);
+      line-height: 1;
+    }
+
+    .kl-team-name {
+      max-width: 100%;
+      font-family: var(--kl-font-display);
+      font-weight: 900;
+      font-size: 74px;
+      line-height: 0.96;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--kl-title-ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kl-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--kl-ribbon-bg);
+      border: 2.5px solid var(--kl-ribbon-stroke);
+      padding: 6px 26px;
+      font-family: var(--kl-font-ui);
+      font-weight: 800;
+      font-size: 36px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--kl-ribbon-ink);
+      line-height: 1;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    html[data-design="theme-4-frost"] .kl-ribbon {
+      border-radius: 16px 3px 16px 3px;
+    }
+
+    /* Right Column: Big Kills Counter Plaque */
+    .kl-kills-box {
+      position: relative;
+      z-index: 3;
+      width: 232px;
+      height: 168px;
+      background: var(--kl-badge-bg);
+      border: 4px solid var(--kl-stroke);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    html[data-design="theme-4-frost"] .kl-kills-box {
+      border-radius: 28px 6px 28px 6px;
+    }
+
+    .kl-kills-num {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 900;
+      font-size: 102px;
+      line-height: 0.84;
+      color: var(--kl-badge-ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kl-kills-lbl {
+      font-family: var(--kl-font-ui);
+      font-weight: 800;
+      font-size: 26px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--kl-badge-sub);
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="kl-stage" role="status" aria-live="polite">
+    <div id="kl-shell" class="kl-shell">
+      <div class="kl-card">
+        <!-- Pirate Black Flag scratches, rivets & skull emblem -->
+        <svg class="kl-jr-decor" viewBox="0 0 1120 256" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M90 66h240M560 198h220M310 226h180" fill="none" stroke="#7C756D" stroke-width="1.5" opacity="0.28" />
+          <path d="M250 18Q560 32 1080 18" fill="none" stroke="#7C756D" stroke-width="6" />
+          <path d="M250 18Q560 32 1080 18" fill="none" stroke="#181412" stroke-width="6" stroke-dasharray="3 9" />
+          <circle cx="24" cy="20" r="4.5" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <circle cx="1096" cy="20" r="4.5" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <circle cx="24" cy="236" r="4.5" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <circle cx="1096" cy="236" r="4.5" fill="#7C756D" stroke="#181412" stroke-width="1.5" />
+          <g transform="translate(806 206) scale(0.46)">
+            <g transform="scale(1 1)">
+              <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+              <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+              <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+            </g>
+            <g transform="scale(-1 1)">
+              <path d="M-52 40Q0 -4 46 -52L58 -56L54 -42Q14 6 -44 48Z" fill="#7C756D" stroke="#181412" stroke-width="2" />
+              <path d="M-62 30L-34 58" fill="none" stroke="#F5F2EC" stroke-width="6" />
+              <path d="M-48 44L-62 58" fill="none" stroke="#9E1B1B" stroke-width="9" />
+            </g>
+            <path d="M0 -30C-24 -30 -34 -14 -32 4Q-31 16 -20 20L-17 38H17L20 20Q31 16 32 4C34 -14 24 -30 0 -30Z" fill="#F5F2EC" stroke="#181412" stroke-width="3" />
+            <circle cx="-13" cy="3" r="9" fill="#181412" />
+            <circle cx="13" cy="3" r="9" fill="#181412" />
+            <path d="M0 12L-5 22H5Z" fill="#181412" />
+            <path d="M-9 28V38M0 28V38M9 28V38" fill="none" stroke="#181412" stroke-width="3" />
+            <path d="M-56 -18Q-30 -24 -24 -44Q0 -62 24 -44Q30 -24 56 -18Q28 -30 0 -24Q-28 -30 -56 -18Z" fill="#181412" stroke="#7C756D" stroke-width="3" />
+            <path d="M-30 -27Q0 -38 30 -27" fill="none" stroke="#9E1B1B" stroke-width="7" />
+            <circle cx="0" cy="-44" r="6" fill="#F5F2EC" />
+          </g>
+        </svg>
+
+        <!-- Frost Ice Crystal wave accents -->
+        <svg class="kl-fr-decor" viewBox="0 0 1120 256" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M260 40C460 12 640 68 880 40S1020 28 1100 40" fill="none" stroke="#48CAE4" stroke-width="4" opacity="0.7" />
+          <path d="M260 52C460 24 640 80 880 52S1020 40 1100 52" fill="none" stroke="#48CAE4" stroke-width="3" opacity="0.4" />
+        </svg>
+
+        <div class="kl-sweep" aria-hidden="true"></div>
+        <svg class="kl-jr-frame" viewBox="0 0 1120 256" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M3 3H1117L1099 72L1117 141L1107 205L1117 253H3L16 179L3 115L20 51Z" fill="none" stroke="#D4AF37" stroke-width="6" />
+        </svg>
+
+        <div class="kl-logo-ring">
+          <img id="kl-logo-img" class="kl-logo-img" alt="Team Logo" style="display:none;" />
+          <span id="kl-logo-fallback" class="kl-logo-fallback">KL</span>
+        </div>
+
+        <div class="kl-mid">
+          <div class="kl-eyebrow">MATCH TOP FRAGGERS</div>
+          <div id="kl-team-name" class="kl-team-name">TEAM NAME</div>
+          <div class="kl-ribbon">
+            <span>★</span>
+            <span>KILL LEADER</span>
+            <span>★</span>
+          </div>
+        </div>
+
+        <div class="kl-kills-box">
+          <div id="kl-kills-num" class="kl-kills-num">0</div>
+          <div class="kl-kills-lbl">ELIMS</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const shellEl = document.getElementById('kl-shell');
+      const logoImgEl = document.getElementById('kl-logo-img');
+      const logoFallbackEl = document.getElementById('kl-logo-fallback');
+      const nameEl = document.getElementById('kl-team-name');
+      const killsNumEl = document.getElementById('kl-kills-num');
+
+      const params = new URLSearchParams(window.location.search || '');
+      const overlayKey = (params.get('key') || '').trim();
+      const streamOrigin = (
+        params.get('server') ||
+        (window.location.protocol.startsWith('http') ? window.location.origin : 'http://127.0.0.1:3001')
+      ).replace(/\/+$/, '');
+      const keyQs = overlayKey ? ('?key=' + encodeURIComponent(overlayKey)) : '';
+      const wsProto = streamOrigin.startsWith('https://') ? 'wss://' : 'ws://';
+      const wsHost = streamOrigin.replace(/^https?:\/\//, '');
+      const wsUrl = wsProto + wsHost + '/ws' + (keyQs ? keyQs + '&' : '?') + 'subscribe=kill_leader,design';
+
+      const DEFAULT_DISPLAY_MS = 4500;
+      let socket = null;
+      let wsConnected = false;
+      let reconnectTimer = null;
+      let retryDelayMs = 1000;
+      let hideTimer = null;
+      let exitTimer = null;
+      let lastShownId = '';
+      let activeEpoch = 0;
+
+      function resolveLogoUrl(rawLogo) {
+        const s = String(rawLogo || '').trim();
+        if (!s) return '';
+        if (/^(?:https?:|data:|blob:)/i.test(s) || s.startsWith('/api/') || s.startsWith('/uploads/')) return s;
+        return streamOrigin + '/api/roster/logo?file=' + encodeURIComponent(s);
+      }
+
+      function clearTimers() {
+        if (hideTimer !== null) { clearTimeout(hideTimer); hideTimer = null; }
+        if (exitTimer !== null) { clearTimeout(exitTimer); exitTimer = null; }
+      }
+
+      function fitName() {
+        let size = 74;
+        nameEl.style.fontSize = size + 'px';
+        const parentW = nameEl.parentElement ? nameEl.parentElement.clientWidth : 540;
+        while (nameEl.scrollWidth > parentW && size > 34) {
+          size -= 2;
+          nameEl.style.fontSize = size + 'px';
+        }
+      }
+
+      function applyLeader(payload) {
+        const name = String(payload.name || payload.clanTag || payload.colorName || 'TEAM').trim().toUpperCase();
+        const tag = String(payload.clanTag || name).trim().slice(0, 4).toUpperCase();
+        const kills = Math.max(0, Number(payload.elims ?? payload.kills ?? 0));
+        nameEl.textContent = name;
+        killsNumEl.textContent = String(kills);
+        logoFallbackEl.textContent = tag || 'KL';
+
+        const url = resolveLogoUrl(payload.logo);
+        if (url) {
+          logoImgEl.onerror = function () {
+            logoImgEl.style.display = 'none';
+            logoFallbackEl.style.display = 'block';
+          };
+          logoImgEl.onload = function () {
+            logoImgEl.style.display = 'block';
+            logoFallbackEl.style.display = 'none';
+          };
+          logoImgEl.src = url;
+        } else {
+          logoImgEl.style.display = 'none';
+          logoFallbackEl.style.display = 'block';
+        }
+        requestAnimationFrame(fitName);
+      }
+
+      function hideNotification() {
+        clearTimers();
+        if (!shellEl.classList.contains('is-visible')) return;
+        shellEl.classList.remove('is-visible');
+        shellEl.classList.add('is-exiting');
+        exitTimer = setTimeout(function () {
+          exitTimer = null;
+          shellEl.classList.remove('is-exiting');
+        }, 300);
+      }
+
+      function showNotification(payload) {
+        if (!payload || typeof payload !== 'object') return;
+        const epoch = Number(payload.resetEpoch ?? activeEpoch ?? 0);
+        if (epoch < activeEpoch) return;
+        if (epoch > activeEpoch) activeEpoch = epoch;
+
+        const id = String(payload.id || (epoch + ':' + (payload.colorName || '') + ':' + (payload.kills || 0)));
+        if (id && id === lastShownId && shellEl.classList.contains('is-visible')) return;
+        lastShownId = id;
+
+        let displayMs = Number(payload.displayMs || DEFAULT_DISPLAY_MS);
+        if (Number.isFinite(Number(payload.expiresAtMs)) && Number.isFinite(Number(payload.serverNowMs))) {
+          const remaining = Number(payload.expiresAtMs) - Number(payload.serverNowMs);
+          if (remaining <= 400) return;
+          displayMs = Math.min(DEFAULT_DISPLAY_MS, remaining);
+        }
+
+        clearTimers();
+        applyLeader(payload);
+        shellEl.classList.remove('is-exiting');
+        void shellEl.offsetWidth;
+        shellEl.classList.add('is-visible');
+
+        hideTimer = setTimeout(function () {
+          hideTimer = null;
+          hideNotification();
+        }, Math.max(1200, Math.min(10000, displayMs)));
+      }
+
+      function handleMsg(msg) {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'design:update' && msg.data && msg.data.presetId) {
+          if (typeof window.__applyOverlayDesign === 'function') window.__applyOverlayDesign(msg.data.presetId);
+        } else if (msg.type === 'kill_leader:notify' && msg.data) {
+          showNotification(msg.data);
+        } else if (msg.type === 'kill_leader:hide') {
+          hideNotification();
+        } else if (msg.type === 'kill_leader:reset') {
+          lastShownId = '';
+          if (Number.isFinite(Number(msg.data?.resetEpoch))) activeEpoch = Number(msg.data.resetEpoch);
+          hideNotification();
+        }
+      }
+
+      async function fetchActiveAlert() {
+        try {
+          const res = await fetch(streamOrigin + '/api/kill-leader/state' + keyQs, { cache: 'no-store' });
+          if (!res.ok) return null;
+          const body = await res.json();
+          if (Number.isFinite(Number(body?.resetEpoch))) activeEpoch = Number(body.resetEpoch);
+          if (body?.active) showNotification(body.active);
+          return body;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function scheduleReconnect() {
+        if (reconnectTimer !== null) return;
+        const wait = retryDelayMs;
+        retryDelayMs = Math.min(10000, Math.round(retryDelayMs * 1.6));
+        reconnectTimer = setTimeout(function () {
+          reconnectTimer = null;
+          connectStream();
+        }, wait);
+      }
+
+      function connectStream() {
+        if (socket) {
+          try { socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null; socket.close(); } catch (_) {}
+          socket = null;
+        }
+        if (typeof WebSocket !== 'function') return;
+        try {
+          const ws = new WebSocket(wsUrl);
+          socket = ws;
+          ws.onopen = function () {
+            wsConnected = true;
+            retryDelayMs = 1000;
+            fetchActiveAlert();
+          };
+          ws.onmessage = function (evt) {
+            try { handleMsg(JSON.parse(evt.data)); } catch (_) {}
+          };
+          ws.onerror = function () { wsConnected = false; };
+          ws.onclose = function () {
+            if (socket !== ws) return;
+            socket = null;
+            wsConnected = false;
+            scheduleReconnect();
+          };
+        } catch (_) {
+          socket = null;
+          scheduleReconnect();
+        }
+      }
+
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && !wsConnected) {
+          fetchActiveAlert();
+          connectStream();
+        }
+      });
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(fitName).catch(function () {});
+      }
+
+      const isPreview = params.get('preview') === '1' || params.get('demo') === '1' || params.get('test') === '1';
+      if (isPreview) {
+        fetchActiveAlert().then(function (body) {
+          applyLeader(body?.leader || { name: 'FX ESPORTS', clanTag: 'FX', kills: 14, logo: '' });
+          shellEl.classList.add('is-visible');
+        });
+      } else {
+        fetchActiveAlert();
+      }
+      connectStream();
+    })();
+  </script>
+</body>
+</html>

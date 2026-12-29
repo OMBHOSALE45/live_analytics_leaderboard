@@ -4,6 +4,7 @@ import { adminApiFetch } from '../utils/authApi';
 import ElectricVoltCasterDesk from './ElectricVoltCasterDesk';
 import ValkyrieAeroCasterDesk from './ValkyrieAeroCasterDesk';
 import FrostIceCasterDesk from './FrostIceCasterDesk';
+import JollyRogerCasterDesk from './JollyRogerCasterDesk';
 import {
   formatDayWeekTitle,
   resolveTournamentBrand,
@@ -327,6 +328,26 @@ export default function CastersDeskPanel({
   if (theme.id === 'theme-4-frost') {
     return (
       <FrostIceCasterDesk
+        tournament={tournament}
+        obsMode={obsMode}
+        stageScale={stageScale}
+        previewWrapRef={previewWrapRef}
+        overrides={overrides}
+        setOverrides={setOverrides}
+        transparentCams={transparentCams}
+        setTransparentCams={setTransparentCams}
+        uiHidden={uiHidden}
+        setUiHidden={setUiHidden}
+        handlePhotoUpload={handlePhotoUpload}
+        onSaveCasters={typeof onTournamentUpdated === 'function' ? handleSaveCasters : null}
+        savingCasters={savingCasters}
+      />
+    );
+  }
+
+  if (theme.id === 'jolly-roger') {
+    return (
+      <JollyRogerCasterDesk
         tournament={tournament}
         obsMode={obsMode}
         stageScale={stageScale}
