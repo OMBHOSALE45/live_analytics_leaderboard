@@ -7392,3 +7392,81 @@ html[data-design="arctic-titanium"] .leaderboard-panel [data-purpose="table-head
     jrCardSway var(--jr-sway-dur, 5.6s) ease-in-out calc(var(--jr-d, 0.18s) + 0.82s) infinite,
     jrActiveCardGlow 2.4s ease-in-out calc(var(--jr-d, 0.18s) + 0.82s) infinite;
 }
+
+/* Electric Volt only: smooth 60fps locked rank+row staircase entrance (zero pre-flash, zero sticky pause) */
+[data-design="electric-volt"] .obs-stage-frame.leaderboard-panel:not(.is-entering):not(.is-settled) .leaderboard-header,
+[data-design="electric-volt"] .obs-stage-frame.leaderboard-panel:not(.is-entering):not(.is-settled) [data-purpose="table-header-tabs"] {
+  opacity: 0 !important;
+  transform: translate3d(32px, 0, 0) !important;
+}
+
+[data-design="electric-volt"] .obs-stage-frame.leaderboard-panel:not(.is-entering):not(.is-settled) .team-row-inner,
+[data-design="electric-volt"] .obs-stage-frame.leaderboard-panel:not(.is-entering):not(.is-settled) .rank-slot-inner {
+  opacity: 0 !important;
+  transform: translate3d(420px, 0, 0) !important;
+}
+
+[data-design="electric-volt"] .leaderboard-panel .leaderboard-header,
+[data-design="electric-volt"] .leaderboard-panel [data-purpose="table-header-tabs"],
+[data-design="electric-volt"] .leaderboard-panel .team-row-inner,
+[data-design="electric-volt"] .leaderboard-panel .rank-slot-inner {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: layout style;
+}
+
+[data-design="electric-volt"] .leaderboard-panel.is-entering .leaderboard-header,
+[data-design="electric-volt"] .leaderboard-panel.is-entering [data-purpose="table-header-tabs"] {
+  transition: none !important;
+  will-change: transform, opacity;
+  animation: evLbHeaderIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+[data-design="electric-volt"] .leaderboard-panel.is-settled .leaderboard-header,
+[data-design="electric-volt"] .leaderboard-panel.is-settled [data-purpose="table-header-tabs"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  animation: none !important;
+}
+
+[data-design="electric-volt"] .leaderboard-panel.is-entering .team-row-inner,
+[data-design="electric-volt"] .leaderboard-panel.is-entering .rank-slot-inner {
+  transition: none !important;
+  will-change: transform, opacity;
+  animation: evLbRowIn 460ms cubic-bezier(0.22, 1, 0.36, 1) calc(40ms + var(--row-index, 0) * 42ms) both !important;
+}
+
+[data-design="electric-volt"] .leaderboard-panel.is-entering .team-row-inner::before {
+  box-shadow: none !important;
+  will-change: opacity;
+  animation: lbEdgeFlash 460ms cubic-bezier(0.22, 1, 0.36, 1) calc(40ms + var(--row-index, 0) * 42ms) both !important;
+}
+
+[data-design="electric-volt"] .leaderboard-panel.is-entering .team-row-inner::after {
+  will-change: transform, opacity;
+  animation: lbSheenWash 460ms cubic-bezier(0.22, 1, 0.36, 1) calc(40ms + var(--row-index, 0) * 42ms) both !important;
+}
+
+@keyframes evLbHeaderIn {
+  from {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes evLbRowIn {
+  from {
+    opacity: 0;
+    transform: translate3d(420px, 0, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}

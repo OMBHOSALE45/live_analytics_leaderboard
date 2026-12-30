@@ -916,8 +916,11 @@ export default function AdminDashboard({
                         queueItems.map((q) => (
                           <span
                             key={q.colorName}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-amber-500/20 border border-amber-400/70 text-xs font-bold text-amber-100 select-none"
-                            title="Locked dead — click Restore Alive on this team card to resurrect and unlock"
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-bold text-amber-100 select-none ${q.detected
+                                ? 'bg-cyan-500/20 border-cyan-400/80'
+                                : 'bg-amber-500/20 border-amber-400/70'
+                              }`}
+                            title={q.detected ? 'Detected — waiting for earlier queue entries or cooldown' : 'Queued — waiting for OpenCV detection or Mark Dead'}
                           >
                             <span className="font-esports font-black text-amber-300">Q#{q.queuePos}</span>
                             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: q.color || '#A49696' }} />
@@ -927,6 +930,9 @@ export default function AdminDashboard({
                                 #{q.placementRank} • {q.placementPoints ?? 0}P
                               </span>
                             )}
+                            <span className={`text-[9px] font-mono px-1 rounded uppercase ${q.detected ? 'bg-cyan-900/90 text-cyan-200' : 'bg-amber-900/80 text-amber-200'}`}>
+                              {q.detected ? 'DETECTED' : 'WAITING'}
+                            </span>
                             <span className="text-[10px] font-mono text-amber-200/90">({q.kills}K)</span>
                           </span>
                         ))
@@ -1032,8 +1038,10 @@ export default function AdminDashboard({
                     const forcedDead = ov.forceDead === true;
                     const forcedAlive = ov.forceDead === false;
                     const queuePos = queuePosByColor.get(String(team.colorName || '').toUpperCase()) || 0;
-                    const isLockedDead = forcedDead || queuePos > 0;
-                    const isAlive = !isLockedDead && (team.alive ?? 0) > 0;
+                    const isQueued = queuePos > 0 && !forcedDead;
+                    const isLockedDead = forcedDead;
+                    const isAlive = !forcedDead && (team.alive ?? 0) > 0;
+                    const showMarkDead = !forcedDead && (isQueued || (team.alive ?? 0) > 0);
                     const logoUrl = resolveTeamLogoUrl(team.logo || team.logoFile);
                     const availableOptions = FFWS_PLACEMENT_OPTIONS.filter(
                       (opt) => !assignedRanks.has(opt.rank) || assignedRanks.get(opt.rank) === team.colorName
@@ -1042,7 +1050,7 @@ export default function AdminDashboard({
                     return (
                       <div
                         key={team.colorName || team.id}
-                        className={`rounded-md border p-3.5 flex flex-col gap-3 transition ${isAlive
+                        className={`rounded-md border p-3.5 flex flex-col gap-3 transition ${isAlive || isQueued
                             ? 'bg-[#140a28]/95 border-purple-700/60'
                             : 'bg-[#0e071a]/80 border-purple-950/70 opacity-80'
                           }`}
@@ -1088,6 +1096,9 @@ export default function AdminDashboard({
                                   <>Pts Rank #{team.rank ?? idx + 1}</>
                                 )}
                                 {' '}• Vision: {team.visionKills ?? team.elims} kills • {team.alive ?? 0}/4 alive
+                                {isQueued && (
+                                  <span className="ml-2 text-amber-300 font-bold">[QUEUED • WAITING]</span>
+                                )}
                                 {forcedDead && (
                                   <span className="ml-2 text-red-400 font-bold">[FORCE DEAD]</span>
                                 )}
@@ -1192,23 +1203,23 @@ export default function AdminDashboard({
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              disabled={Boolean(actionBusy) || isLockedDead}
+                              disabled={Boolean(actionBusy) || isLockedDead || isQueued}
                               onClick={() =>
                                 handleElimQueueAction(
                                   `q-elim-${team.colorName}`,
                                   { teamKey: team.colorName, teamLabel: team.name, action: 'enqueue' },
-                                  `${team.name}: Queued for elimination notification & marked DEAD`
+                                  `${team.name}: Queued for elimination (waiting for OpenCV or Mark Dead)`
                                 )
                               }
-                              className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition disabled:opacity-50 disabled:cursor-not-allowed ${queuePos > 0
+                              className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition disabled:opacity-50 disabled:cursor-not-allowed ${isQueued
                                   ? 'bg-amber-600/40 border-amber-400/70 text-amber-100'
                                   : isLockedDead
                                     ? 'bg-zinc-900 border-zinc-700 text-zinc-400'
                                     : 'bg-amber-950/75 border-amber-500/60 text-amber-200 hover:bg-amber-900/70'
                                 }`}
-                              title={isLockedDead ? 'Queue Elim locked while team is dead — click Restore Alive to re-enable' : 'Mark team dead, assign next placement rank, and add to FIFO elimination queue'}
+                              title={isLockedDead ? 'Dead — click Restore Alive to re-enable' : isQueued ? 'Queued — waiting for OpenCV detection, Mark Dead, or Fire Next' : 'Assign next placement rank and queue team (stays alive on Leaderboard until fired)'}
                             >
-                              {queuePos > 0 ? `Queued #${queuePos}` : isLockedDead ? 'Dead (Locked)' : 'Queue Elim'}
+                              {isQueued ? `Queued #${queuePos}` : isLockedDead ? 'Dead (Locked)' : 'Queue Elim'}
                             </button>
 
                             <button
@@ -1217,16 +1228,18 @@ export default function AdminDashboard({
                                 runLiveAction(
                                   `status-${team.colorName}`,
                                   '/api/admin/status',
-                                  { teamKey: team.colorName, forceDead: isAlive },
-                                  `${team.name}: ${isAlive ? 'Marked DEAD' : 'Restored ALIVE'}`
+                                  { teamKey: team.colorName, forceDead: showMarkDead },
+                                  showMarkDead
+                                    ? (isQueued ? `${team.name}: Detected (manual)` : `${team.name}: Marked DEAD`)
+                                    : `${team.name}: Restored ALIVE`
                                 )
                               }
-                              className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition ${isAlive
+                              className={`px-3 py-1.5 rounded text-xs font-black uppercase tracking-wider border transition ${showMarkDead
                                   ? 'bg-red-950/80 border-red-500/60 text-red-200 hover:bg-red-900'
                                   : 'bg-emerald-950/80 border-emerald-500/60 text-emerald-200 hover:bg-emerald-900'
                                 }`}
                             >
-                              {isAlive ? 'Mark Dead' : 'Restore Alive'}
+                              {showMarkDead ? 'Mark Dead' : 'Restore Alive'}
                             </button>
                           </div>
                         </div>

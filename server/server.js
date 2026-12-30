@@ -780,10 +780,12 @@ const ELIM_DISPLAY_MS = 3100;
 const elimSession = {
   queue: [],
   manualQueue: [],
+  firedColors: new Set(),
   manualModeOnly: false,
   lastDeadVisitKey: '',
   deadScrollActive: false,
   timer: null,
+  uiBusyUntilMs: 0,
   lastDispatchedAtMs: 0,
   current: null
 };
@@ -809,17 +811,24 @@ function resolveTeamFromStore(teamKey) {
   return store.teams.find((t) => String(t.colorName || '').trim().toUpperCase() === String(resolved || '').trim().toUpperCase()) || null;
 }
 
-function isTeamLockedDead(teamKeyOrColor) {
+function normalizeTeamKey(teamKeyOrColor) {
+  if (teamKeyOrColor === undefined || teamKeyOrColor === null) return '';
   const team = resolveTeamFromStore(teamKeyOrColor);
-  const colKey = team
-    ? String(team.colorName || '').trim().toUpperCase()
-    : (typeof store._resolveOverrideKey === 'function'
-      ? store._resolveOverrideKey(teamKeyOrColor)
-      : String(teamKeyOrColor || '').trim().toUpperCase());
+  if (team?.colorName) return String(team.colorName).trim().toUpperCase();
+  const raw = String(teamKeyOrColor).trim();
+  if (!raw) return '';
+  if (typeof store._resolveOverrideKey === 'function') {
+    try { return String(store._resolveOverrideKey(raw) || '').trim().toUpperCase(); } catch { }
+  }
+  return raw.toUpperCase();
+}
+
+function isTeamLockedDead(teamKeyOrColor) {
+  const colKey = normalizeTeamKey(teamKeyOrColor);
   if (!colKey) return false;
   if (store.adminOverrides?.[colKey]?.forceDead === true) return true;
   if (store.manualEliminatedColors?.has?.(colKey)) return true;
-  return elimSession.manualQueue.some((q) => q.colorName === colKey && q.resetEpoch === store.resetEpoch);
+  return false;
 }
 
 function getAssignedPlacementRank(colKey) {
@@ -890,6 +899,7 @@ function getManualElimQueuePayload(nowMs = Date.now()) {
       const live = getTeamLiveElimSnapshot(item.colorName, item);
       return {
         ...live,
+        detected: Boolean(item.detected),
         queuedAtMs: item.queuedAtMs,
         resetEpoch: item.resetEpoch,
         queuePos: idx + 1
@@ -939,69 +949,176 @@ function emitEliminationNotification(item, { forceReNotify = false } = {}) {
   return payload;
 }
 
-function dispatchNextManualElimination({ force = false, trigger = 'scroll' } = {}) {
-  if (elimSession.timer) {
-    clearTimeout(elimSession.timer);
-    elimSession.timer = null;
+function onTeamDetected(teamKeyOrColor, source = 'opencv') {
+  const colKey = normalizeTeamKey(teamKeyOrColor);
+  if (!colKey) return { matchedQueue: false, fired: null, colorName: '' };
+
+  elimSession.manualQueue = elimSession.manualQueue.filter((q) => q && q.resetEpoch === store.resetEpoch);
+  const idx = elimSession.manualQueue.findIndex((q) => q.colorName === colKey);
+
+  // Team IS currently in queue -> buffered FIFO gate (identical for 'opencv' and 'manual')
+  if (idx !== -1 && !elimSession.firedColors.has(colKey)) {
+    const entry = elimSession.manualQueue[idx];
+    const wasDetected = Boolean(entry.detected);
+    entry.detected = true;
+    if (!wasDetected) {
+      broadcastEliminationQueue();
+    }
+    const fired = tryFireNext(`${source}-detect`);
+    return {
+      matchedQueue: true,
+      held: idx > 0 || !fired,
+      detected: true,
+      fired,
+      colorName: colKey,
+      state: store.getState(),
+      queueState: getManualElimQueuePayload()
+    };
   }
-  while (elimSession.manualQueue.length > 0 && elimSession.manualQueue[0].resetEpoch !== store.resetEpoch) {
+
+  // Team is NOT in queue
+  if (source === 'manual') {
+    const alreadyDead = isTeamLockedDead(colKey);
+    if (alreadyDead) {
+      return {
+        matchedQueue: false,
+        alreadyDead: true,
+        fired: null,
+        colorName: colKey,
+        state: store.getState(),
+        queueState: getManualElimQueuePayload()
+      };
+    }
+    const result = store.setTeamStatusOverride(colKey, true);
+    store.consumeNewlyEliminated();
+    broadcastState(result.state);
+    const fired = emitForceDeadElimination(colKey);
+    writeLiveStateFiles(result.state, true);
+    return {
+      matchedQueue: false,
+      fired,
+      colorName: colKey,
+      override: result.override,
+      state: result.state,
+      queueState: getManualElimQueuePayload()
+    };
+  }
+
+  // source === 'opencv' and not in queue: keep existing Leaderboard UI update behavior untouched
+  return { matchedQueue: false, fired: null, colorName: colKey };
+}
+
+function scheduleCooldownCheck(waitMs) {
+  if (elimSession.timer) return;
+  elimSession.timer = setTimeout(() => {
+    elimSession.timer = null;
+    tryFireNext('cooldown-clear');
+  }, Math.max(20, waitMs));
+  if (typeof elimSession.timer.unref === 'function') elimSession.timer.unref();
+}
+
+function fireEntry({ force = false, trigger = 'auto-scroll' } = {}) {
+  while (
+    elimSession.manualQueue.length > 0 &&
+    (elimSession.manualQueue[0].resetEpoch !== store.resetEpoch ||
+      (!force && elimSession.firedColors.has(elimSession.manualQueue[0].colorName)))
+  ) {
     elimSession.manualQueue.shift();
   }
   if (elimSession.manualQueue.length === 0) {
-    broadcastEliminationQueue();
+    if (elimSession.timer && elimSession.queue.length === 0) {
+      clearTimeout(elimSession.timer);
+      elimSession.timer = null;
+    }
     return null;
   }
 
+  const head = elimSession.manualQueue[0];
   const now = Date.now();
-  if (!force && elimSession.lastDispatchedAtMs > 0) {
-    const waitMs = Math.max(0, (elimSession.lastDispatchedAtMs + ELIM_DISPATCH_GAP_MS) - now);
+  if (!force) {
+    if (!head.detected) {
+      return null;
+    }
+    const waitMs = Math.max(0, elimSession.uiBusyUntilMs - now);
     if (waitMs > 0) {
-      elimSession.timer = setTimeout(() => {
-        elimSession.timer = null;
-        if (elimSession.manualQueue.length > 0 && elimSession.deadScrollActive) {
-          dispatchNextManualElimination({ force: false, trigger: 'scroll-gap' });
-        }
-      }, waitMs);
-      if (typeof elimSession.timer.unref === 'function') elimSession.timer.unref();
+      scheduleCooldownCheck(waitMs);
       return null;
     }
   }
 
-  const head = elimSession.manualQueue.shift();
-  const payload = emitEliminationNotification({ ...head, trigger }, { forceReNotify: force });
-  if (elimSession.manualQueue.length > 0 && elimSession.deadScrollActive) {
-    elimSession.timer = setTimeout(() => {
-      elimSession.timer = null;
-      if (elimSession.manualQueue.length > 0 && elimSession.deadScrollActive) {
-        dispatchNextManualElimination({ force: false, trigger: 'scroll-next' });
-      }
-    }, ELIM_DISPATCH_GAP_MS);
-    if (typeof elimSession.timer.unref === 'function') elimSession.timer.unref();
+  if (elimSession.timer) {
+    clearTimeout(elimSession.timer);
+    elimSession.timer = null;
   }
+
+  const popped = elimSession.manualQueue.shift();
+  elimSession.firedColors.add(popped.colorName);
+  elimSession.uiBusyUntilMs = now + ELIM_DISPATCH_GAP_MS;
+
+  // Atomically mark dead in store (preserving locked placementRank/placementPoints), fire Elim UI & sync Leaderboard + Queue
+  const statusRes = store.adminOverrides?.[popped.colorName]?.forceDead !== true
+    ? store.setTeamStatusOverride(popped.colorName, true)
+    : { state: store.getState() };
+  store.consumeNewlyEliminated();
+  const latestState = statusRes.state;
+  const payload = emitEliminationNotification({ ...popped, trigger }, { forceReNotify: force });
+  broadcastState(latestState);
+  writeLiveStateFiles(latestState, true);
   broadcastEliminationQueue();
+
+  if (elimSession.manualQueue.length > 0) {
+    scheduleCooldownCheck(ELIM_DISPATCH_GAP_MS);
+  }
   return payload;
 }
 
-function handleVisionEliminationTick(newlyEliminated = [], state = null) {
+function tryFireNext(trigger = 'tick') {
+  return fireEntry({ force: false, trigger });
+}
+
+function dispatchNextManualElimination({ force = false, trigger = 'scroll' } = {}) {
+  return fireEntry({ force, trigger });
+}
+
+function handleVisionEliminationTick(newlyEliminated = [], state = null, incomingPayload = null) {
   const spec = state?.spectatorTeam || store.spectatorTeam || null;
-  const specColor = String(spec?.colorName || '').trim().toUpperCase();
+  const specColor = normalizeTeamKey(spec?.colorName || incomingPayload?.spectatorTeamColor || incomingPayload?.spectatorTeam?.colorName);
   const isSpecDead = Boolean(specColor && (spec?.eliminated || Number(spec?.alive ?? 1) <= 0));
   const hasNewDead = Array.isArray(newlyEliminated) && newlyEliminated.length > 0;
-  elimSession.deadScrollActive = isSpecDead || hasNewDead;
 
   // Prune stale-epoch manual queue entries
   if (elimSession.manualQueue.length > 0) {
     elimSession.manualQueue = elimSession.manualQueue.filter((q) => q && q.resetEpoch === store.resetEpoch);
   }
 
-  // When manual queue has waiting teams, strictly honor FIFO death order
-  // and fire head immediately when the scrolling spectator reaches dead teams.
+  // Mark any queued team freshly detected by OpenCV via shared onTeamDetected()
+  let matchedQueued = false;
   if (elimSession.manualQueue.length > 0) {
-    const freshDeadVisit = isSpecDead && specColor !== elimSession.lastDeadVisitKey;
-    elimSession.lastDeadVisitKey = isSpecDead ? specColor : '';
-    if (hasNewDead || freshDeadVisit) {
-      dispatchNextManualElimination({ force: false, trigger: hasNewDead ? 'new-dead-scan' : 'spectator-scroll' });
+    if (Array.isArray(incomingPayload?.teams)) {
+      for (const rawTeam of incomingPayload.teams) {
+        if (!rawTeam || rawTeam.isVisible !== true) continue;
+        const key = rawTeam.colorName ?? rawTeam.id ?? rawTeam.name;
+        if (onTeamDetected(key, 'opencv').matchedQueue) matchedQueued = true;
+      }
     }
+    const freshSpecColor = incomingPayload?.spectatorTeamColor || incomingPayload?.spectatorTeam?.colorName;
+    if (freshSpecColor && onTeamDetected(freshSpecColor, 'opencv').matchedQueue) {
+      matchedQueued = true;
+    }
+    if (hasNewDead) {
+      for (const item of newlyEliminated) {
+        const key = item?.colorName ?? item?.id ?? item?.name;
+        if (onTeamDetected(key, 'opencv').matchedQueue) matchedQueued = true;
+      }
+    }
+  }
+
+  elimSession.deadScrollActive = isSpecDead || hasNewDead || matchedQueued;
+
+  // Buffered FIFO gate: check head on every tick so held detected entries fire as soon as cooldown clears
+  if (elimSession.manualQueue.length > 0) {
+    elimSession.lastDeadVisitKey = isSpecDead ? specColor : '';
+    tryFireNext('vision-tick');
     return;
   }
 
@@ -1029,6 +1146,8 @@ function emitForceDeadElimination(teamKeyOrColor, fallback = {}) {
     (q) => !(q.colorName === colKey && q.resetEpoch === store.resetEpoch)
   );
 
+  elimSession.firedColors.add(colKey);
+  elimSession.uiBusyUntilMs = Math.max(elimSession.uiBusyUntilMs, Date.now() + ELIM_DISPATCH_GAP_MS);
   const live = getTeamLiveElimSnapshot(colKey, team || fallback);
   const payload = emitEliminationNotification({ ...live, trigger: 'force-dead' }, { forceReNotify: true });
   if (elimSession.manualQueue.length !== prevLen) {
@@ -1038,15 +1157,20 @@ function emitForceDeadElimination(teamKeyOrColor, fallback = {}) {
 }
 
 function enqueueManualElimination(teamKey) {
-  const team = resolveTeamFromStore(teamKey);
-  const colKey = team
-    ? String(team.colorName || '').trim().toUpperCase()
-    : String(teamKey || '').trim().toUpperCase();
+  const colKey = normalizeTeamKey(teamKey);
   if (!colKey) throw new Error('Invalid team key');
 
-  // Once a team is queued/dead-locked, block re-queuing or modifying until Restore Alive is clicked
+  // Block re-queuing only if already dead or already waiting in the active queue
   if (isTeamLockedDead(colKey)) {
     const err = new Error(`${colKey} is dead and locked — click Restore Alive to resurrect`);
+    err.statusCode = 409;
+    throw err;
+  }
+  const alreadyQueued = elimSession.manualQueue.some(
+    (q) => q.colorName === colKey && q.resetEpoch === store.resetEpoch
+  );
+  if (alreadyQueued) {
+    const err = new Error(`${colKey} is already queued — waiting for OpenCV or Mark Dead`);
     err.statusCode = 409;
     throw err;
   }
@@ -1065,22 +1189,22 @@ function enqueueManualElimination(teamKey) {
     }
   }
 
-  // Immediately mark team FULLY DEAD in store (alive=0, eliminated=true, forceDead=true),
-  // then drain newlyEliminated so notification still waits for dead scroll (or Fire Next).
-  const statusRes = store.setTeamStatusOverride(colKey, true);
-  store.consumeNewlyEliminated();
-  const updatedState = statusRes.state;
-  broadcastState(updatedState);
-  writeLiveStateFiles(updatedState, true);
-
-  const snap = getTeamLiveElimSnapshot(colKey, team || {});
+  // Keep team ALIVE/ACTIVE on live Leaderboard UI until fireEntry() runs
+  // (via OpenCV detection, Mark Dead, or manual Fire override).
+  const updatedState = store.getState();
+  const snap = getTeamLiveElimSnapshot(colKey, resolveTeamFromStore(colKey) || {});
+  elimSession.firedColors.delete(colKey);
   elimSession.manualQueue.push({
     ...snap,
+    colorName: colKey,
+    detected: false,
     queuedAtMs: Date.now(),
     resetEpoch: store.resetEpoch
   });
   // Drop any stale auto-queue items so manual FIFO death order owns dispatch cleanly
   elimSession.queue = [];
+  broadcastState(updatedState);
+  writeLiveStateFiles(updatedState, true);
   const queueState = broadcastEliminationQueue();
   return {
     alreadyQueued: false,
@@ -1200,8 +1324,10 @@ function resetEliminationSession() {
   }
   elimSession.queue = [];
   elimSession.manualQueue = [];
+  elimSession.firedColors.clear();
   elimSession.lastDeadVisitKey = '';
   elimSession.deadScrollActive = false;
+  elimSession.uiBusyUntilMs = 0;
   elimSession.current = null;
   elimSession.lastDispatchedAtMs = 0;
   broadcastWsMessage('elimination:reset', { resetEpoch: store.resetEpoch }, { channel: 'elimination', replaceable: false });
@@ -1896,7 +2022,7 @@ const server = http.createServer(async (req, res) => {
         }
         const newState = store.syncScoreboard(payload);
         broadcastState(newState);
-        handleVisionEliminationTick(store.consumeNewlyEliminated(), newState);
+        handleVisionEliminationTick(store.consumeNewlyEliminated(), newState, payload);
 
         sendJson(res, 200, {
           status: 'SYNCED',
@@ -2023,27 +2149,44 @@ const server = http.createServer(async (req, res) => {
       if (!auth.ok) return sendJson(res, auth.status, { error: auth.error });
       try {
         const { teamKey, forceDead } = await readJsonBody(req);
-        const result = store.setTeamStatusOverride(teamKey, Boolean(forceDead));
+        if (Boolean(forceDead)) {
+          // Manual Mark Dead shares the exact same detection/FIFO gate as OpenCV
+          const det = onTeamDetected(teamKey, 'manual');
+          await db.logAdminAudit({
+            userId: auth.user.id,
+            username: auth.user.username,
+            action: det.matchedQueue ? 'MARK_DEAD_DETECT' : 'FORCE_DEAD',
+            targetTeam: det.colorName,
+            payload: { forceDead: true, matchedQueue: Boolean(det.matchedQueue), held: Boolean(det.held), override: det.override || null }
+          });
+          return sendJson(res, 200, {
+            ok: true,
+            teamKey: det.colorName,
+            matchedQueue: Boolean(det.matchedQueue),
+            held: Boolean(det.held),
+            fired: det.fired || null,
+            override: det.override || store.adminOverrides?.[det.colorName] || null,
+            state: det.state,
+            queueState: det.queueState
+          });
+        }
+
+        // Resurrect: remove from waiting dead queue & fired guard so it can be re-queued/notified if eliminated again
+        const result = store.setTeamStatusOverride(teamKey, false);
         broadcastState(result.state);
         store.consumeNewlyEliminated();
-        let queueState = null;
-        if (Boolean(forceDead)) {
-          emitForceDeadElimination(result.teamKey);
-          queueState = getManualElimQueuePayload();
-        } else {
-          // Resurrect: remove from waiting dead queue so it can never notify after being revived
-          elimSession.manualQueue = elimSession.manualQueue.filter(
-            (q) => !(q.colorName === result.teamKey && q.resetEpoch === store.resetEpoch)
-          );
-          queueState = broadcastEliminationQueue();
-        }
+        elimSession.firedColors.delete(result.teamKey);
+        elimSession.manualQueue = elimSession.manualQueue.filter(
+          (q) => !(q.colorName === result.teamKey && q.resetEpoch === store.resetEpoch)
+        );
+        const queueState = broadcastEliminationQueue();
         writeLiveStateFiles(result.state, true);
         await db.logAdminAudit({
           userId: auth.user.id,
           username: auth.user.username,
-          action: forceDead ? 'FORCE_DEAD' : 'RESTORE_TEAM',
+          action: 'RESTORE_TEAM',
           targetTeam: result.teamKey,
-          payload: { forceDead: Boolean(forceDead), override: result.override }
+          payload: { forceDead: false, override: result.override }
         });
         return sendJson(res, 200, { ok: true, teamKey: result.teamKey, override: result.override, state: result.state, queueState });
       } catch (err) {
@@ -2465,10 +2608,28 @@ const server = http.createServer(async (req, res) => {
       }
       try {
         const payload = await readJsonBody(req);
+        const key = payload.colorName || payload.color || payload.team || payload.teamId;
+        const colKey = normalizeTeamKey(key);
+        const isQueued = Boolean(
+          colKey && elimSession.manualQueue.some((q) => q.colorName === colKey && q.resetEpoch === store.resetEpoch)
+        );
+        if (isQueued) {
+          const det = onTeamDetected(colKey, hasVision ? 'opencv' : 'manual');
+          if (adminUser) {
+            await db.logAdminAudit({
+              userId: adminUser.id,
+              username: adminUser.username,
+              action: 'MARK_DEAD_DETECT',
+              targetTeam: colKey,
+              payload: { ...payload, matchedQueue: true, held: Boolean(det.held) }
+            });
+          }
+          return sendJson(res, 200, { status: det.held ? 'QUEUED_DETECTED' : 'ELIMINATED', state: det.state, queueState: det.queueState });
+        }
         const newState = store.eliminateTeam(payload);
         broadcastState(newState);
         store.consumeNewlyEliminated();
-        emitForceDeadElimination(payload.colorName || payload.color || payload.team || payload.teamId, payload);
+        emitForceDeadElimination(key, payload);
         writeLiveStateFiles(newState, true);
         if (adminUser) {
           await db.logAdminAudit({
