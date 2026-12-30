@@ -145,6 +145,150 @@
       transform: translateX(0) scale(1);
     }
 
+    @property --burn-half {
+      syntax: '<percentage>';
+      inherits: false;
+      initial-value: -14%;
+    }
+
+    @keyframes elimBurnFade {
+      0% {
+        --burn-half: -14%;
+        filter: drop-shadow(0 16px 32px rgba(5, 1, 14, 0.82)) drop-shadow(0 0 26px rgba(179, 102, 255, 0.28)) brightness(1);
+      }
+      32% {
+        --burn-half: 12%;
+        filter: drop-shadow(0 16px 32px rgba(5, 1, 14, 0.82)) drop-shadow(0 0 42px rgba(255, 38, 38, 0.72)) brightness(1.32) saturate(1.25);
+      }
+      78% {
+        --burn-half: 52%;
+        filter: drop-shadow(0 16px 32px rgba(5, 1, 14, 0.82)) drop-shadow(0 0 46px rgba(255, 62, 42, 0.65)) brightness(1.5) saturate(1.35);
+      }
+      98% {
+        opacity: 1;
+      }
+      100% {
+        --burn-half: 66%;
+        opacity: 0;
+        filter: drop-shadow(0 16px 32px rgba(5, 1, 14, 0.82)) drop-shadow(0 0 24px rgba(255, 32, 32, 0.15)) brightness(1.2);
+      }
+    }
+
+    .elim-notif-shell.is-instant-hide {
+      transition: none !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+    }
+
+    .elim-notif-shell.is-burnfading {
+      mask-image: linear-gradient(90deg,
+        #000 0%,
+        #000 calc(50% - var(--burn-half) - 10%),
+        rgba(0, 0, 0, 0.35) calc(50% - var(--burn-half) - 4%),
+        transparent calc(50% - var(--burn-half)),
+        transparent calc(50% + var(--burn-half)),
+        rgba(0, 0, 0, 0.35) calc(50% + var(--burn-half) + 4%),
+        #000 calc(50% + var(--burn-half) + 10%),
+        #000 100%);
+      -webkit-mask-image: linear-gradient(90deg,
+        #000 0%,
+        #000 calc(50% - var(--burn-half) - 10%),
+        rgba(0, 0, 0, 0.35) calc(50% - var(--burn-half) - 4%),
+        transparent calc(50% - var(--burn-half)),
+        transparent calc(50% + var(--burn-half)),
+        rgba(0, 0, 0, 0.35) calc(50% + var(--burn-half) + 4%),
+        #000 calc(50% + var(--burn-half) + 10%),
+        #000 100%);
+      animation: elimBurnFade 600ms cubic-bezier(0.22, 0.65, 0.35, 1) forwards;
+    }
+
+    .railgun-burn-edge {
+      display: none;
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      width: 62px;
+      height: 296px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(220, 24, 24, 0.55) 26%,
+        rgba(255, 92, 62, 0.92) 48%,
+        rgba(255, 245, 238, 0.96) 54%,
+        rgba(255, 36, 36, 0.55) 74%,
+        transparent 100%);
+      filter: blur(5px);
+      pointer-events: none;
+      z-index: 18;
+      opacity: 0;
+    }
+
+    .railgun-burn-edge.is-firing {
+      display: block;
+    }
+
+    .railgun-burn-edge-l.is-firing {
+      animation: eclipseEdgeLeft 600ms cubic-bezier(0.22, 0.65, 0.35, 1) forwards;
+    }
+
+    .railgun-burn-edge-r.is-firing {
+      animation: eclipseEdgeRight 600ms cubic-bezier(0.22, 0.65, 0.35, 1) forwards;
+    }
+
+    @keyframes eclipseEdgeLeft {
+      0% { left: 50%; opacity: 0; }
+      18% { left: 42%; opacity: 0.95; }
+      86% { opacity: 0.9; }
+      100% { left: -4%; opacity: 0; }
+    }
+
+    @keyframes eclipseEdgeRight {
+      0% { left: 50%; opacity: 0; }
+      18% { left: 58%; opacity: 0.95; }
+      86% { opacity: 0.9; }
+      100% { left: 104%; opacity: 0; }
+    }
+
+    .railgun-beam-img {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: 76px;
+      width: 1200px;
+      height: 248px;
+      object-fit: fill;
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .railgun-beam-img.is-firing {
+      display: block;
+      opacity: 1;
+      visibility: visible;
+    }
+
+    html[data-design="jolly-roger"] .railgun-beam-img {
+      top: 1px;
+      width: 1200px;
+      height: 398px;
+    }
+
+    /* Basic UI division: no elimination beam/burnfade animation */
+    html[data-design="samurai"] .railgun-beam-img,
+    html[data-design="samurai"] .railgun-burn-edge,
+    html[data-design="theme-ff-old-winterlands"] .railgun-beam-img,
+    html[data-design="theme-ff-old-winterlands"] .railgun-burn-edge,
+    html[data-design="vice-city"] .railgun-beam-img,
+    html[data-design="vice-city"] .railgun-burn-edge,
+    html[data-design="arctic-titanium"] .railgun-beam-img,
+    html[data-design="arctic-titanium"] .railgun-burn-edge,
+    html[data-design="hyper-street"] .railgun-beam-img,
+    html[data-design="hyper-street"] .railgun-burn-edge {
+      display: none !important;
+    }
+
     .elim-notif-shell.is-exiting {
       opacity: 0;
       transform: translateX(24px) scale(0.97);
@@ -947,6 +1091,11 @@
       <!-- Electric Volt-only bottom flame wave -->
       <img id="ev-elim-flame" class="ev-elim-flame" alt="" aria-hidden="true" />
     </div>
+
+    <!-- Crimson eclipse beam + twin outward burnfade plasma seams (outside mask shell) -->
+    <div id="railgun-burn-edge-l" class="railgun-burn-edge railgun-burn-edge-l" aria-hidden="true"></div>
+    <div id="railgun-burn-edge-r" class="railgun-burn-edge railgun-burn-edge-r" aria-hidden="true"></div>
+    <img id="railgun-beam" class="railgun-beam-img" alt="" aria-hidden="true" />
   </div>
 
   <script>
@@ -964,18 +1113,106 @@
       const logoFallbackEl = document.getElementById('team-logo-fallback');
       const teamNameEl = document.getElementById('team-name-text');
       const evFlameEl = document.getElementById('ev-elim-flame');
+      const railgunBeamEl = document.getElementById('railgun-beam');
+      const railgunBurnEdgeLEl = document.getElementById('railgun-burn-edge-l');
+      const railgunBurnEdgeREl = document.getElementById('railgun-burn-edge-r');
 
       const DEFAULT_DISPLAY_MS = 3100;
       const MIN_GAP_MS = 3500;
+      const PRE_BEAM_HOLD_MS = 1450; // First clearly show who got eliminated before firing beam
+      const RAILGUN_TOTAL_MS = 1640; // Matches 20 * 80ms = 1600ms crimson eclipse railgun_beam.webp duration
+      const JR_PRE_HOLD_MS = 1150;   // Show Jolly Roger banner clearly before target-lock starts
+      const JR_IMPACT_DELAY_MS = 749; // Exact f26 arrow collision frame inside jr_elim_anim.webp
+      const JR_TOTAL_MS = 1880;      // Matches 25-frame 1849ms jr_elim_anim.webp duration
       const EV_FLAME_SRC = streamOrigin + '/overlays/ev_elim_flame.png';
+      const RAILGUN_BEAM_SRC = streamOrigin + '/overlays/railgun_beam.webp';
+      const JR_ELIM_SRC = streamOrigin + '/overlays/jr_elim_anim.webp';
       let evFlameBlob = null;
       let evFlameObjUrl = '';
+      let railgunBlob = null;
+      let railgunObjUrl = '';
+      let jrElimBlob = null;
+      let burnDelayTimer = null;
 
       if (window.location.protocol.startsWith('http') && typeof fetch === 'function') {
         fetch(EV_FLAME_SRC, { cache: 'force-cache' })
           .then(function (r) { return r.ok ? r.blob() : null; })
           .then(function (blob) { if (blob) evFlameBlob = blob; })
           .catch(function () { });
+        fetch(RAILGUN_BEAM_SRC, { cache: 'force-cache' })
+          .then(function (r) { return r.ok ? r.blob() : null; })
+          .then(function (blob) { if (blob) railgunBlob = blob; })
+          .catch(function () { });
+        fetch(JR_ELIM_SRC, { cache: 'force-cache' })
+          .then(function (r) { return r.ok ? r.blob() : null; })
+          .then(function (blob) { if (blob) jrElimBlob = blob; })
+          .catch(function () { });
+      }
+
+      const BASIC_DESIGN_IDS = new Set([
+        'samurai',
+        'theme-ff-old-winterlands',
+        'vice-city',
+        'arctic-titanium',
+        'hyper-street'
+      ]);
+
+      function isBasicDesign() {
+        return BASIC_DESIGN_IDS.has(document.documentElement.getAttribute('data-design') || '');
+      }
+
+      function isJollyRoger() {
+        return (document.documentElement.getAttribute('data-design') || '') === 'jolly-roger';
+      }
+
+      function triggerBurnMask() {
+        if (!shellEl) return;
+        void shellEl.offsetWidth;
+        if (railgunBurnEdgeLEl) void railgunBurnEdgeLEl.offsetWidth;
+        if (railgunBurnEdgeREl) void railgunBurnEdgeREl.offsetWidth;
+        if (railgunBurnEdgeLEl) railgunBurnEdgeLEl.classList.add('is-firing');
+        if (railgunBurnEdgeREl) railgunBurnEdgeREl.classList.add('is-firing');
+        shellEl.classList.add('is-burnfading');
+      }
+
+      function stopRailgunBeam() {
+        if (burnDelayTimer !== null) { clearTimeout(burnDelayTimer); burnDelayTimer = null; }
+        if (shellEl) shellEl.classList.remove('is-burnfading');
+        if (railgunBurnEdgeLEl) railgunBurnEdgeLEl.classList.remove('is-firing');
+        if (railgunBurnEdgeREl) railgunBurnEdgeREl.classList.remove('is-firing');
+        if (railgunBeamEl) {
+          railgunBeamEl.classList.remove('is-firing');
+          railgunBeamEl.removeAttribute('src');
+        }
+        if (railgunObjUrl) {
+          try { URL.revokeObjectURL(railgunObjUrl); } catch (_) { }
+          railgunObjUrl = '';
+        }
+      }
+
+      function startRailgunBurnfade() {
+        stopEvFlame();
+        stopRailgunBeam();
+        if (!railgunBeamEl || !shellEl || isBasicDesign()) return;
+        const useJr = isJollyRoger();
+        const blob = useJr ? jrElimBlob : railgunBlob;
+        const srcUrl = useJr ? JR_ELIM_SRC : RAILGUN_BEAM_SRC;
+        if (blob && typeof URL.createObjectURL === 'function') {
+          railgunObjUrl = URL.createObjectURL(blob);
+          railgunBeamEl.src = railgunObjUrl;
+        } else {
+          railgunBeamEl.src = srcUrl + '?t=' + Date.now();
+        }
+        railgunBeamEl.classList.add('is-firing');
+        if (useJr) {
+          // Target brackets + incoming arrows play over the banner; burnfade triggers on exact f26 collision
+          burnDelayTimer = setTimeout(function () {
+            burnDelayTimer = null;
+            triggerBurnMask();
+          }, JR_IMPACT_DELAY_MS);
+        } else {
+          triggerBurnMask();
+        }
       }
 
       function stopEvFlame() {
@@ -1013,6 +1250,8 @@
       let hideTimer = null;
       let exitTimer = null;
       let gapTimer = null;
+      let beamTimer = null;
+      let previewLoopTimer = null;
 
       let socket = null;
       let reconnectTimer = null;
@@ -1087,11 +1326,29 @@
         if (hideTimer !== null) { clearTimeout(hideTimer); hideTimer = null; }
         if (exitTimer !== null) { clearTimeout(exitTimer); exitTimer = null; }
         if (gapTimer !== null) { clearTimeout(gapTimer); gapTimer = null; }
+        if (beamTimer !== null) { clearTimeout(beamTimer); beamTimer = null; }
+        if (burnDelayTimer !== null) { clearTimeout(burnDelayTimer); burnDelayTimer = null; }
+        if (previewLoopTimer !== null) { clearTimeout(previewLoopTimer); previewLoopTimer = null; }
+      }
+
+      function hideShellInstantly() {
+        shellEl.classList.add('is-instant-hide');
+        shellEl.classList.remove('is-visible', 'is-exiting', 'is-burnfading');
+        // Commit opacity:0/visibility:hidden with transition disabled before unmasking
+        void shellEl.offsetWidth;
+        stopEvFlame();
+        stopRailgunBeam();
+      }
+
+      function revealShell() {
+        shellEl.classList.remove('is-instant-hide', 'is-exiting', 'is-burnfading');
+        // Commit hidden starting transform/opacity before transitioning in
+        void shellEl.offsetWidth;
+        shellEl.classList.add('is-visible');
       }
 
       function resetAllNotifications(nextEpoch) {
         clearAnimationTimers();
-        stopEvFlame();
         pendingQueue.length = 0;
         isPlaying = false;
         lastShownStartMs = 0;
@@ -1099,7 +1356,7 @@
           activeEpoch = Number(nextEpoch);
         }
         shownKeys.clear();
-        shellEl.classList.remove('is-visible', 'is-exiting');
+        hideShellInstantly();
       }
 
       function pumpQueue() {
@@ -1121,26 +1378,49 @@
         isPlaying = true;
         lastShownStartMs = Date.now();
 
+        hideShellInstantly();
         applyTeamIdentity(next);
-        shellEl.classList.remove('is-exiting');
-        // Force reflow so repeat reveal sweep animation triggers reliably
-        void shellEl.offsetWidth;
-        shellEl.classList.add('is-visible');
+        revealShell();
         startEvFlame();
 
-        const displayMs = Math.max(1200, Math.min(4000, Number(next.remainingMs || next.displayMs || DEFAULT_DISPLAY_MS)));
+        // Basic UI division: clean show/hide only (no beam or burnfade animation)
+        const rawDisplayMs = Math.max(1200, Math.min(4000, Number(next.remainingMs || next.displayMs || DEFAULT_DISPLAY_MS)));
+        if (isBasicDesign()) {
+          hideTimer = setTimeout(function () {
+            hideTimer = null;
+            shellEl.classList.remove('is-visible');
+            shellEl.classList.add('is-exiting');
+            exitTimer = setTimeout(function () {
+              exitTimer = null;
+              shellEl.classList.remove('is-exiting');
+              isPlaying = false;
+              pumpQueue();
+            }, 280);
+          }, rawDisplayMs);
+          return;
+        }
+
+        // Premium UI division: clearly show who got eliminated, then fire theme-specific beam/arrows + center-outward burnfade
+        const useJr = isJollyRoger();
+        const animTotalMs = useJr ? JR_TOTAL_MS : RAILGUN_TOTAL_MS;
+        const desiredHoldMs = useJr ? JR_PRE_HOLD_MS : PRE_BEAM_HOLD_MS;
+        const holdBeforeBeamMs = Math.min(desiredHoldMs, Math.max(400, rawDisplayMs - animTotalMs));
+        const totalShowMs = holdBeforeBeamMs + animTotalMs;
+
+        beamTimer = setTimeout(function () {
+          beamTimer = null;
+          startRailgunBurnfade();
+        }, holdBeforeBeamMs);
+
         hideTimer = setTimeout(function () {
           hideTimer = null;
-          stopEvFlame();
-          shellEl.classList.remove('is-visible');
-          shellEl.classList.add('is-exiting');
+          hideShellInstantly();
           exitTimer = setTimeout(function () {
             exitTimer = null;
-            shellEl.classList.remove('is-exiting');
             isPlaying = false;
             pumpQueue();
-          }, 300);
-        }, displayMs);
+          }, 160);
+        }, totalShowMs);
       }
 
       function enqueueNotification(payload) {
@@ -1195,6 +1475,10 @@
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'design:update' && msg.data && msg.data.presetId) {
           if (typeof window.__applyOverlayDesign === 'function') window.__applyOverlayDesign(msg.data.presetId);
+          if (BASIC_DESIGN_IDS.has(String(msg.data.presetId))) {
+            if (beamTimer !== null) { clearTimeout(beamTimer); beamTimer = null; }
+            stopRailgunBeam();
+          }
         } else if (msg.type === 'elimination:notify' && msg.data) {
           enqueueNotification(msg.data);
         } else if (msg.type === 'elimination:reset') {
@@ -1268,6 +1552,35 @@
           clanTag: (previewTeamName || 'TEAM').slice(0, 4),
           logo: ''
         });
+        const runPreviewCycle = function () {
+          hideShellInstantly();
+          revealShell();
+          startEvFlame();
+          if (isBasicDesign()) {
+            hideTimer = setTimeout(function () {
+              hideTimer = null;
+              shellEl.classList.remove('is-visible');
+              shellEl.classList.add('is-exiting');
+              previewLoopTimer = setTimeout(function () {
+                shellEl.classList.remove('is-exiting');
+                runPreviewCycle();
+              }, 650);
+            }, DEFAULT_DISPLAY_MS);
+            return;
+          }
+          const useJr = isJollyRoger();
+          const holdMs = useJr ? JR_PRE_HOLD_MS : PRE_BEAM_HOLD_MS;
+          const animMs = useJr ? JR_TOTAL_MS : RAILGUN_TOTAL_MS;
+          beamTimer = setTimeout(function () {
+            beamTimer = null;
+            startRailgunBurnfade();
+          }, holdMs);
+          hideTimer = setTimeout(function () {
+            hideTimer = null;
+            hideShellInstantly();
+            previewLoopTimer = setTimeout(runPreviewCycle, 650);
+          }, holdMs + animMs);
+        };
         fetch(streamOrigin + '/api/leaderboard' + keyQs, { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (d) {
@@ -1278,11 +1591,7 @@
             }
           })
           .catch(function () { })
-          .finally(function () {
-            void shellEl.offsetWidth;
-            shellEl.classList.add('is-visible');
-            startEvFlame();
-          });
+          .finally(runPreviewCycle);
       }
 
       fetchActiveElimination();

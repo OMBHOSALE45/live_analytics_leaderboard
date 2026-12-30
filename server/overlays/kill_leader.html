@@ -286,17 +286,17 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 1140px;
-      height: 400px;
+      width: 1200px;
+      height: 398px;
       transform: translate(-50%, -50%);
-      object-fit: contain;
+      object-fit: fill;
       pointer-events: none;
-      z-index: 12;
+      z-index: 20;
       opacity: 0;
       visibility: hidden;
     }
 
-    html[data-design="valkyrie-aero"] .kl-shell.is-visible:not(.is-exiting) .kl-va-lightning.is-on {
+    html[data-design="valkyrie-aero"] .kl-va-lightning.is-on {
       display: block;
       opacity: 1;
       visibility: visible;
@@ -307,6 +307,13 @@
       height: 300px;
       overflow: visible;
       filter: none;
+      transform: translate3d(0, 0, 0) scale(0.92);
+      transition: opacity 150ms ease, transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html[data-design="valkyrie-aero"] .kl-shell.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
     }
 
     html[data-design="valkyrie-aero"] .kl-card {
@@ -1493,8 +1500,8 @@
           <div class="kl-va-kills-lbl">KILLS</div>
         </div>
       </div>
-      <img id="kl-va-lightning" class="kl-va-lightning" alt="" aria-hidden="true" />
     </div>
+    <img id="kl-va-lightning" class="kl-va-lightning" alt="" aria-hidden="true" />
   </div>
 
   <script>
@@ -1519,54 +1526,63 @@
       const wsUrl = wsProto + wsHost + '/ws' + (keyQs ? keyQs + '&' : '?') + 'subscribe=kill_leader,design';
 
       const DEFAULT_DISPLAY_MS = 4500;
-      const LIGHTNING_DELAY_MS = 380; // start right after 360ms panel slide-in completes
-      const VA_LIGHTNING_SRC = streamOrigin + '/overlays/va_kill_leader_lightning.png';
+      const VA_CLASH_IMPACT_MS = 748; // exact f26 center collision frame
+      const VA_CLASH_TOTAL_MS = 1720; // matches 25-frame 1683ms va_kill_leader_clash.webp
+      const VA_CLASH_SRC = streamOrigin + '/overlays/va_kill_leader_clash.webp';
       let socket = null;
       let wsConnected = false;
       let reconnectTimer = null;
       let retryDelayMs = 1000;
       let hideTimer = null;
       let exitTimer = null;
-      let lightningTimer = null;
-      let vaLightningBlob = null;
-      let vaLightningObjUrl = '';
+      let vaRevealTimer = null;
+      let vaStopTimer = null;
+      let vaClashBlob = null;
+      let vaClashObjUrl = '';
       let lastShownId = '';
       let activeEpoch = 0;
 
-      // Preload APNG once so every popup restarts cleanly from frame 0 with zero network wait
+      // Preload animated WebP once so every popup restarts cleanly from frame 0 with zero network wait
       if (window.location.protocol.startsWith('http') && typeof fetch === 'function') {
-        fetch(VA_LIGHTNING_SRC, { cache: 'force-cache' })
+        fetch(VA_CLASH_SRC, { cache: 'force-cache' })
           .then(function (res) { return res.ok ? res.blob() : null; })
-          .then(function (blob) { if (blob) vaLightningBlob = blob; })
+          .then(function (blob) { if (blob) vaClashBlob = blob; })
           .catch(function () {});
       }
 
       function stopVaLightning() {
-        if (lightningTimer !== null) { clearTimeout(lightningTimer); lightningTimer = null; }
+        if (vaRevealTimer !== null) { clearTimeout(vaRevealTimer); vaRevealTimer = null; }
+        if (vaStopTimer !== null) { clearTimeout(vaStopTimer); vaStopTimer = null; }
         if (!vaLightningEl) return;
         vaLightningEl.classList.remove('is-on');
         vaLightningEl.removeAttribute('src');
-        if (vaLightningObjUrl) {
-          try { URL.revokeObjectURL(vaLightningObjUrl); } catch (_) {}
-          vaLightningObjUrl = '';
+        if (vaClashObjUrl) {
+          try { URL.revokeObjectURL(vaClashObjUrl); } catch (_) {}
+          vaClashObjUrl = '';
         }
       }
 
-      function scheduleVaLightning() {
+      function startVaClash() {
         stopVaLightning();
         if (!vaLightningEl) return;
-        lightningTimer = setTimeout(function () {
-          lightningTimer = null;
-          if (!shellEl.classList.contains('is-visible') || shellEl.classList.contains('is-exiting')) return;
-          if ((document.documentElement.getAttribute('data-design') || '') !== 'valkyrie-aero') return;
-          if (vaLightningBlob && typeof URL.createObjectURL === 'function') {
-            vaLightningObjUrl = URL.createObjectURL(vaLightningBlob);
-            vaLightningEl.src = vaLightningObjUrl;
-          } else {
-            vaLightningEl.src = VA_LIGHTNING_SRC + '?t=' + Date.now();
+        if ((document.documentElement.getAttribute('data-design') || '') !== 'valkyrie-aero') return;
+        if (vaClashBlob && typeof URL.createObjectURL === 'function') {
+          vaClashObjUrl = URL.createObjectURL(vaClashBlob);
+          vaLightningEl.src = vaClashObjUrl;
+        } else {
+          vaLightningEl.src = VA_CLASH_SRC + '?t=' + Date.now();
+        }
+        vaLightningEl.classList.add('is-on');
+        vaStopTimer = setTimeout(function () {
+          vaStopTimer = null;
+          if (!vaLightningEl) return;
+          vaLightningEl.classList.remove('is-on');
+          vaLightningEl.removeAttribute('src');
+          if (vaClashObjUrl) {
+            try { URL.revokeObjectURL(vaClashObjUrl); } catch (_) {}
+            vaClashObjUrl = '';
           }
-          vaLightningEl.classList.add('is-on');
-        }, LIGHTNING_DELAY_MS);
+        }, VA_CLASH_TOTAL_MS);
       }
 
       function resolveLogoUrl(rawLogo) {
@@ -1659,15 +1675,27 @@
         clearTimers();
         stopVaLightning();
         applyLeader(payload);
-        shellEl.classList.remove('is-exiting');
+        shellEl.classList.remove('is-visible', 'is-exiting');
         void shellEl.offsetWidth;
-        shellEl.classList.add('is-visible');
-        scheduleVaLightning();
+
+        const isVa = (document.documentElement.getAttribute('data-design') || '') === 'valkyrie-aero';
+        const effectiveDisplayMs = Math.max(1200, Math.min(10000, displayMs));
+        if (isVa && effectiveDisplayMs >= 2000) {
+          startVaClash();
+          vaRevealTimer = setTimeout(function () {
+            vaRevealTimer = null;
+            shellEl.classList.remove('is-exiting');
+            void shellEl.offsetWidth;
+            shellEl.classList.add('is-visible');
+          }, VA_CLASH_IMPACT_MS);
+        } else {
+          shellEl.classList.add('is-visible');
+        }
 
         hideTimer = setTimeout(function () {
           hideTimer = null;
           hideNotification();
-        }, Math.max(1200, Math.min(10000, displayMs)));
+        }, effectiveDisplayMs);
       }
 
       function handleMsg(msg) {
@@ -1753,8 +1781,18 @@
       if (isPreview) {
         fetchActiveAlert().then(function (body) {
           applyLeader(body?.leader || { name: 'FX ESPORTS', clanTag: 'FX', kills: 14, logo: '' });
-          shellEl.classList.add('is-visible');
-          scheduleVaLightning();
+          const isVa = (document.documentElement.getAttribute('data-design') || '') === 'valkyrie-aero';
+          if (isVa) {
+            shellEl.classList.remove('is-visible', 'is-exiting');
+            void shellEl.offsetWidth;
+            startVaClash();
+            vaRevealTimer = setTimeout(function () {
+              vaRevealTimer = null;
+              shellEl.classList.add('is-visible');
+            }, VA_CLASH_IMPACT_MS);
+          } else {
+            shellEl.classList.add('is-visible');
+          }
         });
       } else {
         fetchActiveAlert();

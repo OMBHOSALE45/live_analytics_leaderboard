@@ -204,9 +204,9 @@
     "semantic_hash": ""
   },
   "server/server.js": {
-    "mtime": 1798541166.1063561,
-    "seen": 1798541526.573278,
-    "ast_hash": "4bf4823c7c0fa57471744c506502cad6",
+    "mtime": 1798628317.8015358,
+    "seen": 1798629299.126477,
+    "ast_hash": "d2f518ce0b1d6b95d16b9e3cc88b7c65",
     "semantic_hash": ""
   },
   "server/sockets.js": {
@@ -360,9 +360,9 @@
     "semantic_hash": ""
   },
   "frontend_team_table/src/App.jsx": {
-    "mtime": 1798451055.5286355,
-    "seen": 1798475656.747442,
-    "ast_hash": "c0dec7b7f32cad498b1727d4621a0538",
+    "mtime": 1798628317.73757,
+    "seen": 1798629299.114857,
+    "ast_hash": "fad0b989e85e572f915a321c2fbced32",
     "semantic_hash": ""
   },
   "frontend_team_table/src/main.jsx": {
@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/AdminDashboard.jsx": {
-    "mtime": 1798541587.9510148,
-    "seen": 1798543091.0378506,
-    "ast_hash": "d85d042fee07c5a03fb8162d70691eaf",
+    "mtime": 1798628317.7355597,
+    "seen": 1798629299.108482,
+    "ast_hash": "6d68cc020d348767562a2dee93c53c53",
     "semantic_hash": ""
   },
   "frontend/src/utils/authApi.js": {
@@ -690,8 +690,8 @@
     "semantic_hash": ""
   },
   "server/tournament_store.js": {
-    "mtime": 1798543041.771933,
-    "seen": 1798543091.0506442,
+    "mtime": 1798543132.7257416,
+    "seen": 1798629299.1268833,
     "ast_hash": "6b5479b00c717194eeae1ddea427e615",
     "semantic_hash": ""
   },
@@ -1056,9 +1056,9 @@
     "semantic_hash": ""
   },
   "server/overlays/under_map_ad.html": {
-    "mtime": 1798443325.3094842,
-    "seen": 1798443703.932811,
-    "ast_hash": "36937d43724292a248b36876d4153560",
+    "mtime": 1798628317.7771668,
+    "seen": 1798629299.1600928,
+    "ast_hash": "20cfc47be712e37fc693fd80d8c0b7df",
     "semantic_hash": ""
   },
   "server/overlays/zone_status.html": {
@@ -1068,9 +1068,9 @@
     "semantic_hash": ""
   },
   "server/overlays/game_badge.html": {
-    "mtime": 1798443773.3594897,
-    "seen": 1798444255.861089,
-    "ast_hash": "c10bd922a9a75ef39ee45fdadf4e0a32",
+    "mtime": 1798628317.771794,
+    "seen": 1798629299.1596417,
+    "ast_hash": "e25d1aa7f804875019ed4948f17c76c7",
     "semantic_hash": ""
   },
   "frontend/SELECTED UI/theme-4-frost/01-match-intro/script.js": {
@@ -1164,9 +1164,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/DesignSelectorTab.jsx": {
-    "mtime": 1798543041.888608,
-    "seen": 1798543091.0244665,
-    "ast_hash": "9ef3ca39b168088ce0b7eebda5a87a5c",
+    "mtime": 1798543132.2270079,
+    "seen": 1798629299.0904098,
+    "ast_hash": "290397f30849018c485a8bf4effad10a",
     "semantic_hash": ""
   },
   "server/overlays/design_sync.js": {
@@ -3042,9 +3042,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/JollyRogerArt.jsx": {
-    "mtime": 1798100355.5264869,
-    "seen": 1798123323.1016083,
-    "ast_hash": "b9ddbebb7bafe063460e8c8eb82f1c37",
+    "mtime": 1798628317.7158475,
+    "seen": 1798629299.0959651,
+    "ast_hash": "f75c5679205d2071729e0ec070a3b32c",
     "semantic_hash": ""
   },
   "frontend/src/components/JollyRogerFinalPoster.jsx": {
@@ -3078,9 +3078,9 @@
     "semantic_hash": ""
   },
   "server/overlays/team_eliminated.html": {
-    "mtime": 1798475724.779766,
-    "seen": 1798540129.126289,
-    "ast_hash": "799ac97fb439c6f904d01bfdda6fa75a",
+    "mtime": 1798635285.8030937,
+    "seen": 1798635378.2284086,
+    "ast_hash": "77500b3f2ad8460dac6544e44f8e699b",
     "semantic_hash": ""
   },
   "frontend/src/components/StreamStartsPanel.jsx": {
@@ -3450,9 +3450,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/TacticalMapSplitPanel.jsx": {
-    "mtime": 1798445229.3762057,
-    "seen": 1798445589.3498135,
-    "ast_hash": "79212f72089d12d554c514213dbe9c25",
+    "mtime": 1798628317.7335267,
+    "seen": 1798629299.1043384,
+    "ast_hash": "986d9386f11792a67ad65a58ca7e3760",
     "semantic_hash": ""
   },
   "frontend/src/components/ValkyrieAeroCasterDesk.jsx": {
@@ -3486,9 +3486,9 @@
     "semantic_hash": ""
   },
   "server/overlays/ad_and_game_dock.html": {
-    "mtime": 1798280781.5733857,
-    "seen": 1798441805.3422549,
-    "ast_hash": "ddfc745df33d4a3350a0446e99741030",
+    "mtime": 1798628317.73757,
+    "seen": 1798629299.159638,
+    "ast_hash": "64a9a3086b9cc033ab7dfa9fbdc7b72f",
     "semantic_hash": ""
   },
   "health_ui_pirate.svg": {
@@ -3588,9 +3588,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/JollyRogerCasterDesk.jsx": {
-    "mtime": 1798444540.8032205,
-    "seen": 1798444822.8112059,
-    "ast_hash": "fd3fbb1df98ed83cf6be687833c85dce",
+    "mtime": 1798628317.717861,
+    "seen": 1798629299.0959687,
+    "ast_hash": "85622f571367cb43489df46dcf418467",
     "semantic_hash": ""
   },
   "caster_desk_pirate.html": {
@@ -3618,9 +3618,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/JollyRogerTacticalMap.jsx": {
-    "mtime": 1798445228.7743735,
-    "seen": 1798445589.3456876,
-    "ast_hash": "dbbbe0ee87613ed69731b86267379c5b",
+    "mtime": 1798628317.717861,
+    "seen": 1798629299.0968466,
+    "ast_hash": "8afecc95ac18ecce967509d313ccab0d",
     "semantic_hash": ""
   },
   "game_schedule_pirate.html": {
@@ -3648,15 +3648,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/JollyRogerStartingScreen.jsx": {
-    "mtime": 1798449537.9895837,
-    "seen": 1798449567.0028455,
-    "ast_hash": "457d74b5b0a8d8319eccd28f9485b6b0",
+    "mtime": 1798628317.717861,
+    "seen": 1798629299.096843,
+    "ast_hash": "b563f3777cf3f8e3e41ae8e9587f7db2",
     "semantic_hash": ""
   },
   "frontend/src/components/JollyRogerTeamsPlaying.jsx": {
-    "mtime": 1798445932.6984935,
-    "seen": 1798449567.0040436,
-    "ast_hash": "1838afe6cd1562cfa133574c92187192",
+    "mtime": 1798628317.717861,
+    "seen": 1798629299.0968485,
+    "ast_hash": "cc917972118b66f2d998ec453498268c",
     "semantic_hash": ""
   },
   "starting_screen_pirate.html": {
@@ -3684,9 +3684,45 @@
     "semantic_hash": ""
   },
   "server/overlays/kill_leader.html": {
-    "mtime": 1798475724.405157,
-    "seen": 1798540129.1262858,
-    "ast_hash": "a54bf5eb8515482413655d1c4d2b71e7",
+    "mtime": 1798635018.9481456,
+    "seen": 1798635378.2284021,
+    "ast_hash": "5aa4eda0becbc68188f9aa7904143184",
+    "semantic_hash": ""
+  },
+  "server/overlays/ev_elim_flame.png": {
+    "mtime": 1798628317.7697828,
+    "seen": 1798629299.3240762,
+    "ast_hash": "3f441db5c6112c8a05f71e45da1385a1",
+    "semantic_hash": ""
+  },
+  "server/overlays/railgun_beam.webp": {
+    "mtime": 1798631187.5458777,
+    "seen": 1798631339.0325117,
+    "ast_hash": "c5576c7380977aaf4f89e5d3f3548cb3",
+    "semantic_hash": ""
+  },
+  "server/overlays/va_kill_leader_lightning.png": {
+    "mtime": 1798628317.7995238,
+    "seen": 1798629299.3240829,
+    "ast_hash": "44a95d27e12131a397205f839067f608",
+    "semantic_hash": ""
+  },
+  "server/overlays/va_kill_leader_clash.webp": {
+    "mtime": 1798632654.9558833,
+    "seen": 1798632731.450027,
+    "ast_hash": "2b565bbae0a8f1157ec2855c993cbc17",
+    "semantic_hash": ""
+  },
+  "server/overlays/jr_elim_anim.webp": {
+    "mtime": 1798633639.2251525,
+    "seen": 1798634835.0467381,
+    "ast_hash": "1188317282e5f9c66b176f7f715259c6",
+    "semantic_hash": ""
+  },
+  "server/overlays/fr_kill_leader_volt.webp": {
+    "mtime": 1798634747.4830985,
+    "seen": 1798634835.0467265,
+    "ast_hash": "8d27c8a23a74b26c87af356a6a88b469",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {
