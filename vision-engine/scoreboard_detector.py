@@ -1236,7 +1236,9 @@ def run_live_scoreboard(
   )
 
   stream_tag = f" [{stream_id}]" if stream_id != "default" else ""
-  window_name = f"Free Fire Live Scoreboard Tracker{stream_tag} ['q' Quit | 's' Slots | 'b'/'h' HP | 'g' Gear | 'l' Lock | 'c' Clear]"
+  base_title = f"Free Fire Live Scoreboard Tracker{stream_tag}"
+  window_name = f"{base_title} ['q' Quit | 's' Slots | 'b'/'h' HP | 'g' Gear | 'l' Lock | 'c' Clear]"
+  last_title_locked = None
   ui_click = {'action': None, 'btns': []}
   if display:
     disp_w, disp_h = 1180, 660
@@ -1375,30 +1377,39 @@ def run_live_scoreboard(
           scale = min(1180.0 / float(ow), 660.0 / float(oh))
           overlay = cv2.resize(overlay, (max(1, int(ow * scale)), max(1, int(oh * scale))), interpolation=cv2.INTER_LINEAR)
         uh, uw = overlay.shape[:2]
+        with detector.lock:
+          ui_locked = bool(detector.roster_locked)
+        if ui_locked != last_title_locked:
+          last_title_locked = ui_locked
+          try:
+            cv2.setWindowTitle(window_name, base_title if ui_locked else window_name)
+          except Exception:
+            pass
         btns = []
-        bx_right = uw - 8
-        if detector.hp_pipeline is not None:
-          bx1, bx2 = max(4, bx_right - 96), bx_right
-          cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (18, 80, 110), -1)
-          cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (0, 230, 255), 1)
-          btn_lbl = "[B] LEFT HUD"
-          cv2.putText(overlay, btn_lbl, (bx1 + 6, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
-          btns.append((bx1, 6, bx2, 28, 'b'))
-          bx_right = bx1 - 6
+        if not ui_locked:
+          bx_right = uw - 8
+          if detector.hp_pipeline is not None:
+            bx1, bx2 = max(4, bx_right - 96), bx_right
+            cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (18, 80, 110), -1)
+            cv2.rectangle(overlay, (bx1, 6), (bx2, 28), (0, 230, 255), 1)
+            btn_lbl = "[B] LEFT HUD"
+            cv2.putText(overlay, btn_lbl, (bx1 + 6, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
+            btns.append((bx1, 6, bx2, 28, 'b'))
+            bx_right = bx1 - 6
 
-          gx1, gx2 = max(4, bx_right - 76), bx_right
-          cv2.rectangle(overlay, (gx1, 6), (gx2, 28), (85, 45, 18), -1)
-          cv2.rectangle(overlay, (gx1, 6), (gx2, 28), (0, 200, 255), 1)
-          cv2.putText(overlay, "[G] GEAR", (gx1 + 6, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
-          btns.append((gx1, 6, gx2, 28, 'g'))
-          bx_right = gx1 - 6
-        if detector.role != "spectator":
-          sx1, sx2 = max(4, bx_right - 88), bx_right
-          cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (20, 90, 45), -1)
-          cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (0, 255, 130), 1)
-          cv2.putText(overlay, "[S] SLOTS", (sx1 + 8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
-          btns.append((sx1, 6, sx2, 28, 's'))
-          bx_right = sx1 - 6
+            gx1, gx2 = max(4, bx_right - 76), bx_right
+            cv2.rectangle(overlay, (gx1, 6), (gx2, 28), (85, 45, 18), -1)
+            cv2.rectangle(overlay, (gx1, 6), (gx2, 28), (0, 200, 255), 1)
+            cv2.putText(overlay, "[G] GEAR", (gx1 + 6, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
+            btns.append((gx1, 6, gx2, 28, 'g'))
+            bx_right = gx1 - 6
+          if detector.role != "spectator":
+            sx1, sx2 = max(4, bx_right - 88), bx_right
+            cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (20, 90, 45), -1)
+            cv2.rectangle(overlay, (sx1, 6), (sx2, 28), (0, 255, 130), 1)
+            cv2.putText(overlay, "[S] SLOTS", (sx1 + 8, 21), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
+            btns.append((sx1, 6, sx2, 28, 's'))
+            bx_right = sx1 - 6
 
         ui_click['btns'] = btns
         cv2.imshow(window_name, overlay)

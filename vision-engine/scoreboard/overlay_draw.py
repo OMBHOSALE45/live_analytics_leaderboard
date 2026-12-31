@@ -24,6 +24,8 @@ class OverlayDrawMixin:
     act_slot = None
     act_box = None
     with self.lock:
+      if self.roster_locked:
+        return preview
       hp_res = self.latest_hp_result
       spec_col = self.spectated_color
       badge_slots = list(self.spectated_badge_slots)
